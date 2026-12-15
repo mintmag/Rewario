@@ -1,1 +1,1 @@
-
+// Rewario shared CORS configuration.
