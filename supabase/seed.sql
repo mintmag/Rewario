@@ -1,0 +1,23 @@
+-- ============================================================
+-- REWARIO DATABASE SEED FILE
+-- ============================================================
+--
+-- Purpose:
+-- Stores controlled initial reference data for Rewario.
+--
+-- Planned reference data:
+-- 1. Supported countries and currencies.
+-- 2. Regional reference information.
+-- 3. Delivery categories.
+-- 4. Notification categories.
+-- 5. Partner service categories.
+-- 6. Initial system configuration records.
+--
+-- IMPORTANT:
+-- Actual seed statements will be added after the database
+-- schema and migration dependencies have been implemented.
+--
+-- Never store passwords, private API keys, payment secrets,
+-- or real customer information in this file.
+--
+-- ============================================================
