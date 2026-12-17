@@ -1,32 +1,37 @@
 
 -- ============================================================
 -- REWARIO
--- MIGRATION 026 — FINAL REVISION
--- PAYMENT INTEGRITY CONTROLS
--- ============================================================
+-- STAGE 9.9.10
+-- MIGRATION 026 — PAYMENT INTEGRITY CONTROLS
 --
--- This migration strengthens:
--- 1. Payment transaction integrity.
--- 2. Provider configuration consistency.
--- 3. Currency exponent consistency.
--- 4. Payment status transitions.
--- 5. Payment event integrity and processing.
--- 6. Refund status transitions.
--- 7. Pending refund reservations.
--- 8. Cumulative successful refund accounting.
--- 9. Currency exponent protection.
--- 10. Backend update privileges.
+-- Complete replacement revision.
 --
--- Existing financial records are preserved.
+-- Responsibilities:
+-- 1. Existing financial data verification.
+-- 2. Payment/provider configuration consistency.
+-- 3. Currency exponent consistency and protection.
+-- 4. Payment identity and amount protection.
+-- 5. Payment status transition enforcement.
+-- 6. Payment confirmation timestamps.
+-- 7. Payment event integrity and idempotency protection.
+-- 8. Refund identity and status protection.
+-- 9. Atomic refund reservations.
+-- 10. Successful refund total synchronization.
+-- 11. Restricted backend update privileges.
+-- 12. Structural and privilege verification.
 --
--- Provider signatures and external payment verification
--- remain responsibilities of trusted Edge Functions.
+-- IMPORTANT:
+-- Provider signatures, payment verification and external
+-- provider communication remain trusted Edge Function duties.
 --
+-- No provider credentials are stored in these tables.
+-- No existing financial records are intentionally deleted.
 -- ============================================================
 
+BEGIN;
 
 -- ============================================================
--- 1. VERIFY EXISTING PAYMENT AND REFUND DATA
+-- 1. VERIFY EXISTING FINANCIAL DATA
 -- ============================================================
 
 DO $$
@@ -35,56 +40,47 @@ DECLARE
 BEGIN
 
     -- 1.1 Currency exponent consistency.
-
     SELECT COUNT(*)
     INTO v_count
-    FROM public.payment_transactions AS payment
-    INNER JOIN public.currencies AS currency
-        ON currency.currency_code = payment.currency_code
-    WHERE payment.currency_exponent
-        IS DISTINCT FROM currency.minor_unit_exponent;
+    FROM public.payment_transactions p
+    JOIN public.currencies c
+      ON c.currency_code = p.currency_code
+    WHERE p.currency_exponent
+          IS DISTINCT FROM c.minor_unit_exponent;
 
     IF v_count > 0 THEN
         RAISE EXCEPTION
-            'Migration 026 stopped: % payment transactions have currency exponent mismatches.',
+            'Migration 026 stopped: % payments have currency exponent mismatches.',
             v_count;
     END IF;
 
 
     -- 1.2 Provider configuration consistency.
-
     SELECT COUNT(*)
     INTO v_count
-    FROM public.payment_transactions AS payment
-    INNER JOIN public.payment_provider_configs AS config
-        ON config.id = payment.provider_config_id
-    WHERE payment.provider_id
-              IS DISTINCT FROM config.provider_id
-       OR payment.country_id
-              IS DISTINCT FROM config.country_id
-       OR payment.currency_code
-              IS DISTINCT FROM config.currency_code
-       OR payment.payment_method
-              IS DISTINCT FROM config.payment_method;
+    FROM public.payment_transactions p
+    JOIN public.payment_provider_configs pc
+      ON pc.id = p.provider_config_id
+    WHERE p.provider_id IS DISTINCT FROM pc.provider_id
+       OR p.country_id IS DISTINCT FROM pc.country_id
+       OR p.currency_code IS DISTINCT FROM pc.currency_code
+       OR p.payment_method IS DISTINCT FROM pc.payment_method;
 
     IF v_count > 0 THEN
         RAISE EXCEPTION
-            'Migration 026 stopped: % transactions have incompatible provider configurations.',
+            'Migration 026 stopped: % payments have incompatible provider configurations.',
             v_count;
     END IF;
 
 
     -- 1.3 Refund provider and currency consistency.
-
     SELECT COUNT(*)
     INTO v_count
-    FROM public.payment_refunds AS refund
-    INNER JOIN public.payment_transactions AS payment
-        ON payment.id = refund.transaction_id
-    WHERE refund.provider_id
-              IS DISTINCT FROM payment.provider_id
-       OR refund.currency_code
-              IS DISTINCT FROM payment.currency_code;
+    FROM public.payment_refunds r
+    JOIN public.payment_transactions p
+      ON p.id = r.transaction_id
+    WHERE r.provider_id IS DISTINCT FROM p.provider_id
+       OR r.currency_code IS DISTINCT FROM p.currency_code;
 
     IF v_count > 0 THEN
         RAISE EXCEPTION
@@ -93,110 +89,104 @@ BEGIN
     END IF;
 
 
-    -- 1.4 Successful refund totals must match payment totals.
-
+    -- 1.4 Recorded successful refund totals.
     SELECT COUNT(*)
     INTO v_count
-    FROM public.payment_transactions AS payment
-    WHERE payment.refunded_amount_minor
-        IS DISTINCT FROM COALESCE(
-            (
-                SELECT SUM(refund.amount_minor)
-                FROM public.payment_refunds AS refund
-                WHERE refund.transaction_id = payment.id
-                  AND refund.status = 'succeeded'
-            ),
-            0
-        );
-
-    IF v_count > 0 THEN
-        RAISE EXCEPTION
-            'Migration 026 stopped: % payment records have inconsistent successful refund totals. Reconciliation is required.',
-            v_count;
-    END IF;
-
-
-    -- 1.5 Successful refunds cannot exceed original payment.
-
-    SELECT COUNT(*)
-    INTO v_count
-    FROM public.payment_transactions AS payment
-    WHERE (
-        SELECT COALESCE(SUM(refund.amount_minor), 0)
-        FROM public.payment_refunds AS refund
-        WHERE refund.transaction_id = payment.id
-          AND refund.status = 'succeeded'
-    ) > payment.amount_minor;
-
-    IF v_count > 0 THEN
-        RAISE EXCEPTION
-            'Migration 026 stopped: % payments have successful refunds exceeding the original payment amount.',
-            v_count;
-    END IF;
-
-
-    -- 1.6 Outstanding refund reservations cannot exceed
-    -- the original payment amount.
-
-    SELECT COUNT(*)
-    INTO v_count
-    FROM public.payment_transactions AS payment
-    WHERE (
-        SELECT COALESCE(SUM(refund.amount_minor), 0)
-        FROM public.payment_refunds AS refund
-        WHERE refund.transaction_id = payment.id
-          AND refund.status IN (
-              'requested',
-              'pending',
-              'succeeded'
-          )
-    ) > payment.amount_minor;
-
-    IF v_count > 0 THEN
-        RAISE EXCEPTION
-            'Migration 026 stopped: % payments have outstanding refund reservations exceeding their original amount.',
-            v_count;
-    END IF;
-
-
-    -- 1.7 Successful refund status must agree with parent status.
-
-    SELECT COUNT(*)
-    INTO v_count
-    FROM public.payment_transactions AS payment
-    WHERE (
-        payment.refunded_amount_minor = 0
-        AND payment.status IN (
-            'partially_refunded',
-            'refunded'
-        )
-    )
-    OR (
-        payment.refunded_amount_minor > 0
-        AND payment.refunded_amount_minor < payment.amount_minor
-        AND payment.status <> 'partially_refunded'
-    )
-    OR (
-        payment.refunded_amount_minor = payment.amount_minor
-        AND payment.status <> 'refunded'
+    FROM public.payment_transactions p
+    WHERE p.refunded_amount_minor IS DISTINCT FROM
+    COALESCE(
+        (
+            SELECT SUM(r.amount_minor)
+            FROM public.payment_refunds r
+            WHERE r.transaction_id = p.id
+              AND r.status = 'succeeded'
+        ),
+        0
     );
 
     IF v_count > 0 THEN
         RAISE EXCEPTION
-            'Migration 026 stopped: % payment statuses do not agree with their recorded refund totals.',
+            'Migration 026 stopped: % payment refund totals require reconciliation.',
             v_count;
     END IF;
 
 
-    -- 1.8 Successful refunds must belong to successful payments.
-
+    -- 1.5 Successful refunds cannot exceed payment amount.
     SELECT COUNT(*)
     INTO v_count
-    FROM public.payment_refunds AS refund
-    INNER JOIN public.payment_transactions AS payment
-        ON payment.id = refund.transaction_id
-    WHERE refund.status = 'succeeded'
-      AND payment.status NOT IN (
+    FROM public.payment_transactions p
+    WHERE COALESCE(
+        (
+            SELECT SUM(r.amount_minor)
+            FROM public.payment_refunds r
+            WHERE r.transaction_id = p.id
+              AND r.status = 'succeeded'
+        ),
+        0
+    ) > p.amount_minor;
+
+    IF v_count > 0 THEN
+        RAISE EXCEPTION
+            'Migration 026 stopped: successful refunds exceed original payment amounts.';
+    END IF;
+
+
+    -- 1.6 Requested, pending and successful reservations.
+    SELECT COUNT(*)
+    INTO v_count
+    FROM public.payment_transactions p
+    WHERE COALESCE(
+        (
+            SELECT SUM(r.amount_minor)
+            FROM public.payment_refunds r
+            WHERE r.transaction_id = p.id
+              AND r.status IN (
+                  'requested',
+                  'pending',
+                  'succeeded'
+              )
+        ),
+        0
+    ) > p.amount_minor;
+
+    IF v_count > 0 THEN
+        RAISE EXCEPTION
+            'Migration 026 stopped: outstanding refund reservations exceed payment amounts.';
+    END IF;
+
+
+    -- 1.7 Payment status must agree with successful refunds.
+    SELECT COUNT(*)
+    INTO v_count
+    FROM public.payment_transactions p
+    WHERE (
+        p.refunded_amount_minor = 0
+        AND p.status IN ('partially_refunded', 'refunded')
+    )
+    OR (
+        p.refunded_amount_minor > 0
+        AND p.refunded_amount_minor < p.amount_minor
+        AND p.status <> 'partially_refunded'
+    )
+    OR (
+        p.refunded_amount_minor = p.amount_minor
+        AND p.status <> 'refunded'
+    );
+
+    IF v_count > 0 THEN
+        RAISE EXCEPTION
+            'Migration 026 stopped: payment statuses disagree with refund totals.';
+    END IF;
+
+
+    -- 1.8 Successful refunds require successful parent payments.
+    SELECT COUNT(*)
+    INTO v_count
+    FROM public.payment_refunds r
+    JOIN public.payment_transactions p
+      ON p.id = r.transaction_id
+    WHERE r.status = 'succeeded'
+      AND p.status NOT IN (
           'succeeded',
           'partially_refunded',
           'refunded'
@@ -204,13 +194,12 @@ BEGIN
 
     IF v_count > 0 THEN
         RAISE EXCEPTION
-            'Migration 026 stopped: % successful refunds are linked to unsuccessful payments.',
-            v_count;
+            'Migration 026 stopped: successful refunds belong to unsuccessful payments.';
     END IF;
 
 
     RAISE NOTICE
-        'Migration 026 existing financial data checks passed.';
+        'Migration 026: existing financial data checks passed.';
 
 END;
 $$;
@@ -228,118 +217,151 @@ SET search_path = ''
 AS $function$
 
 DECLARE
-    v_currency_exponent SMALLINT;
+    v_exponent SMALLINT;
     v_config public.payment_provider_configs%ROWTYPE;
-    v_successful_refunds NUMERIC;
+    v_provider public.payment_providers%ROWTYPE;
+    v_refunded NUMERIC;
 
 BEGIN
 
-    -- --------------------------------------------------------
-    -- 2.1 New payments must begin in created status.
-    -- --------------------------------------------------------
-
+    -- New payment records must begin in created status.
     IF TG_OP = 'INSERT' THEN
 
         IF NEW.status <> 'created' THEN
             RAISE EXCEPTION
-                'New payment transactions must begin in created status.';
+                'New payments must begin in created status.';
         END IF;
 
         IF NEW.refunded_amount_minor <> 0 THEN
             RAISE EXCEPTION
-                'New payment transactions cannot begin with refunded amounts.';
+                'New payments cannot begin with refunded amounts.';
         END IF;
 
         IF NEW.paid_at IS NOT NULL THEN
             RAISE EXCEPTION
-                'New payment transactions cannot have a payment confirmation timestamp.';
+                'New payments cannot have a paid_at timestamp.';
         END IF;
 
     END IF;
 
 
-    -- --------------------------------------------------------
-    -- 2.2 Currency exponent verification.
-    -- --------------------------------------------------------
-
-    SELECT currency.minor_unit_exponent
-    INTO v_currency_exponent
-    FROM public.currencies AS currency
-    WHERE currency.currency_code = NEW.currency_code;
+    -- Currency must exist and use its registered exponent.
+    SELECT c.minor_unit_exponent
+    INTO v_exponent
+    FROM public.currencies c
+    WHERE c.currency_code = NEW.currency_code;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION
             'Payment currency is not registered.';
     END IF;
 
-    IF NEW.currency_exponent
-        IS DISTINCT FROM v_currency_exponent THEN
-
+    IF NEW.currency_exponent IS DISTINCT FROM v_exponent THEN
         RAISE EXCEPTION
-            'Payment currency exponent does not match the currency registry.';
-
+            'Payment currency exponent does not match currency registry.';
     END IF;
 
 
-    -- --------------------------------------------------------
-    -- 2.3 Provider configuration consistency.
-    -- --------------------------------------------------------
-
+    -- Verify provider configuration.
     IF NEW.provider_config_id IS NOT NULL THEN
 
         SELECT *
         INTO v_config
-        FROM public.payment_provider_configs AS config
-        WHERE config.id = NEW.provider_config_id;
+        FROM public.payment_provider_configs pc
+        WHERE pc.id = NEW.provider_config_id;
 
         IF NOT FOUND THEN
             RAISE EXCEPTION
                 'Selected payment provider configuration does not exist.';
         END IF;
 
-        IF NEW.provider_id
-                IS DISTINCT FROM v_config.provider_id
-           OR NEW.country_id
-                IS DISTINCT FROM v_config.country_id
-           OR NEW.currency_code
-                IS DISTINCT FROM v_config.currency_code
-           OR NEW.payment_method
-                IS DISTINCT FROM v_config.payment_method THEN
+        IF NEW.provider_id IS DISTINCT FROM v_config.provider_id
+           OR NEW.country_id IS DISTINCT FROM v_config.country_id
+           OR NEW.currency_code IS DISTINCT FROM v_config.currency_code
+           OR NEW.payment_method IS DISTINCT FROM v_config.payment_method THEN
 
             RAISE EXCEPTION
                 'Payment does not match its selected provider configuration.';
 
         END IF;
 
-
-        IF NEW.amount_minor < COALESCE(
-            v_config.minimum_amount_minor,
-            0
-        ) THEN
-
+        IF NEW.amount_minor < COALESCE(v_config.minimum_amount_minor, 0) THEN
             RAISE EXCEPTION
-                'Payment amount is below the provider configuration minimum.';
-
+                'Payment is below provider minimum amount.';
         END IF;
-
 
         IF v_config.maximum_amount_minor IS NOT NULL
            AND NEW.amount_minor > v_config.maximum_amount_minor THEN
 
             RAISE EXCEPTION
-                'Payment amount exceeds the provider configuration maximum.';
+                'Payment exceeds provider maximum amount.';
+
+        END IF;
+
+        -- New routing must use an enabled, available configuration.
+        IF TG_OP = 'INSERT'
+           OR (
+               TG_OP = 'UPDATE'
+               AND (
+                   NEW.provider_config_id IS DISTINCT FROM OLD.provider_config_id
+                   OR NEW.provider_id IS DISTINCT FROM OLD.provider_id
+               )
+           ) THEN
+
+            IF NOT v_config.is_enabled
+               OR v_config.maintenance_mode THEN
+
+                RAISE EXCEPTION
+                    'Selected payment configuration is disabled or under maintenance.';
+
+            END IF;
+
+            SELECT *
+            INTO v_provider
+            FROM public.payment_providers pp
+            WHERE pp.id = v_config.provider_id;
+
+            IF NOT FOUND
+               OR NOT v_provider.is_active
+               OR v_provider.maintenance_mode THEN
+
+                RAISE EXCEPTION
+                    'Selected payment provider is unavailable.';
+
+            END IF;
+
+        END IF;
+
+    ELSIF NEW.provider_id IS NOT NULL THEN
+
+        IF TG_OP = 'INSERT'
+           OR (
+               TG_OP = 'UPDATE'
+               AND NEW.provider_id IS DISTINCT FROM OLD.provider_id
+           ) THEN
+
+            SELECT *
+            INTO v_provider
+            FROM public.payment_providers pp
+            WHERE pp.id = NEW.provider_id;
+
+            IF NOT FOUND
+               OR NOT v_provider.is_active
+               OR v_provider.maintenance_mode THEN
+
+                RAISE EXCEPTION
+                    'Selected payment provider is unavailable.';
+
+            END IF;
 
         END IF;
 
     END IF;
 
 
-    -- --------------------------------------------------------
-    -- 2.4 Protect original payment identity and amount.
-    -- --------------------------------------------------------
-
     IF TG_OP = 'UPDATE' THEN
 
+        -- Immutable original payment identity.
         IF NEW.user_id IS DISTINCT FROM OLD.user_id
            OR NEW.country_id IS DISTINCT FROM OLD.country_id
            OR NEW.currency_code IS DISTINCT FROM OLD.currency_code
@@ -353,13 +375,12 @@ BEGIN
            OR NEW.related_entity_id IS DISTINCT FROM OLD.related_entity_id THEN
 
             RAISE EXCEPTION
-                'Original payment identity, amount and currency cannot be modified.';
+                'Original payment identity, amount and currency are immutable.';
 
         END IF;
 
 
-        -- Provider routing may only be assigned once.
-
+        -- Provider assignment cannot be replaced.
         IF OLD.provider_id IS NOT NULL
            AND NEW.provider_id IS DISTINCT FROM OLD.provider_id THEN
 
@@ -368,10 +389,8 @@ BEGIN
 
         END IF;
 
-
         IF OLD.provider_config_id IS NOT NULL
-           AND NEW.provider_config_id
-               IS DISTINCT FROM OLD.provider_config_id THEN
+           AND NEW.provider_config_id IS DISTINCT FROM OLD.provider_config_id THEN
 
             RAISE EXCEPTION
                 'Assigned provider configuration cannot be changed.';
@@ -379,100 +398,82 @@ BEGIN
         END IF;
 
 
+        -- Routing can only be assigned while payment is created.
         IF OLD.status <> 'created'
            AND (
                NEW.provider_id IS DISTINCT FROM OLD.provider_id
-               OR NEW.provider_config_id
-                    IS DISTINCT FROM OLD.provider_config_id
+               OR NEW.provider_config_id IS DISTINCT FROM OLD.provider_config_id
            ) THEN
 
             RAISE EXCEPTION
-                'Provider routing can only be assigned while payment status is created.';
+                'Provider routing can only be assigned while payment is created.';
 
         END IF;
 
 
         -- Provider reference cannot be replaced after assignment.
-
         IF OLD.provider_reference IS NOT NULL
-           AND NEW.provider_reference
-               IS DISTINCT FROM OLD.provider_reference THEN
+           AND NEW.provider_reference IS DISTINCT FROM OLD.provider_reference THEN
 
             RAISE EXCEPTION
-                'An assigned provider reference cannot be replaced.';
+                'Assigned provider reference cannot be replaced.';
 
         END IF;
 
 
-        -- Payment confirmation timestamp is immutable once set.
-
+        -- Paid timestamp cannot be changed after assignment.
         IF OLD.paid_at IS NOT NULL
            AND NEW.paid_at IS DISTINCT FROM OLD.paid_at THEN
 
             RAISE EXCEPTION
-                'Original payment confirmation timestamp cannot be changed.';
+                'Payment confirmation timestamp is immutable.';
 
         END IF;
 
 
-        -- Refund totals are controlled by the refund trigger.
+        -- Refund totals must match successful refund records.
+        SELECT COALESCE(SUM(r.amount_minor), 0)
+        INTO v_refunded
+        FROM public.payment_refunds r
+        WHERE r.transaction_id = OLD.id
+          AND r.status = 'succeeded';
 
-        SELECT COALESCE(
-            SUM(refund.amount_minor),
-            0
-        )
-        INTO v_successful_refunds
-        FROM public.payment_refunds AS refund
-        WHERE refund.transaction_id = OLD.id
-          AND refund.status = 'succeeded';
+        IF NEW.refunded_amount_minor IS DISTINCT FROM v_refunded THEN
+            RAISE EXCEPTION
+                'Payment refund total must match successful refund records.';
+        END IF;
 
 
-        IF NEW.refunded_amount_minor
-            IS DISTINCT FROM v_successful_refunds THEN
+        IF v_refunded > NEW.amount_minor THEN
+            RAISE EXCEPTION
+                'Successful refunds cannot exceed original payment amount.';
+        END IF;
+
+
+        IF v_refunded = 0
+           AND NEW.status IN ('partially_refunded', 'refunded') THEN
 
             RAISE EXCEPTION
-                'Payment refunded amount must equal the sum of successful refund records.';
+                'Payment cannot enter refund status without successful refunds.';
 
         END IF;
 
 
-        -- Parent payment status must agree with actual refunds.
-
-        IF v_successful_refunds = 0
-           AND NEW.status IN (
-               'partially_refunded',
-               'refunded'
-           ) THEN
-
-            RAISE EXCEPTION
-                'Payment cannot enter a refund status without successful refund records.';
-
-        END IF;
-
-
-        IF v_successful_refunds > 0
-           AND v_successful_refunds < NEW.amount_minor
+        IF v_refunded > 0
+           AND v_refunded < NEW.amount_minor
            AND NEW.status <> 'partially_refunded' THEN
 
             RAISE EXCEPTION
-                'Payment must be partially_refunded when successful refunds are below the original amount.';
+                'Payment must be partially_refunded while refund total is partial.';
 
         END IF;
 
 
-        IF v_successful_refunds = NEW.amount_minor
+        IF v_refunded = NEW.amount_minor
            AND NEW.status <> 'refunded' THEN
 
             RAISE EXCEPTION
-                'Payment must be refunded when successful refunds equal the original amount.';
-
-        END IF;
-
-
-        IF v_successful_refunds > NEW.amount_minor THEN
-
-            RAISE EXCEPTION
-                'Successful refunds cannot exceed the original payment amount.';
+                'Payment must be refunded when its full amount is refunded.';
 
         END IF;
 
@@ -512,9 +513,7 @@ BEGIN
            'cancelled',
            'expired'
        ) THEN
-
         RETURN NEW;
-
     END IF;
 
 
@@ -526,9 +525,7 @@ BEGIN
            'cancelled',
            'expired'
        ) THEN
-
         RETURN NEW;
-
     END IF;
 
 
@@ -539,9 +536,7 @@ BEGIN
            'cancelled',
            'expired'
        ) THEN
-
         RETURN NEW;
-
     END IF;
 
 
@@ -550,17 +545,13 @@ BEGIN
            'partially_refunded',
            'refunded'
        ) THEN
-
         RETURN NEW;
-
     END IF;
 
 
     IF OLD.status = 'partially_refunded'
        AND NEW.status = 'refunded' THEN
-
         RETURN NEW;
-
     END IF;
 
 
@@ -590,10 +581,7 @@ BEGIN
     IF NEW.status = 'succeeded'
        AND OLD.status IS DISTINCT FROM 'succeeded' THEN
 
-        NEW.paid_at := COALESCE(
-            NEW.paid_at,
-            NOW()
-        );
+        NEW.paid_at := COALESCE(NEW.paid_at, NOW());
 
     END IF;
 
@@ -608,8 +596,7 @@ $function$;
 -- 5. PAYMENT TRANSACTION TRIGGERS
 -- ============================================================
 
-DROP TRIGGER IF EXISTS
-payment_transaction_integrity
+DROP TRIGGER IF EXISTS payment_transaction_integrity
 ON public.payment_transactions;
 
 CREATE TRIGGER payment_transaction_integrity
@@ -619,8 +606,7 @@ FOR EACH ROW
 EXECUTE FUNCTION private.enforce_payment_transaction_integrity();
 
 
-DROP TRIGGER IF EXISTS
-payment_status_transition
+DROP TRIGGER IF EXISTS payment_status_transition
 ON public.payment_transactions;
 
 CREATE TRIGGER payment_status_transition
@@ -630,8 +616,7 @@ FOR EACH ROW
 EXECUTE FUNCTION private.enforce_payment_status_transition();
 
 
-DROP TRIGGER IF EXISTS
-payment_confirmation_timestamp
+DROP TRIGGER IF EXISTS payment_confirmation_timestamp
 ON public.payment_transactions;
 
 CREATE TRIGGER payment_confirmation_timestamp
@@ -654,27 +639,26 @@ SET search_path = ''
 AS $function$
 
 DECLARE
-    v_payment_provider UUID;
+    v_provider UUID;
 
 BEGIN
 
-    SELECT payment.provider_id
-    INTO v_payment_provider
-    FROM public.payment_transactions AS payment
-    WHERE payment.id = NEW.transaction_id;
+    SELECT p.provider_id
+    INTO v_provider
+    FROM public.payment_transactions p
+    WHERE p.id = NEW.transaction_id;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION
-            'Payment event references a nonexistent transaction.';
+            'Payment event references a nonexistent payment.';
     END IF;
 
 
     IF NEW.provider_id IS NOT NULL
-       AND NEW.provider_id
-           IS DISTINCT FROM v_payment_provider THEN
+       AND NEW.provider_id IS DISTINCT FROM v_provider THEN
 
         RAISE EXCEPTION
-            'Payment event provider does not match the payment provider.';
+            'Payment event provider does not match payment provider.';
 
     END IF;
 
@@ -686,7 +670,7 @@ BEGIN
        ) THEN
 
         RAISE EXCEPTION
-            'Webhook events require a provider and provider event reference.';
+            'Webhook events require provider and provider event reference.';
 
     END IF;
 
@@ -718,7 +702,7 @@ BEGIN
            OR NEW.payload_summary IS DISTINCT FROM OLD.payload_summary THEN
 
             RAISE EXCEPTION
-                'Payment event identity, receipt information and payload cannot be modified.';
+                'Payment event identity and payload are immutable.';
 
         END IF;
 
@@ -727,7 +711,7 @@ BEGIN
            AND NEW.processed_at IS DISTINCT FROM OLD.processed_at THEN
 
             RAISE EXCEPTION
-                'Payment event processing timestamp cannot be changed after assignment.';
+                'Payment event processed timestamp is immutable.';
 
         END IF;
 
@@ -754,48 +738,31 @@ AS $function$
 
 BEGIN
 
-    IF NEW.processing_status
-        IS NOT DISTINCT FROM OLD.processing_status THEN
-
+    IF NEW.processing_status IS NOT DISTINCT FROM OLD.processing_status THEN
         RETURN NEW;
-
     END IF;
 
 
     IF OLD.processing_status = 'recorded'
-       AND NEW.processing_status IN (
-           'processing',
-           'ignored',
-           'failed'
-       ) THEN
-
+       AND NEW.processing_status IN ('processing', 'ignored', 'failed') THEN
         RETURN NEW;
-
     END IF;
 
 
     IF OLD.processing_status = 'processing'
-       AND NEW.processing_status IN (
-           'processed',
-           'ignored',
-           'failed'
-       ) THEN
-
+       AND NEW.processing_status IN ('processed', 'ignored', 'failed') THEN
         RETURN NEW;
-
     END IF;
 
 
     IF OLD.processing_status = 'failed'
        AND NEW.processing_status = 'processing' THEN
-
         RETURN NEW;
-
     END IF;
 
 
     RAISE EXCEPTION
-        'Invalid payment event processing transition: % -> %.',
+        'Invalid payment event transition: % -> %.',
         OLD.processing_status,
         NEW.processing_status;
 
@@ -805,7 +772,7 @@ $function$;
 
 
 -- ============================================================
--- 8. PAYMENT EVENT TIMESTAMP
+-- 8. PAYMENT EVENT PROCESSED TIMESTAMP
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION private.set_payment_event_processed_timestamp()
@@ -820,10 +787,7 @@ BEGIN
     IF NEW.processing_status = 'processed'
        AND OLD.processing_status IS DISTINCT FROM 'processed' THEN
 
-        NEW.processed_at := COALESCE(
-            NEW.processed_at,
-            NOW()
-        );
+        NEW.processed_at := COALESCE(NEW.processed_at, NOW());
 
     END IF;
 
@@ -838,8 +802,7 @@ $function$;
 -- 9. PAYMENT EVENT TRIGGERS
 -- ============================================================
 
-DROP TRIGGER IF EXISTS
-payment_event_integrity
+DROP TRIGGER IF EXISTS payment_event_integrity
 ON public.payment_events;
 
 CREATE TRIGGER payment_event_integrity
@@ -849,8 +812,7 @@ FOR EACH ROW
 EXECUTE FUNCTION private.enforce_payment_event_integrity();
 
 
-DROP TRIGGER IF EXISTS
-payment_event_status_transition
+DROP TRIGGER IF EXISTS payment_event_status_transition
 ON public.payment_events;
 
 CREATE TRIGGER payment_event_status_transition
@@ -860,8 +822,7 @@ FOR EACH ROW
 EXECUTE FUNCTION private.enforce_payment_event_status_transition();
 
 
-DROP TRIGGER IF EXISTS
-payment_event_processed_timestamp
+DROP TRIGGER IF EXISTS payment_event_processed_timestamp
 ON public.payment_events;
 
 CREATE TRIGGER payment_event_processed_timestamp
@@ -885,81 +846,58 @@ AS $function$
 
 DECLARE
     v_payment public.payment_transactions%ROWTYPE;
-    v_reserved_amount NUMERIC;
+    v_reserved NUMERIC;
 
 BEGIN
 
     IF TG_OP = 'DELETE' THEN
-
         RAISE EXCEPTION
-            'Payment refund records cannot be deleted. Use controlled status updates.';
-
+            'Refund records cannot be deleted. Use controlled status updates.';
     END IF;
 
 
-    -- Lock the original payment to serialise refund requests.
-
+    -- Serialize refund requests against the same payment.
     SELECT *
     INTO v_payment
-    FROM public.payment_transactions AS payment
-    WHERE payment.id = NEW.transaction_id
+    FROM public.payment_transactions p
+    WHERE p.id = NEW.transaction_id
     FOR UPDATE;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION
-            'Original payment transaction does not exist.';
+            'Original payment does not exist.';
     END IF;
 
 
-    -- Refund provider and currency must match original payment.
-
-    IF NEW.provider_id
-           IS DISTINCT FROM v_payment.provider_id
-       OR NEW.currency_code
-           IS DISTINCT FROM v_payment.currency_code THEN
+    IF NEW.provider_id IS DISTINCT FROM v_payment.provider_id
+       OR NEW.currency_code IS DISTINCT FROM v_payment.currency_code THEN
 
         RAISE EXCEPTION
-            'Refund provider and currency must match the original payment.';
+            'Refund provider and currency must match original payment.';
 
     END IF;
 
 
-    -- A refund can only be requested against a successful
-    -- payment or a payment that is already partially refunded.
-
-    IF v_payment.status NOT IN (
-        'succeeded',
-        'partially_refunded'
-    ) THEN
-
+    IF v_payment.status NOT IN ('succeeded', 'partially_refunded') THEN
         RAISE EXCEPTION
-            'Refund requires an originally successful payment that is not already fully refunded.';
-
+            'Refund requires a successful payment that is not fully refunded.';
     END IF;
 
-
-    -- --------------------------------------------------------
-    -- 10.1 New refunds must start as requested.
-    -- --------------------------------------------------------
 
     IF TG_OP = 'INSERT' THEN
 
         IF NEW.status <> 'requested' THEN
             RAISE EXCEPTION
-                'New refund records must begin in requested status.';
+                'New refunds must begin in requested status.';
         END IF;
 
         IF NEW.processed_at IS NOT NULL THEN
             RAISE EXCEPTION
-                'New refund records cannot have a processed timestamp.';
+                'New refunds cannot have a processed timestamp.';
         END IF;
 
     END IF;
 
-
-    -- --------------------------------------------------------
-    -- 10.2 Protect refund identity and amount.
-    -- --------------------------------------------------------
 
     IF TG_OP = 'UPDATE' THEN
 
@@ -973,7 +911,7 @@ BEGIN
            OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
 
             RAISE EXCEPTION
-                'Original refund identity, amount and currency cannot be modified.';
+                'Original refund identity and amount are immutable.';
 
         END IF;
 
@@ -983,7 +921,7 @@ BEGIN
                IS DISTINCT FROM OLD.provider_refund_reference THEN
 
             RAISE EXCEPTION
-                'Assigned provider refund reference cannot be replaced.';
+                'Provider refund reference cannot be replaced.';
 
         END IF;
 
@@ -992,81 +930,46 @@ BEGIN
            AND NEW.processed_at IS DISTINCT FROM OLD.processed_at THEN
 
             RAISE EXCEPTION
-                'Refund processing timestamp cannot be changed after assignment.';
+                'Refund processed timestamp is immutable.';
 
         END IF;
 
 
-        -- Requested -> pending, failed or cancelled.
-
         IF OLD.status = 'requested'
-           AND NEW.status IN (
-               'pending',
-               'failed',
-               'cancelled'
-           ) THEN
-
+           AND NEW.status IN ('pending', 'failed', 'cancelled') THEN
             NULL;
 
-        -- Pending -> succeeded, failed or cancelled.
-
         ELSIF OLD.status = 'pending'
-           AND NEW.status IN (
-               'succeeded',
-               'failed',
-               'cancelled'
-           ) THEN
-
+           AND NEW.status IN ('succeeded', 'failed', 'cancelled') THEN
             NULL;
 
         ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
-
             RAISE EXCEPTION
-                'Invalid refund status transition: % -> %.',
+                'Invalid refund transition: % -> %.',
                 OLD.status,
                 NEW.status;
-
         END IF;
 
     END IF;
 
 
-    -- --------------------------------------------------------
-    -- 10.3 Reserve pending and successful refund amounts.
-    -- --------------------------------------------------------
-
-    SELECT COALESCE(
-        SUM(refund.amount_minor),
-        0
-    )
-    INTO v_reserved_amount
-    FROM public.payment_refunds AS refund
-    WHERE refund.transaction_id = NEW.transaction_id
-      AND refund.id IS DISTINCT FROM NEW.id
-      AND refund.status IN (
-          'requested',
-          'pending',
-          'succeeded'
-      );
+    -- Reserve requested, pending and successful amounts.
+    SELECT COALESCE(SUM(r.amount_minor), 0)
+    INTO v_reserved
+    FROM public.payment_refunds r
+    WHERE r.transaction_id = NEW.transaction_id
+      AND r.id IS DISTINCT FROM NEW.id
+      AND r.status IN ('requested', 'pending', 'succeeded');
 
 
-    IF NEW.status IN (
-        'requested',
-        'pending',
-        'succeeded'
-    ) THEN
-
-        v_reserved_amount :=
-            v_reserved_amount + NEW.amount_minor;
-
+    IF NEW.status IN ('requested', 'pending', 'succeeded') THEN
+        v_reserved := v_reserved + NEW.amount_minor;
     END IF;
 
 
-    IF v_reserved_amount > v_payment.amount_minor THEN
-
+    IF v_reserved > v_payment.amount_minor THEN
         RAISE EXCEPTION
-            'Combined requested, pending and successful refunds cannot exceed the original payment amount.';
-
+            'Combined requested, pending and successful refunds exceed original payment.';
     END IF;
 
 
@@ -1078,7 +981,7 @@ $function$;
 
 
 -- ============================================================
--- 11. SYNCHRONISE SUCCESSFUL REFUNDS
+-- 11. SYNCHRONIZE SUCCESSFUL REFUNDS
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION private.sync_payment_refund_totals()
@@ -1089,62 +992,50 @@ SET search_path = ''
 AS $function$
 
 DECLARE
-    v_transaction_id UUID;
+    v_transaction UUID;
     v_payment public.payment_transactions%ROWTYPE;
-    v_total_refunded NUMERIC;
+    v_total NUMERIC;
 
 BEGIN
 
-    v_transaction_id := NEW.transaction_id;
-
+    v_transaction := NEW.transaction_id;
 
     SELECT *
     INTO v_payment
-    FROM public.payment_transactions AS payment
-    WHERE payment.id = v_transaction_id
+    FROM public.payment_transactions p
+    WHERE p.id = v_transaction
     FOR UPDATE;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION
-            'Payment transaction could not be found while synchronising refunds.';
+            'Payment not found during refund synchronization.';
     END IF;
 
 
-    SELECT COALESCE(
-        SUM(refund.amount_minor),
-        0
-    )
-    INTO v_total_refunded
-    FROM public.payment_refunds AS refund
-    WHERE refund.transaction_id = v_transaction_id
-      AND refund.status = 'succeeded';
+    SELECT COALESCE(SUM(r.amount_minor), 0)
+    INTO v_total
+    FROM public.payment_refunds r
+    WHERE r.transaction_id = v_transaction
+      AND r.status = 'succeeded';
 
 
-    IF v_total_refunded > v_payment.amount_minor THEN
-
+    IF v_total > v_payment.amount_minor THEN
         RAISE EXCEPTION
-            'Cumulative successful refunds cannot exceed the original payment amount.';
-
+            'Successful refunds exceed original payment amount.';
     END IF;
 
 
     UPDATE public.payment_transactions
     SET
-        refunded_amount_minor = v_total_refunded::BIGINT,
-
+        refunded_amount_minor = v_total::BIGINT,
         status = CASE
-
-            WHEN v_total_refunded = 0
+            WHEN v_total = 0
                 THEN payment_transactions.status
-
-            WHEN v_total_refunded = payment_transactions.amount_minor
+            WHEN v_total = payment_transactions.amount_minor
                 THEN 'refunded'
-
             ELSE 'partially_refunded'
-
         END
-
-    WHERE id = v_transaction_id;
+    WHERE id = v_transaction;
 
 
     RETURN NULL;
@@ -1167,17 +1058,10 @@ AS $function$
 
 BEGIN
 
-    IF NEW.status IN (
-        'succeeded',
-        'failed',
-        'cancelled'
-    )
-    AND OLD.status IS DISTINCT FROM NEW.status THEN
+    IF NEW.status IN ('succeeded', 'failed', 'cancelled')
+       AND OLD.status IS DISTINCT FROM NEW.status THEN
 
-        NEW.processed_at := COALESCE(
-            NEW.processed_at,
-            NOW()
-        );
+        NEW.processed_at := COALESCE(NEW.processed_at, NOW());
 
     END IF;
 
@@ -1192,8 +1076,7 @@ $function$;
 -- 13. REFUND TRIGGERS
 -- ============================================================
 
-DROP TRIGGER IF EXISTS
-payment_refund_integrity
+DROP TRIGGER IF EXISTS payment_refund_integrity
 ON public.payment_refunds;
 
 CREATE TRIGGER payment_refund_integrity
@@ -1203,8 +1086,7 @@ FOR EACH ROW
 EXECUTE FUNCTION private.enforce_payment_refund_integrity();
 
 
-DROP TRIGGER IF EXISTS
-payment_refund_processed_timestamp
+DROP TRIGGER IF EXISTS payment_refund_processed_timestamp
 ON public.payment_refunds;
 
 CREATE TRIGGER payment_refund_processed_timestamp
@@ -1214,8 +1096,7 @@ FOR EACH ROW
 EXECUTE FUNCTION private.set_payment_refund_processed_timestamp();
 
 
-DROP TRIGGER IF EXISTS
-payment_refund_total_sync
+DROP TRIGGER IF EXISTS payment_refund_total_sync
 ON public.payment_refunds;
 
 CREATE TRIGGER payment_refund_total_sync
@@ -1238,41 +1119,36 @@ AS $function$
 
 DECLARE
     v_table RECORD;
-    v_has_records BOOLEAN;
+    v_exists BOOLEAN;
 
 BEGIN
 
     IF NEW.minor_unit_exponent
-        IS NOT DISTINCT FROM OLD.minor_unit_exponent THEN
-
+       IS NOT DISTINCT FROM OLD.minor_unit_exponent THEN
         RETURN NEW;
-
     END IF;
 
-
-    -- Prevent exponent changes after any public financial
-    -- or configuration record has used this currency.
 
     FOR v_table IN
 
         SELECT
-            namespace.nspname AS schema_name,
-            relation.relname AS table_name
+            n.nspname AS schema_name,
+            c.relname AS table_name
 
-        FROM pg_catalog.pg_class AS relation
+        FROM pg_catalog.pg_class c
 
-        INNER JOIN pg_catalog.pg_namespace AS namespace
-            ON namespace.oid = relation.relnamespace
+        JOIN pg_catalog.pg_namespace n
+          ON n.oid = c.relnamespace
 
-        INNER JOIN pg_catalog.pg_attribute AS attribute
-            ON attribute.attrelid = relation.oid
+        JOIN pg_catalog.pg_attribute a
+          ON a.attrelid = c.oid
 
-        WHERE namespace.nspname = 'public'
-          AND relation.relkind IN ('r', 'p')
-          AND attribute.attname = 'currency_code'
-          AND attribute.attnum > 0
-          AND NOT attribute.attisdropped
-          AND relation.oid <> 'public.currencies'::REGCLASS
+        WHERE n.nspname = 'public'
+          AND c.relkind IN ('r', 'p')
+          AND a.attname = 'currency_code'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND c.oid <> 'public.currencies'::REGCLASS
 
     LOOP
 
@@ -1286,18 +1162,16 @@ BEGIN
             v_table.schema_name,
             v_table.table_name
         )
-        INTO v_has_records
+        INTO v_exists
         USING OLD.currency_code;
 
 
-        IF v_has_records THEN
-
+        IF v_exists THEN
             RAISE EXCEPTION
-                'Currency exponent cannot be changed because records already use currency % in table %.%. Use a controlled currency migration.',
+                'Currency exponent cannot change: currency % is already used in %.%.',
                 OLD.currency_code,
                 v_table.schema_name,
                 v_table.table_name;
-
         END IF;
 
     END LOOP;
@@ -1310,8 +1184,7 @@ END;
 $function$;
 
 
-DROP TRIGGER IF EXISTS
-currency_exponent_protection
+DROP TRIGGER IF EXISTS currency_exponent_protection
 ON public.currencies;
 
 CREATE TRIGGER currency_exponent_protection
@@ -1327,8 +1200,7 @@ EXECUTE FUNCTION private.protect_currency_exponent();
 
 REVOKE UPDATE
 ON public.payment_transactions
-FROM service_role;
-
+FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT UPDATE (
     provider_id,
@@ -1352,8 +1224,7 @@ TO service_role;
 
 REVOKE UPDATE
 ON public.payment_refunds
-FROM service_role;
-
+FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT UPDATE (
     status,
@@ -1371,8 +1242,7 @@ TO service_role;
 
 REVOKE UPDATE
 ON public.payment_events
-FROM service_role;
-
+FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT UPDATE (
     processing_status,
@@ -1388,8 +1258,7 @@ TO service_role;
 
 REVOKE UPDATE
 ON public.currencies
-FROM service_role;
-
+FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT UPDATE (
     currency_name,
@@ -1452,12 +1321,11 @@ FROM PUBLIC, anon, authenticated;
 
 DO $$
 DECLARE
-    v_missing_triggers INTEGER;
+    v_missing INTEGER;
 BEGIN
 
     SELECT COUNT(*)
-    INTO v_missing_triggers
-
+    INTO v_missing
     FROM (
         VALUES
             ('payment_transactions', 'payment_transaction_integrity'),
@@ -1473,35 +1341,25 @@ BEGIN
     ) AS expected(table_name, trigger_name)
 
     WHERE NOT EXISTS (
-
         SELECT 1
-
-        FROM pg_catalog.pg_trigger AS trigger_record
-
-        INNER JOIN pg_catalog.pg_class AS relation
-            ON relation.oid = trigger_record.tgrelid
-
-        INNER JOIN pg_catalog.pg_namespace AS namespace
-            ON namespace.oid = relation.relnamespace
-
-        WHERE namespace.nspname = 'public'
-          AND relation.relname = expected.table_name
-          AND trigger_record.tgname = expected.trigger_name
-          AND NOT trigger_record.tgisinternal
-
+        FROM pg_catalog.pg_trigger t
+        JOIN pg_catalog.pg_class c
+          ON c.oid = t.tgrelid
+        JOIN pg_catalog.pg_namespace n
+          ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND c.relname = expected.table_name
+          AND t.tgname = expected.trigger_name
+          AND NOT t.tgisinternal
     );
 
 
-    IF v_missing_triggers > 0 THEN
-
+    IF v_missing > 0 THEN
         RAISE EXCEPTION
             'Migration 026 verification failed: % required triggers are missing.',
-            v_missing_triggers;
-
+            v_missing;
     END IF;
 
-
-    -- service_role must not update original payment amount.
 
     IF pg_catalog.has_column_privilege(
         'service_role',
@@ -1509,14 +1367,10 @@ BEGIN
         'amount_minor',
         'UPDATE'
     ) THEN
-
         RAISE EXCEPTION
             'Migration 026 verification failed: service_role can update payment amount.';
-
     END IF;
 
-
-    -- service_role must not update payment refund totals.
 
     IF pg_catalog.has_column_privilege(
         'service_role',
@@ -1524,14 +1378,21 @@ BEGIN
         'refunded_amount_minor',
         'UPDATE'
     ) THEN
-
         RAISE EXCEPTION
-            'Migration 026 verification failed: service_role can update refunded amount directly.';
-
+            'Migration 026 verification failed: service_role can directly update refund totals.';
     END IF;
 
 
-    -- service_role must not update event payloads.
+    IF pg_catalog.has_column_privilege(
+        'service_role',
+        'public.payment_refunds',
+        'amount_minor',
+        'UPDATE'
+    ) THEN
+        RAISE EXCEPTION
+            'Migration 026 verification failed: service_role can update refund amount.';
+    END IF;
+
 
     IF pg_catalog.has_column_privilege(
         'service_role',
@@ -1539,14 +1400,10 @@ BEGIN
         'payload_summary',
         'UPDATE'
     ) THEN
-
         RAISE EXCEPTION
-            'Migration 026 verification failed: service_role can rewrite payment event payloads.';
-
+            'Migration 026 verification failed: service_role can modify event payload.';
     END IF;
 
-
-    -- service_role must not update currency exponent.
 
     IF pg_catalog.has_column_privilege(
         'service_role',
@@ -1554,29 +1411,20 @@ BEGIN
         'minor_unit_exponent',
         'UPDATE'
     ) THEN
-
         RAISE EXCEPTION
-            'Migration 026 verification failed: service_role can update currency exponent.';
-
+            'Migration 026 verification failed: service_role can modify currency exponent.';
     END IF;
 
 
     RAISE NOTICE
-        'REWARIO MIGRATION 026 FINAL REVISION INSTALLED SUCCESSFULLY.';
-
-    RAISE NOTICE
-        'Payment, event, refund and currency integrity controls verified.';
-
-    RAISE NOTICE
-        'Refund reservations and cumulative refund accounting enabled.';
-
-    RAISE NOTICE
-        'Restricted backend update privileges verified.';
+        'Migration 026 completed its structural and privilege verification.';
 
 END;
 $$;
 
 
+COMMIT;
+
 -- ============================================================
--- END OF MIGRATION 026 — FINAL REVISION
+-- END OF MIGRATION 026
 -- ============================================================
