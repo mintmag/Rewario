@@ -4,24 +4,15 @@
 -- STAGE 9.9.10
 -- MIGRATION 027
 -- PAYMENT PROVIDER CONFIGURATION INTEGRITY
--- FINAL CORRECTED REVISION
+-- FINAL REPLACEMENT
 -- ============================================================
+
+-- Protects provider configurations referenced by payment history.
+-- Enforces consistency between a payment and its selected provider
+-- configuration.
+-- Validates provider and configuration eligibility for new routing.
 --
--- Protects historical provider configuration identity.
---
--- Validates payment/provider/configuration consistency:
---   1. Provider identity
---   2. Country
---   3. Currency
---   4. Payment method
---   5. Transaction amount limits
---   6. Provider collection capability
---   7. Provider and configuration availability
---
--- Existing payment records are preserved.
---
--- This migration does not process payments or communicate
--- with external payment providers.
+-- Does not process payments or communicate with external providers.
 --
 -- ============================================================
 
@@ -53,10 +44,8 @@ BEGIN
         INTO v_is_referenced;
 
         IF v_is_referenced THEN
-
             RAISE EXCEPTION
-                'A provider configuration referenced by payment history cannot be deleted.';
-
+                'Cannot delete a provider configuration referenced by payment history.';
         END IF;
 
         RETURN OLD;
@@ -77,47 +66,29 @@ BEGIN
     END IF;
 
 
-    -- Historical provider identity must remain unchanged.
-
     IF NEW.provider_id IS DISTINCT FROM OLD.provider_id THEN
-
         RAISE EXCEPTION
-            'Provider identity cannot change after payment history references this configuration.';
-
+            'Cannot change provider identity after payment history references this configuration.';
     END IF;
 
-
-    -- Historical country must remain unchanged.
 
     IF NEW.country_id IS DISTINCT FROM OLD.country_id THEN
-
         RAISE EXCEPTION
-            'Provider configuration country cannot change after payment history references it.';
-
+            'Cannot change provider configuration country after payment history references it.';
     END IF;
 
-
-    -- Historical currency must remain unchanged.
 
     IF NEW.currency_code IS DISTINCT FROM OLD.currency_code THEN
-
         RAISE EXCEPTION
-            'Provider configuration currency cannot change after payment history references it.';
-
+            'Cannot change provider configuration currency after payment history references it.';
     END IF;
 
-
-    -- Historical payment method must remain unchanged.
 
     IF NEW.payment_method IS DISTINCT FROM OLD.payment_method THEN
-
         RAISE EXCEPTION
-            'Provider configuration payment method cannot change after payment history references it.';
-
+            'Cannot change provider configuration payment method after payment history references it.';
     END IF;
 
-
-    -- Historical amount limits must remain unchanged.
 
     IF NEW.minimum_amount_minor
         IS DISTINCT FROM OLD.minimum_amount_minor
@@ -126,7 +97,7 @@ BEGIN
         IS DISTINCT FROM OLD.maximum_amount_minor THEN
 
         RAISE EXCEPTION
-            'Provider configuration amount limits cannot change after payment history references it. Create a new configuration instead.';
+            'Cannot change historical provider amount limits. Create a new provider configuration instead.';
 
     END IF;
 
@@ -159,7 +130,7 @@ private.protect_referenced_payment_provider_config();
 
 
 -- ============================================================
--- 3. VALIDATE COMPLETE PAYMENT ROUTING CONSISTENCY
+-- 3. VALIDATE PAYMENT ROUTING AND PROVIDER ELIGIBILITY
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION
@@ -178,11 +149,8 @@ DECLARE
 
 BEGIN
 
-    -- --------------------------------------------------------
-    -- 3.1 No selected configuration means routing is not yet
-    --     assigned. Existing independent provider references
-    --     remain subject to their foreign-key constraints.
-    -- --------------------------------------------------------
+    -- A payment without a selected configuration has not yet
+    -- completed provider routing.
 
     IF NEW.provider_config_id IS NULL THEN
         RETURN NEW;
@@ -190,10 +158,7 @@ BEGIN
 
 
     -- --------------------------------------------------------
-    -- 3.2 Lock and retrieve the selected configuration.
-    --
-    -- FOR SHARE prevents concurrent modification or deletion
-    -- while this payment transaction is being validated.
+    -- 3.1 Lock and retrieve the selected configuration.
     -- --------------------------------------------------------
 
     SELECT config.*
@@ -208,88 +173,69 @@ BEGIN
 
 
     IF NOT FOUND THEN
-
         RAISE EXCEPTION
             'Selected payment provider configuration does not exist.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.3 Configuration must be enabled.
+    -- 3.2 Configuration availability.
     -- --------------------------------------------------------
 
     IF v_config.is_enabled IS NOT TRUE THEN
-
         RAISE EXCEPTION
             'Selected payment provider configuration is disabled.';
-
     END IF;
 
-
-    -- --------------------------------------------------------
-    -- 3.4 Configuration must not be in maintenance mode.
-    -- --------------------------------------------------------
 
     IF v_config.maintenance_mode IS TRUE THEN
-
         RAISE EXCEPTION
             'Selected payment provider configuration is in maintenance mode.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.5 Provider identity must match the payment transaction.
+    -- 3.3 Provider identity consistency.
     -- --------------------------------------------------------
 
     IF NEW.provider_id IS DISTINCT FROM v_config.provider_id THEN
-
         RAISE EXCEPTION
-            'Payment provider ID does not match the selected provider configuration.';
-
+            'Payment provider ID does not match the selected configuration.';
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.6 Country must match the configuration.
+    -- 3.4 Country consistency.
     -- --------------------------------------------------------
 
     IF NEW.country_id IS DISTINCT FROM v_config.country_id THEN
-
         RAISE EXCEPTION
             'Payment country does not match the selected provider configuration.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.7 Currency must match the configuration.
+    -- 3.5 Currency consistency.
     -- --------------------------------------------------------
 
     IF NEW.currency_code IS DISTINCT FROM v_config.currency_code THEN
-
         RAISE EXCEPTION
             'Payment currency does not match the selected provider configuration.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.8 Payment method must match the configuration.
+    -- 3.6 Payment method consistency.
     -- --------------------------------------------------------
 
     IF NEW.payment_method IS DISTINCT FROM v_config.payment_method THEN
-
         RAISE EXCEPTION
             'Payment method does not match the selected provider configuration.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.9 Transaction amount must satisfy the configured
-    --     minimum amount, where one is specified.
+    -- 3.7 Minimum transaction amount.
     -- --------------------------------------------------------
 
     IF v_config.minimum_amount_minor IS NOT NULL
@@ -303,8 +249,7 @@ BEGIN
 
 
     -- --------------------------------------------------------
-    -- 3.10 Transaction amount must satisfy the configured
-    --      maximum amount, where one is specified.
+    -- 3.8 Maximum transaction amount.
     -- --------------------------------------------------------
 
     IF v_config.maximum_amount_minor IS NOT NULL
@@ -318,7 +263,7 @@ BEGIN
 
 
     -- --------------------------------------------------------
-    -- 3.11 Lock and retrieve the actual provider.
+    -- 3.9 Lock and retrieve the provider.
     -- --------------------------------------------------------
 
     SELECT provider.*
@@ -333,50 +278,34 @@ BEGIN
 
 
     IF NOT FOUND THEN
-
         RAISE EXCEPTION
             'Selected payment provider does not exist.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.12 Provider must be active.
+    -- 3.10 Provider availability.
     -- --------------------------------------------------------
 
     IF v_provider.is_active IS NOT TRUE THEN
-
         RAISE EXCEPTION
             'Selected payment provider is inactive.';
-
     END IF;
 
-
-    -- --------------------------------------------------------
-    -- 3.13 Provider must not be in maintenance mode.
-    -- --------------------------------------------------------
 
     IF v_provider.maintenance_mode IS TRUE THEN
-
         RAISE EXCEPTION
             'Selected payment provider is in maintenance mode.';
-
     END IF;
 
 
     -- --------------------------------------------------------
-    -- 3.14 Provider must support collections.
-    --
-    -- This table represents incoming payment transactions.
-    -- A provider configured only for payouts cannot be used
-    -- for these payment transactions.
+    -- 3.11 Provider collection capability.
     -- --------------------------------------------------------
 
     IF v_provider.supports_collections IS NOT TRUE THEN
-
         RAISE EXCEPTION
             'Selected payment provider does not support payment collections.';
-
     END IF;
 
 
@@ -417,7 +346,7 @@ private.validate_payment_provider_config_eligibility();
 
 
 -- ============================================================
--- 5. RESTRICT DIRECT EXECUTION OF INTERNAL FUNCTIONS
+-- 5. RESTRICT DIRECT FUNCTION EXECUTION
 -- ============================================================
 
 REVOKE ALL ON FUNCTION
@@ -431,7 +360,7 @@ FROM PUBLIC, anon, authenticated;
 
 
 -- ============================================================
--- 6. VERIFY REQUIRED TRIGGERS
+-- 6. STRUCTURAL VERIFICATION
 -- ============================================================
 
 DO $$
@@ -490,23 +419,23 @@ BEGIN
     IF v_missing_triggers > 0 THEN
 
         RAISE EXCEPTION
-            'Migration 027 verification failed. Missing required triggers: %.',
+            'Migration 027 verification failed. Missing triggers: %.',
             v_missing_triggers;
 
     END IF;
 
 
     RAISE NOTICE
-        'REWARIO MIGRATION 027 FINAL REVISION INSTALLED SUCCESSFULLY.';
+        'REWARIO MIGRATION 027 STRUCTURAL VERIFICATION PASSED.';
 
     RAISE NOTICE
-        'Provider configuration historical identity is protected.';
+        'Referenced provider configurations are protected.';
 
     RAISE NOTICE
-        'Payment provider, country, currency and payment method consistency is enforced.';
+        'Payment routing consistency is enforced.';
 
     RAISE NOTICE
-        'Provider amount limits and collection eligibility are enforced.';
+        'Provider collection eligibility is enforced.';
 
 END;
 
@@ -514,5 +443,5 @@ $$;
 
 
 -- ============================================================
--- END OF REWARIO MIGRATION 027
+-- END OF MIGRATION 027
 -- ============================================================
