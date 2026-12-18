@@ -79,6 +79,7 @@ DECLARE
     v_claim_two public.gift_credential_outbox%ROWTYPE;
     v_claim_reclaimed public.gift_credential_outbox%ROWTYPE;
     v_claim_retry public.gift_credential_outbox%ROWTYPE;
+    v_live_lease_token UUID := '90000000-0000-4000-8000-000000000025';
     v_completion JSONB;
 BEGIN
     -- First claim is exclusive and establishes a short lease.
@@ -203,6 +204,15 @@ BEGIN
         RAISE EXCEPTION 'Failed outbox delivery was not safely reclaimed.';
     END IF;
 
+    -- A live 20th attempt must retain its lease until the worker finishes or the lease expires.
+    IF (SELECT status FROM public.gift_credential_outbox
+        WHERE gift_id = '40000000-0000-4000-8000-000000000025') <> 'processing'
+       OR (SELECT claim_token FROM public.gift_credential_outbox
+           WHERE gift_id = '40000000-0000-4000-8000-000000000025') <> v_live_lease_token
+    THEN
+        RAISE EXCEPTION 'An active final-attempt lease was expired prematurely.';
+    END IF;
+
     -- Expired and exhausted rows are marked expired, never claimed.
     PERFORM public.claim_gift_credential_outbox(10);
 
@@ -212,6 +222,18 @@ BEGIN
            WHERE gift_id = '40000000-0000-4000-8000-000000000024') <> 'expired'
     THEN
         RAISE EXCEPTION 'Expired or exhausted outbox items were not closed.';
+    END IF;
+
+    UPDATE public.gift_credential_outbox
+    SET lease_expires_at = NOW() - INTERVAL '1 second'
+    WHERE gift_id = '40000000-0000-4000-8000-000000000025';
+
+    PERFORM public.claim_gift_credential_outbox(10);
+
+    IF (SELECT status FROM public.gift_credential_outbox
+        WHERE gift_id = '40000000-0000-4000-8000-000000000025') <> 'expired'
+    THEN
+        RAISE EXCEPTION 'Exhausted final-attempt row was not expired after its lease ended.';
     END IF;
 
     IF pg_catalog.has_function_privilege(
