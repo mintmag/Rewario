@@ -148,11 +148,11 @@ const handler = createEdgeHandler(async (request, context) => {
   const audit = createAuditService(service);
   await audit.record({
     category: "payment",
-    action: "verified",
+    action: "payment_confirmed",
     outcome: "success",
     actor: { type: "customer", id: user.id },
     resource: {
-      type: "payment_transaction",
+      type: "payment",
       id: payment.id,
       name: payment.merchant_reference,
     },
