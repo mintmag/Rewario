@@ -8,6 +8,7 @@
 
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { activatePaidGiftCredentials } from "../_shared/gift-activation.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
 import {
   assertPaystackPaymentMatches,
@@ -261,6 +262,8 @@ const handler = createEdgeHandler(async (request, context) => {
         gift_id: payment.related_entity_id,
         amount_minor: String(payment.amount_minor),
         currency: "NGN",
+        credential_outbox_id: giftActivation.outboxId,
+        credential_outbox_status: giftActivation.outboxStatus,
       },
     });
 
@@ -279,8 +282,14 @@ const handler = createEdgeHandler(async (request, context) => {
       payment_transaction_id: payment.id,
       gift_id: payment.related_entity_id,
       funding: confirmation.data,
+      gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus },
     });
-  } catch (error) {
+  }
+
+  const giftActivation = await activatePaidGiftCredentials(
+    service,
+    payment.related_entity_id,
+  ); catch (error) {
     try {
       await service.from("payment_events")
         .update({ processing_status: "failed" })
