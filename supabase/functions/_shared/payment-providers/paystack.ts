@@ -96,7 +96,11 @@ async function request<T>(
 }
 
 export function createPaystackAdapter(
-  options: { secretKey?: string; fetcher?: PaystackFetch } = {},
+  options: {
+    secretKey?: string;
+    webhookSigningSecret?: string;
+    fetcher?: PaystackFetch;
+  } = {},
 ) {
   const fetcher = options.fetcher ?? fetch;
 
@@ -105,6 +109,42 @@ export function createPaystackAdapter(
     if (supplied) return supplied;
     return readSecret();
   };
+
+  const webhookSecret = (): string => {
+    const supplied = options.webhookSigningSecret?.trim();
+    if (supplied) return supplied;
+    let value: string | undefined;
+    try {
+      value = Deno.env.get("PAYSTACK_WEBHOOK_SIGNING_SECRET")?.trim();
+    } catch {
+      value = undefined;
+    }
+    if (!value) throw new Error("Paystack webhook signing is not configured.");
+    return value;
+  };
+
+  async function hmacSha512(keyText: string, payload: Uint8Array): Promise<Uint8Array> {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(keyText),
+      { name: "HMAC", hash: "SHA-512" },
+      false,
+      ["sign"],
+    );
+    return new Uint8Array(
+      await crypto.subtle.sign("HMAC", key, payload.slice().buffer as ArrayBuffer),
+    );
+  }
+
+  function constantTimeHexMatch(expected: Uint8Array, receivedHex: string): boolean {
+    if (!/^[a-f0-9]{128}$/i.test(receivedHex)) return false;
+    const received = Uint8Array.from(
+      receivedHex.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16)),
+    );
+    let mismatch = expected.length ^ received.length;
+    for (let i = 0; i < expected.length; i++) mismatch |= expected[i] ^ received[i];
+    return mismatch === 0;
+  }
 
   return {
     async initialize(input: PaystackInitializeInput): Promise<PaystackCheckout> {
@@ -202,24 +242,58 @@ export function createPaystackAdapter(
       receivedHex: string,
     ): Promise<boolean> {
       if (!/^[a-f0-9]{128}$/i.test(receivedHex)) return false;
-      const key = await crypto.subtle.importKey(
-        "raw",
-        new TextEncoder().encode(secret()),
-        { name: "HMAC", hash: "SHA-512" },
-        false,
-        ["sign"],
-      );
-      const expected = new Uint8Array(
-        await crypto.subtle.sign("HMAC", key, rawBody.slice().buffer as ArrayBuffer),
-      );
-      const received = Uint8Array.from(
-        receivedHex.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16)),
-      );
-      let mismatch = expected.length ^ received.length;
-      for (let i = 0; i < expected.length; i++) {
-        mismatch |= expected[i] ^ received[i];
+      return constantTimeHexMatch(await hmacSha512(secret(), rawBody), receivedHex);
+    },
+
+    /**
+     * Verify Paystack's timestamped webhook signature against the exact raw
+     * body. During signing-secret rotation Paystack may send multiple v1
+     * signatures; any valid signature is accepted. Timestamp tolerance is
+     * five minutes in either direction.
+     */
+    async verifyWebhookSignature(
+      rawBody: Uint8Array,
+      header: string,
+      nowSeconds = Math.floor(Date.now() / 1000),
+    ): Promise<boolean> {
+      if (!Number.isSafeInteger(nowSeconds) || nowSeconds < 0) return false;
+      const parts = header.split(",").map((part) => part.trim());
+      const timestamps = parts
+        .filter((part) => part.startsWith("t="))
+        .map((part) => part.slice(2));
+      if (timestamps.length !== 1 || !/^\\d{1,12}$/.test(timestamps[0])) return false;
+
+      const timestamp = Number(timestamps[0]);
+      if (!Number.isSafeInteger(timestamp) || Math.abs(nowSeconds - timestamp) > 300) {
+        return false;
       }
-      return mismatch === 0;
+
+      const signatures = parts
+        .filter((part) => part.startsWith("v1="))
+        .map((part) => part.slice(3))
+        .map((value) => {
+          const separator = value.indexOf(":");
+          if (separator < 1) return null;
+          const keyId = value.slice(0, separator);
+          const signature = value.slice(separator + 1);
+          if (!/^whk_[A-Za-z0-9_-]{4,100}$/.test(keyId) || !/^[a-f0-9]{128}$/i.test(signature)) {
+            return null;
+          }
+          return signature;
+        })
+        .filter((value): value is string => value !== null);
+
+      if (signatures.length === 0) return false;
+      const prefix = new TextEncoder().encode(`${timestamp}.`);
+      const signedBody = new Uint8Array(prefix.length + rawBody.length);
+      signedBody.set(prefix, 0);
+      signedBody.set(rawBody, prefix.length);
+      const expected = await hmacSha512(webhookSecret(), signedBody);
+      let matched = false;
+      for (const signature of signatures) {
+        matched = constantTimeHexMatch(expected, signature) || matched;
+      }
+      return matched;
     },
   };
 }
