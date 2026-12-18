@@ -65,7 +65,20 @@ const handler = createEdgeHandler(async (request, context) => {
   if (result.error) {
     const rpcError = result.error as { code?: string };
     if (rpcError.code === "P0001") {
-      return conflictResponse("The gift, redemption session, amount or selected option is no longer available.", { requestId: context.requestId });
+      const reason = typeof rpcError.message === "string" ? rpcError.message : "";
+      if (/session/i.test(reason)) {
+        return conflictResponse("Your redemption authorization has expired. Verify the separate redemption secret again.", { requestId: context.requestId });
+      }
+      if (/amount|balance/i.test(reason)) {
+        return conflictResponse("The requested amount exceeds the currently available gift value.", { requestId: context.requestId });
+      }
+      if (/option/i.test(reason)) {
+        return conflictResponse("The selected redemption option is no longer available.", { requestId: context.requestId });
+      }
+      if (/idempotency/i.test(reason)) {
+        return conflictResponse("This request identifier was already used with different order details.", { requestId: context.requestId });
+      }
+      return conflictResponse("The gift or redemption request is no longer available.", { requestId: context.requestId });
     }
     throw new Error("The redemption reservation could not be recorded.");
   }

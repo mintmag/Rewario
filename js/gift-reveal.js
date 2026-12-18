@@ -374,7 +374,17 @@ orderForm?.addEventListener("submit", async (event) => {
       announceOrder("No unreserved gift value remains. Your existing redemption request is awaiting fulfilment.", "success");
     }
   } catch (error) {
-    announceOrder(error instanceof Error ? error.message : "The redemption request could not be reserved.", "error");
+    const message = error instanceof Error ? error.message : "The redemption request could not be reserved.";
+    if (/redemption authorization has expired/i.test(message)) {
+      redemptionAccessToken = null;
+      redemptionForm.hidden = false;
+      orderPanel.hidden = true;
+      retryOptionsButton.hidden = true;
+      try { sessionStorage.removeItem(REDEMPTION_SESSION_KEY); } catch { /* Ignore unavailable storage. */ }
+      announceRedemption("Your redemption session expired. Enter the separate redemption secret again.", "error");
+    }
+    if (/request identifier was already used/i.test(message)) pendingOrderIdempotencyKey = null;
+    announceOrder(message, "error");
   } finally {
     if (BigInt(currentRemainingValueMinor) > 0n) button.disabled = false;
   }
