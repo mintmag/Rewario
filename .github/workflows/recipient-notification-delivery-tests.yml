@@ -74,6 +74,20 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f supabase/migrations/038_recipient_notification_delivery_controls.sql
 
+      - name: Apply migration 039
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/039_recipient_notification_optout_tokens.sql
+
+      - name: Verify migration 039 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/039_recipient_notification_optout_tokens.sql
+
       - name: Seed consented notification jobs
         env:
           PGPASSWORD: rewario_ci_only
