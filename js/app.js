@@ -3,13 +3,12 @@ import { getSupabaseClient } from "./supabase.js";
 import { getVerifiedUser, signOut } from "./auth.js";
 import { mountNotificationInbox } from "./notifications.js";
 import { mountSentGiftsHistory } from "./sent-gifts.js";
+import { getPublicErrorMessage, showStatusMessage } from "./error-handler.js";
 
 const status = document.querySelector("#dashboard-status");
 const logout = document.querySelector("#sign-out");
-function showError(message) {
-  if (!status) return;
-  status.textContent = message;
-  status.hidden = false;
+function showError(error) {
+  showStatusMessage(status, getPublicErrorMessage(error, "Your dashboard could not be loaded. Please try again."), {kind:"error"});
 }
 
 try {
