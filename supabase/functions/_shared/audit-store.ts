@@ -85,7 +85,7 @@ function buildMetadata(record: AuditRecord): Record<string, unknown> {
     };
   }
 
-  Object.assign(metadata, record.metadata);
+  metadata.application = record.metadata;
   return stripProhibitedKeys(metadata) as Record<string, unknown>;
 }
 
