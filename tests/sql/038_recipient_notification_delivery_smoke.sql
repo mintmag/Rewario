@@ -183,7 +183,7 @@ BEGIN
     v_optout := public.issue_recipient_notification_optout_token(
         v_sms_job.id,
         v_sms_job.claim_token,
-        pg_catalog.encode(extensions.digest(v_token, 'sha256'), 'hex')
+        pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_token, 'UTF8')), 'hex')
     );
 
     IF v_optout->>'issued' <> 'true' THEN
@@ -191,14 +191,14 @@ BEGIN
     END IF;
 
     v_optout := public.consume_recipient_notification_optout_token(
-        pg_catalog.encode(extensions.digest(repeat('b', 64), 'sha256'), 'hex')
+        pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(repeat('b', 64), 'UTF8')), 'hex')
     );
     IF v_optout->>'processed' <> 'false' THEN
         RAISE EXCEPTION 'An invalid opt-out token was accepted.';
     END IF;
 
     v_optout := public.consume_recipient_notification_optout_token(
-        pg_catalog.encode(extensions.digest(v_token, 'sha256'), 'hex')
+        pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_token, 'UTF8')), 'hex')
     );
     IF v_optout->>'processed' <> 'true' THEN
         RAISE EXCEPTION 'A valid opt-out token did not withdraw recipient consent.';
@@ -245,7 +245,7 @@ BEGIN
     END IF;
 
     v_optout := public.consume_recipient_notification_optout_token(
-        pg_catalog.encode(extensions.digest(v_token, 'sha256'), 'hex')
+        pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_token, 'UTF8')), 'hex')
     );
     IF v_optout->>'processed' <> 'false' THEN
         RAISE EXCEPTION 'A one-time opt-out token was accepted more than once.';
