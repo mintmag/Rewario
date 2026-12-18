@@ -79,6 +79,10 @@ A CI run exposed that an injected webhook signing secret bypassed the same `whse
 
 
 
+## Webhook payload validation
+
+The signed webhook receiver uses a shared strict parser for the event name, payment reference and provider transaction ID. It rejects malformed objects, missing references, non-numeric IDs and unsafe integer IDs before attempting payment lookup. Parser regression tests cover valid numeric and numeric-string IDs plus malformed payload cases.
+
 ## Additional retry and redirect hardening
 
 - Payment-reference reservation recovery now accepts the interrupted state where the payment row exists but `provider_reference` is still null. It restores the original immutable merchant reference and refuses to overwrite a different provider reference.
