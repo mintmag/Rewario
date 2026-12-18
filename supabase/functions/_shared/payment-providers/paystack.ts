@@ -182,10 +182,22 @@ export function createPaystackAdapter(
         body: JSON.stringify(body),
       }, secret(), fetcher);
 
+      let checkoutUrl: URL | null = null;
+      try {
+        checkoutUrl = new URL(data.authorization_url);
+      } catch {
+        // Invalid provider URLs are rejected before they can be returned.
+      }
       if (
-        typeof data.authorization_url !== "string" ||
-        !data.authorization_url.startsWith("https://checkout.paystack.com/") ||
+        !checkoutUrl ||
+        checkoutUrl.protocol !== "https:" ||
+        checkoutUrl.hostname !== "checkout.paystack.com" ||
+        checkoutUrl.username !== "" ||
+        checkoutUrl.password !== "" ||
+        checkoutUrl.port !== "" ||
+        checkoutUrl.pathname.length <= 1 ||
         typeof data.access_code !== "string" ||
+        data.access_code.length === 0 ||
         data.reference !== input.reference
       ) {
         throw new Error("Payment provider returned an invalid checkout session.");
