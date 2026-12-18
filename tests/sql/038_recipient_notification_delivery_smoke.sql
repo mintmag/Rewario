@@ -22,15 +22,23 @@ BEGIN
         ('resend', FALSE, TRUE);
 
     INSERT INTO public.notification_provider_configs (
-        provider_id, country_code, channel, environment, is_active, is_primary
+        provider_id, country_code, channel, environment,
+        secret_reference, sender_identifier, configuration,
+        is_active, is_primary
     )
-    SELECT id, 'NG', 'sms', 'production', FALSE, TRUE
+    SELECT id, 'NG', 'sms', 'production',
+        'TERMII_API_KEY', 'TERMII_SENDER_ID',
+        '{"from_secret_name":"TERMII_FROM"}'::JSONB, FALSE, TRUE
     FROM public.notification_providers WHERE provider_code = 'termii'
     UNION ALL
-    SELECT id, 'NG', 'whatsapp', 'production', FALSE, TRUE
+    SELECT id, 'NG', 'whatsapp', 'production',
+        'META_WHATSAPP_ACCESS_TOKEN', 'META_WHATSAPP_PHONE_NUMBER_ID',
+        '{"graph_api_version_secret_name":"META_GRAPH_API_VERSION","template_approved":true,"approved_template_name":"rewario_gift_received_v1","template_language_code":"en"}'::JSONB,
+        FALSE, TRUE
     FROM public.notification_providers WHERE provider_code = 'meta_whatsapp'
     UNION ALL
-    SELECT id, 'NG', 'email', 'production', FALSE, TRUE
+    SELECT id, 'NG', 'email', 'production',
+        'RESEND_API_KEY', 'RESEND_FROM_EMAIL', '{}'::JSONB, FALSE, TRUE
     FROM public.notification_providers WHERE provider_code = 'resend';
 
     SELECT COUNT(*) INTO v_claimed
