@@ -69,6 +69,14 @@
         </form>
         <p id="gift-redemption-order-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
       </section>
+      <section id="gift-redemption-history" class="redemption-history" hidden aria-labelledby="redemption-history-title">
+        <div class="redemption-history-heading">
+          <div><h3 id="redemption-history-title">Your redemption requests</h3><p class="reveal-note">Track the status of requests made with this gift.</p></div>
+          <button id="refresh-redemption-history" class="button button-secondary" type="button">Refresh</button>
+        </div>
+        <p id="redemption-history-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+        <div id="redemption-history-list" class="redemption-history-list"></div>
+      </section>
       <p class="reveal-note">A redemption request reserves the selected amount. The financial ledger is debited only after trusted fulfilment is confirmed. Failed or cancelled requests release the reservation.</p>
     </section>
   </main>
