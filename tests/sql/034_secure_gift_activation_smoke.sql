@@ -119,7 +119,7 @@ BEGIN
         '40000000-0000-4000-8000-000000000011',
         repeat('a', 64),
         repeat('b', 64),
-        pg_catalog.encode(pg_catalog.convert_to('ciphertext-one', 'UTF8'), 'base64'),
+        pg_catalog.encode(pg_catalog.convert_to('ciphertext-one-with-enough-encrypted-payload-bytes', 'UTF8'), 'base64'),
         repeat('a', 24),
         'v1'
     );
@@ -179,7 +179,7 @@ BEGIN
         '40000000-0000-4000-8000-000000000012',
         repeat('e', 64),
         repeat('f', 64),
-        pg_catalog.encode(pg_catalog.convert_to('ciphertext-two', 'UTF8'), 'base64'),
+        pg_catalog.encode(pg_catalog.convert_to('ciphertext-two-with-enough-encrypted-payload-bytes', 'UTF8'), 'base64'),
         repeat('c', 24),
         'v1'
     );
@@ -196,7 +196,7 @@ BEGIN
             '40000000-0000-4000-8000-000000000013',
             repeat('1', 64),
             repeat('2', 64),
-            pg_catalog.encode(pg_catalog.convert_to('ciphertext-three', 'UTF8'), 'base64'),
+            pg_catalog.encode(pg_catalog.convert_to('ciphertext-three-with-enough-encrypted-payload-bytes', 'UTF8'), 'base64'),
             repeat('d', 24),
             'v1'
         );
