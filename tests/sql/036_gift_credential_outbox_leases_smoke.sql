@@ -77,6 +77,7 @@ DO $test$
 DECLARE
     v_claim_one public.gift_credential_outbox%ROWTYPE;
     v_claim_two public.gift_credential_outbox%ROWTYPE;
+    v_claim_reclaimed public.gift_credential_outbox%ROWTYPE;
     v_claim_retry public.gift_credential_outbox%ROWTYPE;
     v_completion JSONB;
 BEGIN
@@ -105,9 +106,42 @@ BEGIN
         RAISE EXCEPTION 'Outbox claim did not skip an actively leased row.';
     END IF;
 
+    -- An expired lease can be reclaimed; the new worker receives a new token.
+    UPDATE public.gift_credential_outbox
+    SET lease_expires_at = NOW() - INTERVAL '1 second'
+    WHERE id = v_claim_one.id;
+
+    SELECT * INTO v_claim_reclaimed
+    FROM public.claim_gift_credential_outbox(1);
+
+    IF v_claim_reclaimed.id <> v_claim_one.id
+       OR v_claim_reclaimed.status <> 'processing'
+       OR v_claim_reclaimed.attempt_count <> 2
+       OR v_claim_reclaimed.claim_token = v_claim_one.claim_token
+    THEN
+        RAISE EXCEPTION 'Expired outbox lease was not safely reclaimed.';
+    END IF;
+
+    -- The previous worker's token is now stale and cannot complete the row.
+    BEGIN
+        PERFORM public.complete_gift_credential_outbox(
+            v_claim_one.id,
+            v_claim_one.claim_token,
+            'delivered',
+            'resend-message-stale',
+            NULL
+        );
+        RAISE EXCEPTION 'Expired lease token was accepted after reclaim.';
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLERRM = 'Expired lease token was accepted after reclaim.' THEN
+                RAISE;
+            END IF;
+    END;
+
     v_completion := public.complete_gift_credential_outbox(
-        v_claim_one.id,
-        v_claim_one.claim_token,
+        v_claim_reclaimed.id,
+        v_claim_reclaimed.claim_token,
         'delivered',
         'resend-message-123',
         NULL
