@@ -107,7 +107,7 @@ BEGIN
         claim_token = NULL,
         lease_expires_at = NULL,
         updated_at = pg_catalog.clock_timestamp()
-    WHERE o.status IN ('pending', 'failed')
+    WHERE o.status IN ('pending', 'failed', 'processing')
       AND (
           o.expires_at <= pg_catalog.clock_timestamp()
           OR o.attempt_count >= 20
@@ -167,6 +167,7 @@ DECLARE
 BEGIN
     IF p_outbox_id IS NULL
        OR p_claim_token IS NULL
+       OR p_delivery_status IS NULL
        OR p_delivery_status NOT IN ('delivered', 'failed', 'expired')
     THEN
         RAISE EXCEPTION 'Gift credential outbox completion request is invalid.';
