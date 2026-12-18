@@ -1,4 +1,5 @@
 import {
+  assertFlutterwavePaymentMatches,
   assertPaystackPaymentMatches,
   isPaystackCheckoutUrl,
   parsePaystackWebhookEvent,
@@ -6,6 +7,7 @@ import {
   resolvePaystackProviderReference,
 } from "./payment-validation.ts";
 import type { PaystackVerifiedTransaction } from "./payment-providers/paystack.ts";
+import type { FlutterwaveVerifiedTransaction } from "./payment-providers/flutterwave.ts";
 
 function verified(overrides: Partial<PaystackVerifiedTransaction> = {}): PaystackVerifiedTransaction {
   return {
@@ -130,3 +132,38 @@ for (const [name, payload] of [
     }
   });
 }
+
+function flutterwaveVerified(
+  overrides: Partial<FlutterwaveVerifiedTransaction> = {},
+): FlutterwaveVerifiedTransaction {
+  return {
+    id: 987654,
+    reference: "RW1234567890abcdef",
+    status: "successful",
+    amountMinor: 5900000n,
+    currency: "NGN",
+    customerEmail: "sender@example.com",
+    ...overrides,
+  };
+}
+
+Deno.test("Flutterwave payment guard accepts an exact verified payment", () => {
+  assertFlutterwavePaymentMatches(expected, flutterwaveVerified());
+});
+
+Deno.test("Flutterwave payment guard rejects amount, reference, currency and customer mismatches", () => {
+  for (const overrides of [
+    { amountMinor: 5899999n },
+    { reference: "RWOTHER123456789" },
+    { currency: "USD" },
+    { customerEmail: "attacker@example.com" },
+    { id: Number.MAX_SAFE_INTEGER + 1 },
+  ]) {
+    try {
+      assertFlutterwavePaymentMatches(expected, flutterwaveVerified(overrides));
+      throw new Error("Expected Flutterwave payment mismatch.");
+    } catch (error) {
+      if (!(error instanceof Error) || error.name !== "PaymentVerificationMismatchError") throw error;
+    }
+  }
+});
