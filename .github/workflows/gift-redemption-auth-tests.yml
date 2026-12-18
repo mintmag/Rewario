@@ -1,0 +1,78 @@
+name: Rewario Gift Redemption Authorization Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/045_secure_gift_redemption_sessions.sql"
+      - "supabase/migrations/044_secure_gift_reveal_sessions.sql"
+      - "tests/sql/044_gift_reveal_fixture.sql"
+      - "tests/sql/045_gift_redemption_*.sql"
+      - ".github/workflows/gift-redemption-auth-tests.yml"
+  push:
+    branches:
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/migrations/045_secure_gift_redemption_sessions.sql"
+      - "supabase/migrations/044_secure_gift_reveal_sessions.sql"
+      - "tests/sql/044_gift_reveal_fixture.sql"
+      - "tests/sql/045_gift_redemption_*.sql"
+      - ".github/workflows/gift-redemption-auth-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-redemption-auth:
+    name: PostgreSQL secure recipient redemption authorization
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: rewario_ci_only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rewario_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Prepare isolated gift fixture
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/044_gift_reveal_fixture.sql
+      - name: Apply migration 044
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/044_secure_gift_reveal_sessions.sql
+      - name: Apply migration 045
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/045_secure_gift_redemption_sessions.sql
+      - name: Verify migration 045 is idempotent
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/045_secure_gift_redemption_sessions.sql
+      - name: Test redemption authorization session boundaries
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/045_gift_redemption_smoke.sql
