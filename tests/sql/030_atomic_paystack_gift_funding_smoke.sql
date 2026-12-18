@@ -152,7 +152,7 @@ BEGIN
             END IF;
     END;
 
-    -- A locked gift-value account must roll back the gift/payment mutations.
+    -- An injected ledger insert failure must roll back prior gift/payment mutations.
     BEGIN
         PERFORM public.confirm_paystack_gift_payment(
             '30000000-0000-4000-8000-000000000002',
@@ -162,10 +162,10 @@ BEGIN
             'second@example.com',
             '987654322'
         );
-        RAISE EXCEPTION 'Locked gift-value account was unexpectedly funded.';
+        RAISE EXCEPTION 'Injected ledger failure was unexpectedly ignored.';
     EXCEPTION
         WHEN OTHERS THEN
-            IF SQLERRM = 'Locked gift-value account was unexpectedly funded.' THEN
+            IF SQLERRM = 'Injected ledger failure was unexpectedly ignored.' THEN
                 RAISE;
             END IF;
     END;
