@@ -82,7 +82,8 @@ export async function parseProviderResponse(
   } catch {
     throw new NotificationProviderError("The notification provider returned an unreadable response.", {
       code: "PROVIDER_INVALID_RESPONSE",
-      retryable: response.status >= 500,
+      retryable: response.status === 429,
+      outcomeUnknown: response.status >= 500,
       httpStatus: response.status,
     });
   }
