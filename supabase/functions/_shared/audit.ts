@@ -699,7 +699,7 @@ function sanitizeIpAddress(
   const ipv4 =
     ipv4Parts.length === 4 &&
     ipv4Parts.every((part) =>
-      /^(0|[1-9]\\d{0,2})$/.test(part) &&
+      /^(0|[1-9]\d{0,2})$/.test(part) &&
       Number(part) <= 255
     );
 
