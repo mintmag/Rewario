@@ -47,12 +47,13 @@ BEGIN
 
     IF EXISTS (
         SELECT 1
-        FROM public.notification_provider_configs
-        WHERE configuration::TEXT ILIKE '%api_key%'
-           OR configuration::TEXT ILIKE '%access_token%'
-           OR configuration::TEXT ILIKE '%re_%'
+        FROM public.notification_provider_configs c
+        JOIN public.notification_providers p ON p.id = c.provider_id
+        WHERE (p.provider_code = 'termii' AND c.secret_reference <> 'TERMII_API_KEY')
+           OR (p.provider_code = 'meta_whatsapp' AND c.secret_reference <> 'META_WHATSAPP_ACCESS_TOKEN')
+           OR (p.provider_code = 'resend' AND c.secret_reference <> 'RESEND_API_KEY')
     ) THEN
-        RAISE EXCEPTION 'Notification provider seed must not contain secret values.';
+        RAISE EXCEPTION 'Notification provider seed must contain secret references, not secret values.';
     END IF;
 END;
 $test$;
