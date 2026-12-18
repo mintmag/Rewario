@@ -17,10 +17,15 @@ export function parseSentGiftPageParameters(params: URLSearchParams): {
   offset: number;
   status: SentGiftStatus | null;
 } {
+  const seen = new Set<string>();
   for (const key of params.keys()) {
     if (!["limit", "offset", "status"].includes(key)) {
       throw new ValidationError("The sent-gifts query contains unsupported parameters.");
     }
+    if (seen.has(key)) {
+      throw new ValidationError("The sent-gifts query contains duplicate parameters.");
+    }
+    seen.add(key);
   }
   const rawLimit = params.get("limit");
   const rawOffset = params.get("offset");
