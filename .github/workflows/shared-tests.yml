@@ -33,4 +33,4 @@ jobs:
         run: deno check supabase/functions/_shared/*.ts
 
       - name: Run shared infrastructure tests
-        run: deno test supabase/functions/_shared/shared.test.ts supabase/functions/_shared/persistent-stores.test.ts supabase/functions/_shared/audit-store.test.ts
+        run: deno test supabase/functions/_shared/shared.test.ts supabase/functions/_shared/persistent-stores.test.ts supabase/functions/_shared/audit-store.test.ts supabase/functions/_shared/audit-service.test.ts
