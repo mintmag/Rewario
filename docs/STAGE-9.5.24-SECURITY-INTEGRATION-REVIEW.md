@@ -80,3 +80,10 @@ Migration 005 provisions NGN-only default credit accounts. The project decision 
 - No production deployment was made.
 - No secrets or provider credentials were added.
 - The current pull request remains a draft and must not be merged until the review findings are resolved and the complete test suite passes.
+
+
+## Follow-on correction recorded in Stage 9.5.25
+
+A forward-only migration, `supabase/migrations/028_audit_contract_compatibility.sql`, has been added to align the audit category, actor-type, and outcome constraints with the shared TypeScript audit model while preserving the legacy values from migration 022. It validates all three replacement constraints before commit.
+
+This migration has **not** been executed against Supabase. It must be tested against a disposable database after the full migration sequence has been validated.
