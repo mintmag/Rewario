@@ -1,7 +1,5 @@
 -- Isolated notification consent and job schema for migration 037.
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
