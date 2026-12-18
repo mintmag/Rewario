@@ -119,7 +119,9 @@ export function createPaystackAdapter(
     } catch {
       value = undefined;
     }
-    if (!value) throw new Error("Paystack webhook signing is not configured.");
+    if (!value || !value.startsWith("whsec_") || value.length < 12) {
+      throw new Error("Paystack webhook signing is not configured correctly.");
+    }
     return value;
   };
 
