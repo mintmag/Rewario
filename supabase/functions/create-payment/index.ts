@@ -388,6 +388,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("id", gift.id)
         .eq("sender_user_id", user.id)
         .in("status", ["draft", "payment_pending"])
+        .or(`payment_transaction_id.is.null,payment_transaction_id.eq.${payment.id}`)
         .select("id")
         .maybeSingle();
       if (giftUpdate.error || !giftUpdate.data) {
