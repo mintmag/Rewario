@@ -54,7 +54,6 @@ Deno.test("Meta WhatsApp rejects unapproved template identifiers and invalid des
     templateName: "rewario_gift_reveal",
     languageCode: "en_US",
     bodyParameters: [],
-    idempotencyReference: "gift-credential/12345678",
   }));
 });
 
@@ -71,8 +70,7 @@ Deno.test("Meta WhatsApp marks network errors as uncertain and does not auto-ret
       templateName: "rewario_gift_reveal",
       languageCode: "en_US",
       bodyParameters: [],
-      idempotencyReference: "gift-credential/12345678",
-    }),
+      }),
     NotificationProviderError,
   );
   assertEquals(error.outcomeUnknown, true);
