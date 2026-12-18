@@ -98,6 +98,9 @@ Two authenticated Edge Functions are now implemented:
 
 The payment functions are type-checked in CI. The webhook endpoint is also included in that type-check. These are repository implementations only: no API keys have been entered, no Paystack requests have been made, and no production endpoint has been deployed.
 
+
+**Flutterwave webhook signature detail:** the current Flutterwave documentation specifies an HMAC-SHA256 over the raw request body and a Base64 digest in the `flutterwave-signature` header. The adapter implements that format; it does not use the older direct `verif-hash` equality approach.
+
 ## Provider registry and routing seed
 
 Migration `031_paystack_nigeria_provider_seed.sql` registers Paystack and creates Nigeria/NGN routing rows for card, bank transfer, bank account and USSD. It stores only the Edge Function secret name, never a credential value. The four routes are created disabled so a database migration cannot accidentally activate collections before the operator configures secrets and reviews the route. Existing primary routes are preserved. The isolated PostgreSQL 16 seed test applies migration 031 and reapplies it to verify idempotency.
@@ -112,7 +115,7 @@ Flutterwave is implemented as a separate server-side Standard Checkout adapter i
 - The hosted checkout link must use the exact `checkout.flutterwave.com` host and expected hosted-payment path.
 - Server verification uses Flutterwave's `verify_by_reference` endpoint and normalizes the returned major-unit amount back to integer kobo.
 - Exact reference, amount, NGN currency and customer email matching is required before any future funding orchestration.
-- Webhook authentication compares the configured `verif-hash` secret hash. Webhook event processing is not yet wired to a Flutterwave receiver.
+- Webhook authentication verifies Flutterwave's `flutterwave-signature` header as a Base64-encoded HMAC-SHA256 of the exact raw request body, using the dashboard-configured secret hash. Webhook event processing is not yet wired to a Flutterwave receiver.
 - Required future Edge Function secrets are `FLUTTERWAVE_SECRET_KEY` and `FLUTTERWAVE_WEBHOOK_SECRET_HASH`.
 
 Migration `032_flutterwave_nigeria_backup_seed.sql` registers Flutterwave and seeds card, bank transfer and USSD routes as disabled and non-primary. It does not displace Paystack, and it does not enable automatic failover. Existing Paystack payment references must always continue with Paystack; a new Flutterwave payment would require a separately assigned provider and a new payment reference.
