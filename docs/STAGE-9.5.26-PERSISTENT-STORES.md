@@ -42,7 +42,7 @@ The shared-module CI run completed successfully:
 - Persistent adapter tests: 5 passed.
 - Total: **12 passed, 0 failed**.
 
-A separate PostgreSQL 16 CI workflow applies migration 029 to a clean database and exercises rate-limit consumption, claim ownership, completion, and replay. Its result must be checked before this stage is marked fully verified.
+A separate PostgreSQL 16 CI workflow applied migration 029 to a clean database and exercised rate-limit consumption, claim ownership, completion, and replay. The workflow passed: [run 50317348828](https://github.com/mintmag/Rewario/actions/runs/50317348828).
 
 ## Integration requirement
 
