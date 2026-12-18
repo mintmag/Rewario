@@ -439,6 +439,8 @@ BEGIN
        OR p_access_token_hash IS NULL OR p_access_token_hash !~ '^[a-f0-9]{64}$'
        OR p_amount_minor IS NULL OR p_amount_minor <= 0
        OR p_details IS NULL OR pg_catalog.jsonb_typeof(p_details) <> 'object'
+       OR pg_catalog.octet_length(p_details::TEXT) > 4096
+       OR p_details ?| ARRAY['reveal_pin','redemption_secret','access_token','session_token']
        OR p_idempotency_key IS NULL
        OR pg_catalog.length(pg_catalog.btrim(p_idempotency_key)) NOT BETWEEN 16 AND 200
     THEN
@@ -468,6 +470,7 @@ BEGIN
       AND session_status = 'active'
       AND expires_at > v_now
       AND revoked_at IS NULL
+      AND (recipient_user_id IS NULL OR recipient_user_id = p_recipient_user_id)
     FOR UPDATE;
 
     IF NOT FOUND THEN
@@ -621,8 +624,8 @@ DECLARE
     v_entry public.gift_value_ledger_entries%ROWTYPE;
     v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
-    IF p_order_id IS NULL THEN
-        RAISE EXCEPTION 'Redemption order is required';
+    IF p_order_id IS NULL OR (p_provider_reference IS NOT NULL AND pg_catalog.length(p_provider_reference) > 200) THEN
+        RAISE EXCEPTION 'Redemption order or provider reference is invalid';
     END IF;
 
     SELECT * INTO v_order
@@ -765,6 +768,7 @@ DECLARE
     v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
     IF p_order_id IS NULL
+       OR p_target_status IS NULL
        OR p_target_status NOT IN ('failed','cancelled')
        OR p_reason IS NULL
        OR pg_catalog.length(pg_catalog.btrim(p_reason)) NOT BETWEEN 3 AND 500
