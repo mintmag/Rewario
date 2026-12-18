@@ -4,7 +4,8 @@
  */
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { createSupabaseRateLimitStore, createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
+import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
+import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getUserRateLimitIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { parseSentGiftPageParameters } from "../_shared/sent-gifts.ts";
 import { successResponse } from "../_shared/response.ts";
