@@ -29,5 +29,8 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Type-check all shared modules
+        run: deno check supabase/functions/_shared/*.ts
+
       - name: Run shared infrastructure tests
         run: deno test supabase/functions/_shared/shared.test.ts
