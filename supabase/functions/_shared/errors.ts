@@ -512,6 +512,13 @@ function identifyKnownError(
   const code = readString(error, "code");
   const status = isRecord(error) ? error.status : undefined;
 
+  if (
+    code === "IDEMPOTENCY_CONFLICT" ||
+    code === "IDEMPOTENCY_IN_PROGRESS"
+  ) {
+    return code;
+  }
+
   const statusAwareErrorNames = new Set([
     "NotificationError",
     "MediaError",
