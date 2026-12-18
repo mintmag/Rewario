@@ -32,3 +32,8 @@
 .sent-gifts__refresh{min-height:44px;padding:.6rem .85rem;border:1px solid #d4af68;border-radius:12px;background:#fffcf8;color:#720d25;font:inherit;font-size:.86rem;font-weight:700}
 .sent-gifts__refresh:disabled{opacity:.6;cursor:wait}
 @media(max-width:560px){.sent-gifts__controls{width:100%;display:grid;grid-template-columns:1fr}.sent-gifts__refresh{width:100%}}
+
+.sent-gifts__identity-actions{display:flex;gap:.45rem;margin-top:.45rem}
+.sent-gifts__copy{min-height:34px;padding:.35rem .65rem;border:1px solid #ded2c4;border-radius:9px;background:#fff;color:#720d25;font:inherit;font-size:.74rem;font-weight:700}
+.sent-gifts__copy:disabled{opacity:.6;cursor:wait}
+.sent-gifts__copy:focus-visible{outline:3px solid #d4af68;outline-offset:3px}
