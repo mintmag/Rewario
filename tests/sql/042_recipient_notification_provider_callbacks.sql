@@ -10,9 +10,9 @@ DECLARE
     v_event_time TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
     INSERT INTO public.notification_providers (
-        provider_code, provider_name, provider_type, supported_channels, is_active, is_test_mode
+        provider_code, is_active, is_test_mode
     ) VALUES (
-        'termii', 'Termii', 'sms', ARRAY['sms'], TRUE, FALSE
+        'termii', TRUE, FALSE
     )
     ON CONFLICT (provider_code) DO UPDATE
        SET is_active = TRUE, is_test_mode = FALSE
