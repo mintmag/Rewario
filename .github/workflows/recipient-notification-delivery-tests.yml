@@ -18,6 +18,13 @@ on:
       - "fix/stage-9-5-22-shared-compatibility"
     paths:
       - "supabase/migrations/038_recipient_notification_delivery_controls.sql"
+      - "supabase/migrations/039_recipient_notification_optout_tokens.sql"
+      - "supabase/migrations/040_recipient_notification_provider_routing.sql"
+      - "supabase/migrations/041_single_primary_notification_route.sql"
+      - "supabase/functions/recipient-notification-preferences/**"
+      - "supabase/functions/send-recipient-notification/**"
+      - "supabase/config.toml"
+      - "tests/sql/037_gift_notification_consent_fixture.sql"
       - "tests/sql/038_recipient_notification_*.sql"
       - ".github/workflows/recipient-notification-delivery-tests.yml"
 
