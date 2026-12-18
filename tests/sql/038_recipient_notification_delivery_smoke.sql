@@ -77,6 +77,79 @@ BEGIN
         RAISE EXCEPTION 'A second worker claim duplicated jobs that already have active leases.';
     END IF;
 
+    -- A lease with no attempt row proves the provider call was not reached;
+    -- it can safely return to the queue and receive a fresh claim token.
+    SELECT * INTO v_job
+    FROM public.notification_jobs
+    WHERE digital_gift_id = '40000000-0000-4000-8000-000000000031'
+      AND channel = 'email';
+
+    UPDATE public.notification_jobs
+    SET lease_expires_at = pg_catalog.clock_timestamp() - INTERVAL '1 second'
+    WHERE id = v_job.id;
+
+    SELECT COUNT(*) INTO v_again
+    FROM public.claim_gift_recipient_notification_jobs(10);
+
+    IF v_again <> 1 THEN
+        RAISE EXCEPTION 'An expired lease with no provider attempt was not safely reclaimed.';
+    END IF;
+
+    SELECT * INTO v_job
+    FROM public.notification_jobs
+    WHERE id = v_job.id;
+
+    IF v_job.attempt_count <> 2 OR v_job.status <> 'processing' THEN
+        RAISE EXCEPTION 'Reclaimed job did not receive a new attempt number and lease.';
+    END IF;
+
+    -- If an attempt started but was not reconciled, delivery outcome is
+    -- ambiguous. The worker must fail closed rather than risk a duplicate.
+    INSERT INTO public.notification_jobs (
+        job_reference, recipient_contact, contact_type, channel, purpose,
+        category, digital_gift_id, status, claim_token, claimed_at,
+        lease_expires_at, max_attempts, attempt_count, expires_at, idempotency_key
+    )
+    VALUES (
+        'RWAMBIGUOUSLEASE00000000000001',
+        'recipient@example.com',
+        'email',
+        'email',
+        'transactional',
+        'gift_received',
+        '40000000-0000-4000-8000-000000000031',
+        'processing',
+        gen_random_uuid(),
+        pg_catalog.clock_timestamp() - INTERVAL '3 minutes',
+        pg_catalog.clock_timestamp() - INTERVAL '1 minute',
+        3,
+        1,
+        pg_catalog.clock_timestamp() + INTERVAL '7 days',
+        'ambiguous-provider-attempt-test'
+    );
+
+    INSERT INTO public.notification_attempts (
+        notification_job_id, attempt_number, status, response_metadata
+    )
+    SELECT id, 1, 'started', '{}'::JSONB
+    FROM public.notification_jobs
+    WHERE idempotency_key = 'ambiguous-provider-attempt-test';
+
+    PERFORM public.claim_gift_recipient_notification_jobs(10);
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.notification_jobs j
+        JOIN public.notification_attempts a
+          ON a.notification_job_id = j.id
+         AND a.attempt_number = j.attempt_count
+        WHERE j.idempotency_key = 'ambiguous-provider-attempt-test'
+          AND j.status = 'failed'
+          AND a.status = 'unknown'
+    ) THEN
+        RAISE EXCEPTION 'An expired ambiguous provider attempt was automatically retried.';
+    END IF;
+
     SELECT * INTO v_job
     FROM public.notification_jobs
     WHERE digital_gift_id = '40000000-0000-4000-8000-000000000031'
