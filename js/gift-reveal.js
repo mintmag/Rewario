@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "./supabase.js";
+import { clearOrderIdempotencyKey, createOrderFingerprint, formatMinor, getOrCreateOrderIdempotencyKey, parseMajorToMinor } from "./gift-redemption-contract.js";
 
 const revealForm = document.querySelector("#gift-reveal-form");
 const revealFormPanel = document.querySelector("#gift-reveal-form-panel");
@@ -24,36 +25,12 @@ let currentCurrencyExponent = 2;
 let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
 let activeRedemptionOptions = [];
-let pendingOrderIdempotencyKey = null;
 
 function announce(element, message, kind = "info") {
   if (!element) return;
   element.textContent = message;
   element.dataset.kind = kind;
   element.hidden = !message;
-}
-
-function formatMinor(value, currency = "NGN", exponent = 2) {
-  let amount;
-  try { amount = BigInt(String(value)); } catch { return "Value unavailable"; }
-  if (amount < 0n || !Number.isInteger(exponent) || exponent < 0 || exponent > 4) return "Value unavailable";
-  const divisor = 10n ** BigInt(exponent);
-  const whole = amount / divisor;
-  const fraction = exponent ? (amount % divisor).toString().padStart(exponent, "0") : "";
-  const major = whole.toLocaleString("en-NG") + (fraction ? "." + fraction : "");
-  return currency === "NGN" ? "₦" + major : currency + " " + major;
-}
-
-function parseMajorToMinor(value, exponent) {
-  const text = String(value || "").trim();
-  const match = /^(0|[1-9][0-9]*)(?:\.([0-9]+))?$/.exec(text);
-  if (!match) throw new Error("Enter a valid amount.");
-  const fraction = match[2] || "";
-  if (fraction.length > exponent) throw new Error("Enter no more than " + exponent + " decimal places.");
-  const factor = 10n ** BigInt(exponent);
-  const minor = BigInt(match[1]) * factor + BigInt((fraction + "0".repeat(exponent)).slice(0, exponent) || "0");
-  if (minor <= 0n) throw new Error("The redemption amount must be greater than zero.");
-  return minor.toString();
 }
 
 async function invokeFunction(name, body) {
@@ -343,15 +320,23 @@ orderForm?.addEventListener("submit", async (event) => {
       const field = orderForm.elements.namedItem(name);
       if (field && String(field.value || "").trim()) details[name] = String(field.value).trim();
     }
-    if (!pendingOrderIdempotencyKey) {
-      pendingOrderIdempotencyKey = "rw-redemption-" + crypto.randomUUID();
-    }
+    const fingerprint = await createOrderFingerprint({
+      giftReference: currentGiftReference,
+      optionCode: option.option_code,
+      amountMinor,
+      details,
+    });
+    const idempotencyKey = getOrCreateOrderIdempotencyKey(
+      sessionStorage,
+      currentGiftReference,
+      fingerprint,
+    );
     const result = await invokeFunction("create-gift-redemption-order", {
       gift_reference: currentGiftReference,
       access_token: redemptionAccessToken,
       option_code: option.option_code,
       amount_minor: amountMinor,
-      idempotency_key: pendingOrderIdempotencyKey,
+      idempotency_key: idempotencyKey,
       details,
     });
     currentRemainingValueMinor = String(result.available_value_minor);
@@ -366,7 +351,7 @@ orderForm?.addEventListener("submit", async (event) => {
       ". The ledger debit happens only after fulfilment is confirmed.",
       "success",
     );
-    pendingOrderIdempotencyKey = null;
+    clearOrderIdempotencyKey(sessionStorage, currentGiftReference);
     amountInput.value = "";
     renderOptionFields(option);
     if (BigInt(currentRemainingValueMinor) <= 0n) {
