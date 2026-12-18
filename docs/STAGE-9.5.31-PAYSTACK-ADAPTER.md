@@ -45,6 +45,8 @@ The new signature verifier is covered by regression tests for valid signatures, 
 
 Paystack documentation: https://paystack.com/docs/payments/webhooks/
 
+Supabase config at `supabase/config.toml` disables gateway JWT verification for `paystack-webhook` only. This is required because Paystack cannot present a Rewario user JWT; the endpoint authenticates requests using the provider signature. All customer payment functions retain the default JWT verification.
+
 The public `supabase/functions/paystack-webhook/index.ts` endpoint now verifies the timestamped or legacy signature against the exact raw request bytes, deduplicates provider events, independently verifies the transaction with Paystack, and calls the atomic funding RPC. Only `charge.success` events are considered for gift funding. Unknown references and unrelated event types are acknowledged without fulfilment. A failed event can be retried; processed events are read-only duplicates. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
 
 ## Atomic payment-to-gift funding RPC
