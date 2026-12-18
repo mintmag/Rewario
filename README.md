@@ -36,3 +36,5 @@ Supabase migrations and Edge Functions are under `supabase/`. The backend includ
 
 
 Sender gift history includes a manual status refresh so customers can retrieve the latest server-confirmed gift lifecycle and remaining-value information without relying on a page reload.
+
+Sender gift lifecycle history also displays the available activation, refund and cancellation timestamps, alongside scheduling, delivery, opening and full-redemption milestones.
