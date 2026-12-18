@@ -228,3 +228,5 @@ The provider seed includes disabled production configurations as well as disable
 Required additional Edge secret: `REWARIO_NOTIFICATION_WORKER_SECRET` (at least 32 high-entropy characters). Existing required secrets remain `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GIFT_CREDENTIAL_HASH_PEPPER`, `GIFT_CREDENTIAL_ENCRYPTION_KEY`, and `GIFT_CREDENTIAL_ENCRYPTION_KEY_VERSION`.
 
 This worker currently delivers credentials to the sender's verified email only. Recipient-facing gift notifications over SMS/WhatsApp/email, provider callbacks, delivery reconciliation and voice-call escalation remain subsequent work. No live messages have been sent.
+
+The worker is implemented but no cron schedule has been installed. A trusted scheduler must POST `{"batch_size":5}` to the Edge Function with the `x-rewario-worker-secret` header after the production Resend route and Edge secrets are configured.
