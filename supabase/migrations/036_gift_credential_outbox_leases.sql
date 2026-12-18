@@ -59,6 +59,10 @@ BEGIN
            OR NEW.payload_nonce IS DISTINCT FROM OLD.payload_nonce
            OR NEW.encryption_key_version IS DISTINCT FROM OLD.encryption_key_version
            OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key
+           OR (
+               OLD.provider_message_id IS NOT NULL
+               AND NEW.provider_message_id IS DISTINCT FROM OLD.provider_message_id
+           )
            OR NEW.created_at IS DISTINCT FROM OLD.created_at
         THEN
             RAISE EXCEPTION 'Gift credential outbox identity and encrypted payload are immutable.';
@@ -140,6 +144,7 @@ BEGIN
         attempt_count = o.attempt_count + 1,
         claim_token = gen_random_uuid(),
         lease_expires_at = pg_catalog.clock_timestamp() + INTERVAL '2 minutes',
+        last_error_code = NULL,
         updated_at = pg_catalog.clock_timestamp()
     FROM candidates c
     WHERE o.id = c.id
