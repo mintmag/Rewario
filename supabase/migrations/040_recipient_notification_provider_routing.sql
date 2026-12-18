@@ -118,13 +118,16 @@ BEGIN
                 AND p.is_test_mode = FALSE
                 AND (
                     (p.provider_code = 'termii'
+                        AND j.channel = 'sms'
                         AND pc.secret_reference = 'TERMII_API_KEY'
                         AND pc.sender_identifier = 'TERMII_SENDER_ID'
                         AND pc.configuration->>'from_secret_name' = 'TERMII_FROM')
                     OR (p.provider_code = 'resend'
+                        AND j.channel = 'email'
                         AND pc.secret_reference = 'RESEND_API_KEY'
                         AND pc.sender_identifier = 'RESEND_FROM_EMAIL')
                     OR (p.provider_code = 'meta_whatsapp'
+                        AND j.channel = 'whatsapp'
                         AND pc.secret_reference = 'META_WHATSAPP_ACCESS_TOKEN'
                         AND pc.sender_identifier = 'META_WHATSAPP_PHONE_NUMBER_ID'
                         AND pc.configuration->>'graph_api_version_secret_name' = 'META_GRAPH_API_VERSION'
