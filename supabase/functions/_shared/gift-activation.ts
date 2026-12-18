@@ -71,6 +71,25 @@ const ACTIVATED_STATUSES = new Set([
   "refunded",
 ]);
 
+async function queueRecipientNotifications(
+  service: ServiceClient,
+  giftId: string,
+  giftStatus: string,
+): Promise<number> {
+  if (giftStatus === "redeemed" || giftStatus === "expired" || giftStatus === "refunded") {
+    return 0;
+  }
+
+  const result = await service.rpc("queue_gift_recipient_notifications", {
+    p_gift_id: giftId,
+  });
+  if (result.error || !result.data) {
+    throw new Error("Recipient gift notifications could not be safely queued.");
+  }
+  const queued = (result.data as Record<string, unknown>).queued;
+  return typeof queued === "number" && Number.isInteger(queued) ? queued : 0;
+}
+
 /**
  * Activates a funded gift and queues only an encrypted credential payload.
  * The database RPC serializes concurrent attempts and returns the original
@@ -84,6 +103,7 @@ export async function activatePaidGiftCredentials(
   outboxId: string;
   outboxStatus: string;
   replayed: boolean;
+  recipientNotificationsQueued: number;
 }> {
   const giftResult = await service.from("digital_gifts")
     .select("id,gift_reference,status")
@@ -108,11 +128,17 @@ export async function activatePaidGiftCredentials(
       throw new Error("The existing gift credential delivery record is missing.");
     }
     const outbox = existing.data as ActivationOutboxRow;
+    const recipientNotificationsQueued = await queueRecipientNotifications(
+      service,
+      gift.id,
+      gift.status,
+    );
     return {
       giftId: gift.id,
       outboxId: outbox.id,
       outboxStatus: outbox.status,
       replayed: true,
+      recipientNotificationsQueued,
     };
   }
 
@@ -144,10 +170,16 @@ export async function activatePaidGiftCredentials(
     throw new Error("The secure gift activation result is invalid.");
   }
 
+  const recipientNotificationsQueued = await queueRecipientNotifications(
+    service,
+    gift.id,
+    "activated",
+  );
   return {
     giftId: result.gift_id,
     outboxId: result.outbox_id,
     outboxStatus: result.outbox_status,
     replayed: result.replayed === true,
+    recipientNotificationsQueued,
   };
 }
