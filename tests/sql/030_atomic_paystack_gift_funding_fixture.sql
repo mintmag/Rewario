@@ -46,7 +46,8 @@ CREATE TABLE public.digital_gifts (
     currency_code CHAR(3) NOT NULL,
     currency_exponent SMALLINT NOT NULL,
     payment_transaction_id UUID,
-    status TEXT NOT NULL
+    status TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE public.gift_events (
