@@ -49,6 +49,17 @@ CREATE TABLE public.digital_gifts (
     status TEXT NOT NULL
 );
 
+CREATE TABLE public.gift_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    gift_id UUID NOT NULL,
+    event_type TEXT NOT NULL,
+    actor_type TEXT NOT NULL,
+    event_visibility TEXT NOT NULL,
+    event_source TEXT NOT NULL,
+    description TEXT NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}'::JSONB
+);
+
 CREATE TABLE public.gift_value_accounts (
     id UUID PRIMARY KEY,
     gift_id UUID NOT NULL UNIQUE REFERENCES public.digital_gifts(id),
@@ -139,6 +150,55 @@ BEGIN
     RETURN v_entry;
 END;
 $function$;
+
+CREATE FUNCTION private.fixture_gift_status_transition()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF OLD.status = 'draft' AND NEW.status IN ('payment_pending', 'cancelled') THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'payment_pending' AND NEW.status IN ('paid', 'cancelled', 'expired') THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'Invalid fixture gift status transition: % -> %', OLD.status, NEW.status;
+END;
+$function$;
+
+CREATE TRIGGER fixture_gift_status_transition
+BEFORE UPDATE OF status ON public.digital_gifts
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION private.fixture_gift_status_transition();
+
+CREATE FUNCTION private.fixture_gift_status_event()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF NEW.status IS DISTINCT FROM OLD.status THEN
+        INSERT INTO public.gift_events (
+            gift_id, event_type, actor_type, event_visibility,
+            event_source, description, metadata
+        )
+        VALUES (
+            NEW.id, 'gift_status_changed', 'system', 'internal', 'system',
+            'Digital gift status changed.',
+            pg_catalog.jsonb_build_object(
+                'previous_status', OLD.status,
+                'new_status', NEW.status
+            )
+        );
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER fixture_gift_status_event
+AFTER UPDATE OF status ON public.digital_gifts
+FOR EACH ROW
+EXECUTE FUNCTION private.fixture_gift_status_event();
 
 CREATE FUNCTION private.fixture_payment_status_transition()
 RETURNS TRIGGER
