@@ -10,6 +10,7 @@
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { activatePaidGiftCredentials } from "../_shared/gift-activation.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
 import { createFlutterwaveAdapter } from "../_shared/payment-providers/flutterwave.ts";
 import {
@@ -183,6 +184,11 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new Error(`${providerCode} confirmed the payment, but Rewario could not yet complete gift funding. Retry verification; no partial funding is accepted.`);
   }
 
+  const giftActivation = await activatePaidGiftCredentials(
+    service,
+    payment.related_entity_id,
+  );
+
   const audit = createAuditService(service);
   await audit.record({
     category: "payment",
@@ -207,13 +213,15 @@ const handler = createEdgeHandler(async (request, context) => {
       gift_id: payment.related_entity_id,
       amount_minor: String(payment.amount_minor),
       currency: "NGN",
+      credential_outbox_id: giftActivation.outboxId,
+      credential_outbox_status: giftActivation.outboxStatus,
     },
   });
 
   return jsonResponse({
     success: true,
     message: "Payment verified. Your Rewario gift has been funded.",
-    data: confirmation.data,
+    data: { funding: confirmation.data, gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus } },
     requestId: context.requestId,
   }, { status: 200, requestId: context.requestId });
 }, {
