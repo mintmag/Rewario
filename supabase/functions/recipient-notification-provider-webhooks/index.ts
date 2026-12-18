@@ -214,9 +214,24 @@ async function handle(request: Request): Promise<Response> {
     return new Response(challenge, { status: 200, headers: { "content-type": "text/plain", "cache-control": "no-store" } });
   }
 
+  if (!["termii", "meta", "resend"].includes(provider ?? "")) return response(404);
   if (request.method !== "POST") return response(405);
   const raw = new Uint8Array(await request.arrayBuffer());
   if (raw.length === 0 || raw.length > MAX_BODY_BYTES) return response(413);
+
+  // Authenticate the exact raw bytes before parsing or interpreting payload data.
+  let resendEventId: string | null = null;
+  if (provider === "termii" && !await verifyTermii(raw, request.headers.get("x-termii-signature"))) {
+    return response(401);
+  }
+  if (provider === "meta" && !await verifyMeta(raw, request.headers.get("x-hub-signature-256"))) {
+    return response(401);
+  }
+  if (provider === "resend") {
+    const verification = await verifyResend(raw, request);
+    if (!verification.valid || !verification.eventId) return response(401);
+    resendEventId = verification.eventId;
+  }
 
   let parsed: unknown;
   try { parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw)); } catch { return response(400); }
@@ -224,28 +239,20 @@ async function handle(request: Request): Promise<Response> {
   const body = parsed as Record<string, unknown>;
 
   if (provider === "termii") {
-    if (!await verifyTermii(raw, request.headers.get("x-termii-signature"))) return response(401);
     const event = normalizeTermii(body);
     if (!event) return response(200, { success: true, ignored: true });
     return await recordEvents("termii", [event]) ? response(200, { success: true }) : response(503);
   }
 
   if (provider === "meta") {
-    if (!await verifyMeta(raw, request.headers.get("x-hub-signature-256"))) return response(401);
     const events = normalizeMeta(body);
     if (events.length === 0) return response(200, { success: true, ignored: true });
     return await recordEvents("meta_whatsapp", events) ? response(200, { success: true }) : response(503);
   }
 
-  if (provider === "resend") {
-    const verification = await verifyResend(raw, request);
-    if (!verification.valid || !verification.eventId) return response(401);
-    const event = normalizeResend(body, verification.eventId);
-    if (!event) return response(200, { success: true, ignored: true });
-    return await recordEvents("resend", [event]) ? response(200, { success: true }) : response(503);
-  }
-
-  return response(404);
+  const event = normalizeResend(body, resendEventId ?? "");
+  if (!event) return response(200, { success: true, ignored: true });
+  return await recordEvents("resend", [event]) ? response(200, { success: true }) : response(503);
 }
 
 Deno.serve(async (request: Request) => {
