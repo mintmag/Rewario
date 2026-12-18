@@ -541,6 +541,30 @@ export function validateAuditActor(
     );
   }
 
+  const requiresActorId = [
+    "customer",
+    "super_admin",
+    "admin",
+    "staff",
+    "merchant",
+    "supplier",
+    "partner",
+  ].includes(value.type);
+
+  if (
+    requiresActorId &&
+    (
+      typeof value.id !== "string" ||
+      value.id.trim().length === 0 ||
+      value.id.length > 150
+    )
+  ) {
+    throw new AuditError(
+      "INVALID_AUDIT_ACTOR",
+      "An authenticated audit actor must have a valid identifier.",
+    );
+  }
+
   if (
     value.id !== undefined &&
     value.id !== null &&
@@ -671,12 +695,26 @@ function sanitizeIpAddress(
 
   // This checks basic address formatting only.
   // It is not a substitute for trusted proxy configuration.
+  const ipv4Parts = normalized.split(".");
   const ipv4 =
-    /^(?:\d{1,3}\.){3}\d{1,3}$/.test(normalized);
+    ipv4Parts.length === 4 &&
+    ipv4Parts.every((part) =>
+      /^(0|[1-9]\\d{0,2})$/.test(part) &&
+      Number(part) <= 255
+    );
 
-  const ipv6 =
-    /^[0-9a-fA-F:]+$/.test(normalized) &&
-    normalized.includes(":");
+  let ipv6 = false;
+
+  if (normalized.includes(":")) {
+    try {
+      const parsed = new URL(`http://[${normalized}]/`);
+      ipv6 =
+        parsed.hostname.startsWith("[") &&
+        parsed.hostname.endsWith("]");
+    } catch {
+      ipv6 = false;
+    }
+  }
 
   if (!ipv4 && !ipv6) {
     return null;
