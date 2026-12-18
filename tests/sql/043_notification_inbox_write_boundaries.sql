@@ -2,7 +2,24 @@
 -- Run after migration 043 in the isolated notification CI database.
 
 DO $test$
+DECLARE
+    v_rls_enabled BOOLEAN;
+    v_policy_count INTEGER;
 BEGIN
+    SELECT c.relrowsecurity INTO v_rls_enabled
+    FROM pg_catalog.pg_class c
+    WHERE c.oid = 'public.notification_inbox'::regclass;
+
+    SELECT COUNT(*) INTO v_policy_count
+    FROM pg_catalog.pg_policies p
+    WHERE p.schemaname = 'public'
+      AND p.tablename = 'notification_inbox'
+      AND p.policyname IN ('notification_inbox_select_own', 'notification_inbox_update_own');
+
+    IF v_rls_enabled IS NOT TRUE OR v_policy_count <> 2 THEN
+        RAISE EXCEPTION 'Inbox row-level security or own-row policies were not preserved.';
+    END IF;
+
     IF NOT pg_catalog.has_table_privilege(
         'authenticated',
         'public.notification_inbox',
