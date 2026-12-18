@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS private.idempotency_records (
 
     CONSTRAINT idempotency_response_state_check CHECK (
         (status = 'completed'
+            AND response_status IS NOT NULL
             AND response_status BETWEEN 200 AND 299
             AND response_body IS NOT NULL)
         OR
@@ -216,6 +217,7 @@ BEGIN
        OR p_operation IS NULL OR length(p_operation) NOT BETWEEN 1 AND 120
        OR p_user_id IS NULL OR length(p_user_id) NOT BETWEEN 1 AND 200
        OR p_expires_at_ms IS NULL OR p_expires_at_ms <= 0
+       OR pg_catalog.to_timestamp(p_expires_at_ms::DOUBLE PRECISION / 1000.0) <= v_now
        OR p_lease_seconds IS NULL OR p_lease_seconds NOT BETWEEN 30 AND 1800 THEN
         RAISE EXCEPTION 'Invalid idempotency claim input.';
     END IF;
@@ -423,6 +425,69 @@ COMMENT ON TABLE private.rate_limit_buckets IS
 'Private persistent fixed-window rate-limit buckets. Access only through restricted service-role RPC.';
 COMMENT ON TABLE private.idempotency_records IS
 'Private persistent idempotency records. Completed operations are retained and never silently reclaimed; stale processing leases can be safely reclaimed with a new claim token.';
+
+
+-- ------------------------------------------------------------
+-- 8. STRUCTURAL AND PRIVILEGE VERIFICATION
+-- ------------------------------------------------------------
+
+DO $verification$
+BEGIN
+    IF pg_catalog.to_regclass('private.rate_limit_buckets') IS NULL
+       OR pg_catalog.to_regclass('private.idempotency_records') IS NULL THEN
+        RAISE EXCEPTION 'Migration 029 verification failed: private storage tables are missing.';
+    END IF;
+
+    IF pg_catalog.to_regprocedure(
+        'public.rewario_consume_rate_limit(text,integer,integer)'
+    ) IS NULL
+       OR pg_catalog.to_regprocedure(
+        'public.rewario_claim_idempotency(text,text,text,text,uuid,bigint,integer)'
+    ) IS NULL
+       OR pg_catalog.to_regprocedure(
+        'public.rewario_complete_idempotency(text,text,uuid,integer,jsonb)'
+    ) IS NULL
+       OR pg_catalog.to_regprocedure(
+        'public.rewario_fail_idempotency(text,text,uuid)'
+    ) IS NULL THEN
+        RAISE EXCEPTION 'Migration 029 verification failed: one or more RPC functions are missing.';
+    END IF;
+
+    IF NOT pg_catalog.has_function_privilege(
+        'service_role',
+        'public.rewario_consume_rate_limit(text,integer,integer)',
+        'EXECUTE'
+    ) OR NOT pg_catalog.has_function_privilege(
+        'service_role',
+        'public.rewario_claim_idempotency(text,text,text,text,uuid,bigint,integer)',
+        'EXECUTE'
+    ) OR NOT pg_catalog.has_function_privilege(
+        'service_role',
+        'public.rewario_complete_idempotency(text,text,uuid,integer,jsonb)',
+        'EXECUTE'
+    ) OR NOT pg_catalog.has_function_privilege(
+        'service_role',
+        'public.rewario_fail_idempotency(text,text,uuid)',
+        'EXECUTE'
+    ) THEN
+        RAISE EXCEPTION 'Migration 029 verification failed: service_role lacks required RPC execution privileges.';
+    END IF;
+
+    IF pg_catalog.has_function_privilege(
+        'anon',
+        'public.rewario_consume_rate_limit(text,integer,integer)',
+        'EXECUTE'
+    ) OR pg_catalog.has_function_privilege(
+        'authenticated',
+        'public.rewario_claim_idempotency(text,text,text,text,uuid,bigint,integer)',
+        'EXECUTE'
+    ) THEN
+        RAISE EXCEPTION 'Migration 029 verification failed: an untrusted role can execute restricted storage RPCs.';
+    END IF;
+
+    RAISE NOTICE 'Migration 029 structural and privilege verification passed.';
+END;
+$verification$;
 
 COMMIT;
 
