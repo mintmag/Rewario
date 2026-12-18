@@ -1,0 +1,25 @@
+.reveal-page{min-height:100vh;background:radial-gradient(ellipse at 80% 10%,rgba(212,175,104,.18),transparent 35%),var(--rw-paper)}
+.reveal-main{max-width:760px;padding:4rem 0 5rem}
+.reveal-intro{max-width:660px;margin:0 auto 2rem;text-align:center}
+.reveal-intro h1{margin:.55rem 0 .9rem;color:var(--rw-burgundy);font-size:clamp(2.3rem,6vw,3.7rem)}
+.reveal-intro>p:last-child{color:var(--rw-muted)}
+.reveal-card{max-width:570px;margin:0 auto;padding:clamp(1.4rem,5vw,2.5rem);border:1px solid var(--rw-line);border-radius:24px;background:#fff;box-shadow:var(--rw-shadow)}
+.reveal-card form{display:grid;gap:.65rem}
+.reveal-card label{margin-top:.5rem;font-size:.88rem;font-weight:750}
+.reveal-card input{width:100%;min-height:52px;padding:.8rem 1rem;border:1px solid #dcd1c9;border-radius:12px;font:inherit;letter-spacing:.04em}
+.reveal-card input:focus{border-color:var(--rw-burgundy);outline:3px solid rgba(212,175,104,.25)}
+.reveal-card form button{margin-top:1rem}
+.reveal-note{margin:1.2rem 0 0;color:var(--rw-muted);font-size:.8rem;line-height:1.6}
+.reveal-status{max-width:570px;margin:0 auto 1rem;padding:.9rem 1rem;border-radius:12px;background:#f7f1e8;color:var(--rw-ink);line-height:1.55}
+.reveal-status[data-kind=error]{background:#fff0f0;color:#9a1c2b}
+.revealed-card{text-align:center}
+.revealed-recipient{color:var(--rw-muted);font-size:.9rem}
+.revealed-sender-label{margin:1.5rem 0 .25rem;color:var(--rw-muted);font-size:.82rem}
+.revealed-card h2{margin:0;color:var(--rw-burgundy);font-size:1.8rem}
+.revealed-message{margin:1.5rem 0;padding:1.5rem;border-left:3px solid var(--rw-gold);background:#fffcf8;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Georgia,serif;font-size:1.1rem;line-height:1.8}
+.revealed-values{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:1.5rem 0}
+.revealed-values>div{padding:1rem;border:1px solid var(--rw-line);border-radius:14px}
+.revealed-values span{display:block;margin-bottom:.4rem;color:var(--rw-muted);font-size:.78rem}
+.revealed-values strong{color:var(--rw-burgundy);font-size:1.2rem}
+.revealed-state{padding:.9rem;border-radius:12px;background:#f7f1e8;color:var(--rw-ink);font-size:.88rem;line-height:1.55}
+@media(max-width:520px){.reveal-main{padding:2.5rem 0}.reveal-card{border-radius:17px}.revealed-values{grid-template-columns:1fr}}

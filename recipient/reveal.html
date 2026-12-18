@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="description" content="Reveal your Rewario digital gift with the gift reference and reveal PIN sent by the sender.">
+  <title>Reveal Your Rewario Gift</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/gift-reveal.css">
+  <script type="module" src="/js/gift-reveal.js"></script>
+</head>
+<body class="reveal-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><a class="button button-secondary" href="/">Home</a></div></header>
+  <main class="container reveal-main">
+    <section class="reveal-intro">
+      <p class="eyebrow">A GIFT IS WAITING FOR YOU</p>
+      <h1>Open your Rewario gift.</h1>
+      <p>Enter the gift reference and the eight-digit reveal PIN shared by the sender. You do not need a Rewario account to reveal your gift.</p>
+    </section>
+    <p id="gift-reveal-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+    <section id="gift-reveal-form-panel" class="reveal-card">
+      <form id="gift-reveal-form">
+        <label for="gift_reference">Gift reference</label>
+        <input id="gift_reference" name="gift_reference" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="RW…" required>
+        <label for="reveal_pin">Reveal PIN</label>
+        <input id="reveal_pin" name="reveal_pin" type="password" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" minlength="8" maxlength="8" placeholder="8 digits" required>
+        <button class="button button-primary button-full" type="submit">Reveal my gift</button>
+      </form>
+      <p class="reveal-note">Your reveal PIN only opens the gift. A separate redemption secret is required later to redeem its value. Never share either credential publicly.</p>
+    </section>
+    <section id="gift-revealed-panel" class="reveal-card revealed-card" hidden>
+      <p class="eyebrow">YOUR GIFT HAS BEEN REVEALED</p>
+      <p id="revealed-recipient" class="revealed-recipient"></p>
+      <p class="revealed-sender-label">A message from</p>
+      <h2 id="revealed-sender"></h2>
+      <blockquote id="revealed-message" class="revealed-message"></blockquote>
+      <div class="revealed-values">
+        <div><span>Gift value</span><strong id="revealed-value"></strong></div>
+        <div><span>Remaining value</span><strong id="revealed-remaining"></strong></div>
+      </div>
+      <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
+      <p id="revealed-state" class="revealed-state"></p>
+      <p class="reveal-note">You may redeem without creating a Rewario account. Redemption requires the separate secret provided by the sender.</p>
+      <a class="button button-secondary button-full" href="/">Return to Rewario</a>
+    </section>
+  </main>
+</body>
+</html>
