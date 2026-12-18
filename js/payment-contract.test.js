@@ -1,4 +1,4 @@
-import { createIdempotencyKey, isSafeCheckoutUrl } from "./payment-contract.js";
+import { createIdempotencyKey, isSafeCheckoutUrl } from "./services/payment-contract.js";
 
 function assertEquals(actual, expected) {
   if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));
