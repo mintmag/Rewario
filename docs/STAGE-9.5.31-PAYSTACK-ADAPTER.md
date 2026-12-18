@@ -163,3 +163,25 @@ Official Flutterwave references: https://developer.flutterwave.com/api/transacti
 
 Migration 030 and all Edge Function changes remain un-applied/un-deployed.
 The provider-routing policy is covered by a dedicated Deno suite for default Paystack selection, explicit Flutterwave backup selection, primary/non-primary route enforcement, inactive-provider rejection, and immutable provider assignment on retries.
+
+
+## Stage 9.5.32 — Secure paid-gift activation
+
+Added:
+- `supabase/migrations/034_secure_paid_gift_activation.sql`: service-role-only atomic activation RPC and encrypted credential outbox.
+- `supabase/functions/_shared/gift-credentials.ts`: cryptographically random reveal PIN and separate redemption secret, context-bound HMAC-SHA256 hashes, and AES-256-GCM encrypted outbox payloads.
+- `supabase/functions/_shared/gift-activation.ts`: idempotent activation orchestration that runs only after the provider-specific funding RPC succeeds.
+- `supabase/functions/_shared/gift-credentials.test.ts`: tests for credential format, HMAC hashes, AES-GCM decryption, wrong-gift context, tampering and invalid key material.
+- `tests/sql/034_secure_gift_activation_fixture.sql` and `tests/sql/034_secure_gift_activation_smoke.sql`: PostgreSQL tests for Paystack and Flutterwave funded gifts, activation, replay safety, unpaid-gift rejection and immutable encrypted payloads.
+- `.github/workflows/secure-gift-activation-tests.yml`: isolated PostgreSQL 16 integration workflow.
+- Payment verification and both provider webhooks now invoke secure activation after successful atomic funding.
+
+Credential security:
+- Reveal PINs are independently generated eight-digit values; redemption secrets are independently generated 20-character Crockford-style Base32 values.
+- Database verification values are HMAC-SHA256 hashes using a dedicated pepper. The raw credentials are never stored in database columns.
+- The delivery outbox stores only AES-256-GCM ciphertext, a random 96-bit nonce and a key-version label. The encryption key and hash pepper are Edge Function secrets.
+- The activation RPC locks the gift and linked payment, confirms the payment is succeeded, verifies the provider-specific issuance ledger entry, replaces placeholder hashes, transitions `paid → activated`, and inserts the encrypted outbox row in one transaction.
+- Repeated activation returns the original outbox row and cannot replace previously issued credentials.
+- No raw credential is returned in the payment API response or written to audit metadata.
+
+The outbox is queued but not yet delivered. The notification worker/provider adapters must be implemented before recipients or senders receive the credentials. Required Edge secrets are `GIFT_CREDENTIAL_HASH_PEPPER`, `GIFT_CREDENTIAL_ENCRYPTION_KEY` (Base64-encoded 32-byte key), and `GIFT_CREDENTIAL_ENCRYPTION_KEY_VERSION`. No secrets have been created or deployed.
