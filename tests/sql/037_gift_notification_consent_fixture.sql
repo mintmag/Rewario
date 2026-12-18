@@ -114,6 +114,21 @@ CREATE TABLE public.notification_jobs (
     CONSTRAINT notification_job_expiry_check CHECK (expires_at IS NULL OR scheduled_at IS NULL OR expires_at > scheduled_at)
 );
 
+CREATE TABLE IF NOT EXISTS public.notification_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    notification_job_id UUID NOT NULL REFERENCES public.notification_jobs(id),
+    attempt_number INTEGER NOT NULL,
+    provider_id UUID,
+    provider_config_id UUID,
+    provider_message_id TEXT,
+    status TEXT NOT NULL DEFAULT 'started',
+    response_metadata JSONB NOT NULL DEFAULT '{}'::JSONB,
+    error_code TEXT,
+    error_message TEXT,
+    completed_at TIMESTAMPTZ,
+    UNIQUE (notification_job_id, attempt_number)
+);
+
 CREATE TABLE IF NOT EXISTS public.notification_providers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     provider_code TEXT NOT NULL UNIQUE,
