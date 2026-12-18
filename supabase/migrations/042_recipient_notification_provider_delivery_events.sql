@@ -171,6 +171,11 @@ BEGIN
             updated_at = pg_catalog.clock_timestamp()
         WHERE id = v_job_id
           AND status NOT IN ('cancelled', 'expired');
+    ELSIF v_incoming_rank >= 0
+       AND v_latest_failure IS NOT NULL
+       AND v_timestamp < v_latest_failure
+    THEN
+        RETURN pg_catalog.jsonb_build_object('processed', true, 'ignored_stale', true);
     ELSIF v_event_type IN ('failed', 'undelivered', 'expired')
        AND v_attempt_status NOT IN ('sent', 'delivered', 'read')
     THEN
