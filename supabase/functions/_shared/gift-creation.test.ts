@@ -1,0 +1,154 @@
+import {
+  createGiftReference,
+  createUnissuedCredentialHash,
+  parseGiftDraftInput,
+} from "./gift-creation.ts";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function assertThrows(operation: () => unknown, message: string): void {
+  let thrown = false;
+  try {
+    operation();
+  } catch {
+    thrown = true;
+  }
+  assert(thrown, message);
+}
+
+Deno.test("gift draft parses exact NGN decimal strings into minor units", () => {
+  const input = parseGiftDraftInput({
+    amount: "59000.50",
+    sender_message: "A heartfelt message",
+  });
+
+  assert(input.amount.amountMinor === 5_900_050n, "Expected exact NGN minor units.");
+  assert(input.amountDecimal === "59000.50", "Expected exact decimal representation.");
+  assert(input.senderDisplayMode === "named", "Named display should be the default.");
+});
+
+Deno.test("gift draft preserves separate WhatsApp and SMS destinations", () => {
+  const input = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "Enjoy this gift.",
+    recipient_whatsapp_phone: "+2348012345678",
+    recipient_sms_phone: "+2348098765432",
+  });
+
+  assert(input.recipientWhatsappPhone === "+2348012345678", "WhatsApp destination changed.");
+  assert(input.recipientSmsPhone === "+2348098765432", "SMS destination changed.");
+});
+
+Deno.test("gift draft supports anonymous and company display rules", () => {
+  const anonymous = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A surprise.",
+    sender_display_mode: "anonymous",
+  });
+  const company = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "Thank you.",
+    sender_display_mode: "company",
+    company_name: "Example Limited",
+    company_logo_url: "https://example.com/logo.png",
+  });
+
+  assert(anonymous.senderDisplayMode === "anonymous", "Anonymous mode was not retained.");
+  assert(company.companyName === "Example Limited", "Company name was not retained.");
+  assert(company.companyLogoUrl === "https://example.com/logo.png", "Company logo URL was not retained.");
+});
+
+Deno.test("gift draft rejects unknown identity, payment and status fields", () => {
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "1000",
+      sender_message: "Hello.",
+      sender_user_id: "attacker-controlled",
+    }),
+    "Untrusted sender identity must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "1000",
+      sender_message: "Hello.",
+      payment_transaction_id: "fake-payment",
+      status: "paid",
+    }),
+    "Client-controlled payment and status fields must be rejected.",
+  );
+});
+
+Deno.test("gift draft rejects invalid amounts, display combinations and non-HTTPS logos", () => {
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "0", sender_message: "Hello." }),
+    "Zero-value gifts must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "10.999",
+      sender_message: "Hello.",
+    }),
+    "Excess NGN decimal precision must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "10",
+      sender_message: "Hello.",
+      sender_display_mode: "company",
+    }),
+    "Company mode must require a company name.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "10",
+      sender_message: "Hello.",
+      sender_display_mode: "company",
+      company_name: "Example",
+      company_logo_url: "http://example.com/logo.png",
+    }),
+    "Company logos must use HTTPS.",
+  );
+});
+
+Deno.test("gift draft requires future scheduled delivery with an explicit timezone", () => {
+  const now = Date.parse("2026-12-18T12:00:00.000Z");
+  const valid = parseGiftDraftInput({
+    amount: "10",
+    sender_message: "Hello.",
+    scheduled_delivery_at: "2026-12-20T10:00:00+01:00",
+  }, now);
+
+  assert(
+    valid.scheduledDeliveryAt === "2026-12-20T09:00:00.000Z",
+    "Scheduled time should be normalised to UTC.",
+  );
+
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "10",
+      sender_message: "Hello.",
+      scheduled_delivery_at: "2026-12-17T10:00:00Z",
+    }, now),
+    "Past scheduled delivery must be rejected.",
+  );
+});
+
+Deno.test("gift reference is stable and opaque for a given idempotency hash", () => {
+  const hash = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+  const first = createGiftReference(hash);
+  const second = createGiftReference(hash);
+
+  assert(first === second, "Gift reference must be deterministic.");
+  assert(first.length === 32, "Gift reference must meet the database length constraint.");
+  assert(first.startsWith("RW"), "Gift reference must use the Rewario prefix.");
+});
+
+Deno.test("draft credential hashes are one-way SHA-256 digests", async () => {
+  const first = await createUnissuedCredentialHash();
+  const second = await createUnissuedCredentialHash();
+
+  assert(/^[a-f0-9]{64}$/.test(first), "Credential hash must be a SHA-256 hex digest.");
+  assert(first !== second, "Independent draft credentials must be random.");
+});
