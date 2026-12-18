@@ -27,7 +27,7 @@ The committed runtime config intentionally contains empty values. No live creden
 - Authenticated customer dashboard and notification inbox.
 - Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
 - Separate redemption-secret verification and short-lived redemption authorization.
-- Gift redemption catalogue and order reservations; value is debited only after trusted fulfilment confirmation.
+- Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface. Value is debited only after trusted fulfilment confirmation.
 - PWA manifest, plain seal app icon, service worker and offline fallback.
 - Private customer/admin pages are network-only; authenticated data is not cached.
 
