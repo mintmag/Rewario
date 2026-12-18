@@ -37,8 +37,10 @@ no later than the queued job's expiry (maximum seven days).
 
 A successful opt-out suppresses that contact/channel for transactional
 notifications, withdraws matching consent rows, and cancels matching queued
-or processing jobs. The suppression ledger stores a hash of the contact,
-not the raw address or phone number.
+or processing jobs. The suppression ledger stores a SHA-256 contact hash,
+not the raw address or phone number. This is pseudonymisation for lookup, not
+anonymisation; the original contact remains in the notification job and
+consent records under their existing access controls.
 
 ## Worker controls
 
@@ -57,7 +59,12 @@ The worker claims jobs with PostgreSQL `FOR UPDATE SKIP LOCKED`, leases them
 with a claim token, records an attempt before calling the provider, and
 completes the job only with the matching token. Retryable failures use bounded
 exponential backoff. Uncertain provider outcomes are terminal rather than
-automatically resent. There is no silent provider failover.
+automatically resent. Expired leases with no recorded provider attempt may be
+reclaimed; leases with an unresolved attempt are failed closed to prevent
+duplicate sends. A recorded provider acceptance is reconciled to `sent`.
+The `sent` state means provider acceptance, not confirmed handset or inbox
+delivery; delivery/read states require provider status callbacks, which are
+not part of this stage. There is no silent provider failover.
 
 ## Provider routing and required configuration
 
