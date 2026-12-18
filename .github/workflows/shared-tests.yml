@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/**"
-      - "supabase/functions/flutterwave-webhook/**"
       - "supabase/functions/create-payment/**"
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
