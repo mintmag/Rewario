@@ -50,6 +50,44 @@ export function assertPaystackPaymentMatches(
   }
 }
 
+export interface PaystackWebhookEvent {
+  event: string;
+  reference: string;
+  providerTransactionId: number;
+}
+
+/** Parse only the event identity required for safe reconciliation. */
+export function parsePaystackWebhookEvent(payload: unknown): PaystackWebhookEvent {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw new PaystackPaymentMismatchError();
+  }
+  const root = payload as Record<string, unknown>;
+  if (
+    typeof root.event !== "string" ||
+    root.event.trim().length === 0 ||
+    root.event.length > 100 ||
+    typeof root.data !== "object" ||
+    root.data === null ||
+    Array.isArray(root.data)
+  ) {
+    throw new PaystackPaymentMismatchError();
+  }
+  const data = root.data as Record<string, unknown>;
+  const reference = typeof data.reference === "string" ? data.reference.trim() : "";
+  const providerTransactionId = typeof data.id === "number" || typeof data.id === "string"
+    ? Number(data.id)
+    : Number.NaN;
+  if (
+    !reference ||
+    reference.length > 100 ||
+    !Number.isSafeInteger(providerTransactionId) ||
+    providerTransactionId <= 0
+  ) {
+    throw new PaystackPaymentMismatchError();
+  }
+  return { event: root.event, reference, providerTransactionId };
+}
+
 /**
  * Recover the immutable provider reference after an interrupted reservation.
  * A pre-existing, different provider reference is never overwritten.
