@@ -3,8 +3,8 @@
  * payments are verified with their own server-side provider adapters.
  *
  * The browser callback is never treated as proof of payment.
- * Rewario verifies the transaction directly with Paystack and only then
- * invokes the restricted atomic database funding function.
+ * Rewario verifies the transaction directly with its assigned provider and
+ * only then invokes that provider's restricted atomic funding function.
  */
 
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
