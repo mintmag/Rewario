@@ -147,4 +147,28 @@ CREATE TABLE IF NOT EXISTS public.notification_provider_configs (
     is_primary BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+
+-- Existing notification engine delivery-event ledger (migration 019 contract).
+CREATE TABLE public.notification_delivery_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    notification_job_id UUID NOT NULL REFERENCES public.notification_jobs(id) ON DELETE RESTRICT,
+    notification_attempt_id UUID REFERENCES public.notification_attempts(id) ON DELETE SET NULL,
+    provider_id UUID REFERENCES public.notification_providers(id) ON DELETE SET NULL,
+    provider_event_id TEXT,
+    event_type TEXT NOT NULL CHECK (
+        event_type IN ('accepted','sent','delivered','read','failed','undelivered','replied','acknowledged','expired','cancelled','unknown')
+    ),
+    event_timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    provider_payload JSONB NOT NULL DEFAULT '{}'::JSONB,
+    processed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX idx_notification_delivery_provider_event
+ON public.notification_delivery_events (provider_id, provider_event_id)
+WHERE provider_event_id IS NOT NULL;
+
+CREATE INDEX idx_notification_delivery_job
+ON public.notification_delivery_events (notification_job_id, event_timestamp DESC);
+
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
