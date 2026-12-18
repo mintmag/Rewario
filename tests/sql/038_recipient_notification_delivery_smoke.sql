@@ -9,6 +9,9 @@ DECLARE
     v_result JSONB;
     v_wrong_token_rejected BOOLEAN := FALSE;
     v_email_job UUID;
+    v_sms_job public.notification_jobs%ROWTYPE;
+    v_optout JSONB;
+    v_token TEXT := repeat('a', 64);
     v_suppression_count INTEGER;
 BEGIN
     SELECT COUNT(*) INTO v_claimed
@@ -38,6 +41,54 @@ BEGIN
     FROM public.notification_jobs
     WHERE digital_gift_id = '40000000-0000-4000-8000-000000000031'
       AND channel = 'email';
+
+    -- A one-time opt-out token can only be issued for the active claim.
+    SELECT * INTO v_sms_job
+    FROM public.notification_jobs
+    WHERE digital_gift_id = '40000000-0000-4000-8000-000000000031'
+      AND channel = 'sms';
+
+    v_optout := public.issue_recipient_notification_optout_token(
+        v_sms_job.id,
+        v_sms_job.claim_token,
+        pg_catalog.encode(extensions.digest(v_token, 'sha256'), 'hex')
+    );
+
+    IF v_optout->>'issued' <> 'true' THEN
+        RAISE EXCEPTION 'A valid claimed recipient job could not issue an opt-out token.';
+    END IF;
+
+    v_optout := public.consume_recipient_notification_optout_token(
+        pg_catalog.encode(extensions.digest(repeat('b', 64), 'sha256'), 'hex')
+    );
+    IF v_optout->>'processed' <> 'false' THEN
+        RAISE EXCEPTION 'An invalid opt-out token was accepted.';
+    END IF;
+
+    v_optout := public.consume_recipient_notification_optout_token(
+        pg_catalog.encode(extensions.digest(v_token, 'sha256'), 'hex')
+    );
+    IF v_optout->>'processed' <> 'true' THEN
+        RAISE EXCEPTION 'A valid opt-out token did not withdraw recipient consent.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_consents
+        WHERE related_gift_id = '40000000-0000-4000-8000-000000000031'
+          AND channel = 'sms'
+          AND consent_status = 'withdrawn'
+          AND withdrawn_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'One-time opt-out did not withdraw the SMS channel consent.';
+    END IF;
+
+    v_optout := public.consume_recipient_notification_optout_token(
+        pg_catalog.encode(extensions.digest(v_token, 'sha256'), 'hex')
+    );
+    IF v_optout->>'processed' <> 'false' THEN
+        RAISE EXCEPTION 'A one-time opt-out token was accepted more than once.';
+    END IF;
+
 
     BEGIN
         PERFORM public.complete_gift_recipient_notification_job(
