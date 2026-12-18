@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertFalse, assertRejects } from "jsr:@std/assert@1";
 import { createFlutterwaveAdapter } from "./flutterwave.ts";
+import { parseFlutterwaveWebhookEvent, PaymentVerificationMismatchError } from "../payment-validation.ts";
 
 function mockFetch(payload: unknown, status = 200): typeof fetch {
   return async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -132,6 +133,9 @@ Deno.test("Flutterwave webhook HMAC-SHA256 signature verifies the exact raw body
   assertFalse(await adapter.verifyWebhookSignature(rawBody, "invalid-signature"));
   assertFalse(await adapter.verifyWebhookSignature(new TextEncoder().encode("{}"), signature));
   assertFalse(await adapter.verifyWebhookSignature(rawBody, null));
+  assert(adapter.verifyLegacyWebhookSecretHash(secretHash));
+  assertFalse(adapter.verifyLegacyWebhookSecretHash("different-secret"));
+  assertFalse(adapter.verifyLegacyWebhookSecretHash(null));
 });
 
 Deno.test("Flutterwave provider HTTP failures expose only a safe error", async () => {
@@ -145,3 +149,47 @@ Deno.test("Flutterwave provider HTTP failures expose only a safe error", async (
     "Flutterwave rejected the request.",
   );
 });
+
+Deno.test("Flutterwave webhook parser accepts legacy v3 charge.completed payload", () => {
+  const event = parseFlutterwaveWebhookEvent({
+    event: "charge.completed",
+    data: { id: 987654, tx_ref: "RW1234567890abcdef", status: "successful" },
+  });
+  assertEquals(event.event, "charge.completed");
+  assertEquals(event.reference, "RW1234567890abcdef");
+  assertEquals(event.providerTransactionId, "987654");
+  assertEquals(event.webhookEventId, "charge.completed:RW1234567890abcdef:987654");
+});
+
+Deno.test("Flutterwave webhook parser accepts current v4 charge.completed payload", () => {
+  const event = parseFlutterwaveWebhookEvent({
+    id: "wbk_W5p6ktwU0jQ8RO4By860",
+    type: "charge.completed",
+    timestamp: 1735116884019,
+    data: {
+      id: "chg_Hq4oBRTJ4r",
+      reference: "RW1234567890abcdef",
+      status: "succeeded",
+    },
+  });
+  assertEquals(event.event, "charge.completed");
+  assertEquals(event.reference, "RW1234567890abcdef");
+  assertEquals(event.providerTransactionId, "chg_Hq4oBRTJ4r");
+  assertEquals(event.webhookEventId, "wbk_W5p6ktwU0jQ8RO4By860");
+});
+
+for (const [name, payload] of [
+  ["missing data", { type: "charge.completed" }],
+  ["missing reference", { type: "charge.completed", data: { id: "chg_123456" } }],
+  ["unsafe reference", { type: "charge.completed", data: { id: "chg_123456", reference: "bad reference" } }],
+  ["invalid transaction ID", { type: "charge.completed", data: { id: {}, reference: "RW1234567890abcdef" } }],
+] as const) {
+  Deno.test(`Flutterwave webhook parser rejects ${name}`, () => {
+    try {
+      parseFlutterwaveWebhookEvent(payload);
+      throw new Error("Expected malformed Flutterwave webhook to be rejected.");
+    } catch (error) {
+      if (!(error instanceof PaymentVerificationMismatchError)) throw error;
+    }
+  });
+}
