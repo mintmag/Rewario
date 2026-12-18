@@ -7,6 +7,9 @@
 import type { PaystackVerifiedTransaction } from "./payment-providers/paystack.ts";
 import type { FlutterwaveVerifiedTransaction } from "./payment-providers/flutterwave.ts";
 
+
+export { PaymentVerificationMismatchError as PaystackPaymentMismatchError };
+
 export interface ExpectedPaystackPayment {
   reference: string;
   amountMinor: bigint;
@@ -14,12 +17,12 @@ export interface ExpectedPaystackPayment {
   customerEmail: string;
 }
 
-export class PaystackPaymentMismatchError extends Error {
+export class PaymentVerificationMismatchError extends Error {
   readonly code = "PAYSTACK_PAYMENT_MISMATCH";
 
   constructor() {
     super("Paystack verification details do not match the original Rewario payment.");
-    this.name = "PaystackPaymentMismatchError";
+    this.name = "PaymentVerificationMismatchError";
   }
 }
 
@@ -33,7 +36,7 @@ export function assertPaystackPaymentMatches(
     expected.currency.trim().toUpperCase() !== "NGN" ||
     !expected.customerEmail
   ) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
 
   if (
