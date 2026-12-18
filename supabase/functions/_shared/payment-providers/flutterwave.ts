@@ -204,6 +204,17 @@ export function createFlutterwaveAdapter(options: {
       };
     },
 
+    verifyLegacyWebhookSecretHash(receivedHash: string | null): boolean {
+      const expected = options.webhookSecretHash?.trim() ||
+        Deno.env.get("FLUTTERWAVE_WEBHOOK_SECRET_HASH")?.trim() || "";
+      if (!expected || !receivedHash || expected.length !== receivedHash.length) return false;
+      let mismatch = 0;
+      for (let index = 0; index < expected.length; index++) {
+        mismatch |= expected.charCodeAt(index) ^ receivedHash.charCodeAt(index);
+      }
+      return mismatch === 0;
+    },
+
     async verifyWebhookSignature(
       rawBody: Uint8Array,
       receivedSignature: string | null,
