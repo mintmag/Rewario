@@ -265,7 +265,8 @@ async function loadRedemptionOptions() {
     currentRemainingValueMinor = String(result.remaining_value_minor);
     currentCurrencyCode = result.currency_code || currentCurrencyCode;
     currentCurrencyExponent = Number(result.currency_exponent ?? currentCurrencyExponent);
-    renderOptions(result.options);\n    await loadRedemptionOrderHistory();
+    renderOptions(result.options);
+    await loadRedemptionOrderHistory();
   } catch (error) {
     announceRedemption(error instanceof Error ? error.message : "Redemption options could not be loaded.", "error");
     retryOptionsButton.hidden = false;
@@ -432,7 +433,8 @@ orderForm?.addEventListener("submit", async (event) => {
       ". The ledger debit happens only after fulfilment is confirmed.",
       "success",
     );
-    clearOrderIdempotencyKey(tabStorage, currentGiftReference);\n    await loadRedemptionOrderHistory();
+    clearOrderIdempotencyKey(tabStorage, currentGiftReference);
+    await loadRedemptionOrderHistory();
     amountInput.value = "";
     renderOptionFields(option);
     if (BigInt(currentRemainingValueMinor) <= 0n) {
