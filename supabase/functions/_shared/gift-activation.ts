@@ -36,7 +36,7 @@ interface ServiceClient {
   rpc(
     functionName: string,
     args: Record<string, unknown>,
-  ): Promise<{ data: unknown; error: unknown }>;
+  ): PromiseLike<{ data: unknown; error: unknown }>;
 }
 
 function readSecret(name: string): string {
