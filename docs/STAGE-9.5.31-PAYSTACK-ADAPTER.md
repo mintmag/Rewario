@@ -123,6 +123,15 @@ Migration `032_flutterwave_nigeria_backup_seed.sql` registers Flutterwave and se
 
 The adapter, exact-match guards, v3/v4 event parser, and signature formats have dedicated regression tests. PostgreSQL seed tests verify that Flutterwave remains a disabled, non-primary backup.
 
+### Provider-routing policy hardening
+
+- Added `supabase/functions/_shared/payment-routing.ts` with a pure, tested provider-selection policy.
+- An omitted provider always resolves to Paystack.
+- Paystack checkout requires an enabled primary route.
+- Flutterwave checkout requires an enabled non-primary route and explicit customer selection; it cannot silently become primary or act as automatic failover.
+- Existing payment transactions retain their assigned provider on retries. A request that attempts to switch an existing payment is rejected.
+- Payment recovery now also verifies the stored payment purpose is `gift_purchase`.
+
 ## Explicit Flutterwave checkout orchestration
 
 The authenticated `create-payment` function now accepts an optional `provider` field limited to `paystack` or `flutterwave`. Omitting it keeps Paystack as the default. Selecting Flutterwave is explicit and succeeds only if the matching non-primary Nigeria/NGN payment-method route is enabled, the provider supports collections and its Edge secrets are configured. The function never switches an existing payment to another provider; a payment's provider and reference remain immutable.
