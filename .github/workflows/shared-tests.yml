@@ -25,6 +25,8 @@ on:
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/flutterwave-webhook/**"
       - "supabase/functions/send-notification/**"
+      - "supabase/functions/recipient-notification-preferences/**"
+      - "supabase/functions/send-recipient-notification/**"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
       - "supabase/config.toml"
       - ".github/workflows/shared-tests.yml"
