@@ -204,6 +204,24 @@ BEGIN
         RAISE EXCEPTION 'A valid opt-out token did not withdraw recipient consent.';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_optout_tokens
+        WHERE job_id = v_sms_job.id
+          AND consumed_at IS NOT NULL
+          AND pg_catalog.octet_length(token_hash) = 32
+          AND token_hash <> pg_catalog.convert_to(v_token, 'UTF8')
+    ) THEN
+        RAISE EXCEPTION 'Opt-out token storage did not retain only a consumed SHA-256 token hash.';
+    END IF;
+
+    IF pg_catalog.has_table_privilege('anon', 'public.notification_optout_tokens', 'SELECT')
+       OR pg_catalog.has_table_privilege('authenticated', 'public.notification_optout_tokens', 'SELECT')
+       OR pg_catalog.has_table_privilege('anon', 'public.notification_contact_suppressions', 'SELECT')
+       OR pg_catalog.has_table_privilege('authenticated', 'public.notification_contact_suppressions', 'SELECT')
+    THEN
+        RAISE EXCEPTION 'Client roles can read private recipient opt-out or suppression records.';
+    END IF;
+
     IF public.validate_gift_recipient_notification_claim(v_sms_job.id, v_sms_job.claim_token) IS NOT FALSE THEN
         RAISE EXCEPTION 'A withdrawn recipient consent remained valid for delivery.';
     END IF;
