@@ -33,7 +33,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (/^\/(functions|auth|rest|storage)\/v1\//.test(url.pathname)) return;
   if (url.pathname.startsWith("/customer/") || url.pathname.startsWith("/admin/")) {
-    event.respondWith(fetch(request));
+    event.respondWith(fetch(request).catch(async () => (await caches.match("/offline.html")) || Response.error()));
     return;
   }
 
