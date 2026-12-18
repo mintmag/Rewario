@@ -59,7 +59,7 @@ function renderGift(payload) {
   currentGiftReference = gift.gift_reference;
   formPanel.hidden = true;
   giftPanel.hidden = false;
-  if (redemptionPanel) redemptionPanel.hidden = false;
+  if (redemptionPanel) redemptionPanel.hidden = !(gift.status === "opened" || gift.status === "partially_redeemed");
 }
 
 form?.addEventListener("submit", async (event) => {
@@ -148,6 +148,7 @@ redemptionForm?.addEventListener("submit", async (event) => {
       }));
     } catch { /* The authorization result can still be shown for this page view. */ }
     const gift = data.data.gift;
+    if (!gift || typeof gift.remaining_value_minor !== "string") throw new Error("The available gift value could not be verified.");
     const available = formatMinor(gift.remaining_value_minor, gift.currency_code, gift.currency_exponent);
     announceRedemption(
       "Your separate redemption secret is verified. Available gift value: " + available +

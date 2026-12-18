@@ -45,6 +45,18 @@
       <p class="reveal-note">You did not need an account to reveal this gift. Keep the separate redemption secret private; it is not shown on this page.</p>
       <a class="button button-secondary button-full" href="/">Return to Rewario</a>
     </section>
+    <section id="gift-redemption-panel" class="reveal-card redemption-card" hidden>
+      <p class="eyebrow">A SEPARATE SECURITY STEP</p>
+      <h2>Unlock your gift value</h2>
+      <p>Enter the separate 20-character redemption secret shared by the sender. It is different from your reveal PIN.</p>
+      <form id="gift-redemption-form">
+        <label for="redemption_secret">Redemption secret</label>
+        <input id="redemption_secret" name="redemption_secret" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" minlength="20" maxlength="20" pattern="[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}" required>
+        <button class="button button-primary button-full" type="submit">Verify redemption secret</button>
+      </form>
+      <p id="gift-redemption-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+      <p class="reveal-note">Verification does not deduct gift value or place a redemption order. The redemption catalog and fulfilment choices will be connected in the next development stage.</p>
+    </section>
   </main>
 </body>
 </html>

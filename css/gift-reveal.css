@@ -32,3 +32,5 @@
 .redemption-card input{width:100%;min-height:52px;padding:.8rem 1rem;border:1px solid #dcd1c9;border-radius:12px;font:inherit;letter-spacing:.12em}
 .redemption-card input:focus{border-color:var(--rw-burgundy);outline:3px solid rgba(212,175,104,.25)}
 .redemption-card form button{margin-top:.5rem}
+
+.reveal-status[data-kind=success]{background:#edf7f0;color:#075b32}
