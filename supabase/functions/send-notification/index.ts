@@ -180,7 +180,6 @@ async function deliverOne(
   row: ClaimedOutboxRow,
   adapter: ReturnType<typeof createResendEmailAdapter>,
   secrets: GiftCredentialSecrets,
-  fromAddress: string,
 ): Promise<"delivered" | "retry_queued" | "expired"> {
   const giftResult = await service.from("digital_gifts")
     .select("id,gift_reference,sender_user_id,original_value_minor,currency_code,currency_exponent,payment_transaction_id,status")
@@ -313,6 +312,9 @@ async function deliverOne(
 const handler = createEdgeHandler(
   async (request) => {
     const expectedSecret = readSecret("REWARIO_NOTIFICATION_WORKER_SECRET");
+    if (expectedSecret.length < 32) {
+      throw new Error("REWARIO_NOTIFICATION_WORKER_SECRET must contain at least 32 characters.");
+    }
     const suppliedSecret = request.headers.get("x-rewario-worker-secret") ?? "";
     if (
       !suppliedSecret ||
@@ -337,7 +339,7 @@ const handler = createEdgeHandler(
     }
 
     const batchSize = (body as Record<string, unknown>).batch_size ?? 5;
-    if (!Number.isInteger(batchSize) || Number(batchSize) < 1 || Number(batchSize) > 10) {
+    if (typeof batchSize !== "number" || !Number.isInteger(batchSize) || batchSize < 1 || batchSize > 10) {
       return jsonResponse({ success: false, message: "Batch size must be an integer from 1 to 10." }, 400);
     }
 
@@ -378,7 +380,6 @@ const handler = createEdgeHandler(
         row,
         adapter,
         secrets,
-        fromAddress,
       );
       if (result === "delivered") delivered++;
       else if (result === "retry_queued") retryQueued++;
