@@ -15,7 +15,7 @@ import { notFoundResponse, serviceUnavailableResponse, successResponse } from ".
 
 const IP_RATE_LIMIT: RateLimitPolicy = { name: "gift-reveal-ip", limit: 30, windowSeconds: 900 };
 const REFERENCE_RATE_LIMIT: RateLimitPolicy = { name: "gift-reveal-reference", limit: 5, windowSeconds: 900 };
-const REVEAL_SESSION_SECONDS = 15 * 60;
+const REVEAL_SESSION_SECONDS = 14 * 60;
 
 interface GiftRevealRow {
   id: string;
@@ -99,8 +99,15 @@ const handler = createEdgeHandler(async (request, context) => {
     p_recipient_user_id: null,
   });
 
-  if (sessionResult.error || !sessionResult.data) {
-    return notFoundResponse("The gift reference or reveal PIN is invalid, or the gift is unavailable.", { requestId: context.requestId });
+  if (sessionResult.error) {
+    const rpcError = sessionResult.error as { code?: string };
+    if (rpcError.code === "P0001") {
+      return notFoundResponse("The gift reference or reveal PIN is invalid, or the gift is unavailable.", { requestId: context.requestId });
+    }
+    throw new Error("The gift reveal session could not be recorded.");
+  }
+  if (!sessionResult.data) {
+    throw new Error("The gift reveal session could not be recorded.");
   }
 
   const session = sessionResult.data as Record<string, unknown>;
