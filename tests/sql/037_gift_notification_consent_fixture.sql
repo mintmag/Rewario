@@ -171,4 +171,52 @@ WHERE provider_event_id IS NOT NULL;
 CREATE INDEX idx_notification_delivery_job
 ON public.notification_delivery_events (notification_job_id, event_timestamp DESC);
 
+
+-- Existing customer inbox contract from migration 019. This fixture
+-- supplies the baseline table-wide grants and own-row RLS policy so
+-- migration 043 can prove that it narrows, rather than replaces, them.
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS UUID
+LANGUAGE SQL
+STABLE
+AS $function$
+    SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', TRUE), '')::UUID;
+$function$;
+
+CREATE TABLE public.notification_inbox (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    notification_job_id UUID REFERENCES public.notification_jobs(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    category TEXT NOT NULL,
+    action_url TEXT,
+    related_entity_type TEXT,
+    related_entity_id UUID,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    read_at TIMESTAMPTZ,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE,
+    archived_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT notification_inbox_read_check CHECK (
+        (is_read = FALSE AND read_at IS NULL)
+        OR (is_read = TRUE AND read_at IS NOT NULL)
+    )
+);
+
+ALTER TABLE public.notification_inbox ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY notification_inbox_select_own
+ON public.notification_inbox
+FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()));
+
+CREATE POLICY notification_inbox_update_own
+ON public.notification_inbox
+FOR UPDATE TO authenticated
+USING (user_id = (SELECT auth.uid()))
+WITH CHECK (user_id = (SELECT auth.uid()));
+
+GRANT SELECT, UPDATE ON public.notification_inbox TO authenticated;
+
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
