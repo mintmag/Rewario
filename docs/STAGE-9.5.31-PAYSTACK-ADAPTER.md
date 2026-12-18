@@ -30,3 +30,20 @@ This adapter does not create a payment transaction, update a payment status, pos
 ## Not yet activated
 
 No provider credentials have been requested, stored, or deployed. No live/test provider request has been made. No provider registry rows or payment routes have been seeded. No Supabase migration has been applied. Flutterwave backup routing is not yet implemented.
+
+## Timestamped webhook-signature hardening
+
+The adapter now also verifies Paystack's current `Paystack-Signature` format:
+- Uses the exact raw request bytes, prefixed by the supplied Unix timestamp and a period.
+- Uses the separate `PAYSTACK_WEBHOOK_SIGNING_SECRET` (the `whsec_` secret), never the API secret for this signature mode.
+- Enforces a five-minute timestamp tolerance.
+- Parses all `v1` signatures and accepts a valid signature during secret rotation.
+- Uses constant-time byte comparison for the signature.
+- Retains legacy `X-Paystack-Signature` verification with `PAYSTACK_SECRET_KEY` for installations that have not enabled the timestamped signing secret yet.
+
+The new signature verifier is covered by regression tests for valid signatures, raw-body tampering, stale timestamps, and multiple signatures during key rotation. Shared CI will run these tests through the existing Paystack test entry in `.github/workflows/shared-tests.yml`.
+
+Paystack documentation: https://paystack.com/docs/payments/webhooks/
+
+This still does not activate a webhook endpoint or fulfil gifts. The endpoint must verify the signature, independently verify the payment with Paystack, and then call a single atomic database operation for payment confirmation and gift-value issuance. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
+
