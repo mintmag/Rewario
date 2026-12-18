@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS public.gift_circles (
         ),
 
     currency_code CHAR(3) NOT NULL
-        REFERENCES public.currencies(code),
+        REFERENCES public.currencies(currency_code),
 
     target_amount_minor BIGINT NOT NULL
         CHECK (target_amount_minor > 0),
@@ -364,7 +364,7 @@ CREATE TABLE IF NOT EXISTS public.gift_circle_contributions (
         CHECK (amount_minor > 0),
 
     currency_code CHAR(3) NOT NULL
-        REFERENCES public.currencies(code),
+        REFERENCES public.currencies(currency_code),
 
     status TEXT NOT NULL DEFAULT 'pending'
         CHECK (
