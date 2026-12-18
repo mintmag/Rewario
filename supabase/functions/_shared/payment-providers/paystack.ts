@@ -261,7 +261,7 @@ export function createPaystackAdapter(
       const timestamps = parts
         .filter((part) => part.startsWith("t="))
         .map((part) => part.slice(2));
-      if (timestamps.length !== 1 || !/^\\d{1,12}$/.test(timestamps[0])) return false;
+      if (timestamps.length !== 1 || !/^\d{1,12}$/.test(timestamps[0])) return false;
 
       const timestamp = Number(timestamps[0]);
       if (!Number.isSafeInteger(timestamp) || Math.abs(nowSeconds - timestamp) > 300) {
