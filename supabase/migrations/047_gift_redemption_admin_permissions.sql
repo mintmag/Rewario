@@ -52,7 +52,7 @@ DROP TRIGGER IF EXISTS gift_redemption_order_country_snapshot
 ON public.gift_redemption_orders;
 
 CREATE TRIGGER gift_redemption_order_country_snapshot
-BEFORE INSERT OR UPDATE OF option_id ON public.gift_redemption_orders
+BEFORE INSERT OR UPDATE OF option_id, country_code ON public.gift_redemption_orders
 FOR EACH ROW
 EXECUTE FUNCTION public.set_gift_redemption_order_country();
 
@@ -74,7 +74,7 @@ ON CONFLICT (role_key,permission_key) DO NOTHING;
 DROP FUNCTION IF EXISTS public.fulfill_gift_redemption_order(UUID,TEXT);
 DROP FUNCTION IF EXISTS public.release_gift_redemption_order(UUID,TEXT,TEXT);
 
-CREATE FUNCTION public.fulfill_gift_redemption_order(
+CREATE OR REPLACE FUNCTION public.fulfill_gift_redemption_order(
     p_order_id UUID,
     p_provider_reference TEXT DEFAULT NULL,
     p_actor_user_id UUID DEFAULT NULL
@@ -222,7 +222,7 @@ $function$;
 -- 7. RELEASE A FAILED OR CANCELLED REDEMPTION RESERVATION
 -- ------------------------------------------------------------
 
-CREATE FUNCTION public.release_gift_redemption_order(
+CREATE OR REPLACE FUNCTION public.release_gift_redemption_order(
     p_order_id UUID,
     p_target_status TEXT,
     p_reason TEXT,
