@@ -269,6 +269,16 @@ const handler = createEdgeHandler(async (request, context) => {
         throw new ValidationError("An existing payment is already associated with this gift. Continue using its original payment method.");
       }
       providerId = payment.provider_id;
+      const providerResult = await service.from("payment_providers")
+        .select("id,provider_code")
+        .eq("id", providerId)
+        .maybeSingle();
+      if (providerResult.error || providerResult.data?.provider_code !== "paystack") {
+        throw new ValidationError("This gift payment is assigned to a different provider. Continue with its original provider flow.");
+      }
+      if (!payment.provider_config_id) {
+        throw new Error("The original payment provider configuration is missing.");
+      }
       const configResult = await service.from("payment_provider_configs")
         .select("id,public_config,is_enabled,maintenance_mode")
         .eq("id", payment.provider_config_id)
@@ -277,6 +287,20 @@ const handler = createEdgeHandler(async (request, context) => {
         throw new Error("The original payment provider configuration is unavailable.");
       }
       providerConfig = configResult.data as Record<string, unknown>;
+
+      // Recover a payment row whose reference reservation was interrupted.
+      if (!payment.provider_reference) {
+        const referenceUpdate = await service.from("payment_transactions")
+          .update({ provider_reference: payment.merchant_reference })
+          .eq("id", payment.id)
+          .is("provider_reference", null)
+          .select("id")
+          .maybeSingle();
+        if (referenceUpdate.error || !referenceUpdate.data) {
+          throw new Error("The original payment reference could not be recovered.");
+        }
+        payment.provider_reference = payment.merchant_reference;
+      }
     } else {
       const configResult = await service.from("payment_provider_configs")
         .select("id,provider_id,public_config,is_enabled,maintenance_mode,minimum_amount_minor,maximum_amount_minor")
