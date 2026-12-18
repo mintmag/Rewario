@@ -16,6 +16,7 @@ import {
   type IdempotencyExecution,
 } from "../_shared/idempotency.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
+import { isPaystackCheckoutUrl } from "../_shared/payment-validation.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
@@ -412,8 +413,7 @@ const handler = createEdgeHandler(async (request, context) => {
     let checkoutUrl: string | null = null;
     const storedCheckout = payment.provider_response_summary?.checkout_url;
     if (
-      typeof storedCheckout === "string" &&
-      storedCheckout.startsWith("https://checkout.paystack.com/")
+      isPaystackCheckoutUrl(storedCheckout)
     ) {
       checkoutUrl = storedCheckout;
     } else {
