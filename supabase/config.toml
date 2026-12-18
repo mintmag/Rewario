@@ -17,3 +17,8 @@ verify_jwt = false
 # Internal worker authenticates with a dedicated high-entropy header secret.
 [functions.send-notification]
 verify_jwt = false
+
+# Public endpoint for account-free recipient notification opt-out.
+# The token is high entropy, one-time, short-lived and confirmed by POST.
+[functions.recipient-notification-preferences]
+verify_jwt = false
