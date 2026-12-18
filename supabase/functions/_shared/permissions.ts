@@ -236,7 +236,7 @@ function isDelegatedPermissionActive(
  */
 export async function getUserAuthorization(
   userId: string,
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope = {
     scopeType: "global",
     scopeId: "*",
@@ -254,7 +254,8 @@ export async function getUserAuthorization(
 
   validateScope(requestedScope);
 
-  const rolesResult = await supabase
+  const client = supabase as PermissionSupabaseClient;
+  const rolesResult = await client
     .from("user_roles")
     .select("role_key, scope_type, scope_id")
     .eq("user_id", userId);
@@ -287,7 +288,7 @@ export async function getUserAuthorization(
     (role) => role.roleKey === "super_admin",
   );
 
-  const delegatedResult = await supabase
+  const delegatedResult = await client
     .from("user_permissions")
     .select(
       "permission_key, scope_type, scope_id, expires_at",
@@ -316,7 +317,7 @@ export async function getUserAuthorization(
   let rolePermissionKeys: string[] = [];
 
   if (roleKeys.length > 0 && !isSuperAdmin) {
-    const rolePermissionsResult = await supabase
+    const rolePermissionsResult = await client
       .from("role_permissions")
       .select("permission_key, role_key")
       .in("role_key", roleKeys);
@@ -370,7 +371,7 @@ export async function getUserAuthorization(
 export async function hasRole(
   userId: string,
   roleKey: string,
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope = {
     scopeType: "global",
     scopeId: "*",
@@ -404,7 +405,7 @@ export async function hasRole(
 export async function hasPermission(
   userId: string,
   permissionKey: string,
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope = {
     scopeType: "global",
     scopeId: "*",
@@ -440,7 +441,7 @@ export async function hasPermission(
 export async function requirePermission(
   userId: string,
   permissionKey: string,
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope = {
     scopeType: "global",
     scopeId: "*",
@@ -467,7 +468,7 @@ export async function requirePermission(
 export async function requireAnyPermission(
   userId: string,
   permissionKeys: string[],
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope = {
     scopeType: "global",
     scopeId: "*",
@@ -516,7 +517,7 @@ export async function requireAnyPermission(
 export async function requireRole(
   userId: string,
   roleKey: string,
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope = {
     scopeType: "global",
     scopeId: "*",
@@ -543,7 +544,7 @@ export async function requireRole(
  */
 export async function canAccessScope(
   userId: string,
-  supabase: PermissionSupabaseClient,
+  supabase: unknown,
   requestedScope: PermissionScope,
 ): Promise<boolean> {
   const authorization = await getUserAuthorization(
