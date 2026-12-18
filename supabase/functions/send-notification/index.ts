@@ -158,6 +158,7 @@ async function loadResendRoute(service: ReturnType<typeof createSupabaseServiceR
     .select("id,secret_reference,sender_identifier,configuration")
     .eq("provider_id", provider.data.id)
     .eq("country_code", "NG")
+    .eq("currency_code", "NGN")
     .eq("channel", "email")
     .eq("environment", "production")
     .eq("is_active", true)
