@@ -6,6 +6,7 @@ on:
       - "supabase/migrations/038_recipient_notification_delivery_controls.sql"
       - "supabase/migrations/039_recipient_notification_optout_tokens.sql"
       - "supabase/migrations/040_recipient_notification_provider_routing.sql"
+      - "supabase/migrations/041_single_primary_notification_route.sql"
       - "supabase/functions/recipient-notification-preferences/**"
       - "supabase/functions/send-recipient-notification/**"
       - "supabase/config.toml"
@@ -107,6 +108,20 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f supabase/migrations/040_recipient_notification_provider_routing.sql
+
+      - name: Apply migration 041
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/041_single_primary_notification_route.sql
+
+      - name: Verify migration 041 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/041_single_primary_notification_route.sql
 
       - name: Seed consented notification jobs
         env:
