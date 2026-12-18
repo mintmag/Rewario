@@ -30,8 +30,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .maybeSingle();
   if (giftResult.error) throw new Error("Redemption history could not be loaded.");
   const gift = giftResult.data;
-  if (!gift || !["opened", "partially_redeemed"].includes(gift.status) ||
-      (gift.expires_at && new Date(gift.expires_at).getTime() <= Date.now())) {
+  if (!gift) {
     return notFoundResponse("The gift or redemption session is unavailable.", { requestId: context.requestId });
   }
 
