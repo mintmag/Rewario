@@ -82,6 +82,21 @@ BEGIN
     WHERE digital_gift_id = '40000000-0000-4000-8000-000000000031'
       AND channel = 'email';
 
+    -- An opt-out for gift notifications must not cancel unrelated transactional notices.
+    INSERT INTO public.notification_jobs (
+        job_reference, recipient_contact, contact_type, channel,
+        purpose, category, idempotency_key
+    )
+    VALUES (
+        'RWUNRELATEDTRANSACTIONAL000001',
+        '+2348098765432',
+        'phone',
+        'sms',
+        'transactional',
+        'payment',
+        'unrelated-transactional-notice-test'
+    );
+
     -- A one-time opt-out token can only be issued for the active claim.
     SELECT * INTO v_sms_job
     FROM public.notification_jobs
@@ -118,6 +133,14 @@ BEGIN
 
     IF public.validate_gift_recipient_notification_claim(v_sms_job.id, v_sms_job.claim_token) IS NOT FALSE THEN
         RAISE EXCEPTION 'A withdrawn recipient consent remained valid for delivery.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_jobs
+        WHERE idempotency_key = 'unrelated-transactional-notice-test'
+          AND status = 'queued'
+    ) THEN
+        RAISE EXCEPTION 'Gift opt-out incorrectly cancelled an unrelated transactional notification.';
     END IF;
 
     IF NOT EXISTS (
