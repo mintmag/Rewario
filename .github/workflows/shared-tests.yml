@@ -82,6 +82,7 @@ on:
       - "service-worker.js"
       - "auth/**"
       - "customer/**"
+      - "recipient/**"
       - "css/**"
       - "docs/STAGE-9.5.52-GIFT-REDEMPTION-ADMIN-UI.md"
       - "supabase/functions/_shared/admin-gift-redemption.test.ts"
