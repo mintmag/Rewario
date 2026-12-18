@@ -1,5 +1,6 @@
 /**
- * Rewario — Verify Paystack Gift Payment.
+ * Rewario — Verify Gift Payment. Paystack and explicitly selected Flutterwave
+ * payments are verified with their own server-side provider adapters.
  *
  * The browser callback is never treated as proof of payment.
  * Rewario verifies the transaction directly with Paystack and only then
@@ -10,7 +11,11 @@ import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
-import { assertPaystackPaymentMatches } from "../_shared/payment-validation.ts";
+import { createFlutterwaveAdapter } from "../_shared/payment-providers/flutterwave.ts";
+import {
+  assertFlutterwavePaymentMatches,
+  assertPaystackPaymentMatches,
+} from "../_shared/payment-validation.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
@@ -86,8 +91,9 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("provider_code")
     .eq("id", payment.provider_id)
     .maybeSingle();
-  if (providerResult.error || providerResult.data?.provider_code !== "paystack") {
-    throw new Error("The payment is not assigned to Paystack.");
+  const providerCode = providerResult.data?.provider_code;
+  if (providerResult.error || (providerCode !== "paystack" && providerCode !== "flutterwave")) {
+    throw new Error("The payment is not assigned to a supported collection provider.");
   }
 
   if (!["pending", "processing", "succeeded"].includes(payment.status)) {
@@ -104,43 +110,77 @@ const handler = createEdgeHandler(async (request, context) => {
     }, { status: 200, requestId: context.requestId });
   }
 
-  const verified = await createPaystackAdapter().verify(payment.provider_reference);
   const amountMinor = BigInt(String(payment.amount_minor));
+  let verifiedReference: string;
+  let verifiedAmountMinor: bigint;
+  let verifiedCurrency: string;
+  let verifiedCustomerEmail: string | null;
+  let verifiedProviderTransactionId: string;
+  let providerStatus: string;
 
-  assertPaystackPaymentMatches({
-    reference: payment.merchant_reference,
-    amountMinor,
-    currency: "NGN",
-    customerEmail: payment.customer_email,
-  }, verified);
+  if (providerCode === "paystack") {
+    const verified = await createPaystackAdapter().verify(payment.provider_reference);
+    assertPaystackPaymentMatches({
+      reference: payment.merchant_reference,
+      amountMinor,
+      currency: "NGN",
+      customerEmail: payment.customer_email,
+    }, verified);
+    verifiedReference = verified.reference;
+    verifiedAmountMinor = BigInt(verified.amount);
+    verifiedCurrency = verified.currency;
+    verifiedCustomerEmail = verified.customerEmail;
+    verifiedProviderTransactionId = String(verified.id);
+    providerStatus = verified.status;
+  } else {
+    const verified = await createFlutterwaveAdapter().verifyByReference(payment.provider_reference);
+    assertFlutterwavePaymentMatches({
+      reference: payment.merchant_reference,
+      amountMinor,
+      currency: "NGN",
+      customerEmail: payment.customer_email,
+    }, verified);
+    verifiedReference = verified.reference;
+    verifiedAmountMinor = verified.amountMinor;
+    verifiedCurrency = verified.currency;
+    verifiedCustomerEmail = verified.customerEmail;
+    verifiedProviderTransactionId = String(verified.id);
+    providerStatus = verified.status;
+  }
 
-  if (verified.status !== "success") {
+  const isSuccessful = providerCode === "paystack"
+    ? providerStatus === "success"
+    : providerStatus === "successful" || providerStatus === "succeeded";
+  if (!isSuccessful) {
     return jsonResponse({
       success: true,
-      message: "Paystack has not confirmed this payment as successful. No gift value has been issued.",
+      message: `${providerCode} has not confirmed this payment as successful. No gift value has been issued.`,
       data: {
         payment_transaction_id: payment.id,
         reference: payment.merchant_reference,
-        provider_status: verified.status,
+        provider_status: providerStatus,
         payment_status: payment.status,
+        provider: providerCode,
         funded: false,
       },
       requestId: context.requestId,
     }, { status: 200, requestId: context.requestId });
   }
 
-  const confirmation = await service.rpc("confirm_paystack_gift_payment", {
+  const rpcName = providerCode === "paystack"
+    ? "confirm_paystack_gift_payment"
+    : "confirm_flutterwave_gift_payment";
+  const confirmation = await service.rpc(rpcName, {
     p_payment_transaction_id: payment.id,
-    p_verified_reference: verified.reference,
-    p_verified_amount_minor: verified.amount,
-    p_verified_currency: verified.currency,
-    p_verified_customer_email: verified.customerEmail,
-    p_provider_transaction_id: String(verified.id),
+    p_verified_reference: verifiedReference,
+    p_verified_amount_minor: verifiedAmountMinor.toString(),
+    p_verified_currency: verifiedCurrency,
+    p_verified_customer_email: verifiedCustomerEmail,
+    p_provider_transaction_id: verifiedProviderTransactionId,
   });
 
   if (confirmation.error || !confirmation.data) {
-    // The RPC is atomic. A retry can safely reconcile a committed result.
-    throw new Error("Paystack confirmed the payment, but Rewario could not yet complete gift funding. Retry verification; no partial funding is accepted.");
+    throw new Error(`${providerCode} confirmed the payment, but Rewario could not yet complete gift funding. Retry verification; no partial funding is accepted.`);
   }
 
   const audit = createAuditService(service);
@@ -154,7 +194,7 @@ const handler = createEdgeHandler(async (request, context) => {
       id: payment.id,
       name: payment.merchant_reference,
     },
-    description: "Paystack payment was verified server-to-server and gift funding was confirmed atomically.",
+    description: `${providerCode} payment was verified server-to-server and gift funding was confirmed atomically.`,
     request: {
       requestId: context.requestId,
       correlationId: context.requestId,
@@ -162,8 +202,8 @@ const handler = createEdgeHandler(async (request, context) => {
       path: new URL(request.url).pathname,
     },
     metadata: {
-      provider: "paystack",
-      provider_transaction_id: String(verified.id),
+      provider: providerCode,
+      provider_transaction_id: verifiedProviderTransactionId,
       gift_id: payment.related_entity_id,
       amount_minor: String(payment.amount_minor),
       currency: "NGN",
