@@ -31,7 +31,6 @@ export interface MetaWhatsAppTemplateRequest {
   templateName: string;
   languageCode: string;
   bodyParameters: WhatsAppTemplateParameter[];
-  idempotencyReference: string;
 }
 
 export function createMetaWhatsAppAdapter(config: MetaWhatsAppConfig) {
@@ -55,9 +54,8 @@ export function createMetaWhatsAppAdapter(config: MetaWhatsAppConfig) {
       assertE164(request.to);
       if (
         !/^[a-z0-9_]{2,128}$/.test(request.templateName) ||
-        !/^[a-z]{2}_[A-Z]{2}$/.test(request.languageCode) ||
-        request.bodyParameters.length > 20 ||
-        !/^[A-Za-z0-9._:-]{8,128}$/.test(request.idempotencyReference)
+        !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(request.languageCode) ||
+        request.bodyParameters.length > 20
       ) {
         throw new NotificationProviderError("WhatsApp template request is invalid.", {
           code: "INVALID_MESSAGE",
@@ -87,7 +85,6 @@ export function createMetaWhatsAppAdapter(config: MetaWhatsAppConfig) {
             recipient_type: "individual",
             to: request.to.replace(/^\+/, ""),
             type: "template",
-            biz_opaque_callback_data: request.idempotencyReference,
             template: {
               name: request.templateName,
               language: { code: request.languageCode },
