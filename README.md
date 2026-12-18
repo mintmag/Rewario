@@ -46,3 +46,5 @@ Sender gift history refresh is resilient to temporary network failures and keeps
 Sender gift history refresh now has regression tests for failed-refresh recovery, pagination restoration, successful page replacement and status-filter isolation.
 
 The complete Supabase migration chain now has a dedicated clean-stack bootstrap workflow. It validates all 47 migrations, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project.
+
+The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap is being rerun against the corrected migration chain; no live Supabase database was modified.
