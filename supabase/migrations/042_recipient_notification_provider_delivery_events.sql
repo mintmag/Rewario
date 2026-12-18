@@ -149,7 +149,7 @@ BEGIN
             END,
             updated_at = pg_catalog.clock_timestamp()
         WHERE id = v_job_id
-          AND status NOT IN ('cancelled', 'expired', 'failed');
+          AND status NOT IN ('cancelled', 'expired');
     ELSIF v_event_type IN ('failed', 'undelivered', 'expired')
        AND v_attempt_status NOT IN ('sent', 'delivered', 'read')
     THEN
