@@ -289,7 +289,12 @@ const handler = createEdgeHandler(async (request, context) => {
         .select("id,provider_code")
         .eq("id", providerId)
         .maybeSingle();
-      if (providerResult.error || !["paystack", "flutterwave"].includes(providerResult.data?.provider_code ?? "")) {
+      if (
+        providerResult.error ||
+        !providerResult.data ||
+        (providerResult.data.provider_code !== "paystack" &&
+          providerResult.data.provider_code !== "flutterwave")
+      ) {
         throw new ValidationError("This gift payment is assigned to an unsupported provider.");
       }
       providerCode = providerResult.data.provider_code as "paystack" | "flutterwave";
