@@ -34,6 +34,7 @@ on:
       - "supabase/functions/list-gift-redemption-orders/**"
       - "docs/STAGE-9.5.53-RECIPIENT-REDEMPTION-STATUS.md"
       - "docs/STAGE-9.5.54-SENDER-GIFT-LIFECYCLE-TIMELINE.md"
+      - "docs/STAGE-9.5.55-SENDER-GIFT-STATUS-REFRESH.md"
       - "js/sent-gifts.js"
       - "css/gift-history.css"
       - "docs/STAGE-9.5.50-SENDER-GIFT-HISTORY.md"
