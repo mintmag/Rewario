@@ -185,3 +185,29 @@ Credential security:
 - No raw credential is returned in the payment API response or written to audit metadata.
 
 The outbox is queued but not yet delivered. The notification worker/provider adapters must be implemented before recipients or senders receive the credentials. Required Edge secrets are `GIFT_CREDENTIAL_HASH_PEPPER`, `GIFT_CREDENTIAL_ENCRYPTION_KEY` (Base64-encoded 32-byte key), and `GIFT_CREDENTIAL_ENCRYPTION_KEY_VERSION`. No secrets have been created or deployed.
+
+
+## Stage 9.5.33 — Notification provider adapter foundation
+
+Added provider adapters under `supabase/functions/_shared/notification-providers/`:
+
+- **Termii SMS** — uses the current Connections SMS endpoint, validates E.164 destinations, and treats network/5xx uncertainty as a reconciliation case rather than an automatic resend.
+- **Meta WhatsApp Cloud API** — sends approved template messages only; it does not expose free-form business-initiated sends. Graph API version is configured rather than embedded in deployment secrets. Network uncertainty is not automatically retried.
+- **Resend email** — uses the transactional email API and its `Idempotency-Key` header. Retries must reuse the same key within Resend's documented 24-hour idempotency window.
+
+Added regression tests for each provider adapter, request authentication, destinations, templates, idempotency and uncertain network outcomes.
+
+Migration `035_notification_provider_foundation_seed.sql` registers Termii, Meta WhatsApp Cloud API and Resend for Nigeria, but all provider records and channel configurations are seeded disabled, test-mode and non-primary. It stores secret-reference names only; no credentials or sender IDs have been supplied or deployed.
+
+Required future Edge secrets/configuration:
+- Termii: `TERMII_API_KEY`, `TERMII_SENDER_ID`, `TERMII_FROM`, `TERMII_API_BASE_URL`.
+- Meta WhatsApp: `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_PHONE_NUMBER_ID`, `META_GRAPH_API_VERSION`, plus an approved Rewario utility template.
+- Resend: `RESEND_API_KEY`, `RESEND_FROM_EMAIL` on a verified sending domain.
+
+Official API references:
+- Termii Connections SMS: https://developer.termii.com/connections
+- Meta WhatsApp Cloud API overview: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
+- Meta template message endpoint: https://www.postman.com/meta/whatsapp-business-platform/request/o65u5m5/send-message-template-text
+- Resend email API and idempotency: https://resend.com/features/email-api
+
+No provider is activated, no credential delivery has been sent, and the secure gift credential outbox remains queued pending the delivery worker.
