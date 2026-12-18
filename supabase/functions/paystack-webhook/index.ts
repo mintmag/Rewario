@@ -9,15 +9,14 @@
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
-import { assertPaystackPaymentMatches } from "../_shared/payment-validation.ts";
+import {
+  assertPaystackPaymentMatches,
+  parsePaystackWebhookEvent,
+} from "../_shared/payment-validation.ts";
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
 const MAX_BODY_BYTES = 64 * 1024;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function response(
   requestId: string,
@@ -62,18 +61,16 @@ const handler = createEdgeHandler(async (request, context) => {
   } catch {
     return response(context.requestId, 400, "Webhook payload is not valid JSON.");
   }
-  if (!isRecord(payload) || typeof payload.event !== "string" || !isRecord(payload.data)) {
-    return response(context.requestId, 400, "Webhook payload structure is invalid.");
-  }
-
-  const eventType = payload.event;
-  const data = payload.data;
-  const reference = typeof data.reference === "string" ? data.reference.trim() : "";
-  const providerTransactionId = Number(data.id);
-  if (!reference || reference.length > 100 ||
-      !Number.isSafeInteger(providerTransactionId) || providerTransactionId <= 0) {
+  let webhookEvent;
+  try {
+    webhookEvent = parsePaystackWebhookEvent(payload);
+  } catch {
     return response(context.requestId, 400, "Webhook transaction identity is invalid.");
   }
+
+  const eventType = webhookEvent.event;
+  const reference = webhookEvent.reference;
+  const providerTransactionId = webhookEvent.providerTransactionId;
 
   // This endpoint currently fulfils only successful gift collections.
   // Other Paystack event types are acknowledged but never issue gift value.
