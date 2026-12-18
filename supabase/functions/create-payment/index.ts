@@ -21,6 +21,11 @@ import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts"
 import { createFlutterwaveAdapter, isFlutterwaveCheckoutUrl } from "../_shared/payment-providers/flutterwave.ts";
 import { isPaystackCheckoutUrl } from "../_shared/payment-validation.ts";
 import {
+  assertExistingGiftPaymentProvider,
+  assertGiftPaymentProviderRoute,
+  resolveRequestedGiftPaymentProvider,
+} from "../_shared/payment-routing.ts";
+import {
   getUserRateLimitIdentifier,
   requireRateLimit,
   type RateLimitPolicy,
@@ -78,6 +83,7 @@ interface PaymentRow {
   currency_exponent: number;
   payment_method: string;
   status: string;
+  payment_purpose: string;
   merchant_reference: string;
   provider_reference: string | null;
   related_entity_type: string | null;
@@ -120,8 +126,12 @@ function parseInput(body: unknown): { giftId: string; paymentMethod: string; pro
       message: "The payment method is not supported.",
     }]);
   }
-  const provider = body.provider === undefined ? null : body.provider;
-  if (provider !== null && provider !== "paystack" && provider !== "flutterwave") {
+  let provider: "paystack" | "flutterwave" | null;
+  try {
+    provider = body.provider === undefined || body.provider === null
+      ? null
+      : resolveRequestedGiftPaymentProvider(body.provider);
+  } catch {
     throw new ValidationError("Select a supported payment provider.");
   }
   return { giftId, paymentMethod: method, provider };
@@ -244,7 +254,7 @@ const handler = createEdgeHandler(async (request, context) => {
     // Recover an existing payment for this gift before creating anything new.
     if (gift.payment_transaction_id) {
       const existing = await service.from("payment_transactions")
-        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary")
+        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,payment_purpose,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary")
         .eq("id", gift.payment_transaction_id)
         .eq("user_id", user.id)
         .maybeSingle();
@@ -280,6 +290,7 @@ const handler = createEdgeHandler(async (request, context) => {
         payment.currency_code.trim() !== "NGN" ||
         payment.payment_method !== input.paymentMethod ||
         !payment.provider_id ||
+        payment.payment_purpose !== "gift_purchase" ||
         !["created", "pending", "processing"].includes(payment.status)
       ) {
         throw new ValidationError("An existing payment is already associated with this gift. Continue using its original payment method.");
@@ -289,18 +300,15 @@ const handler = createEdgeHandler(async (request, context) => {
         .select("id,provider_code")
         .eq("id", providerId)
         .maybeSingle();
-      if (
-        providerResult.error ||
-        !providerResult.data ||
-        (providerResult.data.provider_code !== "paystack" &&
-          providerResult.data.provider_code !== "flutterwave")
-      ) {
+      if (providerResult.error || !providerResult.data) {
         throw new ValidationError("This gift payment is assigned to an unsupported provider.");
       }
-      providerCode = providerResult.data.provider_code as "paystack" | "flutterwave";
-      if (input.provider && input.provider !== providerCode) {
-        throw new ValidationError("This gift already has a payment with a different provider. Continue with its original provider.");
+      try {
+        assertExistingGiftPaymentProvider(providerResult.data.provider_code, input.provider);
+      } catch (error) {
+        throw new ValidationError(error instanceof Error ? error.message : "This gift payment provider is invalid.");
       }
+      providerCode = providerResult.data.provider_code;
       if (!payment.provider_config_id) {
         throw new Error("The original payment provider configuration is missing.");
       }
@@ -371,6 +379,15 @@ const handler = createEdgeHandler(async (request, context) => {
         throw new ValidationError(`This payment method is not enabled for ${providerCode}.`);
       }
       providerConfig = configResult.data as Record<string, unknown>;
+      try {
+        assertGiftPaymentProviderRoute(
+          providerCode,
+          providerResult.data,
+          providerConfig as { is_enabled: boolean; maintenance_mode: boolean; is_primary: boolean },
+        );
+      } catch (error) {
+        throw new ValidationError(error instanceof Error ? error.message : "The selected payment route is unavailable.");
+      }
 
       const amountMinor = BigInt(String(gift.original_value_minor));
       if (amountMinor <= 0n || amountMinor > 9_223_372_036_854_775_807n) {
