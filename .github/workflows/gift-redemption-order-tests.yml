@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/046_gift_redemption_catalogue_and_orders.sql"
+      - "supabase/migrations/047_gift_redemption_admin_permissions.sql"
+      - "tests/sql/047_gift_redemption_admin_permissions_smoke.sql"
+      - "docs/STAGE-9.5.51-REDEMPTION-ADMIN-AUDIT.md"
       - "tests/sql/046_gift_redemption_*.sql"
       - "docs/STAGE-9.5.47-GIFT-REDEMPTION-ORDERS.md"
       - ".github/workflows/gift-redemption-order-tests.yml"
@@ -12,6 +15,9 @@ on:
       - "fix/stage-9-5-22-shared-compatibility"
     paths:
       - "supabase/migrations/046_gift_redemption_catalogue_and_orders.sql"
+      - "supabase/migrations/047_gift_redemption_admin_permissions.sql"
+      - "tests/sql/047_gift_redemption_admin_permissions_smoke.sql"
+      - "docs/STAGE-9.5.51-REDEMPTION-ADMIN-AUDIT.md"
       - "tests/sql/046_gift_redemption_*.sql"
       - ".github/workflows/gift-redemption-order-tests.yml"
 
@@ -67,3 +73,21 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f tests/sql/046_gift_redemption_smoke.sql
+      - name: Apply migration 047
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/047_gift_redemption_admin_permissions.sql
+      - name: Verify migration 047 is idempotent
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/047_gift_redemption_admin_permissions.sql
+      - name: Test country scope and administrative actor audit
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/047_gift_redemption_admin_permissions_smoke.sql
