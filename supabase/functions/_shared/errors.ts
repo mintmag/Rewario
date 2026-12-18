@@ -542,8 +542,6 @@ function identifyKnownError(
     case "OrderLifecycleError":
       return "BUSINESS_RULE_VIOLATION";
 
-    case "PartnerError":
-      return "BUSINESS_RULE_VIOLATION";
   }
 
   if (code) {
@@ -579,8 +577,15 @@ function identifyKnownError(
     case "RegionalError":
     case "SecurityError":
     case "AiError":
-    case "AuditError":
       return "VALIDATION_ERROR";
+
+    case "AuditError":
+      return code === "AUDIT_RECORD_CREATION_FAILED"
+        ? "INTERNAL_ERROR"
+        : "VALIDATION_ERROR";
+
+    case "PartnerError":
+      return "BUSINESS_RULE_VIOLATION";
   }
 
   return undefined;
