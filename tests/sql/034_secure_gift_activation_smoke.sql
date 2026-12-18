@@ -45,7 +45,7 @@ VALUES
 
 INSERT INTO public.digital_gifts (
     id, sender_user_id, original_value_minor, remaining_value_minor,
-    currency_code, currency_exponent, payment_transaction_id,
+    currency_code, currency_exponent, payment_transaction_id, gift_reference,
     status, reveal_pin_hash, redemption_secret_hash, sender_message
 )
 VALUES
@@ -54,6 +54,7 @@ VALUES
     '20000000-0000-4000-8000-000000000011',
     5900000, 5900000, 'NGN', 2,
     '30000000-0000-4000-8000-000000000011',
+    'RWACTIVATEPAYSTACK0001',
     'paid', repeat('1', 64), repeat('2', 64), 'A gift for you.'
 ),
 (
@@ -61,6 +62,7 @@ VALUES
     '20000000-0000-4000-8000-000000000012',
     250000, 250000, 'NGN', 2,
     '30000000-0000-4000-8000-000000000012',
+    'RWACTIVATEFLUTTERWAVE01',
     'paid', repeat('3', 64), repeat('4', 64), 'Enjoy your gift.'
 ),
 (
@@ -68,6 +70,7 @@ VALUES
     '20000000-0000-4000-8000-000000000013',
     100000, 0, 'NGN', 2,
     '30000000-0000-4000-8000-000000000013',
+    'RWACTIVATEUNPAID00001',
     'paid', repeat('5', 64), repeat('6', 64), 'This gift is not funded.'
 );
 
