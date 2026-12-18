@@ -21,7 +21,7 @@ The decision is based on published Nigerian local collection pricing: Paystack l
 Configure separately for test and production environments:
 - `PAYSTACK_SECRET_KEY`
 
-For the newer timestamped webhook signature, configure a dedicated `PAYSTACK_WEBHOOK_SIGNING_SECRET` and implement its timestamp/key-rotation verification before switching to that header. Until then, retain Paystack's legacy `X-Paystack-Signature` verification using the secret key. Do not delete the API secret while relying on the legacy signature.
+Configure `PAYSTACK_WEBHOOK_SIGNING_SECRET` for Paystack's timestamped `Paystack-Signature` header. The receiver also supports the legacy `X-Paystack-Signature` header using `PAYSTACK_SECRET_KEY` when the timestamped header is absent. Keep the API secret because it is also required for server-to-server transaction initialization and verification. Configure `PAYSTACK_CALLBACK_URL` only when a real HTTPS Rewario callback URL is available; it is optional to the provider adapter and must never be guessed.
 
 ## Financial boundaries
 
@@ -45,7 +45,7 @@ The new signature verifier is covered by regression tests for valid signatures, 
 
 Paystack documentation: https://paystack.com/docs/payments/webhooks/
 
-This still does not activate a webhook endpoint or fulfil gifts. The endpoint must verify the signature, independently verify the payment with Paystack, and then call a single atomic database operation for payment confirmation and gift-value issuance. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
+The public `supabase/functions/paystack-webhook/index.ts` endpoint now verifies the timestamped or legacy signature against the exact raw request bytes, deduplicates provider events, independently verifies the transaction with Paystack, and calls the atomic funding RPC. Only `charge.success` events are considered for gift funding. Unknown references and unrelated event types are acknowledged without fulfilment. A failed event can be retried; processed events are read-only duplicates. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
 
 ## Atomic payment-to-gift funding RPC
 
@@ -75,3 +75,23 @@ Only `service_role` can execute the RPC; `anon` and `authenticated` are explicit
 
 A CI run exposed that an injected webhook signing secret bypassed the same `whsec_` format validation applied to environment secrets. The adapter now validates both sources through one path. The regression test remains in `paystack.test.ts` and must pass in the latest CI run before this stage is considered verified.
 
+
+
+## Authenticated payment orchestration
+
+Two authenticated Edge Functions are now implemented:
+
+- `create-payment`: accepts only a gift ID and supported payment method. It verifies the signed-in sender, requires a confirmed account email, reads the gift amount/currency from the database, routes Nigeria/NGN collections through the enabled primary Paystack configuration, and creates or safely recovers one payment reference. It uses persistent rate limiting and idempotency. The gift is linked to the pending payment before Paystack checkout is initialized. Checkout URLs are stored in sanitized provider response metadata so a completed initialization can be recovered after an interrupted client response.
+- `verify-payment`: accepts only the payment transaction ID, checks ownership, verifies the transaction directly with Paystack, compares the exact reference, amount, NGN currency and customer email, and then calls the restricted atomic funding RPC. Non-success provider states never issue gift value.
+
+The payment functions are type-checked in CI. The webhook endpoint is also included in that type-check. These are repository implementations only: no API keys have been entered, no Paystack requests have been made, and no production endpoint has been deployed.
+
+## Remaining work before Stage 9.5.31 can be closed
+
+- Add integration-level tests for checkout creation, payment verification and webhook event replay using isolated provider/database fixtures.
+- Reconcile provider registry/configuration seed requirements and production callback URL.
+- Review all payment status and gift-link race conditions against the complete Supabase migration stack.
+- Implement and test the planned Flutterwave backup as a separate provider path; never silently switch an in-progress Paystack payment.
+- Complete the final security review before requesting approval to apply migrations or deploy.
+
+Migration 030 and all Edge Function changes remain un-applied/un-deployed.
