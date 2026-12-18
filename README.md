@@ -33,3 +33,6 @@ The committed runtime config intentionally contains empty values. No live creden
 
 ## Backend and deployment
 Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.
+
+
+Sender gift history includes a manual status refresh so customers can retrieve the latest server-confirmed gift lifecycle and remaining-value information without relying on a page reload.
