@@ -157,6 +157,29 @@ export class SentGiftsHistory {
     const meta = element("p", "sent-gifts__date", "Created " + formatDate(gift.created_at));
     if (gift.recipient_name) meta.textContent += " · For " + gift.recipient_name;
     card.append(top, values, meta);
+
+    const milestones = [
+      ["scheduled_delivery_at", "Scheduled delivery"],
+      ["delivered_at", "Delivered"],
+      ["opened_at", "Opened by recipient"],
+      ["fully_redeemed_at", "Fully redeemed"],
+    ];
+    const completedMilestones = milestones
+      .filter(([field]) => gift[field])
+      .map(([field, label]) => ({ label, date: formatDate(gift[field]) }));
+    if (completedMilestones.length) {
+      const timeline = element("ol", "sent-gifts__timeline");
+      timeline.setAttribute("aria-label", "Gift lifecycle timeline");
+      for (const milestone of completedMilestones) {
+        const entry = element("li", "sent-gifts__milestone");
+        entry.append(
+          element("strong", "sent-gifts__milestone-label", milestone.label),
+          element("span", "sent-gifts__milestone-date", milestone.date),
+        );
+        timeline.append(entry);
+      }
+      card.append(timeline);
+    }
     return card;
   }
 }
