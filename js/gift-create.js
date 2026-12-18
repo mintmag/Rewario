@@ -1,3 +1,4 @@
+import { getVerifiedUser } from "./auth.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
 import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { createGiftPayment, newPaymentIdempotencyKey } from "./services/payment.service.js";
@@ -155,6 +156,16 @@ if (form) {
   });
 }
 
-const saved = readPending();
-if (saved) showPending(saved);
+try {
+  const user = await getVerifiedUser();
+  if (!user) {
+    globalThis.location.replace("/auth/login.html");
+  } else {
+    const saved = readPending();
+    if (saved) showPending(saved);
+  }
+} catch (error) {
+  if (formPanel) formPanel.hidden = true;
+  announce(error instanceof Error ? error.message : "Sign in is required before creating a gift.", "error");
+}
 resumeButton?.addEventListener("click", () => void continueToPayment());
