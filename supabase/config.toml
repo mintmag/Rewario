@@ -8,3 +8,8 @@ project_id = "rewario"
 # retain the default JWT verification.
 [functions.paystack-webhook]
 verify_jwt = false
+
+# Flutterwave authenticates its public callback with the raw-body HMAC
+# signature (or the legacy verif-hash header), not a Rewario user JWT.
+[functions.flutterwave-webhook]
+verify_jwt = false
