@@ -236,3 +236,22 @@ BEFORE UPDATE OF processing_status ON public.payment_events
 FOR EACH ROW
 WHEN (OLD.processing_status IS DISTINCT FROM NEW.processing_status)
 EXECUTE FUNCTION private.fixture_event_status_transition();
+
+-- Force a failure after the funding RPC has begun its gift/payment mutations,
+-- proving that PostgreSQL rolls the complete unit of work back.
+CREATE FUNCTION private.fixture_fail_second_gift_ledger_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF NEW.gift_id = '40000000-0000-4000-8000-000000000002'::UUID THEN
+        RAISE EXCEPTION 'Injected ledger write failure for rollback test.';
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER fixture_fail_second_gift_ledger_insert
+BEFORE INSERT ON public.gift_value_ledger_entries
+FOR EACH ROW
+EXECUTE FUNCTION private.fixture_fail_second_gift_ledger_insert();
