@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertRejects, assertNotEquals } from "jsr:@std/assert@1";
 import {
   createGiftCredentialBundle,
+  hashGiftCredential,
   decryptGiftCredentialPayload,
   type GiftCredentialSecrets,
 } from "./gift-credentials.ts";
@@ -75,4 +76,13 @@ Deno.test("gift credential generation rejects weak or malformed encryption secre
 Deno.test("gift credential generation rejects malformed gift identifiers", async () => {
   await assertRejects(() => createGiftCredentialBundle("not-a-uuid", giftReference, secrets));
   await assertRejects(() => createGiftCredentialBundle(giftId, "not-a-reference", secrets));
+});
+
+Deno.test("gift credential HMACs are purpose-bound and deterministic", async () => {
+  const revealHash = await hashGiftCredential(giftId, "reveal", "00123456", secrets.hashPepper);
+  const redemptionHash = await hashGiftCredential(giftId, "redemption", "00123456", secrets.hashPepper);
+  const replayHash = await hashGiftCredential(giftId, "reveal", "00123456", secrets.hashPepper);
+  assertEquals(revealHash, replayHash);
+  assertNotEquals(revealHash, redemptionHash);
+  await assertRejects(() => hashGiftCredential(giftId, "reveal", "00123456", "short"));
 });
