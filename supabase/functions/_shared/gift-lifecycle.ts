@@ -412,12 +412,12 @@ export function validateGiftRedemption(
   }
 
   const remainingMinorUnits =
-    amounts.originalValue.minorUnits -
-    amounts.previouslyRedeemed.minorUnits;
+    amounts.originalValue.amountMinor -
+    amounts.previouslyRedeemed.amountMinor;
 
   const requested = amounts.requestedRedemption;
 
-  if (requested.minorUnits > remainingMinorUnits) {
+  if (requested.amountMinor > remainingMinorUnits) {
     throw new GiftLifecycleError(
       "Redemption amount exceeds the remaining gift value.",
       "INSUFFICIENT_GIFT_BALANCE",
@@ -426,7 +426,7 @@ export function validateGiftRedemption(
 
   return {
     currency: requested.currency,
-    minorUnits: requested.minorUnits,
+    amountMinor: requested.amountMinor,
   };
 }
 
@@ -455,9 +455,9 @@ export function calculateGiftRemainingValue(
 
   return {
     currency: originalValue.currency,
-    minorUnits:
-      originalValue.minorUnits -
-      previouslyRedeemed.minorUnits,
+    amountMinor:
+      originalValue.amountMinor -
+      previouslyRedeemed.amountMinor,
   };
 }
 
@@ -476,10 +476,10 @@ export function getGiftStatusAfterRedemption(
   });
 
   const totalRedeemed =
-    previouslyRedeemed.minorUnits +
-    currentRedemption.minorUnits;
+    previouslyRedeemed.amountMinor +
+    currentRedemption.amountMinor;
 
-  return totalRedeemed === originalValue.minorUnits
+  return totalRedeemed === originalValue.amountMinor
     ? "redeemed"
     : "partially_redeemed";
 }
