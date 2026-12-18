@@ -264,7 +264,7 @@ const handler = createEdgeHandler(async (request, context) => {
       payment = existing.data as PaymentRow;
     } else {
       const existing = await service.from("payment_transactions")
-        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary")
+        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,payment_purpose,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary")
         .eq("user_id", user.id)
         .eq("related_entity_type", "gift")
         .eq("related_entity_id", gift.id)
@@ -420,7 +420,7 @@ const handler = createEdgeHandler(async (request, context) => {
         related_entity_type: "gift",
         related_entity_id: gift.id,
         customer_email: user.email.toLowerCase(),
-      }).select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary").single();
+      }).select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,payment_purpose,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary").single();
 
       if (paymentInsert.error || !paymentInsert.data) {
         throw new Error("The payment record could not be created.");
