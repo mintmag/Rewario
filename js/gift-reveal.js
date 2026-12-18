@@ -26,6 +26,10 @@ let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
 let activeRedemptionOptions = [];
 
+function getTabStorage() {
+  try { return globalThis.sessionStorage; } catch { return null; }
+}
+
 function announce(element, message, kind = "info") {
   if (!element) return;
   element.textContent = message;
@@ -326,8 +330,9 @@ orderForm?.addEventListener("submit", async (event) => {
       amountMinor,
       details,
     });
+    const tabStorage = getTabStorage();
     const idempotencyKey = getOrCreateOrderIdempotencyKey(
-      sessionStorage,
+      tabStorage,
       currentGiftReference,
       fingerprint,
     );
@@ -351,7 +356,7 @@ orderForm?.addEventListener("submit", async (event) => {
       ". The ledger debit happens only after fulfilment is confirmed.",
       "success",
     );
-    clearOrderIdempotencyKey(sessionStorage, currentGiftReference);
+    clearOrderIdempotencyKey(tabStorage, currentGiftReference);
     amountInput.value = "";
     renderOptionFields(option);
     if (BigInt(currentRemainingValueMinor) <= 0n) {
