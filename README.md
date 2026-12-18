@@ -25,6 +25,7 @@ The committed runtime config intentionally contains empty values. No live creden
 - Public landing page and mobile-first design system.
 - Customer sign-up, sign-in, email confirmation callback, password reset and password update screens.
 - Authenticated customer dashboard and notification inbox.
+- Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
 - PWA manifest, plain seal app icon, service worker and offline fallback.
 - Private customer/admin pages are network-only; authenticated data is not cached.
 

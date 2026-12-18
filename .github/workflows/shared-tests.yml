@@ -18,6 +18,7 @@ on:
       - "docs/STAGE-9.5.42-CUSTOMER-SHELL-AUTH-UI.md"
       - "docs/STAGE-9.5.43-PWA-SHELL.md"
       - "docs/STAGE-9.5.44-GIFT-CREATION-PAYMENT-UI.md"
+      - "docs/STAGE-9.5.45-RECIPIENT-GIFT-REVEAL.md"
       - "supabase/functions/create-payment/**"
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
