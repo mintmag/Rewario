@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/migrations/046_gift_redemption_catalogue_and_orders.sql"
       - "tests/sql/046_gift_redemption_*.sql"
+      - "docs/STAGE-9.5.47-GIFT-REDEMPTION-ORDERS.md"
       - ".github/workflows/gift-redemption-order-tests.yml"
   push:
     branches:
