@@ -45,3 +45,11 @@ verify_jwt = false
 # separate secret and creates a scoped session; it does not redeem or debit value.
 [functions.authorize-gift-redemption]
 verify_jwt = false
+
+# Public recipient access to the enabled redemption catalogue and order
+# reservation. Both endpoints require a short-lived redemption session.
+[functions.list-gift-redemption-options]
+verify_jwt = false
+
+[functions.create-gift-redemption-order]
+verify_jwt = false
