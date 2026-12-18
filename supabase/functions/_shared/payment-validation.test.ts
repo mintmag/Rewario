@@ -2,6 +2,7 @@ import {
   assertPaystackPaymentMatches,
   isPaystackCheckoutUrl,
   PaystackPaymentMismatchError,
+  resolvePaystackProviderReference,
 } from "./payment-validation.ts";
 import type { PaystackVerifiedTransaction } from "./payment-providers/paystack.ts";
 
@@ -63,5 +64,26 @@ Deno.test("Paystack checkout URL guard accepts only the official HTTPS checkout 
     "not-a-url",
   ]) {
     if (isPaystackCheckoutUrl(value)) throw new Error(`Unexpectedly accepted ${value}`);
+  }
+});
+
+Deno.test("Paystack reference guard recovers an interrupted null reservation", () => {
+  if (resolvePaystackProviderReference("RW1234567890abcdef", null) !== "RW1234567890abcdef") {
+    throw new Error("Expected merchant reference to be safely recoverable.");
+  }
+});
+
+Deno.test("Paystack reference guard preserves an existing matching provider reference", () => {
+  if (resolvePaystackProviderReference("RW1234567890abcdef", "RW1234567890abcdef") !== "RW1234567890abcdef") {
+    throw new Error("Expected matching provider reference to be preserved.");
+  }
+});
+
+Deno.test("Paystack reference guard rejects replacement of a different provider reference", () => {
+  try {
+    resolvePaystackProviderReference("RW1234567890abcdef", "RWOTHER123456789");
+    throw new Error("Expected conflicting provider reference to be rejected.");
+  } catch (error) {
+    if (!(error instanceof PaystackPaymentMismatchError)) throw error;
   }
 });
