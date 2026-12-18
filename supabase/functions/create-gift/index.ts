@@ -133,7 +133,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const execution: IdempotencyExecution<unknown> = decision;
   const giftReference = createGiftReference(execution.keyHash);
-  let giftCommitted = false;
+  let giftMayHaveCommitted = false;
 
   try {
     const [countryResult, currencyResult] = await Promise.all([
@@ -190,7 +190,7 @@ const handler = createEdgeHandler(async (request, context) => {
         throw new Error("The gift reference is already associated with different data.");
       }
 
-      giftCommitted = true;
+      giftMayHaveCommitted = true;
     } else {
       const [revealPinHash, redemptionSecretHash] = await Promise.all([
         createUnissuedCredentialHash(),
@@ -229,7 +229,7 @@ const handler = createEdgeHandler(async (request, context) => {
       }
 
       gift = insertResult.data as CreatedGift;
-      giftCommitted = true;
+      giftMayHaveCommitted = true;
     }
 
     // If this fails after insertion, keep the idempotency lease processing.
@@ -279,7 +279,7 @@ const handler = createEdgeHandler(async (request, context) => {
       { requestId: context.requestId },
     );
   } catch (error) {
-    if (!giftCommitted) {
+    if (!giftMayHaveCommitted) {
       // Resolve an uncertain network outcome before releasing the claim.
       try {
         const recovery = await serviceClient
@@ -289,15 +289,17 @@ const handler = createEdgeHandler(async (request, context) => {
           .eq("sender_user_id", user.id)
           .maybeSingle();
 
-        giftCommitted = Boolean(recovery.data);
+        // A confirmed absence releases the claim; a query error keeps the
+        // claim processing so a later retry can safely reconcile the result.
+        giftMayHaveCommitted = recovery.error
+          ? true
+          : Boolean(recovery.data);
       } catch {
-        // The operation remains unconfirmed; fail closed and let the
-        // idempotency lease expire rather than claim success.
-        giftCommitted = false;
+        giftMayHaveCommitted = true;
       }
     }
 
-    if (!giftCommitted) {
+    if (!giftMayHaveCommitted) {
       await failIdempotentOperation(execution, idempotencyStore)
         .catch(() => undefined);
     }
