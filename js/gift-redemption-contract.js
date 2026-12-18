@@ -43,24 +43,27 @@ export async function createOrderFingerprint({ giftReference, optionCode, amount
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+const fallbackOrderKeys = new Map();
+
 export function getOrCreateOrderIdempotencyKey(storage, giftReference, fingerprint, createId = () => globalThis.crypto.randomUUID()) {
   const storageKey = "rewario.redemption-order.v1:" + String(giftReference || "").trim().toUpperCase();
   const validKey = (value) => typeof value === "string" && /^rw-redemption-[0-9a-f-]{36}$/i.test(value);
-  try {
-    const saved = JSON.parse(storage?.getItem(storageKey) || "null");
-    if (saved && saved.fingerprint === fingerprint && validKey(saved.idempotency_key)) {
-      return saved.idempotency_key;
-    }
-  } catch { /* Storage is optional; continue with a fresh idempotency key. */ }
+  let saved = null;
+  try { saved = JSON.parse(storage?.getItem(storageKey) || "null"); } catch { /* Storage is optional. */ }
+  const candidate = saved ?? fallbackOrderKeys.get(storageKey);
+  if (candidate && candidate.fingerprint === fingerprint && validKey(candidate.idempotency_key)) {
+    fallbackOrderKeys.set(storageKey, candidate);
+    return candidate.idempotency_key;
+  }
 
-  const idempotencyKey = "rw-redemption-" + createId();
-  try {
-    storage?.setItem(storageKey, JSON.stringify({ fingerprint, idempotency_key: idempotencyKey }));
-  } catch { /* The request remains valid when tab storage is unavailable. */ }
-  return idempotencyKey;
+  const record = { fingerprint, idempotency_key: "rw-redemption-" + createId() };
+  fallbackOrderKeys.set(storageKey, record);
+  try { storage?.setItem(storageKey, JSON.stringify(record)); } catch { /* In-memory retry protection remains available. */ }
+  return record.idempotency_key;
 }
 
 export function clearOrderIdempotencyKey(storage, giftReference) {
   const storageKey = "rewario.redemption-order.v1:" + String(giftReference || "").trim().toUpperCase();
+  fallbackOrderKeys.delete(storageKey);
   try { storage?.removeItem(storageKey); } catch { /* Storage is optional. */ }
 }
