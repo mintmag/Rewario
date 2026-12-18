@@ -105,6 +105,14 @@ export class SentGiftsHistory {
       element("h2", "sent-gifts__title", "Gifts you’ve sent"),
       element("p", "sent-gifts__intro", "Follow the status and available value of your digital gifts."),
     );
+    const controls = element("div", "sent-gifts__controls");
+    const refresh = element("button", "sent-gifts__refresh", this.loading ? "Refreshing…" : "Refresh status");
+    refresh.type = "button";
+    refresh.disabled = this.loading;
+    refresh.setAttribute("aria-label", "Refresh sent gift statuses");
+    refresh.addEventListener("click", () => void this.load(true));
+    controls.append(refresh);
+
     const filter = element("select", "sent-gifts__filter");
     filter.setAttribute("aria-label", "Filter gifts by status");
     for (const [value, label] of STATUS_OPTIONS) {
@@ -118,7 +126,8 @@ export class SentGiftsHistory {
       this.statusFilter = filter.value;
       void this.load(true);
     });
-    heading.append(intro, filter);
+    controls.append(filter);
+    heading.append(intro, controls);
 
     const list = element("div", "sent-gifts__list");
     list.setAttribute("aria-live", "polite");
