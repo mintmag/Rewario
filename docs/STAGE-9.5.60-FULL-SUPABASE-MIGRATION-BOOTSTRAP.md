@@ -6,7 +6,7 @@ The connected REWARIO Supabase project is healthy but currently has no recorded 
 ## Implementation
 - Added `tests/sql/full_schema_bootstrap_smoke.sql`.
 - Added `.github/workflows/full-supabase-bootstrap.yml`.
-- CI installs a pinned Supabase CLI 3.5.0, validates `supabase/config.toml`, starts an isolated local Supabase stack, and applies the complete migration sequence with `supabase db reset --no-seed`.
+- CI installs a pinned Supabase CLI 3.5.0, validates `supabase/config.toml`, starts an isolated local Supabase stack on PostgreSQL 17 (matching the connected project’s major version), and applies the complete migration sequence with `supabase db reset --no-seed`.
 - The smoke test asserts that all 47 migrations are recorded, critical role/currency/gift/payment/audit/redemption tables exist, NGN is seeded, and every public application table has Row Level Security enabled.
 - The workflow stops the local stack even when a preceding step fails.
 
