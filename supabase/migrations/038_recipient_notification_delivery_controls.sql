@@ -94,9 +94,8 @@ IMMUTABLE
 STRICT
 SET search_path = ''
 AS $function$
-    SELECT extensions.digest(
-        pg_catalog.convert_to(pg_catalog.lower(pg_catalog.btrim(p_contact)), 'UTF8'),
-        'sha256'
+    SELECT pg_catalog.sha256(
+        pg_catalog.convert_to(pg_catalog.lower(pg_catalog.btrim(p_contact)), 'UTF8')
     );
 $function$;
 
