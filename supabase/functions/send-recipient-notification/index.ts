@@ -358,10 +358,10 @@ async function deliverOne(
 
   const route = await loadPrimaryRoute(service, job.channel, job.country_code || "NG");
   const gift = await loadGift(service, job);
+  const adapterConfig = buildAdapter(route);
   const publicUrl = new URL(env("REWARIO_PUBLIC_URL"));
   if (publicUrl.protocol !== "https:") throw new Error("The Rewario public URL must use HTTPS.");
   const optOutUrl = await createOptOutUrl(service, job);
-  const adapterConfig = buildAdapter(route);
   const attemptId = await recordAttemptStart(service, job, route);
 
   try {
