@@ -218,7 +218,10 @@ BEGIN
                         AND pc.configuration->>'graph_api_version_secret_name' = 'META_GRAPH_API_VERSION'
                         AND pc.configuration->>'template_approved' = 'true'
                         AND pc.configuration->>'approved_template_name' ~ '^[a-z0-9_]{2,128}$'
-                        AND pc.configuration->>'template_language_code' ~ '^[a-z]{2,3}(_[A-Z]{2})? IN ('activated', 'delivered', 'scheduled', 'opened', 'partially_redeemed')
+                        AND pc.configuration->>'template_language_code' ~ '^[a-z]{2,3}(_[A-Z]{2})?$')
+                )
+          )
+          AND g.status IN ('activated', 'delivered', 'scheduled', 'opened', 'partially_redeemed')
           AND (
               (j.channel = 'email' AND j.contact_type = 'email' AND g.recipient_email = j.recipient_contact)
               OR (j.channel = 'whatsapp' AND j.contact_type = 'whatsapp' AND g.recipient_whatsapp_phone = j.recipient_contact)
