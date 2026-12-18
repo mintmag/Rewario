@@ -63,7 +63,7 @@ BEGIN
         SELECT 1
         FROM public.payment_provider_configs
         WHERE provider_id = v_paystack_id
-          AND credential_secret_name <> 'PAYSTACK_SECRET_KEY'
+          AND credential_secret_name IS DISTINCT FROM 'PAYSTACK_SECRET_KEY'
     ) THEN
         RAISE EXCEPTION 'Paystack secret name metadata is incorrect.';
     END IF;
