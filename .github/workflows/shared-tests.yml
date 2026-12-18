@@ -32,7 +32,7 @@ on:
       - "supabase/functions/send-recipient-notification/**"
       - "supabase/functions/recipient-notification-provider-webhooks/**"
       - "supabase/functions/notification-inbox/**"
-      - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"
+      - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"\n      - "js/notifications.js"\n      - "js/notifications.test.js"\n      - "css/notifications.css"\n      - "docs/STAGE-9.5.40-NOTIFICATION-INBOX-CUSTOMER-UI.md"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
       - "supabase/config.toml"
       - ".github/workflows/shared-tests.yml"
