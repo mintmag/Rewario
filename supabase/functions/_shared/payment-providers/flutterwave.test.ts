@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertFalse, assertRejects } from "jsr:@std/assert@1";
-import { createFlutterwaveAdapter } from "./flutterwave.ts";
+import { createFlutterwaveAdapter, isFlutterwaveCheckoutUrl } from "./flutterwave.ts";
 import { parseFlutterwaveWebhookEvent, PaymentVerificationMismatchError } from "../payment-validation.ts";
 
 function mockFetch(payload: unknown, status = 200): typeof fetch {
@@ -193,3 +193,16 @@ for (const [name, payload] of [
     }
   });
 }
+
+Deno.test("Flutterwave checkout URL guard accepts only official hosted-checkout URLs", () => {
+  assert(isFlutterwaveCheckoutUrl("https://checkout.flutterwave.com/v3/hosted/pay/session123"));
+  for (const value of [
+    "http://checkout.flutterwave.com/v3/hosted/pay/session123",
+    "https://checkout.flutterwave.com.attacker.example/v3/hosted/pay/session123",
+    "https://attacker.example/v3/hosted/pay/session123",
+    "https://checkout.flutterwave.com/v3/hosted/pay/",
+    "javascript:alert(1)",
+  ]) {
+    assertFalse(isFlutterwaveCheckoutUrl(value));
+  }
+});
