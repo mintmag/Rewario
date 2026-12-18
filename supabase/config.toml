@@ -13,3 +13,7 @@ verify_jwt = false
 # signature (or the legacy verif-hash header), not a Rewario user JWT.
 [functions.flutterwave-webhook]
 verify_jwt = false
+
+# Internal worker authenticates with a dedicated high-entropy header secret.
+[functions.send-notification]
+verify_jwt = false
