@@ -1,1 +1,3 @@
-
+@media(max-width:800px){.main-nav{display:none}.hero-grid{grid-template-columns:1fr;gap:1rem}.hero-art{min-height:280px}.service-grid{grid-template-columns:1fr}.concierge{grid-template-columns:1fr;padding:2rem}.header-inner{min-height:68px}}
+@media(max-width:520px){.container{width:min(100% - 28px,1160px)}.header-actions .button-secondary{display:none}.hero{padding:4rem 0 3rem}.hero-art{min-height:230px}.gift-orbit{width:260px}.section{padding:4rem 0}.service-card{padding:1.4rem}.concierge{border-radius:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}

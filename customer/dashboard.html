@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <title>Your Rewario | Dashboard</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/notifications.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <div class="container dashboard-header-inner">
+      <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+      <button class="button button-secondary" id="sign-out" type="button">Sign out</button>
+    </div>
+  </header>
+  <main class="container dashboard-main">
+    <section class="dashboard-welcome">
+      <p class="eyebrow">YOUR REWARIO SPACE</p>
+      <h1>Welcome back.</h1>
+      <p>Keep up with your gifts, important updates and account activity.</p>
+    </section>
+    <div id="dashboard-status" class="dashboard-error" role="status" hidden></div>
+    <div id="notification-inbox"></div>
+  </main>
+</body>
+</html>
