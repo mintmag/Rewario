@@ -458,10 +458,10 @@ const handler = createEdgeHandler(async (request, context) => {
     const audit = createAuditService(service);
     await audit.record({
       category: "payment",
-      action: "initiated",
+      action: "payment_initiated",
       outcome: "success",
       actor: { type: "customer", id: user.id },
-      resource: { type: "payment_transaction", id: payment.id, name: payment.merchant_reference },
+      resource: { type: "payment", id: payment.id, name: payment.merchant_reference },
       description: "Customer initialized a Paystack payment for a digital gift.",
       request: {
         requestId: context.requestId,
