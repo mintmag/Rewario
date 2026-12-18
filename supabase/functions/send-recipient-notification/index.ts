@@ -369,6 +369,27 @@ async function deliverOne(
   const optOutUrl = await createOptOutUrl(service, job);
   const attemptId = await recordAttemptStart(service, job, route);
 
+  // Recheck after rendering and token issuance, immediately before the
+  // provider call. This closes the avoidable window for concurrent opt-out.
+  const preSendCheck = await service.rpc("validate_gift_recipient_notification_claim", {
+    p_job_id: job.id,
+    p_claim_token: job.claim_token,
+  });
+  if (preSendCheck.error || preSendCheck.data !== true) {
+    await updateAttempt(service, attemptId, {
+      status: "failed",
+      response_metadata: { suppressed_before_provider_call: true },
+      error_code: "RECIPIENT_OPTED_OUT",
+      error_message: "Recipient consent or delivery eligibility changed before provider submission.",
+    });
+    try {
+      await completeJob(service, job, "suppressed", null, "RECIPIENT_OPTED_OUT");
+    } catch {
+      // A concurrent opt-out may already have cancelled and released this claim.
+    }
+    return "skipped";
+  }
+
   try {
     let providerResult: { providerMessageId: string; accepted: boolean };
 
