@@ -18,7 +18,7 @@ export async function signUp({ email, password, displayName }) {
   return getSupabaseClient().auth.signUp({
     email: safeEmail,
     password: safePassword,
-    options: Object.keys(metadata).length ? { data: metadata } : {},
+    options: {\n      emailRedirectTo: new URL("/auth/callback.html", globalThis.location.origin).href,\n      ...(Object.keys(metadata).length ? { data: metadata } : {}),\n    },
   });
 }
 
@@ -41,11 +41,11 @@ export async function getVerifiedUser() {
 
 export async function requestPasswordReset(email, redirectTo) {
   const safeEmail = requireText(email, "Email").toLowerCase();
-  const target = redirectTo ? new URL(redirectTo, globalThis.location.origin) : null;
+  const target = new URL(redirectTo || "/auth/reset-password.html", globalThis.location.origin);
   if (target && target.origin !== globalThis.location.origin) {
     throw new TypeError("Password reset must return to this Rewario website.");
   }
-  return getSupabaseClient().auth.resetPasswordForEmail(safeEmail, target ? { redirectTo: target.href } : {});
+  return getSupabaseClient().auth.resetPasswordForEmail(safeEmail, { redirectTo: target.href });
 }
 
 export async function updatePassword(password) {
