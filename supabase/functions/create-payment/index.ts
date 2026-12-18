@@ -263,8 +263,8 @@ const handler = createEdgeHandler(async (request, context) => {
         payment.currency_code.trim() !== "NGN" ||
         payment.payment_method !== input.paymentMethod ||
         !payment.provider_id ||
-        !payment.provider_reference ||
-        payment.merchant_reference !== payment.provider_reference ||
+        (payment.provider_reference !== null &&
+          payment.merchant_reference !== payment.provider_reference) ||
         !["created", "pending", "processing"].includes(payment.status)
       ) {
         throw new ValidationError("An existing payment is already associated with this gift. Continue using its original payment method.");
@@ -298,7 +298,16 @@ const handler = createEdgeHandler(async (request, context) => {
           .select("id")
           .maybeSingle();
         if (referenceUpdate.error || !referenceUpdate.data) {
-          throw new Error("The original payment reference could not be recovered.");
+          const referenceCheck = await service.from("payment_transactions")
+            .select("provider_reference")
+            .eq("id", payment.id)
+            .maybeSingle();
+          if (
+            referenceCheck.error ||
+            referenceCheck.data?.provider_reference !== payment.merchant_reference
+          ) {
+            throw new Error("The original payment reference could not be recovered.");
+          }
         }
         payment.provider_reference = payment.merchant_reference;
       }
@@ -376,8 +385,12 @@ const handler = createEdgeHandler(async (request, context) => {
       const refUpdate = await service.from("payment_transactions")
         .update({ provider_reference: payment.merchant_reference })
         .eq("id", payment.id)
-        .is("provider_reference", null);
-      if (refUpdate.error) throw new Error("The payment reference could not be reserved.");
+        .is("provider_reference", null)
+        .select("id")
+        .maybeSingle();
+      if (refUpdate.error || !refUpdate.data) {
+        throw new Error("The payment reference could not be reserved.");
+      }
     }
 
     if (gift.payment_transaction_id !== payment.id || gift.status === "draft") {
