@@ -8,6 +8,7 @@ import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { parseGiftRedemptionSessionInput } from "../_shared/gift-redemption-orders.ts";
+import { toRecipientRedemptionOrder } from "../_shared/gift-redemption-history.ts";
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest } from "../_shared/validation.ts";
 import { notFoundResponse, successResponse } from "../_shared/response.ts";
@@ -61,19 +62,7 @@ const handler = createEdgeHandler(async (request, context) => {
     remaining_value_minor: String(gift.remaining_value_minor),
     currency_code: gift.currency_code,
     currency_exponent: gift.currency_exponent,
-    orders: (ordersResult.data ?? []).map((order) => ({
-      order_id: order.id,
-      option_code: order.option_code_snapshot,
-      option_name: order.option_name_snapshot,
-      redemption_type: order.redemption_type_snapshot,
-      amount_minor: String(order.amount_minor),
-      currency_code: order.currency_code,
-      status: order.status,
-      requested_at: order.requested_at,
-      fulfilled_at: order.fulfilled_at,
-      failed_at: order.failed_at,
-      cancelled_at: order.cancelled_at,
-    })),
+    orders: (ordersResult.data ?? []).map((order) => toRecipientRedemptionOrder(order as Record<string, unknown>)),
   }, "Gift redemption history loaded.", { requestId: context.requestId });
 }, { functionName: "list-gift-redemption-orders", allowedMethods: ["POST"] });
 
