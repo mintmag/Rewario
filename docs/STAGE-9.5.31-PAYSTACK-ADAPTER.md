@@ -211,3 +211,20 @@ Official API references:
 - Resend email API and idempotency: https://resend.com/features/email-api
 
 No provider is activated, no credential delivery has been sent, and the secure gift credential outbox remains queued pending the delivery worker.
+
+
+## Stage 9.5.34 — Secure credential delivery worker foundation
+
+Added:
+- `supabase/migrations/036_gift_credential_outbox_leases.sql`: exclusive `FOR UPDATE SKIP LOCKED` claims, two-minute leases, claim tokens, bounded attempts, retry backoff, expiry and provider message references.
+- `supabase/functions/send-notification/index.ts`: internal worker authenticated by a dedicated high-entropy `x-rewario-worker-secret` header. It claims encrypted credential outbox rows, verifies the linked successful gift payment, decrypts credentials in memory, and sends them to the verified sender email through Resend.
+- Worker completion is tied to the claim token. A stale worker cannot complete a row claimed by another worker.
+- Resend retries reuse the same outbox idempotency key. The worker does not blindly retry uncertain Termii or Meta outcomes.
+- The worker sends the reveal PIN and redemption secret to the sender, with instructions to share them separately with the recipient. Raw credentials are not written to database notification content, logs, or audit metadata.
+- The worker refuses to send until the Resend provider is explicitly enabled for production and the production email route is enabled and primary.
+
+The provider seed includes disabled production configurations as well as disabled test configurations. The operator must explicitly configure the provider registry, enable the production route, and set the required Edge secrets before delivery can occur.
+
+Required additional Edge secret: `REWARIO_NOTIFICATION_WORKER_SECRET` (at least 32 high-entropy characters). Existing required secrets remain `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GIFT_CREDENTIAL_HASH_PEPPER`, `GIFT_CREDENTIAL_ENCRYPTION_KEY`, and `GIFT_CREDENTIAL_ENCRYPTION_KEY_VERSION`.
+
+This worker currently delivers credentials to the sender's verified email only. Recipient-facing gift notifications over SMS/WhatsApp/email, provider callbacks, delivery reconciliation and voice-call escalation remain subsequent work. No live messages have been sent.
