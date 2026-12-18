@@ -18,7 +18,10 @@ export async function signUp({ email, password, displayName }) {
   return getSupabaseClient().auth.signUp({
     email: safeEmail,
     password: safePassword,
-    options: {\n      emailRedirectTo: new URL("/auth/callback.html", globalThis.location.origin).href,\n      ...(Object.keys(metadata).length ? { data: metadata } : {}),\n    },
+    options: {
+      emailRedirectTo: new URL("/auth/callback.html", globalThis.location.origin).href,
+      ...(Object.keys(metadata).length ? { data: metadata } : {}),
+    },
   });
 }
 
