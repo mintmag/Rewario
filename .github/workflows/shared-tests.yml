@@ -8,6 +8,7 @@ on:
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
+      - "supabase/config.toml"
       - ".github/workflows/shared-tests.yml"
   push:
     branches:
@@ -19,6 +20,7 @@ on:
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
+      - "supabase/config.toml"
       - ".github/workflows/shared-tests.yml"
 
 permissions:
