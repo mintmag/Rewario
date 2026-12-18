@@ -79,6 +79,12 @@ A CI run exposed that an injected webhook signing secret bypassed the same `whse
 
 
 
+## Additional retry and redirect hardening
+
+- Payment-reference reservation recovery now accepts the interrupted state where the payment row exists but `provider_reference` is still null. It restores the original immutable merchant reference and refuses to overwrite a different provider reference.
+- Paystack checkout initialization now parses the returned URL and requires the exact `https://checkout.paystack.com` host, with no credentials or non-standard port. Deceptive prefix-host URLs are rejected before they can be returned to a customer.
+- Regression tests cover interrupted reference recovery, conflicting references, and hostile checkout hostnames.
+
 ## Authenticated payment orchestration
 
 Two authenticated Edge Functions are now implemented:
