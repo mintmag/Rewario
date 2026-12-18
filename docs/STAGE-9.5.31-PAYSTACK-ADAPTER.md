@@ -98,6 +98,12 @@ Two authenticated Edge Functions are now implemented:
 
 The payment functions are type-checked in CI. The webhook endpoint is also included in that type-check. These are repository implementations only: no API keys have been entered, no Paystack requests have been made, and no production endpoint has been deployed.
 
+## Provider registry and routing seed
+
+Migration `031_paystack_nigeria_provider_seed.sql` registers Paystack and creates Nigeria/NGN routing rows for card, bank transfer, bank account and USSD. It stores only the Edge Function secret name, never a credential value. The four routes are created disabled so a database migration cannot accidentally activate collections before the operator configures secrets and reviews the route. Existing primary routes are preserved. The isolated PostgreSQL 16 seed test applies migration 031 and reapplies it to verify idempotency.
+
+The signed webhook duplicate-event recovery also verifies that a repeated provider event ID still belongs to the same Rewario payment transaction and event type before replaying or resuming processing.
+
 ## Remaining work before Stage 9.5.31 can be closed
 
 - Add integration-level tests for checkout creation, payment verification and webhook event replay using isolated provider/database fixtures.
