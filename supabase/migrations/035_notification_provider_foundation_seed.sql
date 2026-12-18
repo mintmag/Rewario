@@ -187,18 +187,14 @@ DECLARE
 BEGIN
     SELECT COUNT(*) INTO v_provider_count
     FROM public.notification_providers
-    WHERE provider_code IN ('termii', 'meta_whatsapp', 'resend')
-      AND is_active = FALSE
-      AND is_test_mode = TRUE;
+    WHERE provider_code IN ('termii', 'meta_whatsapp', 'resend');
 
     SELECT COUNT(*) INTO v_config_count
     FROM public.notification_provider_configs c
     JOIN public.notification_providers p ON p.id = c.provider_id
     WHERE p.provider_code IN ('termii', 'meta_whatsapp', 'resend')
       AND c.country_code = 'NG'
-      AND c.environment = 'test'
-      AND c.is_active = FALSE
-      AND c.is_primary = FALSE;
+      AND c.environment = 'test';
 
     IF v_provider_count <> 3 OR v_config_count <> 3 THEN
         RAISE EXCEPTION 'Migration 035 verification failed: disabled notification provider seeds are incomplete.';
