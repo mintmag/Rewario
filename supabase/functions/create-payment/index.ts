@@ -16,7 +16,10 @@ import {
   type IdempotencyExecution,
 } from "../_shared/idempotency.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
-import { isPaystackCheckoutUrl } from "../_shared/payment-validation.ts";
+import {
+  isPaystackCheckoutUrl,
+  resolvePaystackProviderReference,
+} from "../_shared/payment-validation.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
@@ -263,8 +266,6 @@ const handler = createEdgeHandler(async (request, context) => {
         payment.currency_code.trim() !== "NGN" ||
         payment.payment_method !== input.paymentMethod ||
         !payment.provider_id ||
-        (payment.provider_reference !== null &&
-          payment.merchant_reference !== payment.provider_reference) ||
         !["created", "pending", "processing"].includes(payment.status)
       ) {
         throw new ValidationError("An existing payment is already associated with this gift. Continue using its original payment method.");
@@ -290,9 +291,13 @@ const handler = createEdgeHandler(async (request, context) => {
       providerConfig = configResult.data as Record<string, unknown>;
 
       // Recover a payment row whose reference reservation was interrupted.
+      const reservedReference = resolvePaystackProviderReference(
+        payment.merchant_reference,
+        payment.provider_reference,
+      );
       if (!payment.provider_reference) {
         const referenceUpdate = await service.from("payment_transactions")
-          .update({ provider_reference: payment.merchant_reference })
+          .update({ provider_reference: reservedReference })
           .eq("id", payment.id)
           .is("provider_reference", null)
           .select("id")
@@ -304,12 +309,12 @@ const handler = createEdgeHandler(async (request, context) => {
             .maybeSingle();
           if (
             referenceCheck.error ||
-            referenceCheck.data?.provider_reference !== payment.merchant_reference
+            referenceCheck.data?.provider_reference !== reservedReference
           ) {
             throw new Error("The original payment reference could not be recovered.");
           }
         }
-        payment.provider_reference = payment.merchant_reference;
+        payment.provider_reference = reservedReference;
       }
     } else {
       const configResult = await service.from("payment_provider_configs")
