@@ -281,15 +281,20 @@ const handler = createEdgeHandler(async (request, context) => {
   } catch (error) {
     if (!giftCommitted) {
       // Resolve an uncertain network outcome before releasing the claim.
-      const recovery = await serviceClient
-        .from("digital_gifts")
-        .select("id")
-        .eq("gift_reference", giftReference)
-        .eq("sender_user_id", user.id)
-        .maybeSingle()
-        .catch(() => ({ data: null, error: true }));
+      try {
+        const recovery = await serviceClient
+          .from("digital_gifts")
+          .select("id")
+          .eq("gift_reference", giftReference)
+          .eq("sender_user_id", user.id)
+          .maybeSingle();
 
-      giftCommitted = Boolean(recovery.data);
+        giftCommitted = Boolean(recovery.data);
+      } catch {
+        // The operation remains unconfirmed; fail closed and let the
+        // idempotency lease expire rather than claim success.
+        giftCommitted = false;
+      }
     }
 
     if (!giftCommitted) {
