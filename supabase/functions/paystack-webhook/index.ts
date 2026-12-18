@@ -267,11 +267,14 @@ const handler = createEdgeHandler(async (request, context) => {
       funding: confirmation.data,
     });
   } catch (error) {
-    await service.from("payment_events")
-      .update({ processing_status: "failed" })
-      .eq("id", eventId)
-      .eq("processing_status", "processing")
-      .catch(() => undefined);
+    try {
+      await service.from("payment_events")
+        .update({ processing_status: "failed" })
+        .eq("id", eventId)
+        .eq("processing_status", "processing");
+    } catch {
+      // Preserve the original provider/funding failure; a retry can reconcile.
+    }
     throw error;
   }
 }, {
