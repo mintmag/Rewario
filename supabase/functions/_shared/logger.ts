@@ -94,7 +94,16 @@ function isLogLevel(value: unknown): value is LogLevel {
 }
 
 function detectEnvironment(): LogEnvironment {
-  const value = Deno.env.get("REWARIO_ENVIRONMENT");
+  let value: string | undefined;
+
+  // Environment access may be unavailable in restricted test runtimes.
+  // Logging must remain usable even when optional environment metadata
+  // cannot be read.
+  try {
+    value = Deno.env.get("REWARIO_ENVIRONMENT");
+  } catch {
+    value = undefined;
+  }
 
   if (
     value === "development" ||
