@@ -14,6 +14,38 @@ DECLARE
     v_token TEXT := repeat('a', 64);
     v_suppression_count INTEGER;
 BEGIN
+    -- Disabled providers must leave recipient jobs queued and untouched.
+    INSERT INTO public.notification_providers (provider_code, is_active, is_test_mode)
+    VALUES
+        ('termii', FALSE, TRUE),
+        ('meta_whatsapp', FALSE, TRUE),
+        ('resend', FALSE, TRUE);
+
+    INSERT INTO public.notification_provider_configs (
+        provider_id, country_code, channel, environment, is_active, is_primary
+    )
+    SELECT id, 'NG', 'sms', 'production', FALSE, TRUE
+    FROM public.notification_providers WHERE provider_code = 'termii'
+    UNION ALL
+    SELECT id, 'NG', 'whatsapp', 'production', FALSE, TRUE
+    FROM public.notification_providers WHERE provider_code = 'meta_whatsapp'
+    UNION ALL
+    SELECT id, 'NG', 'email', 'production', FALSE, TRUE
+    FROM public.notification_providers WHERE provider_code = 'resend';
+
+    SELECT COUNT(*) INTO v_claimed
+    FROM public.claim_gift_recipient_notification_jobs(10);
+
+    IF v_claimed <> 0 THEN
+        RAISE EXCEPTION 'Recipient jobs were claimed while all providers were disabled.';
+    END IF;
+
+    UPDATE public.notification_providers
+    SET is_active = TRUE, is_test_mode = FALSE;
+
+    UPDATE public.notification_provider_configs
+    SET is_active = TRUE;
+
     SELECT COUNT(*) INTO v_claimed
     FROM public.claim_gift_recipient_notification_jobs(10);
 
