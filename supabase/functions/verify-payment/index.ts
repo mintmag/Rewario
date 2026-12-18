@@ -10,6 +10,7 @@ import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
+import { assertPaystackPaymentMatches } from "../_shared/payment-validation.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
@@ -106,15 +107,12 @@ const handler = createEdgeHandler(async (request, context) => {
   const verified = await createPaystackAdapter().verify(payment.provider_reference);
   const amountMinor = BigInt(String(payment.amount_minor));
 
-  if (
-    verified.reference !== payment.merchant_reference ||
-    BigInt(verified.amount) !== amountMinor ||
-    verified.currency.trim().toUpperCase() !== "NGN" ||
-    !verified.customerEmail ||
-    verified.customerEmail.trim().toLowerCase() !== payment.customer_email.trim().toLowerCase()
-  ) {
-    throw new Error("Paystack verification details do not match the original Rewario payment.");
-  }
+  assertPaystackPaymentMatches({
+    reference: payment.merchant_reference,
+    amountMinor,
+    currency: "NGN",
+    customerEmail: payment.customer_email,
+  }, verified);
 
   if (verified.status !== "success") {
     return jsonResponse({
