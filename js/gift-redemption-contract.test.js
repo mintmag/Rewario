@@ -73,8 +73,13 @@ Deno.test("an identical retry reuses its key and changed details receive a new k
   const afterClear = getOrCreateOrderIdempotencyKey(storage, "RWABC12345678", "b".repeat(64), makeId);
   if (afterClear === changed) throw new Error("A completed order key must be cleared.");
 });
-Deno.test("idempotency helpers remain usable when tab storage is unavailable", () => {
-  const key = getOrCreateOrderIdempotencyKey(null, "RWABC12345678", "c".repeat(64),
-    () => "00000000-0000-4000-8000-000000000001");
-  assertEquals(key, "rw-redemption-00000000-0000-4000-8000-000000000001");
+Deno.test("idempotency helpers preserve in-memory retries when tab storage is unavailable", () => {
+  let counter = 0;
+  const makeId = () => "00000000-0000-4000-8000-" + String(++counter).padStart(12, "0");
+  const first = getOrCreateOrderIdempotencyKey(null, "RWNOSESSION123", "c".repeat(64), makeId);
+  const retry = getOrCreateOrderIdempotencyKey(null, "RWNOSESSION123", "c".repeat(64), makeId);
+  const changed = getOrCreateOrderIdempotencyKey(null, "RWNOSESSION123", "d".repeat(64), makeId);
+  assertEquals(first, "rw-redemption-00000000-0000-4000-8000-000000000001");
+  assertEquals(first, retry);
+  if (changed === retry) throw new Error("Changed order details must receive a new key.");
 });
