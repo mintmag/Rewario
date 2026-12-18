@@ -20,20 +20,104 @@ AS $function$
 DECLARE
     v_limit INTEGER := GREATEST(1, LEAST(COALESCE(p_limit, 5), 10));
 BEGIN
-    -- Expired work is returned to the queue only if it remains eligible.
+    -- If provider acceptance was recorded but job completion was interrupted,
+    -- reconcile to sent. Never resend a message already known to be accepted.
+    UPDATE public.notification_jobs j
+    SET status = 'sent',
+        claim_token = NULL,
+        claimed_at = NULL,
+        lease_expires_at = NULL,
+        last_error_code = NULL,
+        last_error_message = NULL,
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE j.category = 'gift_received'
+      AND j.status = 'processing'
+      AND j.lease_expires_at <= pg_catalog.clock_timestamp()
+      AND EXISTS (
+          SELECT 1 FROM public.notification_attempts a
+          WHERE a.notification_job_id = j.id
+            AND a.attempt_number = j.attempt_count
+            AND a.status IN ('accepted', 'sent')
+            AND a.provider_message_id IS NOT NULL
+      );
+
+    -- A recorded retryable rejection may safely be retried. The worker writes
+    -- these flags only when the provider outcome is known not to be ambiguous.
     UPDATE public.notification_jobs j
     SET status = 'queued',
         claim_token = NULL,
         claimed_at = NULL,
         lease_expires_at = NULL,
-        next_attempt_at = pg_catalog.clock_timestamp(),
+        next_attempt_at = pg_catalog.clock_timestamp() + INTERVAL '30 seconds',
         updated_at = pg_catalog.clock_timestamp()
     WHERE j.category = 'gift_received'
-      AND j.digital_gift_id IS NOT NULL
       AND j.status = 'processing'
       AND j.lease_expires_at <= pg_catalog.clock_timestamp()
       AND j.attempt_count < j.max_attempts
-      AND j.expires_at > pg_catalog.clock_timestamp();
+      AND j.expires_at > pg_catalog.clock_timestamp()
+      AND EXISTS (
+          SELECT 1 FROM public.notification_attempts a
+          WHERE a.notification_job_id = j.id
+            AND a.attempt_number = j.attempt_count
+            AND a.status = 'failed'
+            AND a.response_metadata->>'retryable' = 'true'
+            AND a.response_metadata->>'outcome_unknown' = 'false'
+      );
+
+    -- A started/unknown attempt may have reached the provider. Treat it as
+    -- terminal uncertainty instead of risking a duplicate external message.
+    UPDATE public.notification_attempts a
+    SET status = 'unknown',
+        error_code = 'WORKER_LEASE_EXPIRED',
+        error_message = 'Worker lease expired before delivery could be reconciled.',
+        completed_at = pg_catalog.clock_timestamp()
+    WHERE a.status = 'started'
+      AND EXISTS (
+          SELECT 1 FROM public.notification_jobs j
+          WHERE j.id = a.notification_job_id
+            AND j.category = 'gift_received'
+            AND j.status = 'processing'
+            AND j.lease_expires_at <= pg_catalog.clock_timestamp()
+            AND a.attempt_number = j.attempt_count
+      );
+
+    UPDATE public.notification_jobs j
+    SET status = 'failed',
+        claim_token = NULL,
+        claimed_at = NULL,
+        lease_expires_at = NULL,
+        last_error_code = 'NOTIFICATION_OUTCOME_UNKNOWN',
+        last_error_message = 'Provider delivery outcome could not be safely reconciled; automatic resend was blocked.',
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE j.category = 'gift_received'
+      AND j.status = 'processing'
+      AND j.lease_expires_at <= pg_catalog.clock_timestamp()
+      AND EXISTS (
+          SELECT 1 FROM public.notification_attempts a
+          WHERE a.notification_job_id = j.id
+            AND a.attempt_number = j.attempt_count
+            AND a.status IN ('started', 'unknown', 'failed')
+      );
+
+    -- If no attempt row exists, the worker had not reached the provider call;
+    -- this is the only expired lease that can safely return to the queue.
+    UPDATE public.notification_jobs j
+    SET status = CASE WHEN j.attempt_count < j.max_attempts THEN 'queued' ELSE 'failed' END,
+        claim_token = NULL,
+        claimed_at = NULL,
+        lease_expires_at = NULL,
+        next_attempt_at = pg_catalog.clock_timestamp(),
+        last_error_code = CASE WHEN j.attempt_count < j.max_attempts THEN NULL ELSE 'NOTIFICATION_ATTEMPTS_EXHAUSTED' END,
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE j.category = 'gift_received'
+      AND j.status = 'processing'
+      AND j.lease_expires_at <= pg_catalog.clock_timestamp()
+      AND j.expires_at > pg_catalog.clock_timestamp()
+      AND NOT EXISTS (
+          SELECT 1 FROM public.notification_attempts a
+          WHERE a.notification_job_id = j.id
+            AND a.attempt_number = j.attempt_count
+      );
 
     -- Cancel work that has expired, exhausted attempts, lost its consent,
     -- no longer matches the gift contact, or is explicitly suppressed.
