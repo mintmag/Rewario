@@ -1,0 +1,68 @@
+name: Rewario Gift Redemption Order Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/046_gift_redemption_catalogue_and_orders.sql"
+      - "tests/sql/046_gift_redemption_*.sql"
+      - ".github/workflows/gift-redemption-order-tests.yml"
+  push:
+    branches:
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/migrations/046_gift_redemption_catalogue_and_orders.sql"
+      - "tests/sql/046_gift_redemption_*.sql"
+      - ".github/workflows/gift-redemption-order-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-redemption-orders:
+    name: PostgreSQL gift redemption reservations and fulfilment
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: rewario_ci_only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rewario_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Prepare isolated gift redemption fixture
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/046_gift_redemption_fixture.sql
+      - name: Apply migration 046
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/046_gift_redemption_catalogue_and_orders.sql
+      - name: Verify migration 046 is idempotent
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/046_gift_redemption_catalogue_and_orders.sql
+      - name: Test reservation, fulfilment, release and ledger integrity
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/046_gift_redemption_smoke.sql
