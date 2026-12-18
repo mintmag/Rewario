@@ -111,11 +111,18 @@ BEGIN
         claim_token = NULL,
         lease_expires_at = NULL,
         updated_at = pg_catalog.clock_timestamp()
-    WHERE o.status IN ('pending', 'failed', 'processing')
-      AND (
-          o.expires_at <= pg_catalog.clock_timestamp()
-          OR o.attempt_count >= 20
-      );
+    WHERE (
+        o.expires_at <= pg_catalog.clock_timestamp()
+        OR (
+            o.status IN ('pending', 'failed')
+            AND o.attempt_count >= 20
+        )
+        OR (
+            o.status = 'processing'
+            AND o.attempt_count >= 20
+            AND o.lease_expires_at <= pg_catalog.clock_timestamp()
+        )
+    );
 
     RETURN QUERY
     WITH candidates AS (
