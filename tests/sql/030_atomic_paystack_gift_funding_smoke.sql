@@ -96,8 +96,11 @@ BEGIN
            WHERE gift_id = '40000000-0000-4000-8000-000000000001') <> 125050
        OR (SELECT count(*) FROM public.gift_value_ledger_entries
            WHERE gift_id = '40000000-0000-4000-8000-000000000001') <> 1
+       OR (SELECT count(*) FROM public.gift_events
+           WHERE gift_id = '40000000-0000-4000-8000-000000000001'
+             AND event_type = 'gift_status_changed') <> 2
     THEN
-        RAISE EXCEPTION 'Atomic funding did not update all financial records.';
+        RAISE EXCEPTION 'Atomic funding did not update all financial records and lifecycle events.';
     END IF;
 
     -- A retry returns a read-only replay; it cannot issue a second credit/event.
