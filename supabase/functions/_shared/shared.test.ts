@@ -15,6 +15,9 @@ import {
   validateGiftRedemption,
 } from "./gift-lifecycle.ts";
 import {
+  moneyFromMinorUnits,
+} from "./money.ts";
+import {
   handleApiError,
 } from "./response.ts";
 import {
@@ -86,9 +89,9 @@ Deno.test("gift redemption rejects currency mismatches before comparing values",
 
   try {
     validateGiftRedemption({
-      originalValue: { currency: "NGN", minorUnits: 10000 },
-      previouslyRedeemed: { currency: "USD", minorUnits: 0 },
-      requestedRedemption: { currency: "NGN", minorUnits: 1000 },
+      originalValue: moneyFromMinorUnits(10000n, "NGN"),
+      previouslyRedeemed: moneyFromMinorUnits(0n, "USD"),
+      requestedRedemption: moneyFromMinorUnits(1000n, "NGN"),
     });
   } catch (error) {
     thrown = error;
