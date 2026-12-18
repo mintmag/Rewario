@@ -1,6 +1,7 @@
 import {
   assertPaystackPaymentMatches,
   isPaystackCheckoutUrl,
+  parsePaystackWebhookEvent,
   PaystackPaymentMismatchError,
   resolvePaystackProviderReference,
 } from "./payment-validation.ts";
@@ -87,3 +88,45 @@ Deno.test("Paystack reference guard rejects replacement of a different provider 
     if (!(error instanceof PaystackPaymentMismatchError)) throw error;
   }
 });
+
+Deno.test("Paystack webhook parser extracts a valid event identity", () => {
+  const result = parsePaystackWebhookEvent({
+    event: "charge.success",
+    data: { id: 123456, reference: "RW1234567890abcdef" },
+  });
+  if (
+    result.event !== "charge.success" ||
+    result.reference !== "RW1234567890abcdef" ||
+    result.providerTransactionId !== 123456
+  ) {
+    throw new Error("Webhook event identity was not parsed correctly.");
+  }
+});
+
+Deno.test("Paystack webhook parser accepts a numeric-string transaction ID", () => {
+  const result = parsePaystackWebhookEvent({
+    event: "charge.success",
+    data: { id: "123456", reference: "RW1234567890abcdef" },
+  });
+  if (result.providerTransactionId !== 123456) {
+    throw new Error("Numeric-string provider ID was not normalized.");
+  }
+});
+
+for (const [name, payload] of [
+  ["non-object payload", null],
+  ["missing event", { data: { id: 123, reference: "RW12345678" } }],
+  ["missing data", { event: "charge.success" }],
+  ["missing reference", { event: "charge.success", data: { id: 123 } }],
+  ["unsafe provider ID", { event: "charge.success", data: { id: Number.MAX_SAFE_INTEGER + 1, reference: "RW12345678" } }],
+  ["non-numeric provider ID", { event: "charge.success", data: { id: "not-a-number", reference: "RW12345678" } }],
+] as const) {
+  Deno.test(`Paystack webhook parser rejects ${name}`, () => {
+    try {
+      parsePaystackWebhookEvent(payload);
+      throw new Error("Expected malformed webhook payload to be rejected.");
+    } catch (error) {
+      if (!(error instanceof PaystackPaymentMismatchError)) throw error;
+    }
+  });
+}
