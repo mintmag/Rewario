@@ -65,11 +65,11 @@ The function accepts only a server-verified Paystack result and locks the paymen
 - The gift is still awaiting payment and has no other payment association.
 - The gift-value account is active, in the correct currency and still unfunded.
 
-Within one PostgreSQL transaction it links the gift to the payment, posts the issuance through the existing append-only gift ledger function, marks the gift as `paid`, marks the payment `succeeded`, and records a sanitized immutable verification event. Any failure rolls back all of those changes. A repeat call returns a read-only replay only when the original successful payment has its matching issuance ledger entry.
+Within one PostgreSQL transaction it links the gift to the payment, follows the enforced `draft → payment_pending → paid` gift lifecycle, posts the issuance through the existing append-only gift ledger function, marks the payment `succeeded`, and records a sanitized immutable verification event. The normal gift-status triggers record both lifecycle transitions. Any failure rolls back all of those changes. A repeat call returns a read-only replay only when the original successful payment has its matching issuance ledger entry.
 
 **Important lifecycle boundary:** this operation funds the gift but does not activate or deliver it. The draft's random placeholder credential hashes remain unissued. A later secure activation workflow must generate and replace them and establish the recipient delivery process before reveal or redemption is enabled. This avoids marking a gift active while it has no usable recipient credentials.
 
-Only `service_role` can execute the RPC; `anon` and `authenticated` are explicitly denied. The migration is committed to the draft PR only and has not been applied to Supabase.
+Only `service_role` can execute the RPC; `anon` and `authenticated` are explicitly denied. The migration is committed to the draft PR only and has not been applied to Supabase. A dedicated PostgreSQL 16 CI fixture and smoke suite now exercises successful funding, duplicate replay, amount mismatch rejection, both gift lifecycle transitions, and rollback when the gift-value account is unavailable.
 
 ## Regression correction
 
