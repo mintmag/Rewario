@@ -190,7 +190,10 @@ BEGIN
     -- must replace them before the gift can be revealed or redeemed.
     UPDATE public.digital_gifts
     SET payment_transaction_id = v_payment.id,
-        status = 'paid',
+        status = CASE
+            WHEN status = 'draft' THEN 'payment_pending'
+            ELSE status
+        END,
         updated_at = pg_catalog.clock_timestamp()
     WHERE id = v_gift.id;
 
@@ -217,6 +220,18 @@ BEGIN
         ),
         v_payment.user_id
     );
+
+    -- Follow the existing gift lifecycle state machine: draft ->
+    -- payment_pending -> paid. Both transitions are part of this transaction.
+    UPDATE public.digital_gifts
+    SET status = 'paid',
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE id = v_gift.id
+      AND status = 'payment_pending';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Gift could not transition from payment_pending to paid.';
+    END IF;
 
     -- The existing database trigger supplies the authoritative paid_at value.
     UPDATE public.payment_transactions
