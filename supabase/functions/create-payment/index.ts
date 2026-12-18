@@ -4,8 +4,8 @@
  * explicitly selected and its separately enabled backup route is configured.
  *
  * Authenticated, server-side payment orchestration.
- * The browser never supplies amount, currency, sender identity, provider,
- * or customer email. Those values are loaded from verified server records.
+ * The browser may explicitly choose Paystack or the Flutterwave backup, but
+ * never supplies amount, currency, sender identity or customer email.
  */
 
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
@@ -19,10 +19,7 @@ import {
 } from "../_shared/idempotency.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
 import { createFlutterwaveAdapter, isFlutterwaveCheckoutUrl } from "../_shared/payment-providers/flutterwave.ts";
-import {
-  isPaystackCheckoutUrl,
-  resolvePaystackProviderReference,
-} from "../_shared/payment-validation.ts";
+import { isPaystackCheckoutUrl } from "../_shared/payment-validation.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
