@@ -78,6 +78,48 @@ export function assertFlutterwavePaymentMatches(
   }
 }
 
+export interface FlutterwaveWebhookEvent {
+  event: string;
+  reference: string;
+  providerTransactionId: string;
+  webhookEventId: string;
+}
+
+/** Parse Flutterwave v3 and current v4 charge event identity without trusting payment facts. */
+export function parseFlutterwaveWebhookEvent(payload: unknown): FlutterwaveWebhookEvent {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw new PaymentVerificationMismatchError();
+  }
+  const root = payload as Record<string, unknown>;
+  const dataValue = root.data;
+  if (typeof dataValue !== "object" || dataValue === null || Array.isArray(dataValue)) {
+    throw new PaymentVerificationMismatchError();
+  }
+  const data = dataValue as Record<string, unknown>;
+  const event = typeof root.type === "string" ? root.type : root.event;
+  const referenceValue = typeof data.tx_ref === "string" ? data.tx_ref : data.reference;
+  const transactionId = typeof data.id === "string" || typeof data.id === "number"
+    ? String(data.id)
+    : "";
+  const eventId = typeof root.id === "string" ? root.id : "";
+  if (
+    typeof event !== "string" ||
+    !/^[a-z][a-z0-9_.-]{2,99}$/i.test(event) ||
+    typeof referenceValue !== "string" ||
+    !/^[A-Za-z0-9_-]{8,100}$/.test(referenceValue) ||
+    !/^[A-Za-z0-9_-]{1,100}$/.test(transactionId) ||
+    (eventId !== "" && !/^[A-Za-z0-9_-]{1,128}$/.test(eventId))
+  ) {
+    throw new PaymentVerificationMismatchError();
+  }
+  return {
+    event,
+    reference: referenceValue,
+    providerTransactionId: transactionId,
+    webhookEventId: eventId || `${event}:${referenceValue}:${transactionId}`,
+  };
+}
+
 export interface PaystackWebhookEvent {
   event: string;
   reference: string;
