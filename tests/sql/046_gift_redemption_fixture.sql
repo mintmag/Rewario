@@ -10,6 +10,24 @@ GRANT USAGE ON SCHEMA private TO service_role;
 CREATE TABLE auth.users(id UUID PRIMARY KEY);
 CREATE TABLE public.currencies(currency_code CHAR(3) PRIMARY KEY);
 
+CREATE TABLE public.app_roles (
+  role_key TEXT PRIMARY KEY,
+  role_name TEXT NOT NULL,
+  description TEXT,
+  is_system_role BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE public.permissions (
+  permission_key TEXT PRIMARY KEY,
+  description TEXT NOT NULL
+);
+CREATE TABLE public.role_permissions (
+  role_key TEXT NOT NULL REFERENCES public.app_roles(role_key) ON DELETE CASCADE,
+  permission_key TEXT NOT NULL REFERENCES public.permissions(permission_key) ON DELETE CASCADE,
+  PRIMARY KEY(role_key, permission_key)
+);
+INSERT INTO public.app_roles(role_key,role_name,is_system_role)
+VALUES ('super_admin','Super Admin',TRUE),('fulfilment_manager','Fulfilment Manager',TRUE);
+
 INSERT INTO public.currencies(currency_code) VALUES ('NGN');
 
 CREATE TABLE public.digital_gifts (
