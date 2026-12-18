@@ -51,7 +51,7 @@ on:
       - "js/notifications.test.js"
       - "js/gift-redemption-contract.js"
       - "js/gift-redemption-contract.test.js"
-      - "docs/STAGE-9.5.48-REDEMPTION-RETRY-SAFETY.md"
+      - "docs/STAGE-9.5.49-REDEMPTION-RETRY-SAFETY.md"
       - "css/notifications.css"
       - "docs/STAGE-9.5.40-NOTIFICATION-INBOX-CUSTOMER-UI.md"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
