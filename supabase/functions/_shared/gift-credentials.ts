@@ -100,7 +100,7 @@ function generateRedemptionSecret(): string {
   return Array.from(bytes, (byte) => REDEMPTION_ALPHABET[byte & 31]).join("");
 }
 
-async function hashCredential(
+export async function hashGiftCredential(
   giftId: string,
   purpose: "reveal" | "redemption",
   value: string,
@@ -139,8 +139,8 @@ export async function createGiftCredentialBundle(
   const redemptionSecret = generateRedemptionSecret();
 
   const [revealPinHash, redemptionSecretHash] = await Promise.all([
-    hashCredential(giftId, "reveal", revealPin, secrets.hashPepper),
-    hashCredential(giftId, "redemption", redemptionSecret, secrets.hashPepper),
+    hashGiftCredential(giftId, "reveal", revealPin, secrets.hashPepper),
+    hashGiftCredential(giftId, "redemption", redemptionSecret, secrets.hashPepper),
   ]);
 
   const key = await crypto.subtle.importKey(
