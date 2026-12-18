@@ -97,8 +97,8 @@ function renderGift(payload) {
 
   const canRedeem = (gift.status === "opened" || gift.status === "partially_redeemed") &&
     BigInt(gift.remaining_value_minor) > 0n;
-  redemptionPanel.hidden = !canRedeem;
-  if (canRedeem) void restoreRedemptionSession();
+  redemptionPanel.hidden = false;
+  void restoreRedemptionSession(canRedeem);
 }
 
 function createField(labelText, id, inputType = "text") {
@@ -280,7 +280,7 @@ async function loadRedemptionOptions() {
   }
 }
 
-async function restoreRedemptionSession() {
+async function restoreRedemptionSession(canRedeem = true) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(REDEMPTION_SESSION_KEY) || "null");
     if (saved && saved.session_scope === "redemption" &&
@@ -289,14 +289,16 @@ async function restoreRedemptionSession() {
         Date.parse(saved.expires_at) > Date.now()) {
       redemptionAccessToken = saved.access_token;
       redemptionForm.hidden = true;
-      retryOptionsButton.hidden = false;
-      await loadRedemptionOptions();
+      retryOptionsButton.hidden = canRedeem;
+      if (canRedeem) await loadRedemptionOptions();
+      else await loadRedemptionOrderHistory();
       return;
     }
   } catch { /* A recipient can always enter the secret again. */ }
-  redemptionForm.hidden = false;
+  redemptionForm.hidden = !canRedeem;
   orderPanel.hidden = true;
   retryOptionsButton.hidden = true;
+  if (!canRedeem) announce(redemptionStatus, "This gift has no value available for new requests. Previously submitted requests can still be checked while your redemption session remains active.");
 }
 
 function announceOrder(message, kind = "info") {
