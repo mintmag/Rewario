@@ -10,12 +10,17 @@ on:
   push:
     branches:
       - main
-      - "fix/stage-9-5-22-shared-compatibility"
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
+
+# Pull-request runs cover the development branch; avoid duplicate push/PR
+# boots of the same Docker-based local stack on the shared CI runner pool.
+concurrency:
+  group: rewario-full-supabase-bootstrap-${{ github.repository }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
