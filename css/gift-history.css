@@ -27,3 +27,8 @@
 .sent-gifts__milestone{display:grid;gap:.2rem;padding:.7rem .8rem;border-left:3px solid #d4af68;border-radius:0 10px 10px 0;background:#fffcf8}
 .sent-gifts__milestone-label{color:#51494b;font-size:.76rem}
 .sent-gifts__milestone-date{color:#71696b;font-size:.72rem;line-height:1.4}
+
+.sent-gifts__controls{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;justify-content:flex-end}
+.sent-gifts__refresh{min-height:44px;padding:.6rem .85rem;border:1px solid #d4af68;border-radius:12px;background:#fffcf8;color:#720d25;font:inherit;font-size:.86rem;font-weight:700}
+.sent-gifts__refresh:disabled{opacity:.6;cursor:wait}
+@media(max-width:560px){.sent-gifts__controls{width:100%;display:grid;grid-template-columns:1fr}.sent-gifts__refresh{width:100%}}
