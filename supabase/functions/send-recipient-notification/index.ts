@@ -424,7 +424,10 @@ async function deliverOne(
 
     await updateAttempt(service, attemptId, {
       status: providerError?.outcomeUnknown ? "unknown" : "failed",
-      response_metadata: { outcome_unknown: providerError?.outcomeUnknown === true },
+      response_metadata: {
+        outcome_unknown: providerError?.outcomeUnknown === true,
+        retryable: providerError?.retryable === true && providerError?.outcomeUnknown !== true,
+      },
       error_code: code,
       error_message: "Recipient notification provider delivery failed.",
     });
