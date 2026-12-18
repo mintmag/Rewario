@@ -153,6 +153,7 @@ BEGIN
     WHERE c.contact_type = p_contact_type
       AND c.channel = p_channel
       AND c.purpose = p_purpose
+      AND c.related_gift_id IS NOT NULL
       AND private.notification_contact_hash(c.contact_value) = v_hash
       AND c.consent_status = 'granted';
 
@@ -166,7 +167,8 @@ BEGIN
         last_error_code = 'RECIPIENT_SUPPRESSED',
         last_error_message = 'Recipient contact is suppressed for this channel and purpose.',
         updated_at = pg_catalog.clock_timestamp()
-    WHERE j.recipient_contact IS NOT NULL
+    WHERE j.category = 'gift_received'
+      AND j.recipient_contact IS NOT NULL
       AND private.notification_contact_hash(j.recipient_contact) = v_hash
       AND j.channel = p_channel
       AND j.purpose = p_purpose
