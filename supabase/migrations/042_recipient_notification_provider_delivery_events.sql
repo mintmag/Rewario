@@ -36,6 +36,8 @@ DECLARE
     v_current_rank INTEGER;
     v_incoming_rank INTEGER;
     v_latest_success TIMESTAMPTZ;
+    v_latest_failure TIMESTAMPTZ;
+    v_metadata JSONB;
     v_match_count INTEGER;
 BEGIN
     IF p_provider_code NOT IN ('termii', 'meta_whatsapp', 'resend')
@@ -56,6 +58,17 @@ BEGIN
     IF v_provider_id IS NULL THEN
         RETURN pg_catalog.jsonb_build_object('processed', false, 'reason', 'unmatched');
     END IF;
+
+    -- Persist only the small provider/status allow-list, even if a future
+    -- internal caller accidentally passes a wider metadata object.
+    v_metadata := pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
+        'provider', CASE WHEN p_sanitized_metadata->>'provider' IN ('termii','meta_whatsapp','resend')
+                         THEN p_sanitized_metadata->>'provider' ELSE NULL END,
+        'provider_status', CASE WHEN pg_catalog.length(p_sanitized_metadata->>'provider_status') <= 64
+                                THEN p_sanitized_metadata->>'provider_status' ELSE NULL END,
+        'provider_event_type', CASE WHEN pg_catalog.length(p_sanitized_metadata->>'provider_event_type') <= 64
+                                    THEN p_sanitized_metadata->>'provider_event_type' ELSE NULL END
+    ));
 
     -- Fail closed if a provider reuses a message ID across attempts.
     SELECT pg_catalog.count(*) INTO v_match_count
@@ -100,7 +113,7 @@ BEGIN
     VALUES (
         v_job_id, v_attempt_id, v_provider_id,
         p_provider_event_id, v_event_type, v_timestamp,
-        COALESCE(p_sanitized_metadata, '{}'::JSONB), pg_catalog.clock_timestamp()
+        v_metadata, pg_catalog.clock_timestamp()
     )
     ON CONFLICT (provider_id, provider_event_id)
       WHERE provider_event_id IS NOT NULL
@@ -117,8 +130,15 @@ BEGIN
       AND event_type IN ('sent', 'delivered', 'read')
       AND id <> v_inserted;
 
+    SELECT MAX(event_timestamp) INTO v_latest_failure
+    FROM public.notification_delivery_events
+    WHERE notification_attempt_id = v_attempt_id
+      AND event_type IN ('failed', 'undelivered', 'expired')
+      AND id <> v_inserted;
+
     -- A failure arriving after a successful delivery/read event cannot
-    -- downgrade the known-good state. Stale success events are also ignored.
+    -- downgrade the known-good state. Likewise, an older success callback
+    -- cannot overwrite a newer provider failure callback.
     IF v_event_type IN ('failed', 'undelivered', 'expired')
        AND (v_attempt_status IN ('sent', 'delivered', 'read') OR v_latest_success IS NOT NULL)
     THEN
@@ -133,6 +153,7 @@ BEGIN
 
     IF v_incoming_rank >= 0 AND v_incoming_rank >= v_current_rank
        AND (v_latest_success IS NULL OR v_timestamp >= v_latest_success)
+       AND (v_latest_failure IS NULL OR v_timestamp >= v_latest_failure)
     THEN
         UPDATE public.notification_attempts
         SET status = v_event_type,
