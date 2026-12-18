@@ -9,6 +9,7 @@
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
+import { assertPaystackPaymentMatches } from "../_shared/payment-validation.ts";
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
@@ -186,14 +187,24 @@ const handler = createEdgeHandler(async (request, context) => {
 
   try {
     const verified = await adapter.verify(reference);
-    if (
-      verified.reference !== payment.merchant_reference ||
-      BigInt(verified.amount) !== BigInt(String(payment.amount_minor)) ||
-      verified.currency.trim().toUpperCase() !== "NGN" ||
-      !verified.customerEmail ||
-      verified.customerEmail.trim().toLowerCase() !== payment.customer_email.trim().toLowerCase() ||
-      verified.id !== providerTransactionId
-    ) {
+    try {
+      assertPaystackPaymentMatches({
+        reference: payment.merchant_reference,
+        amountMinor: BigInt(String(payment.amount_minor)),
+        currency: "NGN",
+        customerEmail: payment.customer_email,
+      }, verified);
+    } catch {
+      await service.from("payment_events")
+        .update({ processing_status: "failed" })
+        .eq("id", eventId)
+        .eq("processing_status", "processing");
+      return response(context.requestId, 200, "Webhook details did not match the server-verified payment. No gift value was issued.", {
+        processed: false,
+      });
+    }
+
+    if (verified.id !== providerTransactionId) {
       await service.from("payment_events")
         .update({ processing_status: "failed" })
         .eq("id", eventId)
