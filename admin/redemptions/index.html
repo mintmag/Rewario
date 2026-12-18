@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Gift Redemption Operations | Rewario Admin</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/admin-redemptions.css">
+  <script type="module" src="/js/admin-redemptions.js"></script>
+</head>
+<body class="admin-redemptions-page">
+  <header class="admin-redemptions-header">
+    <div class="admin-redemptions-shell">
+      <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+      <div class="admin-redemptions-header__actions">
+        <span>Gift redemption operations · Nigeria</span>
+        <button id="admin-sign-out" class="admin-button admin-button--quiet" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <main class="admin-redemptions-shell admin-redemptions-main">
+    <a class="admin-back-link" href="/admin/">← Admin home</a>
+    <section class="admin-redemptions-intro">
+      <p class="admin-eyebrow">CONTROLLED FULFILMENT</p>
+      <h1>Gift redemption queue</h1>
+      <p>Review redemption requests reserved against Rewario Gift value. Fulfil only after the merchant or provider confirms delivery.</p>
+    </section>
+    <div id="admin-redemptions-status" class="admin-redemptions-alert" role="status" aria-live="polite" hidden></div>
+    <section class="admin-redemptions-controls" aria-label="Queue filters">
+      <label for="admin-redemption-status-filter">Order status</label>
+      <select id="admin-redemption-status-filter">
+        <option value="pending">Pending</option>
+        <option value="processing">Processing</option>
+        <option value="all">All statuses</option>
+        <option value="fulfilled">Fulfilled</option>
+        <option value="failed">Failed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <button id="admin-redemptions-refresh" class="admin-button admin-button--secondary" type="button">Refresh queue</button>
+    </section>
+    <section id="admin-redemptions-list" class="admin-redemptions-list" aria-live="polite"></section>
+    <div class="admin-redemptions-pagination">
+      <button id="admin-redemptions-more" class="admin-button admin-button--secondary" type="button" hidden>Load more</button>
+    </div>
+    <aside class="admin-redemptions-guidance">
+      <h2>Important fulfilment rule</h2>
+      <p>Do not mark an order fulfilled merely because a request was received or a provider was contacted. Confirm the actual airtime, voucher or partner service delivery first. If delivery failed, release the reservation using the appropriate failure action so the value returns to the recipient's available balance.</p>
+      <p>Every administrative action is recorded against the authenticated staff account and is limited to the Nigeria country scope.</p>
+    </aside>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>
