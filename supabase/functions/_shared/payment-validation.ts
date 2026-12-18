@@ -50,7 +50,7 @@ export function assertPaystackPaymentMatches(
     !Number.isSafeInteger(verified.id) ||
     verified.id <= 0
   ) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
 }
 
@@ -72,7 +72,7 @@ export function assertFlutterwavePaymentMatches(
     !Number.isSafeInteger(verified.id) ||
     verified.id <= 0
   ) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
 }
 
@@ -85,7 +85,7 @@ export interface PaystackWebhookEvent {
 /** Parse only the event identity required for safe reconciliation. */
 export function parsePaystackWebhookEvent(payload: unknown): PaystackWebhookEvent {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
   const root = payload as Record<string, unknown>;
   if (
@@ -96,7 +96,7 @@ export function parsePaystackWebhookEvent(payload: unknown): PaystackWebhookEven
     root.data === null ||
     Array.isArray(root.data)
   ) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
   const data = root.data as Record<string, unknown>;
   const reference = typeof data.reference === "string" ? data.reference.trim() : "";
@@ -109,7 +109,7 @@ export function parsePaystackWebhookEvent(payload: unknown): PaystackWebhookEven
     !Number.isSafeInteger(providerTransactionId) ||
     providerTransactionId <= 0
   ) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
   return { event: root.event, reference, providerTransactionId };
 }
@@ -126,7 +126,7 @@ export function resolvePaystackProviderReference(
     !merchantReference ||
     (providerReference !== null && providerReference !== merchantReference)
   ) {
-    throw new PaystackPaymentMismatchError();
+    throw new PaymentVerificationMismatchError();
   }
   return merchantReference;
 }
