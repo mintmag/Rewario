@@ -1,5 +1,7 @@
 /**
- * Rewario — Create Paystack Gift Payment.
+ * Rewario — Create Gift Payment.
+ * Paystack is the default primary route; Flutterwave is available only when
+ * explicitly selected and its separately enabled backup route is configured.
  *
  * Authenticated, server-side payment orchestration.
  * The browser never supplies amount, currency, sender identity, provider,
@@ -16,6 +18,7 @@ import {
   type IdempotencyExecution,
 } from "../_shared/idempotency.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
+import { createFlutterwaveAdapter, isFlutterwaveCheckoutUrl } from "../_shared/payment-providers/flutterwave.ts";
 import {
   isPaystackCheckoutUrl,
   resolvePaystackProviderReference,
@@ -106,10 +109,10 @@ function idempotencyKey(request: Request): string {
   return value;
 }
 
-function parseInput(body: unknown): { giftId: string; paymentMethod: string } {
+function parseInput(body: unknown): { giftId: string; paymentMethod: string; provider: "paystack" | "flutterwave" | null } {
   assertObject(body);
   const keys = Object.keys(body);
-  if (keys.some((key) => !["gift_id", "payment_method"].includes(key))) {
+  if (keys.some((key) => !["gift_id", "payment_method", "provider"].includes(key))) {
     throw new ValidationError("The payment request contains unsupported fields.");
   }
   const giftId = requiredUuid(body, "gift_id");
@@ -120,7 +123,11 @@ function parseInput(body: unknown): { giftId: string; paymentMethod: string } {
       message: "The payment method is not supported.",
     }]);
   }
-  return { giftId, paymentMethod: method };
+  const provider = body.provider === undefined ? null : body.provider;
+  if (provider !== null && provider !== "paystack" && provider !== "flutterwave") {
+    throw new ValidationError("Select a supported payment provider.");
+  }
+  return { giftId, paymentMethod: method, provider };
 }
 
 function makeReference(): string {
@@ -138,7 +145,7 @@ function checkoutChannels(publicConfig: unknown): string[] | undefined {
   return channels.length ? [...new Set(channels)] : undefined;
 }
 
-function publicPayment(payment: PaymentRow, checkoutUrl: string) {
+function publicPayment(payment: PaymentRow, checkoutUrl: string, provider: "paystack" | "flutterwave") {
   return {
     payment_transaction_id: payment.id,
     reference: payment.merchant_reference,
@@ -146,7 +153,7 @@ function publicPayment(payment: PaymentRow, checkoutUrl: string) {
     amount_minor: String(payment.amount_minor),
     currency: payment.currency_code.trim(),
     checkout_url: checkoutUrl,
-    provider: "paystack",
+    provider,
   };
 }
 
@@ -165,14 +172,19 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new ValidationError("Verify your Rewario account email before making a payment.");
   }
 
-  const callbackUrl = readEnv("PAYSTACK_CALLBACK_URL");
-  if (callbackUrl) {
+  const paystackCallbackUrl = readEnv("PAYSTACK_CALLBACK_URL");
+  const flutterwaveRedirectUrl = readEnv("FLUTTERWAVE_REDIRECT_URL");
+  for (const [name, value] of [
+    ["PAYSTACK_CALLBACK_URL", paystackCallbackUrl],
+    ["FLUTTERWAVE_REDIRECT_URL", flutterwaveRedirectUrl],
+  ] as const) {
+    if (!value) continue;
     let parsed: URL;
-    try { parsed = new URL(callbackUrl); } catch {
-      throw new Error("The Paystack callback URL is not configured correctly.");
+    try { parsed = new URL(value); } catch {
+      throw new Error(`${name} is not configured correctly.`);
     }
-    if (parsed.protocol !== "https:") {
-      throw new Error("The Paystack callback URL must use HTTPS.");
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+      throw new Error(`${name} must be an HTTPS URL without embedded credentials.`);
     }
   }
 
@@ -185,10 +197,14 @@ const handler = createEdgeHandler(async (request, context) => {
     store: rateStore,
   });
 
-  const requestFingerprint = { gift_id: input.giftId, payment_method: input.paymentMethod };
+  const requestFingerprint = {
+    gift_id: input.giftId,
+    payment_method: input.paymentMethod,
+    provider: input.provider ?? "paystack",
+  };
   const decision = await beginIdempotentOperation<ReturnType<typeof publicPayment>>({
     key,
-    operation: "create-paystack-gift-payment",
+    operation: "create-gift-payment",
     userId: user.id,
     requestBody: requestFingerprint,
     store: idemStore,
@@ -256,6 +272,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
     let providerConfig: Record<string, unknown> | null = null;
     let providerId: string;
+    let providerCode: "paystack" | "flutterwave";
 
     if (payment) {
       if (
@@ -275,8 +292,12 @@ const handler = createEdgeHandler(async (request, context) => {
         .select("id,provider_code")
         .eq("id", providerId)
         .maybeSingle();
-      if (providerResult.error || providerResult.data?.provider_code !== "paystack") {
-        throw new ValidationError("This gift payment is assigned to a different provider. Continue with its original provider flow.");
+      if (providerResult.error || !["paystack", "flutterwave"].includes(providerResult.data?.provider_code ?? "")) {
+        throw new ValidationError("This gift payment is assigned to an unsupported provider.");
+      }
+      providerCode = providerResult.data.provider_code as "paystack" | "flutterwave";
+      if (input.provider && input.provider !== providerCode) {
+        throw new ValidationError("This gift already has a payment with a different provider. Continue with its original provider.");
       }
       if (!payment.provider_config_id) {
         throw new Error("The original payment provider configuration is missing.");
@@ -291,10 +312,10 @@ const handler = createEdgeHandler(async (request, context) => {
       providerConfig = configResult.data as Record<string, unknown>;
 
       // Recover a payment row whose reference reservation was interrupted.
-      const reservedReference = resolvePaystackProviderReference(
-        payment.merchant_reference,
-        payment.provider_reference,
-      );
+      const reservedReference = payment.merchant_reference;
+      if (payment.provider_reference !== null && payment.provider_reference !== reservedReference) {
+        throw new ValidationError("The original provider reference cannot be changed.");
+      }
       if (!payment.provider_reference) {
         const referenceUpdate = await service.from("payment_transactions")
           .update({ provider_reference: reservedReference })
@@ -317,34 +338,37 @@ const handler = createEdgeHandler(async (request, context) => {
         payment.provider_reference = reservedReference;
       }
     } else {
-      const configResult = await service.from("payment_provider_configs")
-        .select("id,provider_id,public_config,is_enabled,maintenance_mode,minimum_amount_minor,maximum_amount_minor")
+      providerCode = input.provider ?? "paystack";
+      const providerResult = await service.from("payment_providers")
+        .select("id,provider_code,is_active,maintenance_mode,supports_collections")
+        .eq("provider_code", providerCode)
+        .maybeSingle();
+      if (providerResult.error || !providerResult.data ||
+          providerResult.data.provider_code !== providerCode ||
+          !providerResult.data.is_active ||
+          providerResult.data.maintenance_mode ||
+          !providerResult.data.supports_collections) {
+        throw new ValidationError(`${providerCode === "paystack" ? "Paystack" : "Flutterwave"} is not currently available.`);
+      }
+      providerId = String(providerResult.data.id);
+
+      let configQuery = service.from("payment_provider_configs")
+        .select("id,provider_id,public_config,is_enabled,maintenance_mode,minimum_amount_minor,maximum_amount_minor,is_primary")
         .eq("country_id", gift.country_id)
+        .eq("provider_id", providerId)
         .eq("currency_code", "NGN")
         .eq("payment_method", input.paymentMethod)
-        .eq("is_primary", true)
         .eq("is_enabled", true)
+        .eq("maintenance_mode", false);
+      if (providerCode === "paystack") configQuery = configQuery.eq("is_primary", true);
+      const configResult = await configQuery
         .order("priority", { ascending: true })
         .limit(1)
         .maybeSingle();
       if (configResult.error || !configResult.data) {
-        throw new ValidationError("This payment method is not currently available.");
+        throw new ValidationError(`This payment method is not enabled for ${providerCode}.`);
       }
       providerConfig = configResult.data as Record<string, unknown>;
-      providerId = String(providerConfig.provider_id);
-
-      const providerResult = await service.from("payment_providers")
-        .select("id,provider_code,is_active,maintenance_mode,supports_collections")
-        .eq("id", providerId)
-        .maybeSingle();
-      if (providerResult.error || !providerResult.data ||
-          providerResult.data.provider_code !== "paystack" ||
-          !providerResult.data.is_active ||
-          providerResult.data.maintenance_mode ||
-          !providerResult.data.supports_collections ||
-          providerConfig.maintenance_mode !== false) {
-        throw new ValidationError("Paystack is not currently available for this payment method.");
-      }
 
       const amountMinor = BigInt(String(gift.original_value_minor));
       if (amountMinor <= 0n || amountMinor > 9_223_372_036_854_775_807n) {
@@ -386,7 +410,7 @@ const handler = createEdgeHandler(async (request, context) => {
       paymentMayHaveCommitted = true;
 
       // The provider reference is immutable once set. Rewario's generated
-      // reference is also sent to Paystack, so both references match.
+      // reference is sent unchanged to the selected provider.
       const refUpdate = await service.from("payment_transactions")
         .update({ provider_reference: payment.merchant_reference })
         .eq("id", payment.id)
@@ -430,36 +454,53 @@ const handler = createEdgeHandler(async (request, context) => {
 
     let checkoutUrl: string | null = null;
     const storedCheckout = payment.provider_response_summary?.checkout_url;
-    if (
-      isPaystackCheckoutUrl(storedCheckout)
-    ) {
-      checkoutUrl = storedCheckout;
+    const storedCheckoutValid = providerCode === "paystack"
+      ? isPaystackCheckoutUrl(storedCheckout)
+      : isFlutterwaveCheckoutUrl(storedCheckout);
+    if (storedCheckoutValid) {
+      checkoutUrl = storedCheckout as string;
     } else {
-      const adapter = createPaystackAdapter();
       try {
-        const checkout = await adapter.initialize({
-          reference: payment.merchant_reference,
-          email: payment.customer_email ?? user.email.toLowerCase(),
-          amountMinor: BigInt(String(payment.amount_minor)),
-          currency: "NGN",
-          callbackUrl,
-          channels: checkoutChannels(providerConfig.public_config),
-          metadata: {
-            rewario_payment_id: payment.id,
-            rewario_gift_id: gift.id,
-            rewario_reference: payment.merchant_reference,
-          },
-        });
-        checkoutUrl = checkout.authorizationUrl;
+        if (providerCode === "paystack") {
+          const checkout = await createPaystackAdapter().initialize({
+            reference: payment.merchant_reference,
+            email: payment.customer_email ?? user.email.toLowerCase(),
+            amountMinor: BigInt(String(payment.amount_minor)),
+            currency: "NGN",
+            callbackUrl: paystackCallbackUrl,
+            channels: checkoutChannels(providerConfig?.public_config),
+            metadata: {
+              rewario_payment_id: payment.id,
+              rewario_gift_id: gift.id,
+              rewario_reference: payment.merchant_reference,
+            },
+          });
+          checkoutUrl = checkout.authorizationUrl;
+        } else {
+          if (!flutterwaveRedirectUrl) {
+            throw new Error("FLUTTERWAVE_REDIRECT_URL must be configured before Flutterwave checkout is enabled.");
+          }
+          const checkout = await createFlutterwaveAdapter().initialize({
+            reference: payment.merchant_reference,
+            email: payment.customer_email ?? user.email.toLowerCase(),
+            amountMinor: BigInt(String(payment.amount_minor)),
+            currency: "NGN",
+            redirectUrl: flutterwaveRedirectUrl,
+            metadata: {
+              rewario_payment_id: payment.id,
+              rewario_gift_id: gift.id,
+              rewario_reference: payment.merchant_reference,
+            },
+          });
+          checkoutUrl = checkout.checkoutUrl;
+        }
 
-        // Persist the safe checkout URL before audit/idempotency completion.
-        // A retry after an interrupted response can then reuse this same URL.
         const summaryUpdate = await service.from("payment_transactions")
           .update({
             provider_response_summary: {
-              checkout_url: checkout.authorizationUrl,
+              checkout_url: checkoutUrl,
               checkout_created_at: new Date().toISOString(),
-              provider: "paystack",
+              provider: providerCode,
             },
           })
           .eq("id", payment.id);
@@ -467,10 +508,8 @@ const handler = createEdgeHandler(async (request, context) => {
           throw new Error("The checkout session could not be safely recorded.");
         }
       } catch {
-        // The provider may have accepted the request before a network timeout.
-        // Keep the same reference and payment row for reconciliation.
         paymentMayHaveCommitted = true;
-        throw new Error("Paystack checkout could not be confirmed. Retry this same payment request; Rewario will reuse its original reference.");
+        throw new Error(`${providerCode} checkout could not be confirmed. Retry this same payment request; Rewario will reuse its original reference.`);
       }
     }
 
@@ -481,7 +520,7 @@ const handler = createEdgeHandler(async (request, context) => {
       outcome: "success",
       actor: { type: "customer", id: user.id },
       resource: { type: "payment", id: payment.id, name: payment.merchant_reference },
-      description: "Customer initialized a Paystack payment for a digital gift.",
+      description: `Customer initialized a ${providerCode} payment for a digital gift.`,
       request: {
         requestId: context.requestId,
         correlationId: context.requestId,
@@ -489,7 +528,7 @@ const handler = createEdgeHandler(async (request, context) => {
         path: new URL(request.url).pathname,
       },
       metadata: {
-        provider: "paystack",
+        provider: providerCode,
         gift_id: gift.id,
         amount_minor: String(payment.amount_minor),
         currency: "NGN",
@@ -497,11 +536,11 @@ const handler = createEdgeHandler(async (request, context) => {
       },
     });
 
-    const responseData = publicPayment(payment, checkoutUrl!);
+    const responseData = publicPayment(payment, checkoutUrl!, providerCode);
     await completeIdempotentOperation(execution, idemStore, 200, responseData);
     return jsonResponse({
       success: true,
-      message: "Your secure Paystack checkout is ready.",
+      message: `Your secure ${providerCode} checkout is ready.`,
       data: responseData,
       requestId: context.requestId,
     }, { status: 200, requestId: context.requestId });
