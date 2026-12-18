@@ -58,12 +58,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Prepare isolated notification schema and pgcrypto extension
+      - name: Prepare isolated notification schema
         env:
           PGPASSWORD: rewario_ci_only
         run: |
-          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
-            -c "CREATE SCHEMA IF NOT EXISTS extensions; CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;"
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f tests/sql/037_gift_notification_consent_fixture.sql
 
