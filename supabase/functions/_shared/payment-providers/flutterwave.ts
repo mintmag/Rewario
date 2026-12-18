@@ -89,6 +89,11 @@ function exactCheckoutUrl(value: unknown): value is string {
   }
 }
 
+/** Accept only Flutterwave's official hosted-checkout URL. */
+export function isFlutterwaveCheckoutUrl(value: unknown): value is string {
+  return exactCheckoutUrl(value);
+}
+
 export function createFlutterwaveAdapter(options: {
   secretKey?: string;
   webhookSecretHash?: string;
