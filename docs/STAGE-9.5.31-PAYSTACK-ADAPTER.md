@@ -47,3 +47,31 @@ Paystack documentation: https://paystack.com/docs/payments/webhooks/
 
 This still does not activate a webhook endpoint or fulfil gifts. The endpoint must verify the signature, independently verify the payment with Paystack, and then call a single atomic database operation for payment confirmation and gift-value issuance. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
 
+## Atomic payment-to-gift funding RPC
+
+Repository migration: `supabase/migrations/030_atomic_paystack_gift_funding.sql`
+
+Adds the service-role-only RPC:
+
+`public.confirm_paystack_gift_payment(uuid, text, bigint, text, text, text)`
+
+The function accepts only a server-verified Paystack result and locks the payment, gift and gift-value account before any financial mutation. It verifies:
+- The payment is routed to the registered `paystack` provider.
+- The payment purpose and related entity identify a gift.
+- The merchant and provider references both match the verified reference.
+- The verified amount and NGN currency exactly match the immutable payment.
+- The verified customer email matches the payment's recorded customer email.
+- The sender, gift amount, currency and currency exponent match.
+- The gift is still awaiting payment and has no other payment association.
+- The gift-value account is active, in the correct currency and still unfunded.
+
+Within one PostgreSQL transaction it links the gift to the payment, posts the issuance through the existing append-only gift ledger function, marks the gift as `paid`, marks the payment `succeeded`, and records a sanitized immutable verification event. Any failure rolls back all of those changes. A repeat call returns a read-only replay only when the original successful payment has its matching issuance ledger entry.
+
+**Important lifecycle boundary:** this operation funds the gift but does not activate or deliver it. The draft's random placeholder credential hashes remain unissued. A later secure activation workflow must generate and replace them and establish the recipient delivery process before reveal or redemption is enabled. This avoids marking a gift active while it has no usable recipient credentials.
+
+Only `service_role` can execute the RPC; `anon` and `authenticated` are explicitly denied. The migration is committed to the draft PR only and has not been applied to Supabase.
+
+## Regression correction
+
+A CI run exposed that an injected webhook signing secret bypassed the same `whsec_` format validation applied to environment secrets. The adapter now validates both sources through one path. The regression test remains in `paystack.test.ts` and must pass in the latest CI run before this stage is considered verified.
+
