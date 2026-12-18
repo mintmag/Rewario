@@ -16,6 +16,10 @@ const optionSelect = document.querySelector("#redemption_option");
 const optionDescription = document.querySelector("#redemption-option-description");
 const amountInput = document.querySelector("#redemption_amount");
 const detailFields = document.querySelector("#redemption-detail-fields");
+const redemptionHistoryPanel = document.querySelector("#gift-redemption-history");
+const redemptionHistoryStatus = document.querySelector("#redemption-history-status");
+const redemptionHistoryList = document.querySelector("#redemption-history-list");
+const refreshRedemptionHistoryButton = document.querySelector("#refresh-redemption-history");
 
 const REVEAL_SESSION_KEY = "rewario.recipient-reveal-session.v1";
 const REDEMPTION_SESSION_KEY = "rewario.recipient-redemption-session.v1";
@@ -178,6 +182,77 @@ function renderOptions(options) {
   renderOptionFields(selected);
 }
 
+function renderRedemptionHistory(orders) {
+  if (!redemptionHistoryList || !redemptionHistoryPanel) return;
+  redemptionHistoryList.replaceChildren();
+  redemptionHistoryPanel.hidden = false;
+  if (!Array.isArray(orders) || orders.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "reveal-note";
+    empty.textContent = "No redemption requests have been made with this gift yet.";
+    redemptionHistoryList.append(empty);
+    return;
+  }
+
+  for (const order of orders) {
+    const item = document.createElement("article");
+    item.className = "redemption-history-item";
+    const heading = document.createElement("div");
+    heading.className = "redemption-history-item-heading";
+    const name = document.createElement("strong");
+    name.textContent = typeof order.option_name === "string" ? order.option_name : "Gift redemption";
+    const status = document.createElement("span");
+    status.className = "redemption-order-status";
+    status.dataset.status = String(order.status || "unknown");
+    status.textContent = String(order.status || "Status unavailable").replaceAll("_", " ");
+    heading.append(name, status);
+
+    const amount = document.createElement("p");
+    amount.className = "redemption-history-amount";
+    amount.textContent = formatMinor(order.amount_minor, order.currency_code || currentCurrencyCode, currentCurrencyExponent);
+    const requested = document.createElement("p");
+    requested.className = "reveal-note";
+    const requestedDate = order.requested_at ? new Date(order.requested_at) : null;
+    requested.textContent = requestedDate && Number.isFinite(requestedDate.getTime())
+      ? "Requested " + requestedDate.toLocaleString("en-NG")
+      : "Request date unavailable";
+    item.append(heading, amount, requested);
+
+    const completedAt = order.fulfilled_at || order.failed_at || order.cancelled_at;
+    if (completedAt) {
+      const updated = document.createElement("p");
+      updated.className = "reveal-note";
+      const date = new Date(completedAt);
+      updated.textContent = (order.status === "fulfilled" ? "Fulfilled " : "Updated ") +
+        (Number.isFinite(date.getTime()) ? date.toLocaleString("en-NG") : "recently");
+      item.append(updated);
+    }
+    redemptionHistoryList.append(item);
+  }
+}
+
+async function loadRedemptionOrderHistory() {
+  if (!redemptionAccessToken || !currentGiftReference || !redemptionHistoryPanel) return;
+  redemptionHistoryPanel.hidden = false;
+  announce(redemptionHistoryStatus, "Loading your redemption requests…");
+  if (refreshRedemptionHistoryButton) refreshRedemptionHistoryButton.disabled = true;
+  try {
+    const result = await invokeFunction("list-gift-redemption-orders", {
+      gift_reference: currentGiftReference,
+      access_token: redemptionAccessToken,
+    });
+    currentRemainingValueMinor = String(result.remaining_value_minor ?? currentRemainingValueMinor);
+    const remaining = document.querySelector("#revealed-remaining");
+    if (remaining) remaining.textContent = formatMinor(currentRemainingValueMinor, result.currency_code || currentCurrencyCode, Number(result.currency_exponent ?? currentCurrencyExponent));
+    renderRedemptionHistory(result.orders);
+    announce(redemptionHistoryStatus, result.orders?.length ? "Redemption status is up to date." : "No redemption requests yet.");
+  } catch (error) {
+    announce(redemptionHistoryStatus, error instanceof Error ? error.message : "Redemption history could not be loaded.", "error");
+  } finally {
+    if (refreshRedemptionHistoryButton) refreshRedemptionHistoryButton.disabled = false;
+  }
+}
+
 async function loadRedemptionOptions() {
   if (!redemptionAccessToken || !currentGiftReference) return;
   retryOptionsButton.hidden = true;
@@ -190,7 +265,7 @@ async function loadRedemptionOptions() {
     currentRemainingValueMinor = String(result.remaining_value_minor);
     currentCurrencyCode = result.currency_code || currentCurrencyCode;
     currentCurrencyExponent = Number(result.currency_exponent ?? currentCurrencyExponent);
-    renderOptions(result.options);
+    renderOptions(result.options);\n    await loadRedemptionOrderHistory();
   } catch (error) {
     announceRedemption(error instanceof Error ? error.message : "Redemption options could not be loaded.", "error");
     retryOptionsButton.hidden = false;
@@ -296,6 +371,7 @@ redemptionForm?.addEventListener("submit", async (event) => {
 });
 
 retryOptionsButton?.addEventListener("click", () => void loadRedemptionOptions());
+refreshRedemptionHistoryButton?.addEventListener("click", () => void loadRedemptionOrderHistory());
 
 optionSelect?.addEventListener("change", () => {
   const selected = activeRedemptionOptions.find((option) => option.option_code === optionSelect.value);
@@ -356,7 +432,7 @@ orderForm?.addEventListener("submit", async (event) => {
       ". The ledger debit happens only after fulfilment is confirmed.",
       "success",
     );
-    clearOrderIdempotencyKey(tabStorage, currentGiftReference);
+    clearOrderIdempotencyKey(tabStorage, currentGiftReference);\n    await loadRedemptionOrderHistory();
     amountInput.value = "";
     renderOptionFields(option);
     if (BigInt(currentRemainingValueMinor) <= 0n) {
