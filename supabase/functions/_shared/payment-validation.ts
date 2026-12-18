@@ -1,5 +1,5 @@
 /**
- * Rewario — Paystack payment verification guards.
+ * Rewario — payment provider verification guards.
  *
  * Pure validation shared by authenticated verification and webhook flows.
  * This module never contacts a provider or mutates financial records.
@@ -10,24 +10,26 @@ import type { FlutterwaveVerifiedTransaction } from "./payment-providers/flutter
 
 export { PaymentVerificationMismatchError as PaystackPaymentMismatchError };
 
-export interface ExpectedPaystackPayment {
+export interface ExpectedGiftPaymentVerification {
   reference: string;
   amountMinor: bigint;
   currency: string;
   customerEmail: string;
 }
 
+export type ExpectedPaystackPayment = ExpectedGiftPaymentVerification;
+
 export class PaymentVerificationMismatchError extends Error {
-  readonly code = "PAYSTACK_PAYMENT_MISMATCH";
+  readonly code = "PAYMENT_VERIFICATION_MISMATCH";
 
   constructor() {
-    super("Paystack verification details do not match the original Rewario payment.");
+    super("Provider verification details do not match the original Rewario payment.");
     this.name = "PaymentVerificationMismatchError";
   }
 }
 
 export function assertPaystackPaymentMatches(
-  expected: ExpectedPaystackPayment,
+  expected: ExpectedGiftPaymentVerification,
   verified: PaystackVerifiedTransaction,
 ): void {
   if (
@@ -56,7 +58,7 @@ export function assertPaystackPaymentMatches(
 
 /** Exact-match guard for Flutterwave Standard collection verification. */
 export function assertFlutterwavePaymentMatches(
-  expected: ExpectedPaystackPayment,
+  expected: ExpectedGiftPaymentVerification,
   verified: FlutterwaveVerifiedTransaction,
 ): void {
   if (
