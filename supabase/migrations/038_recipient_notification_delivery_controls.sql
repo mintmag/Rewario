@@ -19,6 +19,19 @@ ALTER TABLE public.notification_jobs
     ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS lease_expires_at TIMESTAMPTZ;
 
+-- Migration 037 may have left a legacy recipient job in processing state.
+-- Return only those jobs to the queue before enforcing the lease invariant;
+-- the new worker has not yet been enabled at this migration stage.
+UPDATE public.notification_jobs
+SET status = 'queued',
+    claim_token = NULL,
+    claimed_at = NULL,
+    lease_expires_at = NULL,
+    next_attempt_at = pg_catalog.clock_timestamp(),
+    updated_at = pg_catalog.clock_timestamp()
+WHERE category = 'gift_received'
+  AND status = 'processing';
+
 DO $constraints$
 BEGIN
     IF NOT EXISTS (
