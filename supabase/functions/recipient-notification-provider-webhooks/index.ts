@@ -44,9 +44,16 @@ function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
+function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 async function hmac(algorithm: "SHA-256" | "SHA-512", secret: string, data: Uint8Array): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: algorithm }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+  const keyBytes = encoder.encode(secret);
+  const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), { name: "HMAC", hash: algorithm }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, asArrayBuffer(data)));
 }
 
 async function verifyTermii(raw: Uint8Array, signature: string | null): Promise<boolean> {
@@ -75,12 +82,12 @@ async function verifyResend(raw: Uint8Array, request: Request): Promise<{ valid:
   if (!secret.startsWith("whsec_")) return { valid: false, eventId: null };
   const key = fromBase64(secret.slice(6));
   if (!key) return { valid: false, eventId: null };
-  const signingKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signingKey = await crypto.subtle.importKey("raw", asArrayBuffer(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signed = encoder.encode(`${id}.${timestamp}.`);
   const payload = new Uint8Array(signed.length + raw.length);
   payload.set(signed);
   payload.set(raw, signed.length);
-  const expected = new Uint8Array(await crypto.subtle.sign("HMAC", signingKey, payload));
+  const expected = new Uint8Array(await crypto.subtle.sign("HMAC", signingKey, asArrayBuffer(payload)));
 
   const candidates = signatures.split(" ").map((item) => item.trim()).filter((item) => item.startsWith("v1,")).map((item) => fromBase64(item.slice(3))).filter((item): item is Uint8Array => item !== null);
   return { valid: candidates.some((candidate) => equalBytes(expected, candidate)), eventId: id };
