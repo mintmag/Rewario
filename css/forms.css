@@ -1,1 +1,16 @@
-
+/* Shared Rewario form primitives. Page-specific layouts remain in their own stylesheets. */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.form-field{display:grid;gap:.45rem;min-width:0}
+.form-field>label,.form-label{color:var(--rw-ink);font-size:.88rem;font-weight:700}
+.form-field input,.form-field select,.form-field textarea,.form-control{width:100%;min-height:48px;padding:.75rem .9rem;border:1px solid var(--rw-line);border-radius:11px;background:var(--rw-white);color:var(--rw-ink);font:inherit}
+.form-field textarea{min-height:128px;resize:vertical}
+.form-field input:focus-visible,.form-field select:focus-visible,.form-field textarea:focus-visible,.form-control:focus-visible{border-color:var(--rw-burgundy);outline:3px solid rgba(212,175,104,.3);outline-offset:1px}
+.form-field input[aria-invalid="true"],.form-field select[aria-invalid="true"],.form-field textarea[aria-invalid="true"]{border-color:#a51e32}
+.form-help{margin:0;color:var(--rw-muted);font-size:.78rem;line-height:1.55}
+.form-error{margin:0;color:#9a1c2b;font-size:.82rem;line-height:1.5}
+.form-check{display:flex;align-items:flex-start;gap:.7rem;padding:.8rem;border:1px solid var(--rw-line);border-radius:12px;background:#fffcf8}
+.form-check input{width:18px;height:18px;margin:.15rem 0 0;accent-color:var(--rw-burgundy);flex:0 0 auto}
+.form-check label{font-size:.84rem;line-height:1.5}
+.form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.form-status[hidden]{display:none}
+@media(max-width:620px){.form-grid{grid-template-columns:1fr}.form-actions>*{flex:1 1 100%}}
