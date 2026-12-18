@@ -12,10 +12,10 @@ BEGIN
     JOIN public.notification_providers p ON p.id = c.provider_id
     WHERE p.provider_code IN ('termii', 'meta_whatsapp', 'resend')
       AND c.country_code = 'NG'
-      AND c.environment = 'test';
+      AND c.environment IN ('test', 'production');
 
-    IF v_provider_count <> 3 OR v_config_count <> 3 THEN
-        RAISE EXCEPTION 'Expected three notification providers and three Nigeria test configurations.';
+    IF v_provider_count <> 3 OR v_config_count <> 6 THEN
+        RAISE EXCEPTION 'Expected three notification providers and six disabled Nigeria test/production configurations.';
     END IF;
 
     IF EXISTS (
