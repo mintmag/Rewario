@@ -27,7 +27,7 @@ The adapter does not call `createAuditRecord` itself: callers must create/valida
 
 ## Validation
 
-The shared CI workflow type-checks all shared TypeScript modules and runs both the original shared regression suite and persistent-store tests, including the new audit adapter tests.
+The shared CI workflow passed at commit `4e879a77d5440b837c8af454824a915bf78b100b`: all shared modules passed `deno check`, and **17 tests passed, 0 failed** (7 shared contract tests + 5 persistent rate-limit/idempotency tests + 5 audit adapter tests). Run: https://github.com/mintmag/Rewario/actions/runs/50319809940.
 
 ## Not performed
 
