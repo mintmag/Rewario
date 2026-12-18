@@ -3,7 +3,8 @@
  *
  * Creates an unfunded digital-gift draft only.
  * Payment creation/verification, gift-value issuance, credential delivery,
- * activation, rewards and notifications are intentionally separate stages.
+ * activation, rewards and notification delivery remain separate stages.
+ * Recipient contact notifications require an explicit sender attestation.
  */
 
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
@@ -236,6 +237,17 @@ const handler = createEdgeHandler(async (request, context) => {
       giftMayHaveCommitted = true;
     }
 
+    // Consent is opt-in and recorded separately for each supplied recipient
+    // channel. A retry uses the same gift and the unique gift/channel key.
+    const consentResult = await serviceClient.rpc("record_gift_notification_consent", {
+      p_gift_id: gift.id,
+      p_sender_user_id: user.id,
+      p_attested: input.recipientNotificationConsent,
+    });
+    if (consentResult.error || !consentResult.data) {
+      throw new Error("Recipient notification consent could not be recorded safely.");
+    }
+
     // If this fails after insertion, keep the idempotency lease processing.
     // A retry can recover the same gift using its deterministic reference.
     const audit = createAuditService(serviceClient);
@@ -265,6 +277,9 @@ const handler = createEdgeHandler(async (request, context) => {
         amount_minor: input.amount.amountMinor.toString(),
         funding_status: "unfunded",
         gift_status: gift.status,
+        recipient_notification_consent: input.recipientNotificationConsent,
+        recipient_notification_channels_recorded:
+          (consentResult.data as Record<string, unknown>).channels_recorded ?? 0,
       },
     });
 
