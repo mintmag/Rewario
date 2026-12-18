@@ -458,7 +458,11 @@ export function sanitizeAuditMetadata(
   if (
     metadata === null ||
     typeof metadata !== "object" ||
-    Array.isArray(metadata)
+    Array.isArray(metadata) ||
+    (
+      Object.getPrototypeOf(metadata) !== Object.prototype &&
+      Object.getPrototypeOf(metadata) !== null
+    )
   ) {
     throw new AuditError(
       "INVALID_AUDIT_METADATA",
@@ -980,7 +984,10 @@ export function getRecommendedAuditSeverity(
 }
 
 export function isHighRiskAuditEvent(
-  record: Pick<AuditRecord, "category" | "severity" | "action">,
+  record: Pick<
+    AuditRecord,
+    "category" | "severity" | "action" | "resource"
+  >,
 ): boolean {
   if (
     record.severity === "critical" ||
@@ -990,15 +997,17 @@ export function isHighRiskAuditEvent(
     return true;
   }
 
-  return [
-    "permission_denied",
-    "security_alert",
-    "refund_completed",
-    "credit_deducted",
-    "settlement_completed",
-    "role",
-    "permission",
-  ].includes(record.action);
+  return (
+    record.resource?.type === "role" ||
+    record.resource?.type === "permission" ||
+    [
+      "permission_denied",
+      "security_alert",
+      "refund_completed",
+      "credit_deducted",
+      "settlement_completed",
+    ].includes(record.action)
+  );
 }
 
 export function isFinancialAuditEvent(
