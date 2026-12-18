@@ -57,21 +57,24 @@ VALUES
     pg_catalog.encode(pg_catalog.convert_to('encrypted-outbox-payload-one-long-enough', 'UTF8'), 'base64'),
     repeat('a', 24), 'v1', 'pending', 0, NOW() - INTERVAL '5 minutes',
     NOW() + INTERVAL '1 day', NOW() - INTERVAL '4 minutes',
-    'gift-credentials:40000000-0000-4000-8000-000000000021'
+    'gift-credentials:40000000-0000-4000-8000-000000000021',
+    NULL, NULL
 ),
 (
     '40000000-0000-4000-8000-000000000022',
     pg_catalog.encode(pg_catalog.convert_to('encrypted-outbox-payload-two-long-enough', 'UTF8'), 'base64'),
     repeat('b', 24), 'v1', 'pending', 0, NOW() - INTERVAL '4 minutes',
     NOW() + INTERVAL '1 day', NOW() - INTERVAL '3 minutes',
-    'gift-credentials:40000000-0000-4000-8000-000000000022'
+    'gift-credentials:40000000-0000-4000-8000-000000000022',
+    NULL, NULL
 ),
 (
     '40000000-0000-4000-8000-000000000023',
     pg_catalog.encode(pg_catalog.convert_to('encrypted-outbox-payload-three-long-enough', 'UTF8'), 'base64'),
     repeat('c', 24), 'v1', 'pending', 0, NOW() - INTERVAL '5 minutes',
     NOW() - INTERVAL '1 hour', NOW() - INTERVAL '2 hours',
-    'gift-credentials:40000000-0000-4000-8000-000000000023'
+    'gift-credentials:40000000-0000-4000-8000-000000000023',
+    NULL, NULL
 ),
 (
     '40000000-0000-4000-8000-000000000024',
