@@ -83,11 +83,28 @@ export function createResendEmailAdapter(config: ResendEmailConfig) {
         );
       }
 
-      const body = await parseProviderResponse(response);
+      let body: Record<string, unknown>;
+      try {
+        body = await parseProviderResponse(response);
+      } catch (error) {
+        if (error instanceof NotificationProviderError && error.outcomeUnknown) {
+          throw new NotificationProviderError(
+            "Resend email outcome is uncertain; retry only with the same idempotency key.",
+            {
+              code: error.code,
+              retryable: true,
+              outcomeUnknown: true,
+              httpStatus: error.httpStatus,
+            },
+          );
+        }
+        throw error;
+      }
       if (!response.ok) {
         const failure = classifyHttpFailure(response.status);
         throw new NotificationProviderError("Resend rejected the email request.", {
           ...failure,
+          retryable: failure.outcomeUnknown || failure.retryable,
           httpStatus: response.status,
         });
       }
