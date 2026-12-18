@@ -10,6 +10,10 @@
 
 BEGIN;
 
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA private TO service_role;
+
 ALTER TABLE public.notification_jobs
     ADD COLUMN IF NOT EXISTS claim_token UUID,
     ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ,
@@ -335,7 +339,7 @@ BEGIN
     THEN
         v_status := 'queued';
         v_retry_at := pg_catalog.clock_timestamp()
-            + LEAST(INTERVAL '6 hours', INTERVAL '30 seconds' * (2 ^ GREATEST(v_job.attempt_count - 1, 0)));
+            + LEAST(INTERVAL '6 hours', INTERVAL '30 seconds' * pg_catalog.power(2::NUMERIC, GREATEST(v_job.attempt_count - 1, 0))::DOUBLE PRECISION);
     ELSIF p_outcome = 'suppressed' THEN
         v_status := 'cancelled';
     ELSE
