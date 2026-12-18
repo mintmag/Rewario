@@ -72,8 +72,10 @@ same country/channel/environment.
 | WhatsApp | Meta Cloud API | `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_PHONE_NUMBER_ID`, `META_GRAPH_API_VERSION` | An approved template name, language code, and `template_approved=true` |
 | Email | Resend | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Resend production route enabled |
 
-The worker also requires `REWARIO_PUBLIC_URL` for the Rewario home link and
-`REWARIO_RECIPIENT_NOTIFICATION_WORKER_SECRET` for internal invocation.
+The approved WhatsApp template must accept exactly three body parameters in
+this order: recipient display name, gift reference, and the one-time opt-out
+URL. The worker also requires `REWARIO_PUBLIC_URL` for the Rewario home link
+and `REWARIO_RECIPIENT_NOTIFICATION_WORKER_SECRET` for internal invocation.
 Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to deployed
 Edge Functions. Secrets must be configured in the Supabase Edge Function
 secret store, never in SQL, repository files, or provider configuration JSON.
