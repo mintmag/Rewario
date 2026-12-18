@@ -3,8 +3,9 @@
  * The caller supplies the configured Supabase browser client and project URL.
  * All API content is inserted as text, never interpreted as HTML.
  */
+import { createNotificationService } from "./services/notification.service.js";
+
 const PAGE_SIZE = 20;
-const ENDPOINT = "/functions/v1/notification-inbox";
 
 export function safeNotificationActionUrl(value, origin = globalThis.location?.origin ?? "") {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -31,28 +32,11 @@ function el(tag, className, text) {
   return node;
 }
 
-function validatePage(payload) {
-  const data = payload?.data;
-  if (!payload?.success || !data || !Array.isArray(data.notifications)) {
-    throw new Error(payload?.message || "The inbox response was invalid.");
-  }
-  return { notifications: data.notifications, pagination: data.pagination ?? { has_more: false, next_offset: null } };
-}
-
 export class NotificationInbox {
   constructor({ root, supabase, supabaseUrl, fetchImpl = fetch }) {
     if (!root || typeof root.replaceChildren !== "function") throw new TypeError("A valid notification inbox root element is required.");
-    if (!supabase?.auth?.getSession || !supabaseUrl) throw new TypeError("The authenticated Supabase client and project URL are required.");
     this.root = root;
-    this.supabase = supabase;
-    const parsedSupabaseUrl = new URL(supabaseUrl);
-    const localHost = ["localhost", "127.0.0.1"].includes(parsedSupabaseUrl.hostname);
-    if ((parsedSupabaseUrl.protocol !== "https:" && !(localHost && parsedSupabaseUrl.protocol === "http:")) ||
-        parsedSupabaseUrl.username || parsedSupabaseUrl.password || parsedSupabaseUrl.search || parsedSupabaseUrl.hash) {
-      throw new TypeError("The Supabase project URL must be a valid HTTPS origin.");
-    }
-    this.supabaseUrl = parsedSupabaseUrl.origin;
-    this.fetchImpl = fetchImpl;
+    this.service = createNotificationService({ supabase, supabaseUrl, fetchImpl });
     this.offset = 0;
     this.unreadOnly = false;
     this.includeArchived = false;
@@ -64,32 +48,6 @@ export class NotificationInbox {
     void this.load({ reset: true });
   }
 
-  async request(method, params = {}, body) {
-    const { data, error } = await this.supabase.auth.getSession();
-    if (error) throw new Error("Your session could not be verified. Please sign in again.");
-    const token = data?.session?.access_token;
-    if (!token) throw new Error("Please sign in to view your notifications.");
-    const url = new URL(this.supabaseUrl + ENDPOINT);
-    if (method === "GET") {
-      for (const [key, value] of Object.entries(params)) {
-        if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
-      }
-    }
-    const response = await this.fetchImpl(url.href, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      cache: "no-store",
-      credentials: "omit",
-    });
-    let payload;
-    try { payload = await response.json(); } catch {
-      throw new Error("The notification service returned an unreadable response.");
-    }
-    if (!response.ok || payload?.success === false) throw new Error(payload?.message || "The notification request failed.");
-    return payload;
-  }
-
   async load({ reset = false } = {}) {
     if (this.loading) return;
     this.loading = true;
@@ -97,10 +55,10 @@ export class NotificationInbox {
     this.status = "Loading notifications…";
     this.render();
     try {
-      const page = validatePage(await this.request("GET", {
+      const page = await this.service.list({
         limit: PAGE_SIZE, offset: this.offset,
-        unread_only: this.unreadOnly, include_archived: this.includeArchived,
-      }));
+        unreadOnly: this.unreadOnly, includeArchived: this.includeArchived,
+      });
       this.notifications = reset ? page.notifications : [...this.notifications, ...page.notifications];
       this.hasMore = Boolean(page.pagination.has_more);
       this.offset = Number.isInteger(page.pagination.next_offset) ? page.pagination.next_offset : this.offset + page.notifications.length;
@@ -119,7 +77,7 @@ export class NotificationInbox {
     this.status = "Updating notification…";
     this.render();
     try {
-      await this.request("POST", {}, { action, ...(notificationId ? { notification_id: notificationId } : {}) });
+      await this.service.update(action, notificationId);
       this.loading = false;
       await this.load({ reset: true });
     } catch (error) {
