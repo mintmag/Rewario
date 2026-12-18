@@ -127,7 +127,13 @@ function normalizeTermii(body: Record<string, unknown>): NormalizedEvent | null 
     "dnd active on phone number": "undelivered",
   };
   const eventType = map[rawStatus];
-  const eventId = typeof body.id === "string" ? body.id : messageId ? `${messageId}:${rawStatus}:${String(body.sent_at ?? "")}` : "";
+  // A message can generate several status callbacks. Include status and
+  // provider event time so a shared message/event identifier cannot collapse
+  // a later delivery confirmation into an earlier "sent" event.
+  const providerEventId = typeof body.id === "string" ? body.id : "";
+  const eventId = messageId
+    ? `${providerEventId || messageId}:${rawStatus}:${String(body.sent_at ?? "")}`.slice(0, 255)
+    : "";
   if (!messageId || !eventId || !eventType) return null;
   return {
     messageId, eventId, eventType,
