@@ -204,13 +204,29 @@ export function createFlutterwaveAdapter(options: {
       };
     },
 
-    verifyWebhookSecretHash(receivedHash: string | null): boolean {
-      const expected = options.webhookSecretHash?.trim() ||
+    async verifyWebhookSignature(
+      rawBody: Uint8Array,
+      receivedSignature: string | null,
+    ): Promise<boolean> {
+      const secretHash = options.webhookSecretHash?.trim() ||
         Deno.env.get("FLUTTERWAVE_WEBHOOK_SECRET_HASH")?.trim() || "";
-      if (!expected || !receivedHash || expected.length !== receivedHash.length) return false;
+      if (!secretHash || !receivedSignature || receivedSignature.length > 256) return false;
+
+      const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secretHash),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      const digest = new Uint8Array(
+        await crypto.subtle.sign("HMAC", key, rawBody.slice().buffer as ArrayBuffer),
+      );
+      const expected = btoa(Array.from(digest, (byte) => String.fromCharCode(byte)).join(""));
+      if (expected.length !== receivedSignature.length) return false;
       let mismatch = 0;
       for (let index = 0; index < expected.length; index++) {
-        mismatch |= expected.charCodeAt(index) ^ receivedHash.charCodeAt(index);
+        mismatch |= expected.charCodeAt(index) ^ receivedSignature.charCodeAt(index);
       }
       return mismatch === 0;
     },
