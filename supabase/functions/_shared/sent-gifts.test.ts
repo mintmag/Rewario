@@ -21,8 +21,8 @@ Deno.test("sent-gift pagination defaults and bounds are strict", () => {
   assertEquals(bounded.offset, 5000);
 });
 Deno.test("sent-gift pagination rejects invalid limits and offsets", () => {
-  for (const query of ["limit=0", "limit=26", "limit=1.5", "offset=-1", "offset=5001", "offset=NaN"]) {
-    assertThrows(() => parseSentGiftPageParameters(new URLSearchParams(query)), "limit|offset");
+  for (const [query, fragment] of [["limit=0", "limit"], ["limit=26", "limit"], ["limit=1.5", "limit"], ["offset=-1", "offset"], ["offset=5001", "offset"], ["offset=NaN", "offset"]]) {
+    assertThrows(() => parseSentGiftPageParameters(new URLSearchParams(query)), fragment);
   }
 });
 Deno.test("sent-gift filters allow only known lifecycle states", () => {
