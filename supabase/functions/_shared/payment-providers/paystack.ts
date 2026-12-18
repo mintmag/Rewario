@@ -111,13 +111,13 @@ export function createPaystackAdapter(
   };
 
   const webhookSecret = (): string => {
-    const supplied = options.webhookSigningSecret?.trim();
-    if (supplied) return supplied;
-    let value: string | undefined;
-    try {
-      value = Deno.env.get("PAYSTACK_WEBHOOK_SIGNING_SECRET")?.trim();
-    } catch {
-      value = undefined;
+    let value = options.webhookSigningSecret?.trim();
+    if (!value) {
+      try {
+        value = Deno.env.get("PAYSTACK_WEBHOOK_SIGNING_SECRET")?.trim();
+      } catch {
+        value = undefined;
+      }
     }
     if (!value || !value.startsWith("whsec_") || value.length < 12) {
       throw new Error("Paystack webhook signing is not configured correctly.");
