@@ -50,6 +50,23 @@ export function assertPaystackPaymentMatches(
   }
 }
 
+/**
+ * Recover the immutable provider reference after an interrupted reservation.
+ * A pre-existing, different provider reference is never overwritten.
+ */
+export function resolvePaystackProviderReference(
+  merchantReference: string,
+  providerReference: string | null,
+): string {
+  if (
+    !merchantReference ||
+    (providerReference !== null && providerReference !== merchantReference)
+  ) {
+    throw new PaystackPaymentMismatchError();
+  }
+  return merchantReference;
+}
+
 /** Only the canonical HTTPS Paystack checkout host is accepted. */
 export function isPaystackCheckoutUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
