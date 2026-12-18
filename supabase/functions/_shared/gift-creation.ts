@@ -138,6 +138,10 @@ export function parseGiftDraftInput(
     maxLength: 10000,
   });
 
+  const recipientEmail = optionalEmail(value, "recipient_email");
+  const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
+  const recipientSmsPhone = optionalPhoneNumber(value, "recipient_sms_phone");
+
   const displayModeValue = optionalString(value, "sender_display_mode", {
     maxLength: 16,
   }) ?? "named";
@@ -196,9 +200,7 @@ export function parseGiftDraftInput(
 
   const recipientNotificationConsent = notificationConsentValue === true;
   const hasRecipientContact = Boolean(
-    optionalEmail(value, "recipient_email") ||
-    optionalPhoneNumber(value, "recipient_whatsapp_phone") ||
-    optionalPhoneNumber(value, "recipient_sms_phone")
+    recipientEmail || recipientWhatsappPhone || recipientSmsPhone
   );
 
   if (recipientNotificationConsent && !hasRecipientContact) {
@@ -221,9 +223,9 @@ export function parseGiftDraftInput(
     amountDecimal: moneyToDecimal(amount),
     senderMessage,
     recipientName: optionalString(value, "recipient_name", { maxLength: 120 }),
-    recipientEmail: optionalEmail(value, "recipient_email"),
-    recipientWhatsappPhone: optionalPhoneNumber(value, "recipient_whatsapp_phone"),
-    recipientSmsPhone: optionalPhoneNumber(value, "recipient_sms_phone"),
+    recipientEmail,
+    recipientWhatsappPhone,
+    recipientSmsPhone,
     recipientNotificationConsent,
     senderDisplayMode: displayModeValue,
     senderDisplayName,
