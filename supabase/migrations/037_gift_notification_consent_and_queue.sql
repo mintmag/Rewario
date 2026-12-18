@@ -291,6 +291,7 @@ BEGIN
     FROM public.notification_consents c
     WHERE c.related_gift_id = v_gift.id
       AND c.consent_status = 'granted'
+      AND c.withdrawn_at IS NULL
       AND c.purpose = 'transactional'
       AND (c.expires_at IS NULL OR c.expires_at > pg_catalog.clock_timestamp())
       AND (
