@@ -90,7 +90,8 @@ export async function parseProviderResponse(
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new NotificationProviderError("The notification provider returned an invalid response.", {
       code: "PROVIDER_INVALID_RESPONSE",
-      retryable: response.status >= 500,
+      retryable: response.status === 429,
+      outcomeUnknown: response.status >= 500,
       httpStatus: response.status,
     });
   }
