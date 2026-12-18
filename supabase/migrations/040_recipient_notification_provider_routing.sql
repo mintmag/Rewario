@@ -1,0 +1,235 @@
+-- ============================================================
+-- REWARIO
+-- STAGE 9.5.36
+-- MIGRATION 040 — PRIMARY PROVIDER ROUTING AND FINAL CLAIM CHECK
+--
+-- Jobs are claimable only when their exact channel has one enabled
+-- production primary provider. No implicit provider failover exists.
+-- ============================================================
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.claim_gift_recipient_notification_jobs(
+    p_limit INTEGER DEFAULT 5
+)
+RETURNS SETOF public.notification_jobs
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+    v_limit INTEGER := GREATEST(1, LEAST(COALESCE(p_limit, 5), 10));
+BEGIN
+    -- Expired work is returned to the queue only if it remains eligible.
+    UPDATE public.notification_jobs j
+    SET status = 'queued',
+        claim_token = NULL,
+        claimed_at = NULL,
+        lease_expires_at = NULL,
+        next_attempt_at = pg_catalog.clock_timestamp(),
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE j.category = 'gift_received'
+      AND j.digital_gift_id IS NOT NULL
+      AND j.status = 'processing'
+      AND j.lease_expires_at <= pg_catalog.clock_timestamp()
+      AND j.attempt_count < j.max_attempts
+      AND j.expires_at > pg_catalog.clock_timestamp();
+
+    -- Cancel work that has expired, exhausted attempts, lost its consent,
+    -- no longer matches the gift contact, or is explicitly suppressed.
+    UPDATE public.notification_jobs j
+    SET status = CASE
+            WHEN j.expires_at IS NOT NULL AND j.expires_at <= pg_catalog.clock_timestamp()
+                THEN 'expired'
+            ELSE 'cancelled'
+        END,
+        claim_token = NULL,
+        claimed_at = NULL,
+        lease_expires_at = NULL,
+        last_error_code = CASE
+            WHEN j.expires_at IS NOT NULL AND j.expires_at <= pg_catalog.clock_timestamp()
+                THEN 'NOTIFICATION_EXPIRED'
+            ELSE 'NOTIFICATION_NOT_ELIGIBLE'
+        END,
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE j.category = 'gift_received'
+      AND j.digital_gift_id IS NOT NULL
+      AND j.status IN ('queued', 'scheduled', 'processing')
+      AND (
+          (j.expires_at IS NOT NULL AND j.expires_at <= pg_catalog.clock_timestamp())
+          OR j.attempt_count >= j.max_attempts
+          OR NOT EXISTS (
+              SELECT 1
+              FROM public.digital_gifts g
+              JOIN public.notification_consents c
+                ON c.related_gift_id = g.id
+               AND c.channel = j.channel
+               AND c.purpose = j.purpose
+               AND c.consent_status = 'granted'
+               AND c.withdrawn_at IS NULL
+               AND (c.expires_at IS NULL OR c.expires_at > pg_catalog.clock_timestamp())
+               AND c.contact_value = j.recipient_contact
+              WHERE g.id = j.digital_gift_id
+                AND g.status IN ('activated', 'delivered', 'scheduled', 'opened', 'partially_redeemed')
+                AND (
+                    (j.channel = 'email' AND j.contact_type = 'email' AND g.recipient_email = j.recipient_contact)
+                    OR (j.channel = 'whatsapp' AND j.contact_type = 'whatsapp' AND g.recipient_whatsapp_phone = j.recipient_contact)
+                    OR (j.channel = 'sms' AND j.contact_type = 'phone' AND g.recipient_sms_phone = j.recipient_contact)
+                )
+          )
+          OR EXISTS (
+              SELECT 1
+              FROM public.notification_contact_suppressions s
+              WHERE s.contact_hash = private.notification_contact_hash(j.recipient_contact)
+                AND s.channel = j.channel
+                AND s.purpose = j.purpose
+          )
+      );
+
+    RETURN QUERY
+    WITH candidates AS (
+        SELECT j.id
+        FROM public.notification_jobs j
+        JOIN public.digital_gifts g ON g.id = j.digital_gift_id
+        JOIN public.notification_consents c
+          ON c.related_gift_id = g.id
+         AND c.channel = j.channel
+         AND c.purpose = j.purpose
+         AND c.consent_status = 'granted'
+         AND c.withdrawn_at IS NULL
+         AND (c.expires_at IS NULL OR c.expires_at > pg_catalog.clock_timestamp())
+         AND c.contact_value = j.recipient_contact
+        WHERE j.category = 'gift_received'
+          AND j.digital_gift_id IS NOT NULL
+          AND j.status IN ('queued', 'scheduled')
+          AND COALESCE(j.next_attempt_at, j.scheduled_at, pg_catalog.clock_timestamp()) <= pg_catalog.clock_timestamp()
+          AND (j.expires_at IS NULL OR j.expires_at > pg_catalog.clock_timestamp())
+          AND j.attempt_count < j.max_attempts
+          AND EXISTS (
+              SELECT 1
+              FROM public.notification_provider_configs pc
+              JOIN public.notification_providers p ON p.id = pc.provider_id
+              WHERE pc.country_code = COALESCE(j.country_code, 'NG')
+                AND pc.channel = j.channel
+                AND pc.environment = 'production'
+                AND pc.is_active = TRUE
+                AND pc.is_primary = TRUE
+                AND p.is_active = TRUE
+                AND p.is_test_mode = FALSE
+                AND j.channel IN ('email', 'sms', 'whatsapp')
+          )
+          AND g.status IN ('activated', 'delivered', 'scheduled', 'opened', 'partially_redeemed')
+          AND (
+              (j.channel = 'email' AND j.contact_type = 'email' AND g.recipient_email = j.recipient_contact)
+              OR (j.channel = 'whatsapp' AND j.contact_type = 'whatsapp' AND g.recipient_whatsapp_phone = j.recipient_contact)
+              OR (j.channel = 'sms' AND j.contact_type = 'phone' AND g.recipient_sms_phone = j.recipient_contact)
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM public.notification_contact_suppressions s
+              WHERE s.contact_hash = private.notification_contact_hash(j.recipient_contact)
+                AND s.channel = j.channel
+                AND s.purpose = j.purpose
+          )
+        ORDER BY j.priority ASC, COALESCE(j.next_attempt_at, j.scheduled_at, j.created_at), j.created_at
+        FOR UPDATE OF j SKIP LOCKED
+        LIMIT v_limit
+    )
+    UPDATE public.notification_jobs j
+    SET status = 'processing',
+        attempt_count = j.attempt_count + 1,
+        claim_token = gen_random_uuid(),
+        claimed_at = pg_catalog.clock_timestamp(),
+        lease_expires_at = pg_catalog.clock_timestamp() + INTERVAL '2 minutes',
+        updated_at = pg_catalog.clock_timestamp()
+    FROM candidates c
+    WHERE j.id = c.id
+    RETURNING j.*;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.validate_gift_recipient_notification_claim(
+    p_job_id UUID,
+    p_claim_token UUID
+)
+RETURNS BOOLEAN
+LANGUAGE SQL
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.notification_jobs j
+        JOIN public.digital_gifts g ON g.id = j.digital_gift_id
+        JOIN public.notification_consents c
+          ON c.related_gift_id = g.id
+         AND c.channel = j.channel
+         AND c.purpose = j.purpose
+         AND c.consent_status = 'granted'
+         AND c.withdrawn_at IS NULL
+         AND (c.expires_at IS NULL OR c.expires_at > pg_catalog.clock_timestamp())
+         AND c.contact_value = j.recipient_contact
+        WHERE j.id = p_job_id
+          AND j.claim_token = p_claim_token
+          AND j.status = 'processing'
+          AND j.category = 'gift_received'
+          AND j.purpose = 'transactional'
+          AND j.expires_at > pg_catalog.clock_timestamp()
+          AND g.status IN ('activated', 'delivered', 'scheduled', 'opened', 'partially_redeemed')
+          AND (
+              (j.channel = 'email' AND j.contact_type = 'email' AND g.recipient_email = j.recipient_contact)
+              OR (j.channel = 'whatsapp' AND j.contact_type = 'whatsapp' AND g.recipient_whatsapp_phone = j.recipient_contact)
+              OR (j.channel = 'sms' AND j.contact_type = 'phone' AND g.recipient_sms_phone = j.recipient_contact)
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM public.notification_contact_suppressions s
+              WHERE s.contact_hash = private.notification_contact_hash(j.recipient_contact)
+                AND s.channel = j.channel
+                AND s.purpose = j.purpose
+          )
+          AND EXISTS (
+              SELECT 1
+              FROM public.notification_provider_configs pc
+              JOIN public.notification_providers p ON p.id = pc.provider_id
+              WHERE pc.country_code = COALESCE(j.country_code, 'NG')
+                AND pc.channel = j.channel
+                AND pc.environment = 'production'
+                AND pc.is_active = TRUE
+                AND pc.is_primary = TRUE
+                AND p.is_active = TRUE
+                AND p.is_test_mode = FALSE
+          )
+    );
+$function$;
+
+REVOKE ALL ON FUNCTION public.validate_gift_recipient_notification_claim(UUID, UUID)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.validate_gift_recipient_notification_claim(UUID, UUID)
+TO service_role;
+
+
+DO $verification$
+BEGIN
+    IF NOT pg_catalog.has_function_privilege(
+        'service_role',
+        'public.claim_gift_recipient_notification_jobs(integer)',
+        'EXECUTE'
+    ) OR NOT pg_catalog.has_function_privilege(
+        'service_role',
+        'public.validate_gift_recipient_notification_claim(uuid,uuid)',
+        'EXECUTE'
+    ) OR pg_catalog.has_function_privilege(
+        'anon',
+        'public.validate_gift_recipient_notification_claim(uuid,uuid)',
+        'EXECUTE'
+    ) THEN
+        RAISE EXCEPTION 'Migration 040 verification failed: provider routing or claim validation permissions are unsafe.';
+    END IF;
+END;
+$verification$;
+
+COMMENT ON FUNCTION public.claim_gift_recipient_notification_jobs(INTEGER) IS
+'Claims only eligible recipient gift notifications for which an active production primary provider exists for the exact country and channel. Does not perform provider failover.';
+COMMENT ON FUNCTION public.validate_gift_recipient_notification_claim(UUID, UUID) IS
+'Immediately revalidates claim token, gift status, current recipient contact, granted unexpired consent, suppression and active production primary provider before the worker sends.';
+
+COMMIT;
