@@ -24,6 +24,7 @@ import {
   assertObject,
   parseJsonRequest,
   requiredUuid,
+  ValidationError,
 } from "../_shared/validation.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
@@ -39,7 +40,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const body = await parseJsonRequest(request, 8 * 1024);
   assertObject(body);
   if (Object.keys(body).some((key) => key !== "payment_transaction_id")) {
-    throw new Error("The payment verification request contains unsupported fields.");
+    throw new ValidationError("The payment verification request contains unsupported fields.");
   }
   const paymentId = requiredUuid(body, "payment_transaction_id");
 
