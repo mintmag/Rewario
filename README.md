@@ -40,3 +40,5 @@ Sender gift history includes a manual status refresh so customers can retrieve t
 Sender gift lifecycle history also displays the available activation, refund and cancellation timestamps, alongside scheduling, delivery, opening and full-redemption milestones.
 
 Sender gift cards provide a copy-reference action for support conversations. The reference is not a gift credential; reveal PINs and redemption secrets must never be shared with support or other people.
+
+Sender gift history refresh is resilient to temporary network failures and keeps the last successfully loaded records visible when a manual refresh cannot complete.
