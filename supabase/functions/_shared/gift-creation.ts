@@ -33,6 +33,7 @@ export interface GiftDraftInput {
   recipientEmail?: string;
   recipientWhatsappPhone?: string;
   recipientSmsPhone?: string;
+  recipientNotificationConsent: boolean;
   senderDisplayMode: "named" | "anonymous" | "company";
   senderDisplayName?: string;
   companyName?: string;
@@ -47,6 +48,7 @@ const ALLOWED_KEYS = [
   "recipient_email",
   "recipient_whatsapp_phone",
   "recipient_sms_phone",
+  "recipient_notification_consent",
   "sender_display_mode",
   "sender_display_name",
   "company_name",
@@ -179,6 +181,35 @@ export function parseGiftDraftInput(
     ]);
   }
 
+  const notificationConsentValue = value.recipient_notification_consent;
+  if (
+    notificationConsentValue !== undefined &&
+    typeof notificationConsentValue !== "boolean"
+  ) {
+    throw new ValidationError("Recipient notification consent must be confirmed explicitly.", [
+      {
+        path: "recipient_notification_consent",
+        message: "Use true only when the recipient has agreed to receive this gift notification.",
+      },
+    ]);
+  }
+
+  const recipientNotificationConsent = notificationConsentValue === true;
+  const hasRecipientContact = Boolean(
+    optionalEmail(value, "recipient_email") ||
+    optionalPhoneNumber(value, "recipient_whatsapp_phone") ||
+    optionalPhoneNumber(value, "recipient_sms_phone")
+  );
+
+  if (recipientNotificationConsent && !hasRecipientContact) {
+    throw new ValidationError("Recipient notification consent requires a contact destination.", [
+      {
+        path: "recipient_notification_consent",
+        message: "Provide at least one recipient contact channel.",
+      },
+    ]);
+  }
+
   const scheduledDeliveryAt = optionalFutureDate(
     value,
     "scheduled_delivery_at",
@@ -193,6 +224,7 @@ export function parseGiftDraftInput(
     recipientEmail: optionalEmail(value, "recipient_email"),
     recipientWhatsappPhone: optionalPhoneNumber(value, "recipient_whatsapp_phone"),
     recipientSmsPhone: optionalPhoneNumber(value, "recipient_sms_phone"),
+    recipientNotificationConsent,
     senderDisplayMode: displayModeValue,
     senderDisplayName,
     companyName,
