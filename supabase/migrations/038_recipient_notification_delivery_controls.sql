@@ -79,6 +79,10 @@ CREATE TABLE IF NOT EXISTS public.notification_contact_suppressions (
     CONSTRAINT notification_contact_suppression_unique UNIQUE (contact_hash, channel, purpose)
 );
 
+ALTER TABLE public.notification_contact_suppressions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.notification_contact_suppressions FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.notification_contact_suppressions TO service_role;
+
 CREATE INDEX IF NOT EXISTS idx_notification_contact_suppressions_lookup
 ON public.notification_contact_suppressions (contact_hash, channel, purpose);
 
