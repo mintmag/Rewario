@@ -152,3 +152,46 @@ Deno.test("draft credential hashes are one-way SHA-256 digests", async () => {
   assert(/^[a-f0-9]{64}$/.test(first), "Credential hash must be a SHA-256 hex digest.");
   assert(first !== second, "Independent draft credentials must be random.");
 });
+
+Deno.test("recipient notification consent is explicit and channel destinations remain separate", () => {
+  const noConsent = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A gift.",
+    recipient_email: "recipient@example.com",
+    recipient_whatsapp_phone: "+2348012345678",
+    recipient_sms_phone: "+2348098765432",
+  });
+  assert(noConsent.recipientNotificationConsent === false, "Notification consent must default to false.");
+
+  const consented = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A gift.",
+    recipient_email: "recipient@example.com",
+    recipient_whatsapp_phone: "+2348012345678",
+    recipient_sms_phone: "+2348098765432",
+    recipient_notification_consent: true,
+  });
+  assert(consented.recipientNotificationConsent, "Explicit recipient consent was not retained.");
+  assert(consented.recipientEmail === "recipient@example.com", "Recipient email was changed.");
+  assert(consented.recipientWhatsappPhone === "+2348012345678", "WhatsApp destination was changed.");
+  assert(consented.recipientSmsPhone === "+2348098765432", "SMS destination was changed.");
+});
+
+Deno.test("recipient notification consent rejects invalid or destination-free attestations", () => {
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "1000",
+      sender_message: "A gift.",
+      recipient_notification_consent: "yes",
+    }),
+    "Notification consent must be a boolean.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({
+      amount: "1000",
+      sender_message: "A gift.",
+      recipient_notification_consent: true,
+    }),
+    "Notification consent requires a recipient contact.",
+  );
+});
