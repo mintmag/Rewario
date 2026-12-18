@@ -375,10 +375,21 @@ async function deliverOne(
     p_job_id: job.id,
     p_claim_token: job.claim_token,
   });
-  if (preSendCheck.error || preSendCheck.data !== true) {
+  if (preSendCheck.error) {
     await updateAttempt(service, attemptId, {
       status: "failed",
-      response_metadata: { suppressed_before_provider_call: true },
+      response_metadata: { retryable: true, outcome_unknown: false },
+      error_code: "PRE_SEND_VALIDATION_UNAVAILABLE",
+      error_message: "Recipient eligibility could not be revalidated before provider submission.",
+    });
+    await completeJob(service, job, "retryable_failure", null, "PRE_SEND_VALIDATION_UNAVAILABLE");
+    return "retry";
+  }
+
+  if (preSendCheck.data !== true) {
+    await updateAttempt(service, attemptId, {
+      status: "failed",
+      response_metadata: { suppressed_before_provider_call: true, retryable: false, outcome_unknown: false },
       error_code: "RECIPIENT_OPTED_OUT",
       error_message: "Recipient consent or delivery eligibility changed before provider submission.",
     });
