@@ -40,3 +40,8 @@ verify_jwt = false
 # rely on a Rewario user JWT.
 [functions.reveal-gift]
 verify_jwt = false
+
+# Account-free recipient redemption-secret verification. The endpoint
+# performs its own HMAC verification, persistent rate limits and RPC checks.
+[functions.redeem-gift]
+verify_jwt = false
