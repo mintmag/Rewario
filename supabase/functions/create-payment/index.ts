@@ -79,6 +79,7 @@ interface PaymentRow {
   related_entity_type: string | null;
   related_entity_id: string | null;
   customer_email: string | null;
+  provider_response_summary: Record<string, unknown>;
 }
 
 function readEnv(name: string): string | undefined {
@@ -226,7 +227,7 @@ const handler = createEdgeHandler(async (request, context) => {
     // Recover an existing payment for this gift before creating anything new.
     if (gift.payment_transaction_id) {
       const existing = await service.from("payment_transactions")
-        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email")
+        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary")
         .eq("id", gift.payment_transaction_id)
         .eq("user_id", user.id)
         .maybeSingle();
@@ -236,7 +237,7 @@ const handler = createEdgeHandler(async (request, context) => {
       payment = existing.data as PaymentRow;
     } else {
       const existing = await service.from("payment_transactions")
-        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email")
+        .select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary")
         .eq("user_id", user.id)
         .eq("related_entity_type", "gift")
         .eq("related_entity_id", gift.id)
@@ -337,7 +338,7 @@ const handler = createEdgeHandler(async (request, context) => {
         related_entity_type: "gift",
         related_entity_id: gift.id,
         customer_email: user.email.toLowerCase(),
-      }).select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email").single();
+      }).select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary").single();
 
       if (paymentInsert.error || !paymentInsert.data) {
         throw new Error("The payment record could not be created.");
@@ -383,27 +384,51 @@ const handler = createEdgeHandler(async (request, context) => {
       payment.status = "pending";
     }
 
-    const adapter = createPaystackAdapter();
-    let checkout;
-    try {
-      checkout = await adapter.initialize({
-        reference: payment.merchant_reference,
-        email: payment.customer_email ?? user.email.toLowerCase(),
-        amountMinor: BigInt(String(payment.amount_minor)),
-        currency: "NGN",
-        callbackUrl,
-        channels: checkoutChannels(providerConfig.public_config),
-        metadata: {
-          rewario_payment_id: payment.id,
-          rewario_gift_id: gift.id,
-          rewario_reference: payment.merchant_reference,
-        },
-      });
-    } catch {
-      // The provider may have accepted the request before a network timeout.
-      // Keep the same reference and payment row for safe reconciliation.
-      paymentMayHaveCommitted = true;
-      throw new Error("Paystack checkout could not be confirmed. Retry this same payment request; Rewario will reuse its original reference.");
+    let checkoutUrl: string | null = null;
+    const storedCheckout = payment.provider_response_summary?.checkout_url;
+    if (
+      typeof storedCheckout === "string" &&
+      storedCheckout.startsWith("https://checkout.paystack.com/")
+    ) {
+      checkoutUrl = storedCheckout;
+    } else {
+      const adapter = createPaystackAdapter();
+      try {
+        const checkout = await adapter.initialize({
+          reference: payment.merchant_reference,
+          email: payment.customer_email ?? user.email.toLowerCase(),
+          amountMinor: BigInt(String(payment.amount_minor)),
+          currency: "NGN",
+          callbackUrl,
+          channels: checkoutChannels(providerConfig.public_config),
+          metadata: {
+            rewario_payment_id: payment.id,
+            rewario_gift_id: gift.id,
+            rewario_reference: payment.merchant_reference,
+          },
+        });
+        checkoutUrl = checkout.authorizationUrl;
+
+        // Persist the safe checkout URL before audit/idempotency completion.
+        // A retry after an interrupted response can then reuse this same URL.
+        const summaryUpdate = await service.from("payment_transactions")
+          .update({
+            provider_response_summary: {
+              checkout_url: checkout.authorizationUrl,
+              checkout_created_at: new Date().toISOString(),
+              provider: "paystack",
+            },
+          })
+          .eq("id", payment.id);
+        if (summaryUpdate.error) {
+          throw new Error("The checkout session could not be safely recorded.");
+        }
+      } catch {
+        // The provider may have accepted the request before a network timeout.
+        // Keep the same reference and payment row for reconciliation.
+        paymentMayHaveCommitted = true;
+        throw new Error("Paystack checkout could not be confirmed. Retry this same payment request; Rewario will reuse its original reference.");
+      }
     }
 
     const audit = createAuditService(service);
@@ -429,7 +454,7 @@ const handler = createEdgeHandler(async (request, context) => {
       },
     });
 
-    const responseData = publicPayment(payment, checkout.authorizationUrl);
+    const responseData = publicPayment(payment, checkoutUrl!);
     await completeIdempotentOperation(execution, idemStore, 200, responseData);
     return jsonResponse({
       success: true,
