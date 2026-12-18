@@ -519,6 +519,31 @@ function identifyKnownError(
     return code;
   }
 
+  if (code === "IDEMPOTENCY_KEY_CONFLICT") {
+    return "IDEMPOTENCY_CONFLICT";
+  }
+
+  if (
+    name === "OrderLifecycleError" &&
+    code === "ORDER_NOT_FOUND"
+  ) {
+    return "RESOURCE_NOT_FOUND";
+  }
+
+  if (
+    name === "OrderLifecycleError" &&
+    code === "ORDER_ALREADY_TERMINAL"
+  ) {
+    return "CONFLICT";
+  }
+
+  if (
+    name === "PartnerError" &&
+    code === "PARTNER_NOT_FOUND"
+  ) {
+    return "RESOURCE_NOT_FOUND";
+  }
+
   const statusAwareErrorNames = new Set([
     "NotificationError",
     "MediaError",
