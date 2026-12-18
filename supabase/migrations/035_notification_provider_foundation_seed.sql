@@ -185,11 +185,11 @@ DECLARE
     v_provider_count INTEGER;
     v_config_count INTEGER;
 BEGIN
-    SELECT COUNT(*) INTO v_provider_count
+    SELECT COUNT(DISTINCT provider_code) INTO v_provider_count
     FROM public.notification_providers
     WHERE provider_code IN ('termii', 'meta_whatsapp', 'resend');
 
-    SELECT COUNT(*) INTO v_config_count
+    SELECT COUNT(DISTINCT p.provider_code) INTO v_config_count
     FROM public.notification_provider_configs c
     JOIN public.notification_providers p ON p.id = c.provider_id
     WHERE p.provider_code IN ('termii', 'meta_whatsapp', 'resend')
