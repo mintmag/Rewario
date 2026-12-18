@@ -519,14 +519,13 @@ function identifyKnownError(
       return "PERMISSION_DENIED";
 
     case "PermissionDatabaseError":
+    case "SupabaseConfigurationError":
       return "DEPENDENCY_FAILURE";
 
     case "RateLimitError":
       return "RATE_LIMIT_EXCEEDED";
 
     case "RateLimitStoreError":
-      return "SERVICE_UNAVAILABLE";
-
     case "IdempotencyStoreError":
       return "SERVICE_UNAVAILABLE";
 
@@ -536,6 +535,15 @@ function identifyKnownError(
 
     case "MoneyError":
       return "INVALID_MONEY";
+
+    case "GiftLifecycleError":
+      return "CONFLICT";
+
+    case "OrderLifecycleError":
+      return "BUSINESS_RULE_VIOLATION";
+
+    case "PartnerError":
+      return "BUSINESS_RULE_VIOLATION";
   }
 
   if (code) {
@@ -551,6 +559,28 @@ function identifyKnownError(
     if (normalized === "INVALID_MONEY") {
       return "INVALID_MONEY";
     }
+
+    if (normalized.startsWith("INVALID_") ||
+        normalized.endsWith("_INVALID") ||
+        normalized.includes("VALIDATION")) {
+      return "VALIDATION_ERROR";
+    }
+
+    if (normalized.includes("UNAVAILABLE") ||
+        normalized.includes("PROVIDER_FAILURE") ||
+        normalized.includes("DEPENDENCY")) {
+      return "SERVICE_UNAVAILABLE";
+    }
+  }
+
+  switch (name) {
+    case "NotificationError":
+    case "MediaError":
+    case "RegionalError":
+    case "SecurityError":
+    case "AiError":
+    case "AuditError":
+      return "VALIDATION_ERROR";
   }
 
   return undefined;
@@ -593,9 +623,31 @@ export function getErrorStatus(
 
   const code = identifyKnownError(error);
 
-  return code
-    ? ERROR_DEFINITIONS[code].status
-    : 500;
+  if (!code) return 500;
+
+  const name = readString(error, "name");
+  const status = isRecord(error) ? error.status : undefined;
+  const statusAwareErrors = new Set([
+    "NotificationError",
+    "MediaError",
+    "RegionalError",
+    "SecurityError",
+    "GiftLifecycleError",
+    "IdempotencyError",
+    "AiError",
+  ]);
+
+  if (
+    name &&
+    statusAwareErrors.has(name) &&
+    typeof status === "number" &&
+    Number.isInteger(status) &&
+    SAFE_HTTP_STATUSES.has(status)
+  ) {
+    return status;
+  }
+
+  return ERROR_DEFINITIONS[code].status;
 }
 
 /**
@@ -632,7 +684,7 @@ export function normalizeError(
   return {
     code: definition.code,
     message: definition.defaultMessage,
-    status: definition.status,
+    status: getErrorStatus(error),
     classification: definition.classification,
     retryable: definition.retryable,
   };
