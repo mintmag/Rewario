@@ -373,6 +373,18 @@ export function hasGiftBeenRedeemed(status: GiftStatus): boolean {
 export function validateGiftRedemption(
   amounts: GiftRedemptionAmounts,
 ): Money {
+  if (
+    amounts.originalValue.currency !==
+      amounts.previouslyRedeemed.currency ||
+    amounts.originalValue.currency !==
+      amounts.requestedRedemption.currency
+  ) {
+    throw new GiftLifecycleError(
+      "Gift redemption currencies do not match.",
+      "GIFT_CURRENCY_MISMATCH",
+    );
+  }
+
   if (!isPositiveMoney(amounts.originalValue)) {
     throw new GiftLifecycleError(
       "Original gift value must be positive.",
@@ -404,17 +416,6 @@ export function validateGiftRedemption(
     amounts.previouslyRedeemed.minorUnits;
 
   const requested = amounts.requestedRedemption;
-
-  if (
-    amounts.originalValue.currency !==
-      amounts.previouslyRedeemed.currency ||
-    amounts.originalValue.currency !== requested.currency
-  ) {
-    throw new GiftLifecycleError(
-      "Gift redemption currencies do not match.",
-      "GIFT_CURRENCY_MISMATCH",
-    );
-  }
 
   if (requested.minorUnits > remainingMinorUnits) {
     throw new GiftLifecycleError(
