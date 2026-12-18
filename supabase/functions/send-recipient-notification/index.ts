@@ -468,6 +468,13 @@ async function deliverOne(
   }
 }
 
+function validatePublicBaseUrl(): void {
+  const value = new URL(env("REWARIO_PUBLIC_URL"));
+  if (value.protocol !== "https:" || value.username || value.password || value.search || value.hash) {
+    throw new Error("The Rewario public URL must use a clean HTTPS URL.");
+  }
+}
+
 async function handle(request: Request): Promise<Response> {
   if (request.method !== "POST") return json({ success: false }, 405);
 
@@ -481,6 +488,7 @@ async function handle(request: Request): Promise<Response> {
     return json({ success: false, code: "WORKER_DISABLED" }, 503);
   }
 
+  validatePublicBaseUrl();
   const service = createSupabaseServiceRoleClient();
   const claimed = await service.rpc("claim_gift_recipient_notification_jobs", {
     p_limit: 5,
