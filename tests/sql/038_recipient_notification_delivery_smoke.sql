@@ -88,6 +88,10 @@ BEGIN
     WHERE digital_gift_id = '40000000-0000-4000-8000-000000000031'
       AND channel = 'sms';
 
+    IF public.validate_gift_recipient_notification_claim(v_sms_job.id, v_sms_job.claim_token) IS NOT TRUE THEN
+        RAISE EXCEPTION 'A valid active claim failed its final send-time eligibility check.';
+    END IF;
+
     v_optout := public.issue_recipient_notification_optout_token(
         v_sms_job.id,
         v_sms_job.claim_token,
@@ -110,6 +114,10 @@ BEGIN
     );
     IF v_optout->>'processed' <> 'true' THEN
         RAISE EXCEPTION 'A valid opt-out token did not withdraw recipient consent.';
+    END IF;
+
+    IF public.validate_gift_recipient_notification_claim(v_sms_job.id, v_sms_job.claim_token) IS NOT FALSE THEN
+        RAISE EXCEPTION 'A withdrawn recipient consent remained valid for delivery.';
     END IF;
 
     IF NOT EXISTS (
