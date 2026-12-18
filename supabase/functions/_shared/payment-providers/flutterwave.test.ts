@@ -112,15 +112,26 @@ Deno.test("Flutterwave verification rejects a mismatched transaction reference",
   await assertRejects(() => adapter.verifyByReference("RW12345678"));
 });
 
-Deno.test("Flutterwave webhook secret hash uses exact constant-time comparison", () => {
+Deno.test("Flutterwave webhook HMAC-SHA256 signature verifies the exact raw body", async () => {
+  const rawBody = new TextEncoder().encode('{"type":"charge.completed","id":"wbk_test"}');
+  const secretHash = "a-long-random-secret-hash";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secretHash),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, rawBody));
+  const signature = btoa(Array.from(digest, (byte) => String.fromCharCode(byte)).join(""));
   const adapter = createFlutterwaveAdapter({
     secretKey: "FLWSECK_TEST-example",
-    webhookSecretHash: "a-long-random-secret-hash",
+    webhookSecretHash: secretHash,
   });
-  assert(adapter.verifyWebhookSecretHash("a-long-random-secret-hash"));
-  assertFalse(adapter.verifyWebhookSecretHash("a-long-random-secret-hasH"));
-  assertFalse(adapter.verifyWebhookSecretHash("short"));
-  assertFalse(adapter.verifyWebhookSecretHash(null));
+  assert(await adapter.verifyWebhookSignature(rawBody, signature));
+  assertFalse(await adapter.verifyWebhookSignature(rawBody, "invalid-signature"));
+  assertFalse(await adapter.verifyWebhookSignature(new TextEncoder().encode("{}"), signature));
+  assertFalse(await adapter.verifyWebhookSignature(rawBody, null));
 });
 
 Deno.test("Flutterwave provider HTTP failures expose only a safe error", async () => {
