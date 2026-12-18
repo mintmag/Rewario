@@ -28,7 +28,7 @@ BEGIN
     )
     SELECT id, 'NG', 'sms', 'production',
         'TERMII_API_KEY', 'TERMII_SENDER_ID',
-        '{"from_secret_name":"TERMII_FROM"}'::JSONB, FALSE, TRUE
+        '{"from_secret_name":"TERMII_FROM","api_base_url":"https://api.ng.termii.com"}'::JSONB, FALSE, TRUE
     FROM public.notification_providers WHERE provider_code = 'termii'
     UNION ALL
     SELECT id, 'NG', 'whatsapp', 'production',
