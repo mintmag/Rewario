@@ -95,10 +95,11 @@ Deno.test("audit adapter removes prohibited metadata keys and omits untrusted re
 
   await createSupabaseAuditStore(client).append(sampleRecord());
   const metadata = captured.p_metadata as Record<string, unknown>;
-  const nested = metadata.nested as Record<string, unknown>;
+  const application = metadata.application as Record<string, unknown>;
+  const nested = application.nested as Record<string, unknown>;
   const request = metadata.request as Record<string, unknown>;
 
-  assert(metadata.channel === "web", "Safe metadata should be retained.");
+  assert(application.channel === "web", "Safe application metadata should be retained.");
   assert(!("access_token" in nested), "Sensitive nested key must be removed.");
   assert(request.method === "POST", "Safe request method should be retained.");
   assert(request.path === "/functions/v1/create-gift", "Query string must be removed.");
