@@ -93,8 +93,8 @@ The signed webhook receiver uses a shared strict parser for the event name, paym
 
 Two authenticated Edge Functions are now implemented:
 
-- `create-payment`: accepts only a gift ID and supported payment method. It verifies the signed-in sender, requires a confirmed account email, reads the gift amount/currency from the database, routes Nigeria/NGN collections through the enabled primary Paystack configuration, and creates or safely recovers one payment reference. It uses persistent rate limiting and idempotency. The gift is linked to the pending payment before Paystack checkout is initialized. Checkout URLs are stored in sanitized provider response metadata so a completed initialization can be recovered after an interrupted client response.
-- `verify-payment`: accepts only the payment transaction ID, checks ownership, verifies the transaction directly with Paystack, compares the exact reference, amount, NGN currency and customer email, and then calls the restricted atomic funding RPC. Non-success provider states never issue gift value.
+- `create-payment`: accepts a gift ID, supported payment method, and an optional explicit provider choice. Paystack remains the default and uses the enabled primary route. Flutterwave can be selected only as a separate provider choice when its non-primary backup route is explicitly enabled. It verifies the signed-in sender, requires a confirmed account email, reads the gift amount/currency from the database, and creates or safely recovers one provider-bound payment reference. It uses persistent rate limiting and idempotency. The gift is linked to the pending payment before Paystack checkout is initialized. Checkout URLs are stored in sanitized provider response metadata so a completed initialization can be recovered after an interrupted client response.
+- `verify-payment`: accepts only the payment transaction ID, checks ownership, identifies the provider already immutably assigned to that payment, verifies directly with that provider, compares the exact reference, amount, NGN currency and customer email, and then calls the provider-specific restricted atomic funding RPC. Non-success provider states never issue gift value.
 
 The payment functions are type-checked in CI. The webhook endpoint is also included in that type-check. These are repository implementations only: no API keys have been entered, no Paystack requests have been made, and no production endpoint has been deployed.
 
@@ -122,6 +122,17 @@ Flutterwave is implemented as a separate server-side Standard Checkout adapter i
 Migration `032_flutterwave_nigeria_backup_seed.sql` registers Flutterwave and seeds card, bank transfer and USSD routes as disabled and non-primary. It does not displace Paystack, and it does not enable automatic failover. Existing Paystack payment references must always continue with Paystack; a new Flutterwave payment would require a separately assigned provider and a new payment reference.
 
 The adapter, exact-match guards, v3/v4 event parser, and signature formats have dedicated regression tests. PostgreSQL seed tests verify that Flutterwave remains a disabled, non-primary backup.
+
+## Explicit Flutterwave checkout orchestration
+
+The authenticated `create-payment` function now accepts an optional `provider` field limited to `paystack` or `flutterwave`. Omitting it keeps Paystack as the default. Selecting Flutterwave is explicit and succeeds only if the matching non-primary Nigeria/NGN payment-method route is enabled, the provider supports collections and its Edge secrets are configured. The function never switches an existing payment to another provider; a payment's provider and reference remain immutable.
+
+- Required Flutterwave secrets: `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_WEBHOOK_SECRET_HASH`, and a real HTTPS `FLUTTERWAVE_REDIRECT_URL`.
+- The safe hosted checkout URL is persisted and returned with `provider: "flutterwave"`.
+- `verify-payment` reads the provider assigned to the payment, calls the matching provider adapter, applies exact server-side verification, and calls only that provider's atomic funding RPC.
+- Paystack remains the default. Flutterwave routes seeded by migration 032 remain disabled until an operator explicitly enables them.
+
+Official Flutterwave references: https://developer.flutterwave.com/api/transactions/verify-transaction-with-tx-ref and https://developer.flutterwave.com/docs/webhooks
 
 ## Flutterwave webhook and atomic funding
 
