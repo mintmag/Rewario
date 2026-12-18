@@ -139,7 +139,7 @@ export class NotificationInbox {
       el("h1", "rewario-inbox__title", "Notifications"),
       el("p", "rewario-inbox__intro", "Important updates about your gifts and account, all in one place."),
     );
-    const refresh = el("button", "rewario-inbox__button rewar io-inbox__button--quiet", "Refresh");
+    const refresh = el("button", "rewario-inbox__button", "Refresh");
     refresh.className = "rewario-inbox__button";
     refresh.type = "button";
     refresh.disabled = this.loading;

@@ -1,7 +1,10 @@
-import { assertEquals } from "jsr:@std/assert@1";
 import { formatNotificationDate, safeNotificationActionUrl } from "./notifications.js";
 
-function assertEquals(actual, expected) { if (actual !== expected) throw new Error(`Expected ${String(expected)}, received ${String(actual)}`); }\n\nDeno.test("notification action URLs allow same-origin relative links", () => {
+function assertEquals(actual, expected) {
+  if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));
+}
+
+Deno.test("notification action URLs allow same-origin relative links", () => {
   assertEquals(safeNotificationActionUrl("/account/gifts", "https://rewario.example"), "https://rewario.example/account/gifts");
 });
 Deno.test("notification action URLs allow HTTPS destinations", () => {
