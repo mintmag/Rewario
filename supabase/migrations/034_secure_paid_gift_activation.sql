@@ -303,7 +303,8 @@ BEGIN
         activated_at = pg_catalog.clock_timestamp(),
         updated_at = pg_catalog.clock_timestamp()
     WHERE id = v_gift.id
-      AND status = 'paid';
+      AND status = 'paid'
+    RETURNING * INTO v_gift;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Gift activation state could not be committed.';
