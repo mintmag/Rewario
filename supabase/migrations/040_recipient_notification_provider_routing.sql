@@ -217,7 +217,9 @@ BEGIN
                         AND pc.sender_identifier = 'META_WHATSAPP_PHONE_NUMBER_ID'
                         AND pc.configuration->>'graph_api_version_secret_name' = 'META_GRAPH_API_VERSION'
                         AND pc.configuration->>'template_approved' = 'true'
-                        AND pc.configuration->>'approved_template_name' ~ '^[a-z0-9_]{2,128}
+                        AND pc.configuration->>'approved_template_name' ~ '^[a-z0-9_]{2,128}$'
+                        AND pc.configuration->>'template_language_code' ~ '^[a-z]{2,3}(_[A-Z]{2})?$'
+                        AND j.channel IN ('email', 'sms', 'whatsapp')
           )
           AND g.status IN ('activated', 'delivered', 'scheduled', 'opened', 'partially_redeemed')
           AND (
