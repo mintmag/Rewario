@@ -32,9 +32,10 @@ Deno.test("major currency values convert exactly to minor units", () => {
   assertEquals(parseMajorToMinor("12", 0), "12");
 });
 Deno.test("major currency parser rejects malformed and over-precision amounts", () => {
-  for (const value of ["", "0", "-1", "01", "1e3", "1.001", "NaN"]) {
+  for (const value of ["", "0", "-1", "01", "1e3", "NaN"]) {
     assertThrows(() => parseMajorToMinor(value, 2), "amount");
   }
+  assertThrows(() => parseMajorToMinor("1.001", 2), "decimal places");
   assertThrows(() => parseMajorToMinor("1.2", 0), "decimal places");
   assertThrows(() => parseMajorToMinor("1", 5), "configuration");
 });
