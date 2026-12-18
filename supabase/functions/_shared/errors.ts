@@ -510,6 +510,53 @@ function identifyKnownError(
 
   const name = readString(error, "name");
   const code = readString(error, "code");
+  const status = isRecord(error) ? error.status : undefined;
+
+  const statusAwareErrorNames = new Set([
+    "NotificationError",
+    "MediaError",
+    "RegionalError",
+    "SecurityError",
+    "GiftLifecycleError",
+    "IdempotencyError",
+    "AiError",
+  ]);
+
+  if (
+    name &&
+    statusAwareErrorNames.has(name) &&
+    typeof status === "number" &&
+    Number.isInteger(status) &&
+    SAFE_HTTP_STATUSES.has(status)
+  ) {
+    switch (status) {
+      case 400:
+      case 413:
+      case 415:
+        return "VALIDATION_ERROR";
+      case 401:
+        return "AUTHENTICATION_REQUIRED";
+      case 403:
+        return "PERMISSION_DENIED";
+      case 404:
+      case 410:
+        return "RESOURCE_NOT_FOUND";
+      case 405:
+        return "METHOD_NOT_ALLOWED";
+      case 409:
+        return "CONFLICT";
+      case 422:
+        return "BUSINESS_RULE_VIOLATION";
+      case 429:
+        return "RATE_LIMIT_EXCEEDED";
+      case 500:
+        return undefined;
+      case 502:
+      case 503:
+      case 504:
+        return "SERVICE_UNAVAILABLE";
+    }
+  }
 
   switch (name) {
     case "AuthenticationError":
@@ -581,7 +628,7 @@ function identifyKnownError(
 
     case "AuditError":
       return code === "AUDIT_RECORD_CREATION_FAILED"
-        ? "INTERNAL_ERROR"
+        ? undefined
         : "VALIDATION_ERROR";
 
     case "PartnerError":
