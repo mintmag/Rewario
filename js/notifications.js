@@ -45,7 +45,13 @@ export class NotificationInbox {
     if (!supabase?.auth?.getSession || !supabaseUrl) throw new TypeError("The authenticated Supabase client and project URL are required.");
     this.root = root;
     this.supabase = supabase;
-    this.supabaseUrl = supabaseUrl.replace(/\/+$/, "");
+    const parsedSupabaseUrl = new URL(supabaseUrl);
+    const localHost = ["localhost", "127.0.0.1"].includes(parsedSupabaseUrl.hostname);
+    if ((parsedSupabaseUrl.protocol !== "https:" && !(localHost && parsedSupabaseUrl.protocol === "http:")) ||
+        parsedSupabaseUrl.username || parsedSupabaseUrl.password || parsedSupabaseUrl.search || parsedSupabaseUrl.hash) {
+      throw new TypeError("The Supabase project URL must be a valid HTTPS origin.");
+    }
+    this.supabaseUrl = parsedSupabaseUrl.origin;
     this.fetchImpl = fetchImpl;
     this.offset = 0;
     this.unreadOnly = false;
