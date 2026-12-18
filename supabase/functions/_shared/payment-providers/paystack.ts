@@ -210,7 +210,7 @@ export function createPaystackAdapter(
         ["sign"],
       );
       const expected = new Uint8Array(
-        await crypto.subtle.sign("HMAC", key, rawBody),
+        await crypto.subtle.sign("HMAC", key, rawBody.slice().buffer as ArrayBuffer),
       );
       const received = Uint8Array.from(
         receivedHex.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16)),
