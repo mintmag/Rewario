@@ -145,6 +145,33 @@ export class SentGiftsHistory {
     this.root.replaceChildren(section);
   }
 
+  async copyReference(reference, button) {
+    if (!globalThis.isSecureContext || !navigator.clipboard?.writeText) {
+      this.message = "Copying is unavailable in this browser. You can select the gift reference above and copy it manually.";
+      const message = this.root.querySelector(".sent-gifts__message");
+      if (message) {
+        message.textContent = this.message;
+        message.setAttribute("role", "status");
+      }
+      return;
+    }
+    button.disabled = true;
+    try {
+      await navigator.clipboard.writeText(reference);
+      button.textContent = "Copied";
+      this.message = "Gift reference copied. It is a reference only; never share your reveal PIN or redemption secret with anyone.";
+    } catch {
+      this.message = "The gift reference could not be copied. Please select it above and copy it manually.";
+    } finally {
+      button.disabled = false;
+      const message = this.root.querySelector(".sent-gifts__message");
+      if (message) {
+        message.textContent = this.message;
+        message.setAttribute("role", "status");
+      }
+    }
+  }
+
   renderGift(gift) {
     const card = element("article", "sent-gifts__card");
     const top = element("div", "sent-gifts__card-top");
@@ -153,6 +180,15 @@ export class SentGiftsHistory {
       element("p", "sent-gifts__reference-label", "GIFT REFERENCE"),
       element("h3", "sent-gifts__reference", gift.gift_reference || "Reference unavailable"),
     );
+    const identityActions = element("div", "sent-gifts__identity-actions");
+    if (typeof gift.gift_reference === "string" && gift.gift_reference.trim()) {
+      const copy = element("button", "sent-gifts__copy", "Copy reference");
+      copy.type = "button";
+      copy.setAttribute("aria-label", "Copy gift reference " + gift.gift_reference);
+      copy.addEventListener("click", () => void this.copyReference(gift.gift_reference, copy));
+      identityActions.append(copy);
+    }
+    identity.append(identityActions);
     const status = element("span", "sent-gifts__status sent-gifts__status--" + String(gift.status || "unknown").replace(/[^a-z_]/g, ""), STATUS_LABELS[gift.status] || "Status unavailable");
     top.append(identity, status);
 
