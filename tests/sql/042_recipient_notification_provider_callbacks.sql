@@ -145,6 +145,23 @@ BEGIN
         RAISE EXCEPTION 'A provider failure callback did not mark the undelivered job failed.';
     END IF;
 
+    v_result := public.record_recipient_notification_delivery_event(
+        'termii', 'termii-callback-message-late-success-042',
+        'termii-event-stale-delivery-042', 'delivered', v_event_time - INTERVAL '1 second',
+        '{"provider":"termii","provider_status":"delivered","recipient":"+2348000000001","message":"must not persist"}'::JSONB
+    );
+    IF v_result->>'ignored_stale' <> 'true' THEN
+        RAISE EXCEPTION 'A stale success callback older than a failure was not ignored.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_delivery_events
+        WHERE provider_event_id = 'termii-event-stale-delivery-042'
+          AND provider_payload = '{"provider":"termii","provider_status":"delivered"}'::JSONB
+    ) THEN
+        RAISE EXCEPTION 'The callback RPC did not enforce its SQL-level metadata allow-list.';
+    END IF;
+
     PERFORM public.record_recipient_notification_delivery_event(
         'termii', 'termii-callback-message-late-success-042',
         'termii-event-delivered-after-failure-042', 'delivered', v_event_time + INTERVAL '1 second',
