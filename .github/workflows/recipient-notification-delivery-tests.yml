@@ -139,14 +139,14 @@ jobs:
         env:
           PGPASSWORD: rewario_ci_only
         run: |
-          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
 
       - name: Verify migration 042 idempotency
         env:
           PGPASSWORD: rewario_ci_only
         run: |
-          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
 
       - name: Seed consented notification jobs
@@ -167,5 +167,5 @@ jobs:
         env:
           PGPASSWORD: rewario_ci_only
         run: |
-          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f tests/sql/042_recipient_notification_provider_callbacks.sql
