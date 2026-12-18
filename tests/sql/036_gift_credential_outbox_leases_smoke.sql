@@ -6,7 +6,8 @@ VALUES
     ('20000000-0000-4000-8000-000000000021'),
     ('20000000-0000-4000-8000-000000000022'),
     ('20000000-0000-4000-8000-000000000023'),
-    ('20000000-0000-4000-8000-000000000024');
+    ('20000000-0000-4000-8000-000000000024'),
+    ('20000000-0000-4000-8000-000000000025');
 
 INSERT INTO public.digital_gifts (
     id, sender_user_id, original_value_minor, remaining_value_minor,
@@ -37,11 +38,18 @@ VALUES
     '20000000-0000-4000-8000-000000000024',
     10000, 10000, 'NGN', 2, 'RWOUTBOXTEST0000000000000004',
     repeat('7', 64), repeat('8', 64), 'Outbox test four.', 'activated'
+),
+(
+    '40000000-0000-4000-8000-000000000025',
+    '20000000-0000-4000-8000-000000000025',
+    10000, 10000, 'NGN', 2, 'RWOUTBOXTEST0000000000000005',
+    repeat('9', 64), repeat('a', 64), 'Outbox test five.', 'activated'
 );
 
 INSERT INTO public.gift_credential_outbox (
     gift_id, payload_ciphertext, payload_nonce, encryption_key_version,
-    status, attempt_count, available_at, expires_at, created_at, idempotency_key
+    status, attempt_count, available_at, expires_at, created_at, idempotency_key,
+    claim_token, lease_expires_at
 )
 VALUES
 (
@@ -70,7 +78,16 @@ VALUES
     pg_catalog.encode(pg_catalog.convert_to('encrypted-outbox-payload-four-long-enough', 'UTF8'), 'base64'),
     repeat('d', 24), 'v1', 'pending', 20, NOW() - INTERVAL '5 minutes',
     NOW() + INTERVAL '1 day', NOW() - INTERVAL '1 minute',
-    'gift-credentials:40000000-0000-4000-8000-000000000024'
+    'gift-credentials:40000000-0000-4000-8000-000000000024',
+    NULL, NULL
+),
+(
+    '40000000-0000-4000-8000-000000000025',
+    pg_catalog.encode(pg_catalog.convert_to('encrypted-outbox-payload-five-long-enough', 'UTF8'), 'base64'),
+    repeat('e', 24), 'v1', 'processing', 20, NOW() - INTERVAL '1 minute',
+    NOW() + INTERVAL '1 day', NOW() - INTERVAL '1 minute',
+    'gift-credentials:40000000-0000-4000-8000-000000000025',
+    '90000000-0000-4000-8000-000000000025', NOW() + INTERVAL '1 minute'
 );
 
 DO $test$
