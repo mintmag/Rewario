@@ -282,6 +282,7 @@ async function deliverOne(
     </div>
   `;
 
+  let providerMessageId: string;
   try {
     const result = await adapter.send({
       to: payment.customer_email,
@@ -290,8 +291,7 @@ async function deliverOne(
       text,
       idempotencyKey: row.idempotency_key,
     });
-    await completeOutbox(service, row, "delivered", result.providerMessageId, null);
-    return "delivered";
+    providerMessageId = result.providerMessageId;
   } catch (error) {
     const providerError = error instanceof NotificationProviderError
       ? error
@@ -309,6 +309,11 @@ async function deliverOne(
     );
     return retryable ? "retry_queued" : "expired";
   }
+
+  // If the provider accepted the email but this DB write fails, allow the
+  // lease to expire. The next worker uses the same Resend idempotency key.
+  await completeOutbox(service, row, "delivered", providerMessageId, null);
+  return "delivered";
 }
 
 const handler = createEdgeHandler(
