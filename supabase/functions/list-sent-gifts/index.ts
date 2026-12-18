@@ -11,7 +11,7 @@ import { parseSentGiftPageParameters } from "../_shared/sent-gifts.ts";
 import { successResponse } from "../_shared/response.ts";
 
 const RATE_LIMIT: RateLimitPolicy = { name: "list-sent-gifts", limit: 60, windowSeconds: 900 };
-const SELECT_FIELDS = "id,gift_reference,status,original_value_minor,remaining_value_minor,currency_code,currency_exponent,recipient_name,created_at,scheduled_delivery_at,delivered_at,opened_at,fully_redeemed_at";
+const SELECT_FIELDS = "id,gift_reference,status,original_value_minor,remaining_value_minor,currency_code,currency_exponent,recipient_name,created_at,activated_at,scheduled_delivery_at,delivered_at,opened_at,fully_redeemed_at,refunded_at,cancelled_at";
 
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
