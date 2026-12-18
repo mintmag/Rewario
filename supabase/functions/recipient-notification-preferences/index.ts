@@ -108,7 +108,14 @@ async function hashToken(token: string): Promise<string> {
 
 Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") {
-    return response("", 204);
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   }
 
   if (request.method === "GET") {
