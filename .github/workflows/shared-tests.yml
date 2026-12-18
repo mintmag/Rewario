@@ -13,6 +13,8 @@ on:
       - "fix/stage-9-5-22-shared-compatibility"
     paths:
       - "supabase/functions/_shared/**"
+      - "supabase/functions/create-payment/**"
+      - "supabase/functions/verify-payment/**"
       - ".github/workflows/shared-tests.yml"
 
 permissions:
