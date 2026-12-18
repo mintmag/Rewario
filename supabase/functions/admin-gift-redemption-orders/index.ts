@@ -37,7 +37,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   if (input.action === "list") {
     let query = service.from("gift_redemption_orders")
-      .select("id,country_code,option_code_snapshot,option_name_snapshot,redemption_type_snapshot,amount_minor,currency_code,details,status,ledger_entry_id,provider_reference,failure_reason,requested_at,fulfilled_at,failed_at,cancelled_at,fulfilled_by,released_by,created_at,updated_at")
+      .select("id,gift_id,country_code,option_code_snapshot,option_name_snapshot,redemption_type_snapshot,amount_minor,currency_code,details,status,ledger_entry_id,provider_reference,failure_reason,requested_at,fulfilled_at,failed_at,cancelled_at,fulfilled_by,released_by,created_at,updated_at")
       .eq("country_code", "NG")
       .order("created_at", { ascending: false })
       .range(input.offset, input.offset + input.limit);
@@ -49,7 +49,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const rows = ordersResult.data ?? [];
     const hasMore = rows.length > input.limit;
     const page = rows.slice(0, input.limit);
-    const giftIds = [...new Set(page.map((row) => row.id ? row : null).filter(Boolean).map((row) => row.gift_id).filter((id): id is string => typeof id === "string"))];
+    const giftIds = [...new Set(page.map((row) => row.gift_id).filter((id): id is string => typeof id === "string"))];
     const giftRefs = new Map<string,string>();
 
     if (giftIds.length > 0) {
@@ -60,11 +60,13 @@ const handler = createEdgeHandler(async (request, context) => {
       for (const gift of giftsResult.data ?? []) giftRefs.set(gift.id, gift.gift_reference);
     }
 
-    const orders = page.map((row) => ({
-      ...row,
-      gift_reference: giftRefs.get(row.gift_id) ?? null,
-      gift_id: undefined,
-    }));
+    const orders = page.map((row) => {
+      const { gift_id, ...safeOrder } = row;
+      return {
+        ...safeOrder,
+        gift_reference: giftRefs.get(gift_id) ?? null,
+      };
+    });
 
     return successResponse({
       orders,
