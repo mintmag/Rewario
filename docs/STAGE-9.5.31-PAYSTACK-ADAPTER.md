@@ -162,3 +162,4 @@ Official Flutterwave references: https://developer.flutterwave.com/api/transacti
 - Complete the final security review before requesting approval to apply migrations or deploy.
 
 Migration 030 and all Edge Function changes remain un-applied/un-deployed.
+The provider-routing policy is covered by a dedicated Deno suite for default Paystack selection, explicit Flutterwave backup selection, primary/non-primary route enforcement, inactive-provider rejection, and immutable provider assignment on retries.
