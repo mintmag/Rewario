@@ -37,6 +37,26 @@ Deno.test("Paystack initialization sends integer kobo and validates checkout URL
   assertEquals(result.reference, "RW12345678");
 });
 
+Deno.test("Paystack rejects checkout URLs with a hostile hostname", async () => {
+  const adapter = createPaystackAdapter({
+    secretKey: "sk_test_secret",
+    fetcher: mockFetch({
+      status: true,
+      data: {
+        authorization_url: "https://checkout.paystack.com.attacker.example/session",
+        access_code: "access",
+        reference: "RW12345678",
+      },
+    }),
+  });
+  await assertRejects(() => adapter.initialize({
+    reference: "RW12345678",
+    email: "customer@example.com",
+    amountMinor: 10000n,
+    currency: "NGN",
+  }));
+});
+
 Deno.test("Paystack rejects invalid amount and reference before network call", async () => {
   const adapter = createPaystackAdapter({
     secretKey: "sk_test_secret",
