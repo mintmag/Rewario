@@ -36,6 +36,7 @@ DECLARE
     v_current_rank INTEGER;
     v_incoming_rank INTEGER;
     v_latest_success TIMESTAMPTZ;
+    v_match_count INTEGER;
 BEGIN
     IF p_provider_code NOT IN ('termii', 'meta_whatsapp', 'resend')
        OR p_provider_message_id IS NULL OR pg_catalog.length(p_provider_message_id) NOT BETWEEN 1 AND 255
@@ -54,6 +55,19 @@ BEGIN
 
     IF v_provider_id IS NULL THEN
         RETURN pg_catalog.jsonb_build_object('processed', false, 'reason', 'unmatched');
+    END IF;
+
+    -- Fail closed if a provider reuses a message ID across attempts.
+    SELECT pg_catalog.count(*) INTO v_match_count
+    FROM public.notification_attempts a
+    JOIN public.notification_jobs j ON j.id = a.notification_job_id
+    WHERE a.provider_id = v_provider_id
+      AND a.provider_message_id = p_provider_message_id
+      AND j.category = 'gift_received'
+      AND j.purpose = 'transactional';
+
+    IF v_match_count <> 1 THEN
+        RETURN pg_catalog.jsonb_build_object('processed', false, 'reason', 'unmatched_or_ambiguous');
     END IF;
 
     -- Exact provider message ID must identify one and only one attempt.
