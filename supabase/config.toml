@@ -22,3 +22,9 @@ verify_jwt = false
 # The token is high entropy, one-time, short-lived and confirmed by POST.
 [functions.recipient-notification-preferences]
 verify_jwt = false
+
+# Internal recipient gift notification worker. It authenticates with its
+# dedicated high-entropy header secret and a separate disabled-by-default
+# feature switch; no scheduler or provider is enabled by this configuration.
+[functions.send-recipient-notification]
+verify_jwt = false
