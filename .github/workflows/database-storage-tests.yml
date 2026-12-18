@@ -25,9 +25,9 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: rewar io_ci_only
+          POSTGRES_PASSWORD: rewario_ci_only
           POSTGRES_USER: postgres
-          POSTGRES_DB: rewar io_test
+          POSTGRES_DB: rewario_test
         ports:
           - 5432:5432
         options: >-
@@ -46,7 +46,7 @@ jobs:
 
       - name: Prepare Supabase role and schema prerequisites
         env:
-          PGPASSWORD: rewar io_ci_only
+          PGPASSWORD: rewario_ci_only
         run: |
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE anon NOLOGIN;
@@ -59,14 +59,14 @@ jobs:
 
       - name: Apply migration 029 to clean PostgreSQL
         env:
-          PGPASSWORD: rewar io_ci_only
+          PGPASSWORD: rewario_ci_only
         run: |
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -f supabase/migrations/029_atomic_rate_limit_and_idempotency.sql
 
       - name: Exercise rate limiting and idempotency RPCs
         env:
-          PGPASSWORD: rewar io_ci_only
+          PGPASSWORD: rewario_ci_only
         run: |
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -f tests/sql/029_storage_smoke.sql
