@@ -28,3 +28,9 @@ verify_jwt = false
 # feature switch; no scheduler or provider is enabled by this configuration.
 [functions.send-recipient-notification]
 verify_jwt = false
+
+# External delivery-status callbacks authenticate with provider-specific
+# signatures (Termii HMAC-SHA512, Meta HMAC-SHA256, Resend Svix).
+# No Rewario user JWT is used for these provider-to-server requests.
+[functions.recipient-notification-provider-webhooks]
+verify_jwt = false
