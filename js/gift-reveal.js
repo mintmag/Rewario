@@ -183,6 +183,8 @@ function renderOptions(options) {
       "Your redemption secret is verified, but no redemption options are currently enabled for this gift. Your gift value is safe; no amount has been reserved.",
       "info",
     );
+    retryOptionsButton.hidden = false;
+    retryOptionsButton.textContent = "Refresh redemption options";
     return;
   }
 
@@ -214,6 +216,7 @@ async function loadRedemptionOptions() {
     if (/session|unavailable/i.test(error instanceof Error ? error.message : "")) {
       redemptionForm.hidden = false;
       orderPanel.hidden = true;
+      retryOptionsButton.hidden = true;
       redemptionAccessToken = null;
       try { sessionStorage.removeItem(REDEMPTION_SESSION_KEY); } catch { /* Ignore unavailable storage. */ }
     }
