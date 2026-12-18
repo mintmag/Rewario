@@ -168,10 +168,13 @@ export class SentGiftsHistory {
     card.append(top, values, meta);
 
     const milestones = [
+      ["activated_at", "Gift activated"],
       ["scheduled_delivery_at", "Scheduled delivery"],
       ["delivered_at", "Delivered"],
       ["opened_at", "Opened by recipient"],
       ["fully_redeemed_at", "Fully redeemed"],
+      ["refunded_at", "Refunded"],
+      ["cancelled_at", "Cancelled"],
     ];
     const completedMilestones = milestones
       .filter(([field]) => gift[field])
