@@ -201,8 +201,8 @@ async function createOptOutUrl(
   }
 
   const supabaseUrl = new URL(env("SUPABASE_URL"));
-  if (supabaseUrl.protocol !== "https:") {
-    throw new Error("The notification endpoint must use HTTPS.");
+  if (supabaseUrl.protocol !== "https:" || supabaseUrl.username || supabaseUrl.password || supabaseUrl.search || supabaseUrl.hash) {
+    throw new Error("The notification endpoint must use a clean HTTPS URL.");
   }
   return `${supabaseUrl.origin}/functions/v1/recipient-notification-preferences#${token}`;
 }
@@ -241,7 +241,10 @@ function buildAdapter(route: ProviderRoute) {
     }
     const fromSecret = config.from_secret_name;
     if (fromSecret !== "TERMII_FROM") throw new Error("Termii sender configuration is invalid.");
-    const baseUrl = typeof config.api_base_url === "string" ? config.api_base_url : "https://api.ng.termii.com";
+    const baseUrl = typeof config.api_base_url === "string" ? config.api_base_url : "";
+    if (baseUrl !== "https://api.ng.termii.com") {
+      throw new Error("Termii API endpoint is not on the approved allow-list.");
+    }
     return {
       provider: "termii" as const,
       adapter: createTermiiSmsAdapter({
@@ -360,7 +363,9 @@ async function deliverOne(
   const gift = await loadGift(service, job);
   const adapterConfig = buildAdapter(route);
   const publicUrl = new URL(env("REWARIO_PUBLIC_URL"));
-  if (publicUrl.protocol !== "https:") throw new Error("The Rewario public URL must use HTTPS.");
+  if (publicUrl.protocol !== "https:" || publicUrl.username || publicUrl.password || publicUrl.search || publicUrl.hash) {
+    throw new Error("The Rewario public URL must use a clean HTTPS URL.");
+  }
   const optOutUrl = await createOptOutUrl(service, job);
   const attemptId = await recordAttemptStart(service, job, route);
 
