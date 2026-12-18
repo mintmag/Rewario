@@ -180,6 +180,73 @@ WHERE p.provider_code = 'resend'
         AND c.environment = 'test'
   );
 
+INSERT INTO public.notification_provider_configs (
+    provider_id, country_code, currency_code, channel, environment,
+    secret_reference, sender_identifier, sender_name, configuration,
+    is_active, is_primary, priority
+)
+SELECT
+    p.id, 'NG', 'NGN', 'sms', 'production',
+    'TERMII_API_KEY', 'TERMII_SENDER_ID', 'Rewario',
+    pg_catalog.jsonb_build_object(
+        'api_base_url', 'https://api.ng.termii.com',
+        'from_secret_name', 'TERMII_FROM',
+        'route', 'generic',
+        'endpoint_version', 'connections-v1'
+    ),
+    FALSE, FALSE, 10
+FROM public.notification_providers p
+WHERE p.provider_code = 'termii'
+  AND NOT EXISTS (
+      SELECT 1 FROM public.notification_provider_configs c
+      WHERE c.provider_id = p.id AND c.country_code = 'NG'
+        AND c.channel = 'sms' AND c.environment = 'production'
+  );
+
+INSERT INTO public.notification_provider_configs (
+    provider_id, country_code, currency_code, channel, environment,
+    secret_reference, sender_identifier, sender_name, configuration,
+    is_active, is_primary, priority
+)
+SELECT
+    p.id, 'NG', 'NGN', 'whatsapp', 'production',
+    'META_WHATSAPP_ACCESS_TOKEN', 'META_WHATSAPP_PHONE_NUMBER_ID', 'Rewario',
+    pg_catalog.jsonb_build_object(
+        'graph_api_version_secret_name', 'META_GRAPH_API_VERSION',
+        'template_messages_only', TRUE,
+        'requires_approved_templates', TRUE
+    ),
+    FALSE, FALSE, 10
+FROM public.notification_providers p
+WHERE p.provider_code = 'meta_whatsapp'
+  AND NOT EXISTS (
+      SELECT 1 FROM public.notification_provider_configs c
+      WHERE c.provider_id = p.id AND c.country_code = 'NG'
+        AND c.channel = 'whatsapp' AND c.environment = 'production'
+  );
+
+INSERT INTO public.notification_provider_configs (
+    provider_id, country_code, currency_code, channel, environment,
+    secret_reference, sender_identifier, sender_name, configuration,
+    is_active, is_primary, priority
+)
+SELECT
+    p.id, 'NG', 'NGN', 'email', 'production',
+    'RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'Rewario',
+    pg_catalog.jsonb_build_object(
+        'api_base_url', 'https://api.resend.com',
+        'idempotency_supported', TRUE,
+        'idempotency_window_hours', 24
+    ),
+    FALSE, FALSE, 10
+FROM public.notification_providers p
+WHERE p.provider_code = 'resend'
+  AND NOT EXISTS (
+      SELECT 1 FROM public.notification_provider_configs c
+      WHERE c.provider_id = p.id AND c.country_code = 'NG'
+        AND c.channel = 'email' AND c.environment = 'production'
+  );
+
 DO $verification$
 DECLARE
     v_provider_count INTEGER;
