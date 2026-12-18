@@ -53,3 +53,7 @@ verify_jwt = false
 
 [functions.create-gift-redemption-order]
 verify_jwt = false
+
+# Authenticated sender gift history. JWT verification remains enabled.
+[functions.list-sent-gifts]
+verify_jwt = true
