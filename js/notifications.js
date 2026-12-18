@@ -168,8 +168,7 @@ export class NotificationInbox {
     status.setAttribute("role", /could not|failed|sign in/i.test(this.status) ? "alert" : "status");
     shell.append(heading, toolbar, list, status);
     if (this.hasMore) {
-      const more = el("button", "rewario-inbox__button rewar io-inbox__load-more", "Load more");
-      more.className = "rewario-inbox__button rewar io-inbox__load-more";
+      const more = el("button", ["rewario-inbox__button", "rewario-inbox__load-more"].join(" "), "Load more");
       more.type = "button";
       more.disabled = this.loading;
       more.addEventListener("click", () => void this.load());
