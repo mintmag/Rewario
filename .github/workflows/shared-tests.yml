@@ -109,6 +109,7 @@ on:
       - "supabase/functions/list-sent-gifts/**"
       - "docs/STAGE-9.5.50-SENDER-GIFT-HISTORY.md"
       - "docs/STAGE-9.5.54-SENDER-GIFT-LIFECYCLE-TIMELINE.md"
+      - "docs/STAGE-9.5.55-SENDER-GIFT-STATUS-REFRESH.md"
       - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"
       - "js/notifications.js"
       - "js/config.js"
