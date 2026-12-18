@@ -23,3 +23,12 @@
 .revealed-values strong{color:var(--rw-burgundy);font-size:1.2rem}
 .revealed-state{padding:.9rem;border-radius:12px;background:#f7f1e8;color:var(--rw-ink);font-size:.88rem;line-height:1.55}
 @media(max-width:520px){.reveal-main{padding:2.5rem 0}.reveal-card{border-radius:17px}.revealed-values{grid-template-columns:1fr}}
+
+.redemption-card{margin:1.2rem auto 0}
+.redemption-card h2{margin:.45rem 0 .6rem;color:var(--rw-burgundy)}
+.redemption-card>p:not(.eyebrow){color:var(--rw-muted);line-height:1.6}
+.redemption-card form{display:grid;gap:.65rem;margin-top:1rem}
+.redemption-card label{font-size:.88rem;font-weight:750}
+.redemption-card input{width:100%;min-height:52px;padding:.8rem 1rem;border:1px solid #dcd1c9;border-radius:12px;font:inherit;letter-spacing:.12em}
+.redemption-card input:focus{border-color:var(--rw-burgundy);outline:3px solid rgba(212,175,104,.25)}
+.redemption-card form button{margin-top:.5rem}

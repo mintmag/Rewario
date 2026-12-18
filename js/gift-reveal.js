@@ -3,6 +3,10 @@ import { getSupabaseClient } from "./supabase.js";
 const form = document.querySelector("#gift-reveal-form");
 const formPanel = document.querySelector("#gift-reveal-form-panel");
 const giftPanel = document.querySelector("#gift-revealed-panel");
+const redemptionPanel = document.querySelector("#gift-redemption-panel");
+const redemptionForm = document.querySelector("#gift-redemption-form");
+const redemptionStatus = document.querySelector("#gift-redemption-status");
+let currentGiftReference = null;
 const status = document.querySelector("#gift-reveal-status");
 const SESSION_KEY = "rewario.recipient-reveal-session.v1";
 
@@ -52,8 +56,10 @@ function renderGift(payload) {
     : gift.status === "partially_redeemed"
       ? "Part of this gift has been used. The remaining value is shown above."
       : "Your gift has been revealed. The redemption secret is separate from this reveal PIN.";
+  currentGiftReference = gift.gift_reference;
   formPanel.hidden = true;
   giftPanel.hidden = false;
+  if (redemptionPanel) redemptionPanel.hidden = false;
 }
 
 form?.addEventListener("submit", async (event) => {
@@ -96,6 +102,62 @@ form?.addEventListener("submit", async (event) => {
     form.reset();
   } catch (error) {
     announce(error instanceof Error ? error.message : "The gift could not be revealed.", "error");
+    button.disabled = false;
+  }
+});
+
+function announceRedemption(message, kind = "info") {
+  if (!redemptionStatus) return;
+  redemptionStatus.textContent = message;
+  redemptionStatus.dataset.kind = kind;
+  redemptionStatus.hidden = !message;
+}
+
+redemptionForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = redemptionForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  announceRedemption("Verifying your separate redemption secret…");
+  try {
+    const secret = String(new FormData(redemptionForm).get("redemption_secret") || "").trim().toUpperCase();
+    if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(secret)) {
+      throw new Error("Enter the 20-character redemption secret provided separately by the sender.");
+    }
+    const { data, error } = await getSupabaseClient().functions.invoke("redeem-gift", {
+      body: { gift_reference: currentGiftReference, redemption_secret: secret },
+    });
+    if (error) {
+      let message = error.message || "The redemption secret could not be verified.";
+      if (error.context instanceof Response) {
+        try {
+          const payload = await error.context.clone().json();
+          if (typeof payload?.message === "string") message = payload.message;
+        } catch { /* Keep the SDK error message. */ }
+      }
+      throw new Error(message);
+    }
+    if (!data?.success || !data.data?.access_token || data.data.session_scope !== "redemption") {
+      throw new Error(data?.message || "The gift reference or redemption secret is invalid, or the gift is unavailable.");
+    }
+    try {
+      sessionStorage.setItem("rewario.recipient-redemption-session.v1", JSON.stringify({
+        access_token: data.data.access_token,
+        session_scope: "redemption",
+        expires_at: data.data.session_expires_at,
+        gift_reference: currentGiftReference,
+      }));
+    } catch { /* The authorization result can still be shown for this page view. */ }
+    const gift = data.data.gift;
+    const available = formatMinor(gift.remaining_value_minor, gift.currency_code, gift.currency_exponent);
+    announceRedemption(
+      "Your separate redemption secret is verified. Available gift value: " + available +
+      ". This step only unlocks redemption access; no value has been deducted and no redemption order has been placed yet.",
+      "success",
+    );
+    redemptionForm.reset();
+    button.hidden = true;
+  } catch (error) {
+    announceRedemption(error instanceof Error ? error.message : "The redemption secret could not be verified.", "error");
     button.disabled = false;
   }
 });
