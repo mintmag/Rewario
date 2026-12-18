@@ -142,12 +142,18 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("The Paystack webhook event could not be recorded.");
     }
     const existing = await service.from("payment_events")
-      .select("id,processing_status")
+      .select("id,transaction_id,event_type,processing_status")
       .eq("provider_id", payment.provider_id)
       .eq("provider_event_id", String(providerTransactionId))
       .maybeSingle();
     if (existing.error || !existing.data) {
       throw new Error("The existing Paystack webhook event could not be reconciled.");
+    }
+    if (
+      existing.data.transaction_id !== payment.id ||
+      existing.data.event_type !== eventType
+    ) {
+      throw new Error("The Paystack event identifier is already associated with a different payment event.");
     }
     eventId = existing.data.id as string;
     eventStatus = existing.data.processing_status as string;
