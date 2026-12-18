@@ -29,4 +29,5 @@ Deno.test("sent-gift filters allow only known lifecycle states", () => {
   assertEquals(parseSentGiftPageParameters(new URLSearchParams("status=opened")).status, "opened");
   assertThrows(() => parseSentGiftPageParameters(new URLSearchParams("status=unknown")), "status");
   assertThrows(() => parseSentGiftPageParameters(new URLSearchParams("sender_user_id=attacker")), "unsupported");
+  assertThrows(() => parseSentGiftPageParameters(new URLSearchParams("limit=10&limit=20")), "duplicate");
 });
