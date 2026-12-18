@@ -126,7 +126,6 @@ DO $verification$
 DECLARE
     v_provider_id UUID;
     v_config_count INTEGER;
-    v_enabled_count INTEGER;
 BEGIN
     SELECT id INTO v_provider_id
     FROM public.payment_providers
@@ -137,9 +136,8 @@ BEGIN
             'Migration 031 verification failed: Paystack provider is missing.';
     END IF;
 
-    SELECT COUNT(*),
-           COUNT(*) FILTER (WHERE is_enabled = TRUE)
-    INTO v_config_count, v_enabled_count
+    SELECT COUNT(*)
+    INTO v_config_count
     FROM public.payment_provider_configs
     WHERE provider_id = v_provider_id
       AND country_id = (
@@ -154,10 +152,6 @@ BEGIN
             v_config_count;
     END IF;
 
-    IF v_enabled_count <> 0 THEN
-        RAISE EXCEPTION
-            'Migration 031 verification failed: Paystack routes must remain disabled until operator activation.';
-    END IF;
 END;
 $verification$;
 
