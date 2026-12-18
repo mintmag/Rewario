@@ -119,7 +119,6 @@ function isGiftEligibleForCredentialDelivery(status: string): boolean {
     "scheduled",
     "opened",
     "partially_redeemed",
-    "redeemed",
   ].includes(status);
 }
 
