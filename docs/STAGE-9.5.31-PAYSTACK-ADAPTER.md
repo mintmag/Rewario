@@ -2,7 +2,7 @@
 
 ## Provider decision
 
-Paystack is the initial primary Nigerian collection provider. Flutterwave remains the planned secondary provider and is not automatically activated or used for silent fallback.
+Paystack is the initial primary Nigerian collection provider. Flutterwave has a separate secondary-provider implementation, but its routes remain disabled until explicitly configured and activated. It is never used for silent fallback.
 
 The decision is based on published Nigerian local collection pricing: Paystack lists 1.5% + ₦100 (₦100 waived below ₦2,500; capped at ₦2,000), while Flutterwave lists 2%. Pricing and eligibility must be rechecked against Rewario's merchant agreements before launch.
 
@@ -29,7 +29,7 @@ This adapter does not create a payment transaction, update a payment status, pos
 
 ## Not yet activated
 
-No provider credentials have been requested, stored, or deployed. No live/test provider request has been made. No provider registry rows or payment routes have been seeded. No Supabase migration has been applied. Flutterwave backup routing is not yet implemented.
+No provider credentials have been requested, stored, or deployed. No live/test provider request has been made. Provider registry and route seed migrations exist in the repository, but have not been applied to Supabase. Provider routes remain disabled.
 
 ## Timestamped webhook-signature hardening
 
@@ -47,7 +47,7 @@ Paystack documentation: https://paystack.com/docs/payments/webhooks/
 
 Supabase config at `supabase/config.toml` disables gateway JWT verification for `paystack-webhook` only. This is required because Paystack cannot present a Rewario user JWT; the endpoint authenticates requests using the provider signature. All customer payment functions retain the default JWT verification.
 
-The public `supabase/functions/paystack-webhook/index.ts` endpoint now verifies the timestamped or legacy signature against the exact raw request bytes, deduplicates provider events, independently verifies the transaction with Paystack, and calls the atomic funding RPC. Only `charge.success` events are considered for gift funding. Unknown references and unrelated event types are acknowledged without fulfilment. A failed event can be retried; processed events are read-only duplicates. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
+The public `supabase/functions/paystack-webhook/index.ts` endpoint verifies the timestamped or legacy signature against the exact raw request bytes, deduplicates provider events, independently verifies the transaction with Paystack, and calls the atomic funding RPC. Only `charge.success` events are considered for gift funding. Unknown references and unrelated event types are acknowledged without fulfilment. A failed event can be retried; processed events are read-only duplicates. The signing secret must be stored as a Supabase Edge Function secret and must never be committed to this repository.
 
 ## Atomic payment-to-gift funding RPC
 
@@ -115,19 +115,30 @@ Flutterwave is implemented as a separate server-side Standard Checkout adapter i
 - The hosted checkout link must use the exact `checkout.flutterwave.com` host and expected hosted-payment path.
 - Server verification uses Flutterwave's `verify_by_reference` endpoint and normalizes the returned major-unit amount back to integer kobo.
 - Exact reference, amount, NGN currency and customer email matching is required before any future funding orchestration.
-- Webhook authentication verifies Flutterwave's `flutterwave-signature` header as a Base64-encoded HMAC-SHA256 of the exact raw request body, using the dashboard-configured secret hash. Webhook event processing is not yet wired to a Flutterwave receiver.
+- Webhook authentication verifies the current `flutterwave-signature` Base64 HMAC-SHA256 over the exact raw request body and supports the legacy `verif-hash` header for older v3 webhook configurations. A present but invalid HMAC is never downgraded to the legacy check.
+- The public `supabase/functions/flutterwave-webhook/index.ts` receiver parses both v3 and current v4 event envelopes, deduplicates event IDs, looks up only Flutterwave-routed Rewario payments, re-verifies the transaction by the stored reference, and issues value only through the Flutterwave-specific atomic RPC.
 - Required future Edge Function secrets are `FLUTTERWAVE_SECRET_KEY` and `FLUTTERWAVE_WEBHOOK_SECRET_HASH`.
 
 Migration `032_flutterwave_nigeria_backup_seed.sql` registers Flutterwave and seeds card, bank transfer and USSD routes as disabled and non-primary. It does not displace Paystack, and it does not enable automatic failover. Existing Paystack payment references must always continue with Paystack; a new Flutterwave payment would require a separately assigned provider and a new payment reference.
 
-The adapter and exact-match guards have dedicated regression tests. PostgreSQL seed tests verify that Flutterwave remains a disabled, non-primary backup.
+The adapter, exact-match guards, v3/v4 event parser, and signature formats have dedicated regression tests. PostgreSQL seed tests verify that Flutterwave remains a disabled, non-primary backup.
+
+## Flutterwave webhook and atomic funding
+
+- Added `supabase/functions/flutterwave-webhook/index.ts`. It accepts both legacy v3 `event/data.tx_ref` payloads and current v4 `type/data.reference` payloads, but uses only their event identity and reference to locate a Rewario payment.
+- It verifies the raw-body `flutterwave-signature` HMAC-SHA256 header; legacy `verif-hash` is supported only when the HMAC header is absent. Invalid HMAC never falls back.
+- It deduplicates provider webhook event IDs, rejects event-ID reuse across a different payment or event type, and independently queries Flutterwave by the immutable stored reference. Webhook-supplied amount/status/email are not used to issue value.
+- Only a server-verified successful NGN transaction with exact amount, reference and customer email can reach funding.
+- Added migration `033_atomic_flutterwave_gift_funding.sql` with a separate service-role-only RPC. It checks that the payment is assigned to Flutterwave, and uses its own ledger/event idempotency keys. A Paystack payment cannot be funded through this RPC.
+- Added isolated PostgreSQL tests for successful funding, read-only replay, cross-provider rejection and full rollback.
+- Supabase local config disables gateway JWT verification for this signed public webhook only. The endpoint still authenticates the provider signature itself.
 
 ## Remaining work before Stage 9.5.31 can be closed
 
 - Add integration-level tests for checkout creation, payment verification and webhook event replay using isolated provider/database fixtures.
 - Reconcile provider registry/configuration seed requirements and production callback URL.
 - Review all payment status and gift-link race conditions against the complete Supabase migration stack.
-- Implement and test the planned Flutterwave backup as a separate provider path; never silently switch an in-progress Paystack payment.
+- Add integration-level webhook replay and provider checkout/verification tests against a full Supabase migration stack; never silently switch an in-progress Paystack payment.
 - Complete the final security review before requesting approval to apply migrations or deploy.
 
 Migration 030 and all Edge Function changes remain un-applied/un-deployed.
