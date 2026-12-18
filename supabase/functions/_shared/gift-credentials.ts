@@ -106,6 +106,12 @@ export async function hashGiftCredential(
   value: string,
   pepper: string,
 ): Promise<string> {
+  if (new TextEncoder().encode(pepper).length < 32) {
+    throw new Error("Gift credential hash pepper must contain at least 32 bytes.");
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(giftId) || !value || value.length > 128) {
+    throw new Error("Gift credential verification input is invalid.");
+  }
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(pepper),
