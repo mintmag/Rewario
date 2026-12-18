@@ -24,4 +24,4 @@ This service does not make a business mutation and an audit append atomic. For f
 
 ## Validation
 
-The shared CI workflow type-checks all shared modules and executes the audit service tests plus the existing shared and persistent storage regression suites.
+The shared CI workflow passed at commit `f69ca3f8fe64dd49ff62d5775701b97116b1173a`: all shared modules passed `deno check`, and **21 tests passed, 0 failed** (7 shared contract tests + 5 persistent rate-limit/idempotency tests + 5 audit adapter tests + 4 audit service tests). Run: https://github.com/mintmag/Rewario/actions/runs/50321005006.
