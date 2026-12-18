@@ -104,6 +104,21 @@ Migration `031_paystack_nigeria_provider_seed.sql` registers Paystack and create
 
 The signed webhook duplicate-event recovery also verifies that a repeated provider event ID still belongs to the same Rewario payment transaction and event type before replaying or resuming processing.
 
+## Flutterwave secondary provider foundation
+
+Flutterwave is implemented as a separate server-side Standard Checkout adapter in `supabase/functions/_shared/payment-providers/flutterwave.ts`.
+
+- Checkout initialization sends the original Rewario reference, verified customer email, NGN amount converted from integer kobo to a two-decimal major-unit string, and an HTTPS redirect URL.
+- The hosted checkout link must use the exact `checkout.flutterwave.com` host and expected hosted-payment path.
+- Server verification uses Flutterwave's `verify_by_reference` endpoint and normalizes the returned major-unit amount back to integer kobo.
+- Exact reference, amount, NGN currency and customer email matching is required before any future funding orchestration.
+- Webhook authentication compares the configured `verif-hash` secret hash. Webhook event processing is not yet wired to a Flutterwave receiver.
+- Required future Edge Function secrets are `FLUTTERWAVE_SECRET_KEY` and `FLUTTERWAVE_WEBHOOK_SECRET_HASH`.
+
+Migration `032_flutterwave_nigeria_backup_seed.sql` registers Flutterwave and seeds card, bank transfer and USSD routes as disabled and non-primary. It does not displace Paystack, and it does not enable automatic failover. Existing Paystack payment references must always continue with Paystack; a new Flutterwave payment would require a separately assigned provider and a new payment reference.
+
+The adapter and exact-match guards have dedicated regression tests. PostgreSQL seed tests verify that Flutterwave remains a disabled, non-primary backup.
+
 ## Remaining work before Stage 9.5.31 can be closed
 
 - Add integration-level tests for checkout creation, payment verification and webhook event replay using isolated provider/database fixtures.
