@@ -66,3 +66,24 @@ Deno.test("Resend can safely retry a transport-uncertain request using the same 
   assertEquals(error.outcomeUnknown, true);
   assertEquals(error.retryable, true);
 });
+
+Deno.test("Resend 5xx uncertainty is retryable only with the same provider idempotency key", async () => {
+  const adapter = createResendEmailAdapter({
+    apiKey: "re_test_key",
+    from: "Rewario <gifts@example.com>",
+    fetchImpl: async () => new Response(JSON.stringify({ message: "temporary provider failure" }), {
+      status: 503,
+    }),
+  });
+  const error = await assertRejects(
+    () => adapter.send({
+      to: "recipient@example.com",
+      subject: "Gift",
+      html: "<p>Gift</p>",
+      idempotencyKey: "gift-credential-delivery/12345678",
+    }),
+    NotificationProviderError,
+  );
+  assertEquals(error.outcomeUnknown, true);
+  assertEquals(error.retryable, true);
+});
