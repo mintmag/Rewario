@@ -308,7 +308,7 @@ const handler = createEdgeHandler(async (request, context) => {
       } catch (error) {
         throw new ValidationError(error instanceof Error ? error.message : "This gift payment provider is invalid.");
       }
-      providerCode = providerResult.data.provider_code;
+      providerCode = providerResult.data.provider_code as "paystack" | "flutterwave";
       if (!payment.provider_config_id) {
         throw new Error("The original payment provider configuration is missing.");
       }
