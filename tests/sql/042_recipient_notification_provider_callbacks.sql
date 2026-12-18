@@ -6,6 +6,8 @@ DECLARE
     v_provider UUID;
     v_job UUID;
     v_attempt UUID;
+    v_job_late_success UUID;
+    v_attempt_late_success UUID;
     v_result JSONB;
     v_event_time TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
@@ -108,6 +110,55 @@ BEGIN
           AND provider_payload ?| ARRAY['recipient', 'email', 'phone', 'message', 'body', 'token']
     ) THEN
         RAISE EXCEPTION 'Sensitive provider payload fields were persisted.';
+    END IF;
+
+    -- A later, cryptographically authenticated delivery confirmation
+    -- supersedes a provisional failure when callbacks arrive out of order.
+    INSERT INTO public.notification_jobs (
+        job_reference, recipient_contact, contact_type, channel, purpose,
+        category, digital_gift_id, status, max_attempts, attempt_count,
+        expires_at, idempotency_key
+    ) VALUES (
+        'RWCBTEST0000000000000000000002',
+        '+2348000000001', 'phone', 'sms', 'transactional',
+        'gift_received', '40000000-0000-4000-8000-000000000031',
+        'sent', 3, 1, pg_catalog.clock_timestamp() + INTERVAL '7 days',
+        'stage-9-5-37-late-success-test'
+    ) RETURNING id INTO v_job_late_success;
+
+    INSERT INTO public.notification_attempts (
+        notification_job_id, attempt_number, provider_id, provider_message_id, status
+    ) VALUES (
+        v_job_late_success, 1, v_provider, 'termii-callback-message-late-success-042', 'accepted'
+    ) RETURNING id INTO v_attempt_late_success;
+
+    PERFORM public.record_recipient_notification_delivery_event(
+        'termii', 'termii-callback-message-late-success-042',
+        'termii-event-failure-before-delivery-042', 'failed', v_event_time,
+        '{"provider":"termii","provider_status":"failed"}'::JSONB
+    );
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_jobs
+        WHERE id = v_job_late_success AND status = 'failed'
+    ) THEN
+        RAISE EXCEPTION 'A provider failure callback did not mark the undelivered job failed.';
+    END IF;
+
+    PERFORM public.record_recipient_notification_delivery_event(
+        'termii', 'termii-callback-message-late-success-042',
+        'termii-event-delivered-after-failure-042', 'delivered', v_event_time + INTERVAL '1 second',
+        '{"provider":"termii","provider_status":"delivered"}'::JSONB
+    );
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_jobs
+        WHERE id = v_job_late_success AND status = 'delivered'
+    ) OR NOT EXISTS (
+        SELECT 1 FROM public.notification_attempts
+        WHERE id = v_attempt_late_success AND status = 'delivered'
+    ) THEN
+        RAISE EXCEPTION 'A later provider delivery confirmation did not supersede the earlier failure.';
     END IF;
 
     IF pg_catalog.has_function_privilege(
