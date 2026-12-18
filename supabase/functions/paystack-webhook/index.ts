@@ -238,6 +238,11 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("Atomic gift funding could not be confirmed.");
     }
 
+    const giftActivation = await activatePaidGiftCredentials(
+      service,
+      payment.related_entity_id,
+    );
+
     const audit = createAuditService(service);
     await audit.record({
       category: "payment",
@@ -284,12 +289,7 @@ const handler = createEdgeHandler(async (request, context) => {
       funding: confirmation.data,
       gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus },
     });
-  }
-
-  const giftActivation = await activatePaidGiftCredentials(
-    service,
-    payment.related_entity_id,
-  ); catch (error) {
+  } catch (error) {
     try {
       await service.from("payment_events")
         .update({ processing_status: "failed" })
