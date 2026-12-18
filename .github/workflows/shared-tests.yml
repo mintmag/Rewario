@@ -31,6 +31,8 @@ on:
       - "supabase/functions/recipient-notification-preferences/**"
       - "supabase/functions/send-recipient-notification/**"
       - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "supabase/functions/notification-inbox/**"
+      - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
       - "supabase/config.toml"
       - ".github/workflows/shared-tests.yml"
