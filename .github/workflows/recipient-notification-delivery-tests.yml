@@ -8,6 +8,10 @@ on:
       - "supabase/migrations/040_recipient_notification_provider_routing.sql"
       - "supabase/migrations/041_single_primary_notification_route.sql"
       - "supabase/migrations/042_recipient_notification_provider_delivery_events.sql"
+      - "supabase/migrations/043_notification_inbox_write_boundaries.sql"
+      - "tests/sql/043_notification_inbox_write_boundaries.sql"
+      - "supabase/migrations/043_notification_inbox_write_boundaries.sql"
+      - "tests/sql/043_notification_inbox_write_boundaries.sql"
       - "supabase/functions/recipient-notification-provider-webhooks/**"
       - "tests/sql/042_recipient_notification_provider_callbacks.sql"
       - "supabase/functions/recipient-notification-preferences/**"
@@ -149,7 +153,7 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
 
-      - name: Seed consented notification jobs
+      - name: Apply migration 043\n        env:\n          PGPASSWORD: rewario_ci_only\n        run: |\n          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\\n            -f supabase/migrations/043_notification_inbox_write_boundaries.sql\n\n      - name: Verify migration 043 idempotency\n        env:\n          PGPASSWORD: rewario_ci_only\n        run: |\n          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\\n            -f supabase/migrations/043_notification_inbox_write_boundaries.sql\n\n      - name: Test inbox write boundaries\n        env:\n          PGPASSWORD: rewario_ci_only\n        run: |\n          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\\n            -f tests/sql/043_notification_inbox_write_boundaries.sql\n\n      - name: Seed consented notification jobs
         env:
           PGPASSWORD: rewario_ci_only
         run: |
