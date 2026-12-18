@@ -12,6 +12,7 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import {
   decryptGiftCredentialPayload,
+  type DecryptedGiftCredentialPayload,
   type GiftCredentialSecrets,
 } from "../_shared/gift-credentials.ts";
 import {
@@ -232,7 +233,7 @@ async function deliverOne(
     return "retry_queued";
   }
 
-  let payload;
+  let payload: DecryptedGiftCredentialPayload;
   try {
     payload = await decryptGiftCredentialPayload(
       gift.id,
