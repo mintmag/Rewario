@@ -167,6 +167,10 @@ const handler = createEdgeHandler(async (request, context) => {
     const currencyCode = currencyResult.data.currency_code as string;
     const currencyExponent = currencyResult.data.minor_unit_exponent as number;
 
+    if (currencyCode.trim() !== "NGN" || currencyExponent !== 2) {
+      throw new Error("The active NGN currency precision configuration is inconsistent.");
+    }
+
     const existingResult = await serviceClient
       .from("digital_gifts")
       .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")
