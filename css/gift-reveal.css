@@ -44,3 +44,19 @@
 .redemption-detail-fields{display:grid;gap:.8rem}
 .redemption-detail-field{display:grid;gap:.5rem}
 .redemption-order-panel form button{margin-top:.5rem}
+
+.redemption-history{margin-top:1.5rem;padding-top:1.4rem;border-top:1px solid var(--rw-line)}
+.redemption-history-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.redemption-history-heading h3{margin:0;color:var(--rw-burgundy)}
+.redemption-history-heading .reveal-note{margin:.35rem 0 0}
+.redemption-history-heading button{flex:0 0 auto}
+.redemption-history-list{display:grid;gap:.75rem;margin-top:1rem}
+.redemption-history-item{padding:1rem;border:1px solid var(--rw-line);border-radius:14px;background:#fffcf8}
+.redemption-history-item-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.redemption-history-item-heading strong{color:var(--rw-ink)}
+.redemption-order-status{display:inline-flex;padding:.3rem .55rem;border-radius:999px;background:#f3eee7;color:var(--rw-ink);font-size:.72rem;font-weight:800;text-transform:capitalize;white-space:nowrap}
+.redemption-order-status[data-status=fulfilled]{background:#edf7f0;color:#075b32}
+.redemption-order-status[data-status=failed],.redemption-order-status[data-status=cancelled]{background:#fff0f0;color:#9a1c2b}
+.redemption-history-amount{margin:.6rem 0 0;color:var(--rw-burgundy);font-weight:800;font-size:1.05rem}
+.redemption-history-item .reveal-note{margin:.35rem 0 0}
+@media(max-width:440px){.redemption-history-heading{align-items:flex-start}.redemption-history-item-heading{align-items:flex-start;flex-direction:column}}
