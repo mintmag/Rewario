@@ -38,11 +38,11 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function fromHex(value: string): Uint8Array {
+function fromHex(value: string): Uint8Array<ArrayBuffer> {
   if (!/^(?:[a-f0-9]{2})+$/i.test(value)) {
     throw new Error("Gift credential nonce is invalid.");
   }
-  const bytes = new Uint8Array(value.length / 2);
+  const bytes = new Uint8Array(new ArrayBuffer(value.length / 2));
   for (let index = 0; index < bytes.length; index++) {
     bytes[index] = Number.parseInt(value.slice(index * 2, index * 2 + 2), 16);
   }
@@ -57,15 +57,19 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function fromBase64(value: string): Uint8Array {
+function fromBase64(value: string): Uint8Array<ArrayBuffer> {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
     throw new Error("Gift credential encryption key is not valid Base64.");
   }
   const binary = atob(value);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let index = 0; index < binary.length; index++) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
 }
 
-function validateSecrets(secrets: GiftCredentialSecrets): Uint8Array {
+function validateSecrets(secrets: GiftCredentialSecrets): Uint8Array<ArrayBuffer> {
   if (new TextEncoder().encode(secrets.hashPepper).length < 32) {
     throw new Error("Gift credential hash pepper must contain at least 32 bytes.");
   }
@@ -116,7 +120,7 @@ async function hashCredential(
   return toHex(digest);
 }
 
-function additionalData(giftId: string): Uint8Array {
+function additionalData(giftId: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(
     `rewario:gift-credential-outbox:v${CREDENTIAL_VERSION}:${giftId}`,
   );
