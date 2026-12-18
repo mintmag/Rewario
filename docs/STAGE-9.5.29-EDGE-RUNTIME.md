@@ -21,7 +21,9 @@ The default method allow-list is POST. Each endpoint must declare its own method
 
 ## Validation
 
-The shared CI workflow includes five new Edge runtime tests for standard headers, valid preflight, denied origins, unsupported methods and safe error handling.
+The shared CI workflow passed at commit `d20bea287c5c73e9e0545a2766f99b358ec8cd13`: all shared modules passed `deno check`, and **26 tests passed, 0 failed** (7 shared contract tests + 5 persistent storage tests + 5 audit-store tests + 4 audit-service tests + 5 Edge runtime tests). Run: https://github.com/mintmag/Rewario/actions/runs/50323106224.
+
+The first CI attempt exposed an environment-permission assumption in the shared logger. Environment detection now safely falls back to `production` when the runtime does not grant environment-variable access; logging remains available in restricted test environments.
 
 ## Not performed
 
