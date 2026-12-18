@@ -127,6 +127,9 @@ CREATE TABLE IF NOT EXISTS public.notification_provider_configs (
     country_code CHAR(2),
     channel TEXT NOT NULL,
     environment TEXT NOT NULL,
+    secret_reference TEXT,
+    sender_identifier TEXT,
+    configuration JSONB NOT NULL DEFAULT '{}'::JSONB,
     is_active BOOLEAN NOT NULL DEFAULT FALSE,
     is_primary BOOLEAN NOT NULL DEFAULT FALSE
 );
