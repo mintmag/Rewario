@@ -55,7 +55,21 @@
         <button class="button button-primary button-full" type="submit">Verify redemption secret</button>
       </form>
       <p id="gift-redemption-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
-      <p class="reveal-note">Verification does not deduct gift value or place a redemption order. The redemption catalog and fulfilment choices will be connected in the next development stage.</p>
+      <button id="retry-redemption-options" class="button button-secondary button-full" type="button" hidden>Load redemption options</button>
+      <section id="gift-redemption-order-panel" class="redemption-order-panel" hidden>
+        <h3>Choose how to use your gift value</h3>
+        <p id="redemption-option-description" class="reveal-note"></p>
+        <form id="gift-redemption-order-form">
+          <label for="redemption_option">Redemption option</label>
+          <select id="redemption_option" name="redemption_option" required></select>
+          <label for="redemption_amount">Amount</label>
+          <input id="redemption_amount" name="redemption_amount" type="text" inputmode="decimal" placeholder="e.g. 500.00" required>
+          <div id="redemption-detail-fields" class="redemption-detail-fields"></div>
+          <button class="button button-primary button-full" type="submit">Reserve this amount</button>
+        </form>
+        <p id="gift-redemption-order-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+      </section>
+      <p class="reveal-note">A redemption request reserves the selected amount. The financial ledger is debited only after trusted fulfilment is confirmed. Failed or cancelled requests release the reservation.</p>
     </section>
   </main>
 </body>

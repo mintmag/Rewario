@@ -20,7 +20,7 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({ policy: RATE_LIMIT, identifier: getRequestIpIdentifier(request), store: limiter });
 
   const giftResult = await service.from("digital_gifts")
-    .select("id,status,currency_code,remaining_value_minor,expires_at")
+    .select("id,status,currency_code,currency_exponent,remaining_value_minor,expires_at")
     .eq("gift_reference", input.giftReference)
     .maybeSingle();
   if (giftResult.error) throw new Error("Gift redemption options could not be loaded.");
@@ -62,6 +62,7 @@ const handler = createEdgeHandler(async (request, context) => {
     gift_reference: input.giftReference,
     remaining_value_minor: String(gift.remaining_value_minor),
     currency_code: gift.currency_code,
+    currency_exponent: gift.currency_exponent,
     options: optionsResult.data ?? [],
   }, "Available gift redemption options loaded.", { requestId: context.requestId });
 }, { functionName: "list-gift-redemption-options", allowedMethods: ["POST"] });

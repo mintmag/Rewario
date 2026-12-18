@@ -34,3 +34,13 @@
 .redemption-card form button{margin-top:.5rem}
 
 .reveal-status[data-kind=success]{background:#edf7f0;color:#075b32}
+
+.redemption-order-panel{margin-top:1.4rem;padding-top:1.3rem;border-top:1px solid var(--rw-line)}
+.redemption-order-panel h3{margin:0 0 .7rem;color:var(--rw-burgundy)}
+.redemption-order-panel form{display:grid;gap:.65rem;margin-top:1rem}
+.redemption-order-panel label,.redemption-detail-field label{font-size:.88rem;font-weight:750}
+.redemption-order-panel input,.redemption-order-panel select,.redemption-detail-field input,.redemption-detail-field select{width:100%;min-height:50px;padding:.75rem .9rem;border:1px solid #dcd1c9;border-radius:12px;background:#fff;font:inherit}
+.redemption-order-panel input:focus,.redemption-order-panel select:focus,.redemption-detail-field input:focus,.redemption-detail-field select:focus{border-color:var(--rw-burgundy);outline:3px solid rgba(212,175,104,.25)}
+.redemption-detail-fields{display:grid;gap:.8rem}
+.redemption-detail-field{display:grid;gap:.5rem}
+.redemption-order-panel form button{margin-top:.5rem}
