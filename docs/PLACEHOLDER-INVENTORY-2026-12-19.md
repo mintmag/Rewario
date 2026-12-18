@@ -10,10 +10,10 @@ This is a measurable inventory of files that were one byte in the development br
 - Snapshot commit: `ab201721a0095170952f61131aeeb664b71cf18c`
 - Tracked files in Git tree: 352
 - Files with a recorded size of one byte or less: 84
-- Intentional directory markers (`.gitkeep`): 48
-- Non-marker one-byte files requiring implementation or disposition: 36
+- Intentional directory markers (`.gitkeep`): 49
+- Non-marker one-byte files requiring implementation or disposition: 35
 
-The 36 non-marker files are listed below. They must not be treated as production-ready simply because their paths exist.
+The 35 non-marker files are listed below. They must not be treated as production-ready simply because their paths exist.
 
 ## Customer-facing stylesheets
 
