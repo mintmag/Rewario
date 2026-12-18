@@ -114,4 +114,21 @@ CREATE TABLE public.notification_jobs (
     CONSTRAINT notification_job_expiry_check CHECK (expires_at IS NULL OR scheduled_at IS NULL OR expires_at > scheduled_at)
 );
 
+CREATE TABLE IF NOT EXISTS public.notification_providers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider_code TEXT NOT NULL UNIQUE,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    is_test_mode BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS public.notification_provider_configs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider_id UUID NOT NULL REFERENCES public.notification_providers(id),
+    country_code CHAR(2),
+    channel TEXT NOT NULL,
+    environment TEXT NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    is_primary BOOLEAN NOT NULL DEFAULT FALSE
+);
+
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
