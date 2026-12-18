@@ -157,3 +157,12 @@ Deno.test("Paystack timestamped webhook signature accepts any valid rotation sig
     timestamp,
   ));
 });
+
+Deno.test("Paystack timestamped webhook verifier rejects a non-whsec signing secret", async () => {
+  const adapter = createPaystackAdapter({ webhookSigningSecret: "not-a-webhook-secret" });
+  await assertRejects(() => adapter.verifyWebhookSignature(
+    new TextEncoder().encode("{}"),
+    `t=1797620000,v1=whk_testkey:${"0".repeat(128)}`,
+    1797620000,
+  ));
+});
