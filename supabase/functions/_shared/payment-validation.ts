@@ -5,6 +5,7 @@
  * This module never contacts a provider or mutates financial records.
  */
 import type { PaystackVerifiedTransaction } from "./payment-providers/paystack.ts";
+import type { FlutterwaveVerifiedTransaction } from "./payment-providers/flutterwave.ts";
 
 export interface ExpectedPaystackPayment {
   reference: string;
@@ -40,6 +41,28 @@ export function assertPaystackPaymentMatches(
     !Number.isSafeInteger(verified.amount) ||
     verified.amount <= 0 ||
     BigInt(verified.amount) !== expected.amountMinor ||
+    verified.currency.trim().toUpperCase() !== expected.currency.trim().toUpperCase() ||
+    !verified.customerEmail ||
+    verified.customerEmail.trim().toLowerCase() !== expected.customerEmail.trim().toLowerCase() ||
+    !Number.isSafeInteger(verified.id) ||
+    verified.id <= 0
+  ) {
+    throw new PaystackPaymentMismatchError();
+  }
+}
+
+/** Exact-match guard for Flutterwave Standard collection verification. */
+export function assertFlutterwavePaymentMatches(
+  expected: ExpectedPaystackPayment,
+  verified: FlutterwaveVerifiedTransaction,
+): void {
+  if (
+    !expected.reference ||
+    expected.amountMinor <= 0n ||
+    expected.currency.trim().toUpperCase() !== "NGN" ||
+    !expected.customerEmail ||
+    verified.reference !== expected.reference ||
+    verified.amountMinor !== expected.amountMinor ||
     verified.currency.trim().toUpperCase() !== expected.currency.trim().toUpperCase() ||
     !verified.customerEmail ||
     verified.customerEmail.trim().toLowerCase() !== expected.customerEmail.trim().toLowerCase() ||
