@@ -75,10 +75,13 @@ export class SentGiftsHistory {
     return payload.data;
   }
 
-  async load(reset = false) {
+  async load(reset = false, { preserveOnError = false } = {}) {
     if (this.loading) return;
+    const previous = reset && preserveOnError
+      ? { gifts: this.gifts, offset: this.offset, hasMore: this.hasMore }
+      : null;
     this.loading = true;
-    if (reset) { this.offset = 0; this.gifts = []; }
+    if (reset) { this.offset = 0; this.gifts = []; this.hasMore = false; }
     this.message = "Loading your gifts…";
     this.render();
     try {
@@ -88,6 +91,11 @@ export class SentGiftsHistory {
       this.offset = Number.isInteger(page.pagination?.next_offset) ? page.pagination.next_offset : this.offset + page.gifts.length;
       this.message = this.gifts.length ? "" : "You have not sent any gifts in this category yet.";
     } catch (error) {
+      if (previous) {
+        this.gifts = previous.gifts;
+        this.offset = previous.offset;
+        this.hasMore = previous.hasMore;
+      }
       this.message = error instanceof Error ? error.message : "Your sent gifts could not be loaded.";
     } finally {
       this.loading = false;
@@ -110,7 +118,7 @@ export class SentGiftsHistory {
     refresh.type = "button";
     refresh.disabled = this.loading;
     refresh.setAttribute("aria-label", "Refresh sent gift statuses");
-    refresh.addEventListener("click", () => void this.load(true));
+    refresh.addEventListener("click", () => void this.load(true, { preserveOnError: true }));
     controls.append(refresh);
 
     const filter = element("select", "sent-gifts__filter");
