@@ -24,7 +24,7 @@ The committed runtime config intentionally contains empty values. No live creden
 ## Current implementation
 - Public landing page and mobile-first design system.
 - Customer sign-up, sign-in, email confirmation callback, password reset and password update screens.
-- Authenticated customer dashboard and notification inbox.
+- Authenticated customer dashboard with sender gift history and notification inbox.
 - Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
 - Separate redemption-secret verification and short-lived redemption authorization.
 - Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface. Value is debited only after trusted fulfilment confirmation.
