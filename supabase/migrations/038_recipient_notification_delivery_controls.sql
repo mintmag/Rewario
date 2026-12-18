@@ -30,7 +30,8 @@ SET status = 'queued',
     next_attempt_at = pg_catalog.clock_timestamp(),
     updated_at = pg_catalog.clock_timestamp()
 WHERE category = 'gift_received'
-  AND status = 'processing';
+  AND status = 'processing'
+  AND (claim_token IS NULL OR claimed_at IS NULL OR lease_expires_at IS NULL);
 
 DO $constraints$
 BEGIN
