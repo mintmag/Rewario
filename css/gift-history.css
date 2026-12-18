@@ -1,0 +1,24 @@
+/* Rewario sender gift history */
+.sent-gifts{width:min(100%,920px);margin:2.5rem auto 3rem;color:#171114}
+.sent-gifts__heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.1rem}
+.sent-gifts__eyebrow{margin:0 0 .35rem;color:#720d25;font-size:.72rem;font-weight:800;letter-spacing:.13em}
+.sent-gifts__title{margin:0;font-size:clamp(1.45rem,4vw,2rem)}
+.sent-gifts__intro{margin:.4rem 0 0;color:#655d5f;line-height:1.55}
+.sent-gifts__filter{min-height:44px;max-width:100%;padding:.6rem .8rem;border:1px solid #ded2c4;border-radius:12px;background:#fff;color:#171114;font:inherit}
+.sent-gifts__list{display:grid;gap:.8rem}
+.sent-gifts__card{padding:1rem 1.1rem;border:1px solid #e9e1d8;border-radius:16px;background:#fff}
+.sent-gifts__card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.sent-gifts__reference-label{margin:0 0 .25rem;color:#71696b;font-size:.68rem;font-weight:800;letter-spacing:.1em}
+.sent-gifts__reference{margin:0;color:#720d25;font-size:1rem;overflow-wrap:anywhere}
+.sent-gifts__status{display:inline-flex;align-items:center;min-height:28px;padding:.25rem .65rem;border-radius:999px;background:#f3eee8;color:#51494b;font-size:.72rem;font-weight:750;white-space:nowrap}
+.sent-gifts__status--redeemed,.sent-gifts__status--delivered,.sent-gifts__status--opened{background:#edf7f0;color:#075b32}
+.sent-gifts__status--refunded,.sent-gifts__status--cancelled,.sent-gifts__status--expired{background:#fff0f0;color:#9a1c2b}
+.sent-gifts__values{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:1rem 0 .65rem}
+.sent-gifts__values>div{padding:.75rem;border-radius:12px;background:#fffcf8}
+.sent-gifts__values span{display:block;margin-bottom:.25rem;color:#71696b;font-size:.75rem}
+.sent-gifts__values strong{color:#720d25;font-size:1rem;overflow-wrap:anywhere}
+.sent-gifts__date{margin:.5rem 0 0;color:#71696b;font-size:.76rem}
+.sent-gifts__message{min-height:1.5rem;margin:1rem 0;color:#655d5f;line-height:1.5}
+.sent-gifts__more{display:block;min-height:44px;margin:1rem auto;padding:.65rem 1.1rem;border:1px solid #ded2c4;border-radius:999px;background:#fff;color:#720d25;font:inherit;font-weight:700}
+.sent-gifts button:focus-visible,.sent-gifts select:focus-visible{outline:3px solid #d4af68;outline-offset:3px}
+@media(max-width:560px){.sent-gifts__heading{align-items:flex-start;flex-direction:column}.sent-gifts__filter{width:100%}.sent-gifts__values{grid-template-columns:1fr}}
