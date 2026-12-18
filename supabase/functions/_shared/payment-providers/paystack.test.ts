@@ -97,3 +97,63 @@ Deno.test("Paystack provider HTTP errors are returned as safe failures", async (
     "Payment provider rejected the request.",
   );
 });
+
+Deno.test("Paystack timestamped webhook signature validates raw body and timestamp", async () => {
+  const rawBody = new TextEncoder().encode('{"event":"charge.success","data":{"amount":125050}}');
+  const timestamp = 1_797_620_000;
+  const signingSecret = "whsec_test_signing_secret";
+  const prefix = new TextEncoder().encode(`${timestamp}.`);
+  const signed = new Uint8Array(prefix.length + rawBody.length);
+  signed.set(prefix);
+  signed.set(rawBody, prefix.length);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(signingSecret),
+    { name: "HMAC", hash: "SHA-512" },
+    false,
+    ["sign"],
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, signed));
+  const hex = Array.from(digest).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const adapter = createPaystackAdapter({ webhookSigningSecret: signingSecret });
+  assert(await adapter.verifyWebhookSignature(
+    rawBody,
+    `t=${timestamp},v1=whk_testkey:${hex}`,
+    timestamp,
+  ));
+  assertFalse(await adapter.verifyWebhookSignature(
+    rawBody,
+    `t=${timestamp - 301},v1=whk_testkey:${hex}`,
+    timestamp,
+  ));
+  assertFalse(await adapter.verifyWebhookSignature(
+    new TextEncoder().encode("{}"),
+    `t=${timestamp},v1=whk_testkey:${hex}`,
+    timestamp,
+  ));
+});
+
+Deno.test("Paystack timestamped webhook signature accepts any valid rotation signature", async () => {
+  const rawBody = new TextEncoder().encode('{"event":"charge.success"}');
+  const timestamp = 1_797_620_000;
+  const signingSecret = "whsec_rotation_secret";
+  const prefix = new TextEncoder().encode(`${timestamp}.`);
+  const signed = new Uint8Array(prefix.length + rawBody.length);
+  signed.set(prefix);
+  signed.set(rawBody, prefix.length);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(signingSecret),
+    { name: "HMAC", hash: "SHA-512" },
+    false,
+    ["sign"],
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, signed));
+  const hex = Array.from(digest).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const adapter = createPaystackAdapter({ webhookSigningSecret: signingSecret });
+  assert(await adapter.verifyWebhookSignature(
+    rawBody,
+    `t=${timestamp},v1=whk_oldkey:${"0".repeat(128)},v1=whk_newkey:${hex}`,
+    timestamp,
+  ));
+});
