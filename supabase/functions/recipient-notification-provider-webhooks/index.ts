@@ -181,7 +181,6 @@ function normalizeResend(body: Record<string, unknown>, eventId: string): Normal
     "email.sent": "sent",
     "email.delivered": "delivered",
     "email.bounced": "undelivered",
-    "email.complained": "undelivered",
     "email.failed": "failed",
     "email.delivery_delayed": "sent",
   };
