@@ -28,6 +28,7 @@ on:
       - "supabase/functions/send-notification/**"
       - "supabase/functions/recipient-notification-preferences/**"
       - "supabase/functions/send-recipient-notification/**"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
       - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
       - "supabase/config.toml"
       - ".github/workflows/shared-tests.yml"
