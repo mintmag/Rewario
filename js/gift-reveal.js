@@ -123,7 +123,7 @@ redemptionForm?.addEventListener("submit", async (event) => {
     if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(secret)) {
       throw new Error("Enter the 20-character redemption secret provided separately by the sender.");
     }
-    const { data, error } = await getSupabaseClient().functions.invoke("redeem-gift", {
+    const { data, error } = await getSupabaseClient().functions.invoke("authorize-gift-redemption", {
       body: { gift_reference: currentGiftReference, redemption_secret: secret },
     });
     if (error) {

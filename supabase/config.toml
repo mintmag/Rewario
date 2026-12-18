@@ -41,7 +41,7 @@ verify_jwt = false
 [functions.reveal-gift]
 verify_jwt = false
 
-# Account-free recipient redemption-secret verification. The endpoint
-# performs its own HMAC verification, persistent rate limits and RPC checks.
-[functions.redeem-gift]
+# Account-free recipient redemption-secret authorization. This verifies the
+# separate secret and creates a scoped session; it does not redeem or debit value.
+[functions.authorize-gift-redemption]
 verify_jwt = false

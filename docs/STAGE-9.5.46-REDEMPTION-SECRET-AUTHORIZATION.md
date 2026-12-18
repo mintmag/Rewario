@@ -1,7 +1,7 @@
 # Stage 9.5.46 — Separate Recipient Redemption-Secret Authorization
 
 ## Delivered
-- Adds a strict public `redeem-gift` authorization endpoint for recipients who do not have a Rewario account.
+- Adds a strict public `authorize-gift-redemption` authorization endpoint for recipients who do not have a Rewario account.
 - Accepts only the gift reference and the separate 20-character redemption secret.
 - Verifies the redemption secret using the gift-scoped HMAC-SHA256 scheme and constant-time comparison.
 - Applies persistent rate limits per source IP and gift reference.
