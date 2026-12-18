@@ -9,7 +9,7 @@ Deno.test("Meta WhatsApp sends only an approved template message", async () => {
   const adapter = createMetaWhatsAppAdapter({
     accessToken: "meta-test-token",
     phoneNumberId: "123456789012345",
-    graphApiVersion: "v23.0",
+    graphApiVersion: "v27.0",
     fetchImpl: async (input, init) => {
       capturedUrl = String(input);
       capturedHeaders = new Headers(init?.headers);
@@ -22,11 +22,10 @@ Deno.test("Meta WhatsApp sends only an approved template message", async () => {
   const result = await adapter.sendTemplate({
     to: "+2348012345678",
     templateName: "rewario_gift_reveal",
-    languageCode: "en",
+    languageCode: "en_US",
     bodyParameters: [{ type: "text", text: "RW123456" }],
-    idempotencyReference: "gift-credential/12345678",
   });
-  assertEquals(capturedUrl, "https://graph.facebook.com/v23.0/123456789012345/messages");
+  assertEquals(capturedUrl, "https://graph.facebook.com/v27.0/123456789012345/messages");
   assertEquals(capturedHeaders.get("Authorization"), "Bearer meta-test-token");
   assertEquals(capturedBody.to, "2348012345678");
   assertEquals(capturedBody.type, "template");
@@ -39,7 +38,7 @@ Deno.test("Meta WhatsApp rejects unapproved template identifiers and invalid des
   const adapter = createMetaWhatsAppAdapter({
     accessToken: "meta-test-token",
     phoneNumberId: "123456789012345",
-    graphApiVersion: "v23.0",
+    graphApiVersion: "v27.0",
     fetchImpl: async () => new Response(JSON.stringify({
       messages: [{ id: "wamid.test-message-123" }],
     }), { status: 200 }),
@@ -49,7 +48,6 @@ Deno.test("Meta WhatsApp rejects unapproved template identifiers and invalid des
     templateName: "Free form text is not a template",
     languageCode: "en_US",
     bodyParameters: [],
-    idempotencyReference: "gift-credential/12345678",
   }));
   await assertRejects(() => adapter.sendTemplate({
     to: "08012345678",
@@ -64,7 +62,7 @@ Deno.test("Meta WhatsApp marks network errors as uncertain and does not auto-ret
   const adapter = createMetaWhatsAppAdapter({
     accessToken: "meta-test-token",
     phoneNumberId: "123456789012345",
-    graphApiVersion: "v23.0",
+    graphApiVersion: "v27.0",
     fetchImpl: async () => { throw new Error("socket timeout"); },
   });
   const error = await assertRejects(
