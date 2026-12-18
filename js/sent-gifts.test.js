@@ -15,10 +15,10 @@ class TestElement {
   addEventListener(name, callback) { this.listeners[name] = callback; }
 }
 
-function withDocument(run) {
+async function withDocument(run) {
   const previous = globalThis.document;
   globalThis.document = { createElement: (tag) => new TestElement(tag) };
-  try { return run(); }
+  try { return await run(); }
   finally {
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;
