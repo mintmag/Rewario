@@ -7,6 +7,12 @@ on:
       - "supabase/migrations/039_recipient_notification_optout_tokens.sql"
       - "supabase/migrations/040_recipient_notification_provider_routing.sql"
       - "supabase/migrations/041_single_primary_notification_route.sql"
+      - "supabase/migrations/042_recipient_notification_provider_delivery_events.sql"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "tests/sql/042_recipient_notification_provider_callbacks.sql"
+      - "supabase/migrations/042_recipient_notification_provider_delivery_events.sql"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "tests/sql/042_recipient_notification_provider_callbacks.sql"
       - "supabase/functions/recipient-notification-preferences/**"
       - "supabase/functions/send-recipient-notification/**"
       - "supabase/config.toml"
@@ -128,6 +134,21 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f supabase/migrations/041_single_primary_notification_route.sql
 
+
+      - name: Apply migration 042
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\
+            -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
+
+      - name: Verify migration 042 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\
+            -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
+
       - name: Seed consented notification jobs
         env:
           PGPASSWORD: rewario_ci_only
@@ -141,3 +162,10 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
             -f tests/sql/038_recipient_notification_delivery_smoke.sql
+
+      - name: Test provider delivery callbacks and monotonic status
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \\
+            -f tests/sql/042_recipient_notification_provider_callbacks.sql
