@@ -176,7 +176,13 @@ BEGIN
            WHERE id = '40000000-0000-4000-8000-000000000002') <> 'draft'
        OR (SELECT payment_transaction_id FROM public.digital_gifts
            WHERE id = '40000000-0000-4000-8000-000000000002') IS NOT NULL
+       OR (SELECT remaining_value_minor FROM public.digital_gifts
+           WHERE id = '40000000-0000-4000-8000-000000000002') <> 0
+       OR (SELECT balance_minor FROM public.gift_value_accounts
+           WHERE gift_id = '40000000-0000-4000-8000-000000000002') <> 0
        OR (SELECT count(*) FROM public.gift_value_ledger_entries
+           WHERE gift_id = '40000000-0000-4000-8000-000000000002') <> 0
+       OR (SELECT count(*) FROM public.gift_events
            WHERE gift_id = '40000000-0000-4000-8000-000000000002') <> 0
     THEN
         RAISE EXCEPTION 'Failed funding attempt left partial financial changes.';
