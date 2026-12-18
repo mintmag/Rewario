@@ -3,6 +3,8 @@
  * Validation is deliberately independent of Supabase so the request
  * contract can be regression-tested without database credentials.
  */
+import { ValidationError } from "./validation.ts";
+
 export const INBOX_PAGE_SIZE_DEFAULT = 20;
 export const INBOX_PAGE_SIZE_MAX = 50;
 export const INBOX_OFFSET_MAX = 10000;
@@ -33,19 +35,19 @@ export function parseInboxPageParameters(params: URLSearchParams): {
   const rawUnread = params.get("unread_only");
 
   if (rawArchived !== null && rawArchived !== "true" && rawArchived !== "false") {
-    throw new Error("include_archived must be true or false.");
+    throw new ValidationError("include_archived must be true or false.");
   }
   if (rawUnread !== null && rawUnread !== "true" && rawUnread !== "false") {
-    throw new Error("unread_only must be true or false.");
+    throw new ValidationError("unread_only must be true or false.");
   }
 
   const limit = rawLimit === null ? INBOX_PAGE_SIZE_DEFAULT : Number(rawLimit);
   const offset = rawOffset === null ? 0 : Number(rawOffset);
   if (!Number.isInteger(limit) || limit < 1 || limit > INBOX_PAGE_SIZE_MAX) {
-    throw new Error("limit must be an integer between 1 and 50.");
+    throw new ValidationError("limit must be an integer between 1 and 50.");
   }
   if (!Number.isInteger(offset) || offset < 0 || offset > INBOX_OFFSET_MAX) {
-    throw new Error("offset must be an integer between 0 and 10000.");
+    throw new ValidationError("offset must be an integer between 0 and 10000.");
   }
 
   return {
@@ -58,27 +60,27 @@ export function parseInboxPageParameters(params: URLSearchParams): {
 
 export function parseInboxCommand(value: unknown): InboxCommand {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("A valid notification inbox action is required.");
+    throw new ValidationError("A valid notification inbox action is required.");
   }
   const body = value as Record<string, unknown>;
   if (Object.keys(body).some((key) => key !== "action" && key !== "notification_id")) {
-    throw new Error("The notification inbox request contains unsupported fields.");
+    throw new ValidationError("The notification inbox request contains unsupported fields.");
   }
   const action = body.action;
   const allowed: readonly string[] = [
     "mark_read", "mark_unread", "archive", "unarchive", "mark_all_read",
   ];
   if (typeof action !== "string" || !allowed.includes(action)) {
-    throw new Error("The requested notification inbox action is not supported.");
+    throw new ValidationError("The requested notification inbox action is not supported.");
   }
   if (action === "mark_all_read") {
     if (body.notification_id !== undefined) {
-      throw new Error("mark_all_read does not accept a notification_id.");
+      throw new ValidationError("mark_all_read does not accept a notification_id.");
     }
     return { action };
   }
   if (typeof body.notification_id !== "string" || !UUID_PATTERN.test(body.notification_id)) {
-    throw new Error("A valid notification_id is required.");
+    throw new ValidationError("A valid notification_id is required.");
   }
   return { action: action as InboxAction, notificationId: body.notification_id };
 }
