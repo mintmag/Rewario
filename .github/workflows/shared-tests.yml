@@ -30,4 +30,4 @@ jobs:
           deno-version: v2.x
 
       - name: Run shared infrastructure tests
-        run: deno test --no-check supabase/functions/_shared/shared.test.ts
+        run: deno test supabase/functions/_shared/shared.test.ts
