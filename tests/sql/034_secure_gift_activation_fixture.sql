@@ -1,6 +1,6 @@
--- Isolated PostgreSQL contract fixture for migration 033.
+-- Isolated PostgreSQL contract fixture for migration 034.
 -- This deliberately models only the table/function contracts consumed by
--- migration 033; it is not a replacement for the full Supabase migrations.
+-- secure gift activation; it is not a replacement for the full Supabase migrations.
 
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
@@ -46,6 +46,10 @@ CREATE TABLE public.digital_gifts (
     currency_code CHAR(3) NOT NULL,
     currency_exponent SMALLINT NOT NULL,
     payment_transaction_id UUID,
+    gift_reference TEXT NOT NULL UNIQUE,
+    reveal_pin_hash TEXT NOT NULL,
+    redemption_secret_hash TEXT NOT NULL,
+    sender_message TEXT NOT NULL,
     status TEXT NOT NULL,
     activated_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
