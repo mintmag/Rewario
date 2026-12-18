@@ -7,7 +7,7 @@ BEGIN
   SELECT count(*) INTO v_before FROM public.gift_access_sessions;
 
   v_result := public.create_gift_redemption_session(
-    '40000000-0000-4000-8000-000000000005', repeat('a',64),
+    '40000000-0000-4000-8000-000000000005', repeat('1',64),
     pg_catalog.clock_timestamp() + INTERVAL '10 minutes', NULL
   );
   IF v_result->>'gift_status' <> 'opened'
@@ -17,7 +17,7 @@ BEGIN
   THEN RAISE EXCEPTION 'Opened gift redemption authorization session was not created correctly.'; END IF;
 
   v_result := public.create_gift_redemption_session(
-    '40000000-0000-4000-8000-000000000006', repeat('b',64),
+    '40000000-0000-4000-8000-000000000006', repeat('2',64),
     pg_catalog.clock_timestamp() + INTERVAL '10 minutes', NULL
   );
   IF v_result->>'gift_status' <> 'partially_redeemed'
