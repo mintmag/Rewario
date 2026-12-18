@@ -25,7 +25,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .maybeSingle();
   if (giftResult.error) throw new Error("Gift redemption options could not be loaded.");
   const gift = giftResult.data;
-  if (!gift || !["opened","partially_redeemed"].includes(gift.status) ||
+  if (!gift || !["opened","partially_redeemed"].includes(gift.status) || BigInt(String(gift.remaining_value_minor)) <= 0n ||
       (gift.expires_at && new Date(gift.expires_at).getTime() <= Date.now())) {
     return notFoundResponse("The gift or redemption session is unavailable.", { requestId: context.requestId });
   }
@@ -53,9 +53,10 @@ const handler = createEdgeHandler(async (request, context) => {
     .order("display_order", { ascending: true });
   if (optionsResult.error) throw new Error("Redemption options could not be loaded.");
 
-  await service.from("gift_access_sessions")
+  const touchResult = await service.from("gift_access_sessions")
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", sessionResult.data.id);
+  if (touchResult.error) throw new Error("Redemption session could not be refreshed.");
 
   return successResponse({
     gift_reference: input.giftReference,

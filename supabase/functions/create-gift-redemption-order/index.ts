@@ -9,7 +9,7 @@ import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { parseGiftRedemptionOrderInput } from "../_shared/gift-redemption-orders.ts";
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
-import { conflictResponse, createdResponse, notFoundResponse } from "../_shared/response.ts";
+import { conflictResponse, createdResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
 
 const IP_RATE_LIMIT: RateLimitPolicy = { name: "gift-redemption-order-ip", limit: 30, windowSeconds: 900 };
 const GIFT_RATE_LIMIT: RateLimitPolicy = { name: "gift-redemption-order-gift", limit: 10, windowSeconds: 900 };
@@ -74,7 +74,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const data = result.data as Record<string, unknown>;
   const message = "Your redemption request is reserved. Gift value will be debited only after fulfilment is confirmed.";
   return data.replayed === true
-    ? createdResponse(data, message, { requestId: context.requestId })
+    ? successResponse(data, message, { requestId: context.requestId })
     : createdResponse(data, message, { requestId: context.requestId });
 }, { functionName: "create-gift-redemption-order", allowedMethods: ["POST"] });
 
