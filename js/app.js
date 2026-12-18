@@ -2,6 +2,7 @@ import { getRuntimeConfig } from "./config.js";
 import { getSupabaseClient } from "./supabase.js";
 import { getVerifiedUser, signOut } from "./auth.js";
 import { mountNotificationInbox } from "./notifications.js";
+import { mountSentGiftsHistory } from "./sent-gifts.js";
 
 const status = document.querySelector("#dashboard-status");
 const logout = document.querySelector("#sign-out");
@@ -20,6 +21,11 @@ try {
   } else {
     const welcome = document.querySelector(".dashboard-welcome h1");
     if (welcome) welcome.textContent = "Welcome back.";
+    mountSentGiftsHistory({
+      root: document.querySelector("#sent-gifts-history"),
+      supabase,
+      supabaseUrl: config.supabaseUrl,
+    });
     mountNotificationInbox({
       root: document.querySelector("#notification-inbox"),
       supabase,
