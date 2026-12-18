@@ -25,15 +25,18 @@ BEGIN
         ALTER TABLE public.notification_jobs
         ADD CONSTRAINT notification_jobs_lease_state_valid
         CHECK (
-            (status = 'processing'
-                AND claim_token IS NOT NULL
-                AND claimed_at IS NOT NULL
-                AND lease_expires_at IS NOT NULL)
-            OR
-            (status <> 'processing'
-                AND claim_token IS NULL
-                AND claimed_at IS NULL
-                AND lease_expires_at IS NULL)
+            category <> 'gift_received'
+            OR (
+                (status = 'processing'
+                    AND claim_token IS NOT NULL
+                    AND claimed_at IS NOT NULL
+                    AND lease_expires_at IS NOT NULL)
+                OR
+                (status <> 'processing'
+                    AND claim_token IS NULL
+                    AND claimed_at IS NULL
+                    AND lease_expires_at IS NULL)
+            )
         );
     END IF;
 END;
@@ -94,11 +97,11 @@ DECLARE
     v_count INTEGER := 0;
 BEGIN
     IF p_contact IS NULL OR pg_catalog.length(pg_catalog.btrim(p_contact)) NOT BETWEEN 3 AND 320
-       OR p_contact_type NOT IN ('phone', 'email', 'whatsapp')
-       OR p_channel NOT IN ('sms', 'email', 'whatsapp')
-       OR p_purpose NOT IN ('transactional', 'service', 'security', 'marketing', 'operational')
-       OR p_reason NOT IN ('recipient_opt_out', 'complaint', 'invalid_contact', 'administrator')
-       OR p_source NOT IN ('recipient', 'provider', 'administrator', 'system')
+       OR p_contact_type IS NULL OR p_contact_type NOT IN ('phone', 'email', 'whatsapp')
+       OR p_channel IS NULL OR p_channel NOT IN ('sms', 'email', 'whatsapp')
+       OR p_purpose IS NULL OR p_purpose NOT IN ('transactional', 'service', 'security', 'marketing', 'operational')
+       OR p_reason IS NULL OR p_reason NOT IN ('recipient_opt_out', 'complaint', 'invalid_contact', 'administrator')
+       OR p_source IS NULL OR p_source NOT IN ('recipient', 'provider', 'administrator', 'system')
     THEN
         RAISE EXCEPTION 'Notification suppression request is invalid.';
     END IF;
@@ -135,7 +138,7 @@ BEGIN
     GET DIAGNOSTICS v_count = ROW_COUNT;
 
     UPDATE public.notification_jobs j
-    SET status = CASE WHEN j.status = 'processing' THEN 'cancelled' ELSE 'cancelled' END,
+    SET status = 'cancelled',
         claim_token = NULL,
         claimed_at = NULL,
         lease_expires_at = NULL,
