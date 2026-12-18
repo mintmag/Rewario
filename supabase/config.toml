@@ -2,6 +2,10 @@
 # The actual linked Supabase project is selected separately by the operator.
 project_id = "rewario"
 
+# Match the connected REWARIO project's PostgreSQL major version.
+[db]
+major_version = 17
+
 # Paystack authenticates this public webhook using its cryptographic
 # signature over the exact raw request body. Supabase JWT auth must be
 # disabled only for this provider callback; all customer Edge Functions
