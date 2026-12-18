@@ -1,1 +1,32 @@
 # Rewario
+
+Rewario is a Nigeria-first gifting platform being built as a mobile-first Progressive Web App.
+
+## Product principles
+- **Rewario Gifts:** value-first digital gifting. A sender can send Rewario Credit with a personal message; the recipient chooses eligible redemption options independently.
+- **Rewario Surprises:** a separate physical gifting service. A personalized printed card can be the complete gift and can be delivered in Rewario-branded packaging.
+- **Gift Concierge:** optional guidance, never a required part of sending a gift.
+- **Security:** gift reveal credentials and redemption secrets are separate; private customer data is never cached offline.
+- **Payments:** Paystack primary in Nigeria, Flutterwave secondary. No silent provider failover.
+- No cryptocurrency or token functionality is included.
+
+## Frontend configuration
+1. Edit `js/runtime-config.js`.
+2. Set `supabaseUrl` to the Supabase Project URL.
+3. Set `supabasePublishableKey` to the Supabase Publishable key (legacy anon key temporarily accepted).
+4. Never put a Supabase secret/service-role key, payment secret, webhook secret or provider credential in browser files.
+5. In Supabase Auth URL Configuration, set the deployed website as Site URL and allow:
+   - `/auth/callback.html`
+   - `/auth/reset-password.html`
+
+The committed runtime config intentionally contains empty values. No live credentials are stored here.
+
+## Current implementation
+- Public landing page and mobile-first design system.
+- Customer sign-up, sign-in, email confirmation callback, password reset and password update screens.
+- Authenticated customer dashboard and notification inbox.
+- PWA manifest, plain seal app icon, service worker and offline fallback.
+- Private customer/admin pages are network-only; authenticated data is not cached.
+
+## Backend and deployment
+Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.

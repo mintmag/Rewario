@@ -3,5 +3,3 @@ Allow: /
 Disallow: /customer/
 Disallow: /admin/
 Disallow: /auth/
-
-Sitemap: https://rewario.com/sitemap.xml
