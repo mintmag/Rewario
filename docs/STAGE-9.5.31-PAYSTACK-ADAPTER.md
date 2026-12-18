@@ -230,3 +230,17 @@ Required additional Edge secret: `REWARIO_NOTIFICATION_WORKER_SECRET` (at least 
 This worker currently delivers credentials to the sender's verified email only. Recipient-facing gift notifications over SMS/WhatsApp/email, provider callbacks, delivery reconciliation and voice-call escalation remain subsequent work. No live messages have been sent.
 
 The worker is implemented but no cron schedule has been installed. A trusted scheduler must POST `{"batch_size":5}` to the Edge Function with the `x-rewario-worker-secret` header after the production Resend route and Edge secrets are configured.
+
+
+## Stage 9.5.35 — Recipient notification consent and queue
+
+Added migration `037_gift_notification_consent_and_queue.sql`:
+
+- Gift creation accepts `recipient_notification_consent`; it defaults to `false`. Setting it to `true` is valid only when at least one recipient contact is supplied.
+- The sender attestation is recorded separately for each provided channel: recipient email, WhatsApp number and SMS number. The evidence records the attestation version, sender account and gift reference context.
+- Consent records are linked to the gift and sender, and duplicate submissions are idempotent.
+- After secure activation, Rewario creates one recipient-facing transactional notification job for each channel with a current, matching, granted consent.
+- Jobs keep SMS and WhatsApp destinations separate. They contain only a template code, gift reference and optional sender display metadata. They do not contain the reveal PIN or redemption secret and do not require a recipient account.
+- No recipient notification job is created when the sender has not explicitly attested consent. A changed contact value or withdrawn/expired consent does not qualify for new jobs.
+
+The frontend must display a clear checkbox stating that the recipient has agreed to receive a one-time gift notification through every contact channel entered. Recipient-facing notification jobs are queued only; their delivery worker, channel templates, consent re-check at send time and opt-out handling remain subsequent work.
