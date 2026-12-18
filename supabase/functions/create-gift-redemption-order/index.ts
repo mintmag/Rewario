@@ -63,7 +63,7 @@ const handler = createEdgeHandler(async (request, context) => {
   });
 
   if (result.error) {
-    const rpcError = result.error as { code?: string };
+    const rpcError = result.error as { code?: string; message?: string };
     if (rpcError.code === "P0001") {
       const reason = typeof rpcError.message === "string" ? rpcError.message : "";
       if (/session/i.test(reason)) {
