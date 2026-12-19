@@ -73,3 +73,11 @@ Added a strict server-side request contract and Deno regression tests for sendin
 - Stores recipient delivery details and physical-card personalisation in the existing `surprise_orders` schema. The database's order-created event trigger records the initial draft event.
 - The endpoint creates an unpaid `draft` only. Pricing is explicitly marked `not_yet_calculated`; it does not quote a fee, create a payment, initiate printing/packaging/delivery, or contact the recipient.
 - Product-only and product-plus-card requests remain rejected. No database migration was applied to the connected Supabase project and the Edge Function was not deployed.
+
+
+## Stage 9.5.73 — Rewario Surprises trusted card pricing engine
+
+- Added a pure server-side calculator for explicit card, printing, packaging, delivery, service, other, tax and discount components.
+- Uses integer NGN kobo throughout; rejects malformed/fractional amounts, missing or duplicate components, invalid quote windows and discounts above the gross amount.
+- Produces an auditable, versioned line-item pricing snapshot with pricing-rule provenance.
+- This is the calculation core only. Active rule selection, delivery-zone validation, quote persistence and checkout remain subsequent stages; no fees are invented or seeded.
