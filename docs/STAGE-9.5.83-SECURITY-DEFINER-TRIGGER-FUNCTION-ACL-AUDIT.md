@@ -51,3 +51,18 @@ This is a static source review, not proof of the effective ACL after the entire 
 ## Scope and limitations
 
 This finding does not prove current data exposure or successful exploitation. It identifies an ACL omission in the repository's migration source that should be corrected before Rewario application migrations are deployed. No migration file was edited in place, no live SQL was executed, and no hosted Supabase settings were changed.
+
+## Extended source review: migrations 025–046
+
+A second static pass reviewed the SQL function definitions and their explicit privilege statements across migrations 025–046. It found SECURITY DEFINER routines in migrations 025–027, 029–030, 033–034, 036–040, 042 and 044–046. The definitions were checked against function-specific revocations in the creating migration or, where a later migration used `CREATE OR REPLACE FUNCTION`, against the earlier ACL hardening for that same function identity.
+
+No additional confirmed missing function-execution revocation was identified in migrations 025–046. The review deliberately did not classify every same-file absence as a defect: for example, a function redefinition can retain the ACL established by its earlier creation, and ordinary SECURITY INVOKER helpers do not require the SECURITY DEFINER treatment described in this audit. The trigger helper introduced in migration 047 is different: it is a newly created SECURITY DEFINER trigger function, and the reviewed migration chain contains no earlier ACL revocation for that function identity.
+
+This conclusion is limited to source-level function ACL statements in the reviewed migration files. It does not establish the effective runtime ACL after the full chain, default privileges, role membership, grants made outside migrations, or hosted platform behaviour. Those require the planned isolated migration-chain run and PostgreSQL catalog assertions.
+
+## Audit method and verification state
+
+- Reviewed the function definitions and function-specific `REVOKE ALL ON FUNCTION` / `GRANT EXECUTE ON FUNCTION` statements in migrations 025–046.
+- Cross-checked redefined function identities against earlier migrations rather than treating each migration as an isolated ACL state.
+- Kept the migration 047 trigger-function omission as the only confirmed source-level gap found in this pass.
+- No SQL was run against the hosted database, no migration was created or applied, and no CI result is claimed for this expanded static review.
