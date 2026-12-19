@@ -30,8 +30,13 @@ WITH u AS (
   ) VALUES (
     'paystack', 'Paystack Checkout Initialization Test', TRUE, TRUE, FALSE
   )
-  ON CONFLICT (provider_code) DO UPDATE SET provider_name = EXCLUDED.provider_name
+  ON CONFLICT (provider_code) DO NOTHING
   RETURNING id
+), provider AS (
+  SELECT id FROM p
+  UNION ALL
+  SELECT id FROM public.payment_providers WHERE provider_code = 'paystack'
+  LIMIT 1
 ), t AS (
   INSERT INTO public.payment_transactions (
     user_id, country_id, provider_id, currency_code, currency_exponent,
@@ -43,11 +48,11 @@ WITH u AS (
     'pending', 'RWG-TEST-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
     NULL, 'checkout-init-' || replace(gen_random_uuid()::text, '-', ''),
     'gift', gen_random_uuid()
-  FROM u CROSS JOIN p CROSS JOIN public.countries c
+  FROM u CROSS JOIN provider p CROSS JOIN public.countries c
   WHERE c.iso2 = 'NG'
   RETURNING id, user_id, provider_id
 )
-SELECT (SELECT id FROM u) || '|' || (SELECT id FROM p) || '|' || (SELECT id FROM t);
+SELECT (SELECT id FROM u) || '|' || (SELECT id FROM provider) || '|' || (SELECT id FROM t);
 SQL
 )"
 IFS='|' read -r USER_ID PROVIDER_ID PAYMENT_ID <<< "$FIXTURE"
