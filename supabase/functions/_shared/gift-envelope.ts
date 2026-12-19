@@ -129,7 +129,7 @@ export function validateDigitalEnvelopeAssets(
     ) {
       throw new Error("Unsafe envelope asset storage path.");
     }
-    if (mime !== "image/png" && mime !== "image/jpeg" && mime !== "image/webp" && mime !== "image/svg+xml") {
+    if (mime !== "image/png" && mime !== "image/jpeg" && mime !== "image/webp") {
       throw new Error("Unsupported envelope asset MIME type.");
     }
     if (typeof item.active !== "boolean" || typeof item.required !== "boolean") {
