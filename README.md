@@ -47,4 +47,6 @@ Sender gift history refresh now has regression tests for failed-refresh recovery
 
 The complete Supabase migration chain now has a dedicated clean-stack bootstrap workflow. It validates all 47 migrations, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project.
 
-The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap is being rerun against the corrected migration chain; no live Supabase database was modified.
+The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
+
+Customer authentication screens use allow-listed, user-safe error messages rather than displaying raw provider diagnostics (Stage 9.5.65).
