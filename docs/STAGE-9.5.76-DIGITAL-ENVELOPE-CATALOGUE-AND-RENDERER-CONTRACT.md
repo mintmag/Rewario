@@ -193,4 +193,6 @@ The implementation is not complete until all of the following are verified:
 
 **Specified:** distinct digital envelope catalogue boundary, required asset roles, renderer configuration constraints, sender selection/snapshot requirements, reveal sequence, accessibility and security acceptance criteria.
 
-**Not yet implemented:** database catalogue, migration, catalogue API, sender selection UI, preview renderer, draft snapshot integration, recipient animation and automated tests. These remain the next code implementation work and must not be marked complete based on this specification alone.
+**Implemented in this stage:** pure server-side contract validation in `supabase/functions/_shared/gift-envelope.ts` for bounded renderer configuration, reduced-motion fallback, allowed asset roles, safe storage-path/MIME checks, required active envelope layers, and published/active/versioned Gifts-only design eligibility. Regression tests are in `supabase/functions/_shared/gift-envelope.test.ts` and are included in the shared test workflow.
+
+**Not yet implemented:** database catalogue, migration, catalogue API, sender selection UI, live composition preview, draft snapshot integration, recipient animation and end-to-end reveal integration. CI execution for the new tests must be checked against the resulting branch head; a configured workflow is not itself proof of a passing run. These remain the next code implementation work and must not be marked complete based on the contract/helper alone.
