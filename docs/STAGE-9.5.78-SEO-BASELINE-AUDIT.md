@@ -68,3 +68,14 @@ The manifest and installable PWA shell are useful product foundations, not a sub
 - Production readiness: not achieved.
 
 No production deployment, domain verification, analytics activation or live account configuration occurred.
+
+
+## 7. Initial safe indexing remediation
+
+After the baseline findings were recorded:
+
+- Added robots noindex/nofollow metadata to the guest recipient reveal page. Guest access remains available; this changes search indexing directives, not the reveal API or credential flow.
+- Added robots noindex/nofollow metadata to all five current authentication pages: callback, forgot password, login, reset password and signup.
+- Removed the /auth/ crawl block from robots.txt so compliant crawlers can fetch those pages and observe their explicit noindex directive.
+- Kept /customer/ and /admin/ disallowed in robots.txt while their complete nested page inventory and deployment-level response-header policy remain to be audited. The crawl block is not a substitute for authentication or a final de-indexing guarantee.
+- Did not add canonical or sitemap URLs because the production hostname is not confirmed.
