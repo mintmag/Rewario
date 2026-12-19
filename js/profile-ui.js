@@ -1,6 +1,7 @@
 import { getRuntimeConfig } from "./config.js";
 import { getSupabaseClient } from "./supabase.js";
 import { createProfileService } from "./services/profile.service.js";
+import { watchForSignOut } from "./session-guard.js";
 import { getPublicErrorMessage, showStatusMessage } from "./error-handler.js";
 
 const form = document.querySelector("[data-profile-form]");
@@ -19,13 +20,21 @@ function readValue(name) {
 if (form) {
   try {
     getRuntimeConfig();
-    const service = createProfileService({ supabase: getSupabaseClient() });
-    const profile = await service.currentProfile();
-    if (!profile) throw new Error("Your profile is not ready yet. Please try again shortly.");
-    for (const name of ["first_name", "last_name", "display_name", "phone_e164", "preferred_language", "time_zone"]) {
-      setValue(name, profile[name]);
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    if (!data?.user?.id) {
+      globalThis.location.replace("/auth/login.html");
+    } else {
+      watchForSignOut(supabase, () => globalThis.location.replace("/auth/login.html"));
+      const service = createProfileService({ supabase });
+      const profile = await service.currentProfile();
+      if (!profile) throw new Error("Your profile is not ready yet. Please try again shortly.");
+      for (const name of ["first_name", "last_name", "display_name", "phone_e164", "preferred_language", "time_zone"]) {
+        setValue(name, profile[name]);
+      }
+      form.hidden = false;
     }
-    form.hidden = false;
   } catch (error) {
     showStatusMessage(status, getPublicErrorMessage(error, "Your profile could not be loaded. Please try again."), { kind: "error" });
   }
