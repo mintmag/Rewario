@@ -69,7 +69,7 @@ on:
       - "docs/STAGE-9.5.41-BROWSER-AUTH-FOUNDATION.md"
       - "js/notifications.test.js"
       - "js/gift-redemption-contract.js"
-      - "js/gift-redemption-contract.test.js"
+      - "js/gift-redemption-contract.test.js js/gift-reveal-security.test.js"
       - "css/admin-redemptions.css"
       - "js/admin-redemptions.js"
       - "admin/redemptions/**"
