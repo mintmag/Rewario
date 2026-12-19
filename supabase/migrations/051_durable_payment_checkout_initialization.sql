@@ -79,17 +79,11 @@ SELECT
     WHEN pp.provider_code = 'paystack'
       AND p.provider_response_summary->>'checkout_url'
         ~ '^https://checkout\.paystack\.com/[^[:space:]]+$'
-      THEN COALESCE(
-        NULLIF(p.provider_response_summary->>'checkout_created_at', '')::timestamptz,
-        p.updated_at
-      )
+      THEN p.updated_at
     WHEN pp.provider_code = 'flutterwave'
       AND p.provider_response_summary->>'checkout_url'
         ~ '^https://checkout\.flutterwave\.com/v3/hosted/pay/[^[:space:]]+$'
-      THEN COALESCE(
-        NULLIF(p.provider_response_summary->>'checkout_created_at', '')::timestamptz,
-        p.updated_at
-      )
+      THEN p.updated_at
     ELSE NULL
   END
 FROM public.payment_transactions AS p
