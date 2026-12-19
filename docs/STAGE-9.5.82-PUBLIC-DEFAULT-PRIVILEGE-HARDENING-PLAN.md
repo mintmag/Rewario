@@ -57,7 +57,9 @@ Do not include any `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin` statement.
 - Run the complete clean local bootstrap from migration 001 through the new migration. Update the bootstrap smoke test's expected migration count only after confirming the actual chain.
 - Assert that `postgres` no longer grants default table, sequence or function privileges to `anon`, `authenticated` or `service_role` in `public`, and that its global default function EXECUTE grant to `PUBLIC` is removed.
 - Do not write an assertion that expects `supabase_admin` defaults to be changed. Instead, record that those defaults remain platform-managed and verify Rewario application objects are not created under that owner.
-- In an isolated database, create disposable objects as `postgres` and verify unauthorised roles cannot access them until explicit grants are added. Test function EXECUTE, including inherited `PUBLIC` access.
+- A standalone regression probe now exists at `tests/sql/public_default_privileges_smoke.sql`. It creates and drops disposable table, sequence and function objects as `postgres`, then checks effective privileges for `anon`, `authenticated`, `service_role` and `PUBLIC`.
+- Wire that probe into `.github/workflows/full-supabase-bootstrap.yml` in the same commit that adds the CLI-generated hardening migration. Do not run it before the migration, because the current baseline is expected to fail these assertions.
+- In the isolated database, also verify that explicit least-privilege grants work and RLS independently denies unauthorised rows.
 - Verify that explicit least-privilege grants work and RLS independently denies unauthorised rows.
 - Verify the live Data API automatic-exposure setting separately; do not assume a local config file changes the hosted project setting.
 - Run Supabase Security and Performance Advisors and review object grants, policies, functions, views and Storage policies.
