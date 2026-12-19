@@ -5,7 +5,9 @@ on:
     paths:
       - "supabase/functions/_shared/**"
       - "docs/STAGE-9.5.73-SURPRISE-TRUSTED-PRICING-ENGINE.md"
+      - "docs/STAGE-9.5.74-SURPRISE-PRICING-SOURCE-AUDIT.md"
       - "docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md"
+      - "docs/STAGE-9.5.74-SURPRISE-PRICING-SOURCE-AUDIT.md"
       - "docs/STAGE-9.5.72-SURPRISE-CARD-ORDER-DRAFT-API.md"
       - "index.html"
       - "404.html"
