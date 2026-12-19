@@ -6,6 +6,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -14,6 +15,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run migration bootstrap on relevant branch pushes as well as pull requests.
@@ -52,6 +54,14 @@ jobs:
 
       - name: Verify migration history, critical tables, NGN and RLS
         run: supabase db query --file tests/sql/full_schema_bootstrap_smoke.sql --output json
+
+      - name: Install PostgreSQL client for multi-session concurrency test
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Prove concurrent gift reservations converge on one payment
+        run: bash tests/sql/atomic_gift_payment_reservation_concurrency.sh
 
       - name: Stop local Supabase stack
         if: always()
