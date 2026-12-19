@@ -9,9 +9,15 @@ PSQL=(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -qAt)
 
 tmp_dir="$(mktemp -d)"
 cleanup() {
-  if [[ -n "${GIFT_ID:-}" && -n "${PAYMENT_ID:-}" ]]; then
-    "${PSQL[@]}" -c "DELETE FROM public.payment_transactions WHERE id = '$PAYMENT_ID';" >/dev/null 2>&1 || true
+  if [[ -n "${GIFT_ID:-}" ]]; then
+    "${PSQL[@]}" -c "DELETE FROM public.payment_transactions WHERE related_entity_type = 'gift' AND related_entity_id = '$GIFT_ID';" >/dev/null 2>&1 || true
     "${PSQL[@]}" -c "DELETE FROM public.digital_gifts WHERE id = '$GIFT_ID';" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "${CONFIG_ID:-}" ]]; then
+    "${PSQL[@]}" -c "DELETE FROM public.payment_provider_configs WHERE id = '$CONFIG_ID';" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "${PROVIDER_ID:-}" ]]; then
+    "${PSQL[@]}" -c "DELETE FROM public.payment_providers WHERE id = '$PROVIDER_ID';" >/dev/null 2>&1 || true
   fi
   if [[ -n "${USER_ID:-}" ]]; then
     "${PSQL[@]}" -c "DELETE FROM auth.users WHERE id = '$USER_ID';" >/dev/null 2>&1 || true
@@ -39,7 +45,8 @@ WITH new_user AS (
     maintenance_mode
   )
   VALUES (
-    'test_atomic_reservation', 'Atomic Reservation Test Provider',
+    'test_atomic_reservation_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12),
+    'Atomic Reservation Test Provider',
     TRUE, TRUE, FALSE
   )
   RETURNING id
@@ -68,12 +75,13 @@ WITH new_user AS (
 SELECT
   (SELECT id FROM new_user) || '|' ||
   (SELECT id FROM new_gift) || '|' ||
-  (SELECT id FROM new_config);
+  (SELECT id FROM new_config) || '|' ||
+  (SELECT id FROM new_provider);
 SQL
 )"
 
-IFS='|' read -r USER_ID GIFT_ID CONFIG_ID <<< "$FIXTURE"
-if [[ -z "$USER_ID" || -z "$GIFT_ID" || -z "$CONFIG_ID" ]]; then
+IFS='|' read -r USER_ID GIFT_ID CONFIG_ID PROVIDER_ID <<< "$FIXTURE"
+if [[ -z "$USER_ID" || -z "$GIFT_ID" || -z "$CONFIG_ID" || -z "$PROVIDER_ID" ]]; then
   echo "Fixture setup failed; expected user, gift and provider-config IDs." >&2
   exit 1
 fi
