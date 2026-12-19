@@ -10,6 +10,7 @@ PSQL=(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -qAt)
 tmp_dir="$(mktemp -d)"
 cleanup() {
   if [[ -n "${GIFT_ID:-}" ]]; then
+    "${PSQL[@]}" -c "UPDATE public.digital_gifts SET payment_transaction_id = NULL WHERE id = '$GIFT_ID';" >/dev/null 2>&1 || true
     "${PSQL[@]}" -c "DELETE FROM public.payment_transactions WHERE related_entity_type = 'gift' AND related_entity_id = '$GIFT_ID';" >/dev/null 2>&1 || true
     "${PSQL[@]}" -c "DELETE FROM public.digital_gifts WHERE id = '$GIFT_ID';" >/dev/null 2>&1 || true
   fi
