@@ -8,6 +8,7 @@ DECLARE
   v_sequence CONSTANT TEXT := 'public.__rewario_default_acl_probe_seq';
   v_function CONSTANT TEXT := 'public.__rewario_default_acl_probe_fn()';
   v_role TEXT;
+  v_public_execute BOOLEAN;
 BEGIN
   IF current_user <> 'postgres' THEN
     RAISE EXCEPTION
@@ -47,7 +48,18 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF pg_catalog.has_function_privilege('PUBLIC', v_function, 'EXECUTE') THEN
+  SELECT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc AS p
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+    ) AS acl
+    WHERE p.oid = pg_catalog.to_regprocedure(v_function)
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) INTO v_public_execute;
+
+  IF v_public_execute THEN
     RAISE EXCEPTION
       'PUBLIC unexpectedly retains default EXECUTE on postgres-created functions.';
   END IF;
