@@ -8,19 +8,28 @@ DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 PSQL=(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -qAt)
 
 tmp_dir="$(mktemp -d)"
+SESSION_A_PID=""
+SESSION_B_PID=""
+USER_ID=""
+GIFT_ID=""
+CONFIG_ID=""
+PROVIDER_ID=""
+
 cleanup() {
-  if [[ -n "${GIFT_ID:-}" ]]; then
+  if [[ -n "$SESSION_A_PID" ]]; then kill "$SESSION_A_PID" 2>/dev/null || true; fi
+  if [[ -n "$SESSION_B_PID" ]]; then kill "$SESSION_B_PID" 2>/dev/null || true; fi
+  if [[ -n "$GIFT_ID" ]]; then
     "${PSQL[@]}" -c "UPDATE public.digital_gifts SET payment_transaction_id = NULL WHERE id = '$GIFT_ID';" >/dev/null 2>&1 || true
     "${PSQL[@]}" -c "DELETE FROM public.payment_transactions WHERE related_entity_type = 'gift' AND related_entity_id = '$GIFT_ID';" >/dev/null 2>&1 || true
     "${PSQL[@]}" -c "DELETE FROM public.digital_gifts WHERE id = '$GIFT_ID';" >/dev/null 2>&1 || true
   fi
-  if [[ -n "${CONFIG_ID:-}" ]]; then
+  if [[ -n "$CONFIG_ID" ]]; then
     "${PSQL[@]}" -c "DELETE FROM public.payment_provider_configs WHERE id = '$CONFIG_ID';" >/dev/null 2>&1 || true
   fi
-  if [[ -n "${PROVIDER_ID:-}" ]]; then
+  if [[ -n "$PROVIDER_ID" ]]; then
     "${PSQL[@]}" -c "DELETE FROM public.payment_providers WHERE id = '$PROVIDER_ID';" >/dev/null 2>&1 || true
   fi
-  if [[ -n "${USER_ID:-}" ]]; then
+  if [[ -n "$USER_ID" ]]; then
     "${PSQL[@]}" -c "DELETE FROM auth.users WHERE id = '$USER_ID';" >/dev/null 2>&1 || true
   fi
   rm -rf "$tmp_dir"
@@ -71,7 +80,7 @@ WITH new_user AS (
     125000, 0, repeat('a', 64), repeat('b', 64),
     'Concurrency reservation integration test', 'draft'
   FROM new_user u CROSS JOIN new_config cfg
-  RETURNING id, sender_user_id
+  RETURNING id
 )
 SELECT
   (SELECT id FROM new_user) || '|' ||
@@ -88,7 +97,7 @@ if [[ -z "$USER_ID" || -z "$GIFT_ID" || -z "$CONFIG_ID" || -z "$PROVIDER_ID" ]];
 fi
 
 # Session A reserves the payment, then deliberately holds its transaction
-# open. Session B starts while A owns the gift row lock and must wait.
+# open. Session B starts only after A confirms it owns the gift row lock.
 (
   "${PSQL[@]}" -v user_id="$USER_ID" -v gift_id="$GIFT_ID" -v config_id="$CONFIG_ID" <<'SQL'
 BEGIN;
@@ -104,146 +113,21 @@ SQL
 ) >"$tmp_dir/session-a.out" 2>"$tmp_dir/session-a.err" &
 SESSION_A_PID=$!
 
-# Do not launch B until A has returned from the reservation RPC while still
-# holding its uncommitted transaction (and therefore the gift row lock).
+marker_found=0
 for attempt in $(seq 1 100); do
-  if grep -q '^SESSION_A_LOCKED
-
-(
-  "${PSQL[@]}" -v user_id="$USER_ID" -v gift_id="$GIFT_ID" -v config_id="$CONFIG_ID" <<'SQL'
-BEGIN;
-SET LOCAL ROLE service_role;
-SELECT (public.reserve_digital_gift_payment(
-  :'user_id'::uuid, :'gift_id'::uuid, :'config_id'::uuid,
-  'card', 'concurrency-session-b-key-0002', 'atomic-test@rewario.test'
-)).id;
-COMMIT;
-SQL
-) >"$tmp_dir/session-b.out" 2>"$tmp_dir/session-b.err" &
-SESSION_B_PID=$!
-
-wait "$SESSION_A_PID" || {
-  cat "$tmp_dir/session-a.err" >&2
-  exit 1
-}
-wait "$SESSION_B_PID" || {
-  cat "$tmp_dir/session-b.err" >&2
-  exit 1
-}
-
-PAYMENT_A="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$tmp_dir/session-a.out" | tail -n 1 || true)"
-PAYMENT_B="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$tmp_dir/session-b.out" | tail -n 1 || true)"
-
-if [[ -z "$PAYMENT_A" || -z "$PAYMENT_B" ]]; then
-  echo "Could not read both reservation results." >&2
-  echo "Session A:" >&2; cat "$tmp_dir/session-a.out" "$tmp_dir/session-a.err" >&2
-  echo "Session B:" >&2; cat "$tmp_dir/session-b.out" "$tmp_dir/session-b.err" >&2
-  exit 1
-fi
-
-if [[ "$PAYMENT_A" != "$PAYMENT_B" ]]; then
-  echo "Concurrency failure: sessions returned different payment IDs." >&2
-  echo "A=$PAYMENT_A B=$PAYMENT_B" >&2
-  exit 1
-fi
-PAYMENT_ID="$PAYMENT_A"
-
-COUNTS="$("${PSQL[@]}" -v gift_id="$GIFT_ID" -v payment_id="$PAYMENT_ID" <<'SQL'
-SELECT
-  (SELECT count(*) FROM public.payment_transactions
-   WHERE related_entity_type = 'gift' AND related_entity_id = :'gift_id'::uuid
-     AND payment_purpose = 'gift_purchase'
-     AND status IN ('created','pending','processing'))
-  || '|' ||
-  (SELECT count(*) FROM public.digital_gifts
-   WHERE id = :'gift_id'::uuid
-     AND payment_transaction_id = :'payment_id'::uuid
-     AND status = 'payment_pending');
-SQL
-)"
-IFS='|' read -r PAYMENT_COUNT LINK_COUNT <<< "$COUNTS"
-
-if [[ "$PAYMENT_COUNT" != "1" || "$LINK_COUNT" != "1" ]]; then
-  echo "Concurrency invariant failed: payment_count=$PAYMENT_COUNT gift_link_count=$LINK_COUNT" >&2
-  exit 1
-fi
-
-echo "PASS: two concurrent sessions with different idempotency keys returned the same payment ID."
-echo "PASS: exactly one active gift payment exists and the gift links to that payment."
- "$tmp_dir/session-a.out"; then
+  if grep -q '^SESSION_A_LOCKED$' "$tmp_dir/session-a.out"; then
+    marker_found=1
     break
   fi
   if ! kill -0 "$SESSION_A_PID" 2>/dev/null; then
     cat "$tmp_dir/session-a.err" >&2
-    echo "Session A exited before establishing the lock." >&2
+    echo "Session A exited before establishing the reservation lock." >&2
     exit 1
   fi
   sleep 0.1
 done
-if ! grep -q '^SESSION_A_LOCKED
 
-(
-  "${PSQL[@]}" -v user_id="$USER_ID" -v gift_id="$GIFT_ID" -v config_id="$CONFIG_ID" <<'SQL'
-BEGIN;
-SET LOCAL ROLE service_role;
-SELECT (public.reserve_digital_gift_payment(
-  :'user_id'::uuid, :'gift_id'::uuid, :'config_id'::uuid,
-  'card', 'concurrency-session-b-key-0002', 'atomic-test@rewario.test'
-)).id;
-COMMIT;
-SQL
-) >"$tmp_dir/session-b.out" 2>"$tmp_dir/session-b.err" &
-SESSION_B_PID=$!
-
-wait "$SESSION_A_PID" || {
-  cat "$tmp_dir/session-a.err" >&2
-  exit 1
-}
-wait "$SESSION_B_PID" || {
-  cat "$tmp_dir/session-b.err" >&2
-  exit 1
-}
-
-PAYMENT_A="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$tmp_dir/session-a.out" | tail -n 1 || true)"
-PAYMENT_B="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$tmp_dir/session-b.out" | tail -n 1 || true)"
-
-if [[ -z "$PAYMENT_A" || -z "$PAYMENT_B" ]]; then
-  echo "Could not read both reservation results." >&2
-  echo "Session A:" >&2; cat "$tmp_dir/session-a.out" "$tmp_dir/session-a.err" >&2
-  echo "Session B:" >&2; cat "$tmp_dir/session-b.out" "$tmp_dir/session-b.err" >&2
-  exit 1
-fi
-
-if [[ "$PAYMENT_A" != "$PAYMENT_B" ]]; then
-  echo "Concurrency failure: sessions returned different payment IDs." >&2
-  echo "A=$PAYMENT_A B=$PAYMENT_B" >&2
-  exit 1
-fi
-PAYMENT_ID="$PAYMENT_A"
-
-COUNTS="$("${PSQL[@]}" -v gift_id="$GIFT_ID" -v payment_id="$PAYMENT_ID" <<'SQL'
-SELECT
-  (SELECT count(*) FROM public.payment_transactions
-   WHERE related_entity_type = 'gift' AND related_entity_id = :'gift_id'::uuid
-     AND payment_purpose = 'gift_purchase'
-     AND status IN ('created','pending','processing'))
-  || '|' ||
-  (SELECT count(*) FROM public.digital_gifts
-   WHERE id = :'gift_id'::uuid
-     AND payment_transaction_id = :'payment_id'::uuid
-     AND status = 'payment_pending');
-SQL
-)"
-IFS='|' read -r PAYMENT_COUNT LINK_COUNT <<< "$COUNTS"
-
-if [[ "$PAYMENT_COUNT" != "1" || "$LINK_COUNT" != "1" ]]; then
-  echo "Concurrency invariant failed: payment_count=$PAYMENT_COUNT gift_link_count=$LINK_COUNT" >&2
-  exit 1
-fi
-
-echo "PASS: two concurrent sessions with different idempotency keys returned the same payment ID."
-echo "PASS: exactly one active gift payment exists and the gift links to that payment."
- "$tmp_dir/session-a.out"; then
+if [[ "$marker_found" != "1" ]]; then
   echo "Timed out waiting for session A to establish its reservation lock." >&2
   exit 1
 fi
@@ -265,10 +149,13 @@ wait "$SESSION_A_PID" || {
   cat "$tmp_dir/session-a.err" >&2
   exit 1
 }
+SESSION_A_PID=""
+
 wait "$SESSION_B_PID" || {
   cat "$tmp_dir/session-b.err" >&2
   exit 1
 }
+SESSION_B_PID=""
 
 PAYMENT_A="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$tmp_dir/session-a.out" | tail -n 1 || true)"
 PAYMENT_B="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$tmp_dir/session-b.out" | tail -n 1 || true)"
