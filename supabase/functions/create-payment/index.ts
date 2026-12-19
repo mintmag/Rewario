@@ -137,10 +137,6 @@ function parseInput(body: unknown): { giftId: string; paymentMethod: string; pro
   return { giftId, paymentMethod: method, provider };
 }
 
-function makeReference(): string {
-  return `RW${crypto.randomUUID().replaceAll("-", "")}`;
-}
-
 function checkoutChannels(publicConfig: unknown): string[] | undefined {
   if (!publicConfig || typeof publicConfig !== "object" ||
       Array.isArray(publicConfig)) return undefined;
