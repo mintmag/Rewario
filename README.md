@@ -56,3 +56,7 @@ The customer account profile foundation was implemented in Stage 9.5.66. Stage 9
 
 - **Stage 9.5.69 — Gift checkout session protection:** gift creation form gated on verified authentication, explicit sign-out handling, and payment-return verification gated on an authenticated session. See `docs/STAGE-9.5.69-GIFT-CHECKOUT-SESSION-PROTECTION.md`.
 - **Stage 9.5.68 — Customer session lifecycle hardening:** verified session checks on customer profile pages, explicit sign-out handling on dashboard/profile, and Deno regression coverage for session restoration and sign-out events. See `docs/STAGE-9.5.68-CUSTOMER-SESSION-LIFECYCLE.md`.
+
+## Stage 9.5.70 — Recipient Redemption Retry Recovery
+
+Fixed a recipient-side recovery error when the server rejects an idempotency key already bound to different order details. The client now clears the stale per-gift retry record through the existing idempotency helper, allowing the next attempt to obtain a fresh key. See `docs/STAGE-9.5.70-RECIPIENT-REDEMPTION-RETRY-RECOVERY.md`.
