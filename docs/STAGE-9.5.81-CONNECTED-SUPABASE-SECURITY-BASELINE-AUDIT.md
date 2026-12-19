@@ -14,10 +14,10 @@ The platform-managed Supabase schemas (including Auth, Storage and Vault) are pr
 
 The Security Advisor and Performance Advisor returned zero lints during this inspection. This is not evidence that Rewario is secure: the application schema is absent, so most application-specific checks have no objects to inspect.
 
-**Important finding requiring a tracked migration before application schema rollout:** the connected database's `public` default privileges currently grant `anon` and `authenticated` broad privileges on future tables, sequences and function execution for objects created under both the `postgres` and `supabase_admin` owners. The exact catalog ACLs observed included:
-- Tables: `arwdDxtm` for `anon` and `authenticated` (broad table privileges).
-- Sequences: `rwU` for `anon` and `authenticated`.
-- Functions: `X` (EXECUTE) for `anon` and `authenticated`.
+**Important finding requiring a tracked migration before application schema rollout:** the connected database's `public` default privileges currently grant `anon` and `authenticated` broad privileges on future tables, sequences and function execution for objects created under both the `postgres` and `supabase_admin` owners. A follow-up catalog query on 2026-12-19 confirmed the same default ACL categories for `service_role` as well. The exact catalog ACLs observed included:
+- Tables: broad privileges for `anon`, `authenticated` and `service_role`, including `MAINTAIN` on PostgreSQL 17.
+- Sequences: `SELECT`, `UPDATE` and `USAGE` for `anon`, `authenticated` and `service_role`.
+- Functions: `EXECUTE` for `anon`, `authenticated` and `service_role`.
 
 These are default ACLs, not proof that an existing Rewario table is exposed. No Rewario application tables were present. However, they create an unsafe default for future objects unless every migration explicitly revokes and grants the correct privileges. RLS does not remove SQL grants. The `postgres`-owned defaults can be hardened through a version-controlled migration. Supabase documents that customers cannot alter the platform-managed defaults for the internal `supabase_admin` role; do not attempt to revoke those defaults. Rewario application objects must be created by the controlled migration owner, and the Data API automatic-exposure setting must be checked separately before application schema rollout.
 
@@ -31,9 +31,9 @@ These are default ACLs, not proof that an existing Rewario table is exposed. No 
 | Policies in `public` / `private` | 0 |
 | Security Advisor | 0 lints returned |
 | Performance Advisor | 0 lints returned |
-| Public default table privileges | Broad grants to `anon` and `authenticated` |
-| Public default sequence privileges | Broad grants to `anon` and `authenticated` |
-| Public default function privileges | EXECUTE granted to `anon` and `authenticated` |
+| Public default table privileges | Broad grants to `anon`, `authenticated` and `service_role` |
+| Public default sequence privileges | Broad grants to `anon`, `authenticated` and `service_role` |
+| Public default function privileges | EXECUTE granted to `anon`, `authenticated` and `service_role` |
 | Supabase-managed Auth/Storage/Vault schemas | Present |
 
 The database catalog inspection was read-only. No table, policy, function, grant, default privilege, secret, setting or migration was changed. No user or customer data was created.
