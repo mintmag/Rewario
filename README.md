@@ -50,3 +50,6 @@ The complete Supabase migration chain now has a dedicated clean-stack bootstrap 
 The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
 
 Customer authentication screens use allow-listed, user-safe error messages rather than displaying raw provider diagnostics (Stage 9.5.65).
+
+
+The customer account profile foundation is now implemented on the development branch (Stage 9.5.66). Authenticated customers can view and update their own profile fields through a constrained browser service, with database RLS remaining authoritative. No live database changes were made.
