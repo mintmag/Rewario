@@ -1,0 +1,62 @@
+-- Rewario public-schema default-privilege regression test.
+-- Run only after the hardening migration, against a disposable local Supabase DB.
+-- This test creates and drops probe objects as the migration owner (postgres).
+
+DO $default_privileges$
+DECLARE
+  v_table CONSTANT TEXT := 'public.__rewario_default_acl_probe';
+  v_sequence CONSTANT TEXT := 'public.__rewario_default_acl_probe_seq';
+  v_function CONSTANT TEXT := 'public.__rewario_default_acl_probe_fn()';
+  v_role TEXT;
+BEGIN
+  IF current_user <> 'postgres' THEN
+    RAISE EXCEPTION
+      'Default-privilege probe must run as postgres; current_user is %.',
+      current_user;
+  END IF;
+
+  EXECUTE 'CREATE TABLE ' || v_table || ' (id BIGINT)';
+  EXECUTE 'CREATE SEQUENCE ' || v_sequence;
+  EXECUTE 'CREATE FUNCTION public.__rewario_default_acl_probe_fn() RETURNS INTEGER LANGUAGE SQL IMMUTABLE SET search_path = '''' AS $fn$ SELECT 1 $fn$';
+
+  FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF pg_catalog.has_table_privilege(v_role, v_table, 'SELECT')
+       OR pg_catalog.has_table_privilege(v_role, v_table, 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, v_table, 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, v_table, 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, v_table, 'TRUNCATE')
+       OR pg_catalog.has_table_privilege(v_role, v_table, 'REFERENCES')
+       OR pg_catalog.has_table_privilege(v_role, v_table, 'TRIGGER') THEN
+      RAISE EXCEPTION
+        'Unexpected default table privilege for role %.',
+        v_role;
+    END IF;
+
+    IF pg_catalog.has_sequence_privilege(v_role, v_sequence, 'USAGE')
+       OR pg_catalog.has_sequence_privilege(v_role, v_sequence, 'SELECT')
+       OR pg_catalog.has_sequence_privilege(v_role, v_sequence, 'UPDATE') THEN
+      RAISE EXCEPTION
+        'Unexpected default sequence privilege for role %.',
+        v_role;
+    END IF;
+
+    IF pg_catalog.has_function_privilege(v_role, v_function, 'EXECUTE') THEN
+      RAISE EXCEPTION
+        'Unexpected default function EXECUTE privilege for role %.',
+        v_role;
+    END IF;
+  END LOOP;
+
+  IF pg_catalog.has_function_privilege('PUBLIC', v_function, 'EXECUTE') THEN
+    RAISE EXCEPTION
+      'PUBLIC unexpectedly retains default EXECUTE on postgres-created functions.';
+  END IF;
+
+  EXECUTE 'DROP FUNCTION ' || v_function;
+  EXECUTE 'DROP SEQUENCE ' || v_sequence;
+  EXECUTE 'DROP TABLE ' || v_table;
+
+  RAISE NOTICE
+    'Public default-privilege regression test passed for anon, authenticated, service_role and PUBLIC.';
+END;
+$default_privileges$;
