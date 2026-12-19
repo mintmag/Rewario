@@ -64,6 +64,22 @@ BEGIN
       'PUBLIC unexpectedly retains default EXECUTE on postgres-created functions.';
   END IF;
 
+
+  -- Migration 047's SECURITY DEFINER trigger helper must not be
+  -- directly executable by API roles. The corrective migration
+  -- must revoke its default PUBLIC grant without breaking trigger use.
+  IF pg_catalog.to_regprocedure('public.set_gift_redemption_order_country()') IS NULL THEN
+    RAISE EXCEPTION
+      'Expected redemption country trigger function is missing.';
+  END IF;
+
+  IF pg_catalog.has_function_privilege('anon', 'public.set_gift_redemption_order_country()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated', 'public.set_gift_redemption_order_country()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('service_role', 'public.set_gift_redemption_order_country()', 'EXECUTE') THEN
+    RAISE EXCEPTION
+      'Redemption country SECURITY DEFINER trigger function retains an unintended API/backend EXECUTE grant.';
+  END IF;
+
   EXECUTE 'DROP FUNCTION ' || v_function;
   EXECUTE 'DROP SEQUENCE ' || v_sequence;
   EXECUTE 'DROP TABLE ' || v_table;
