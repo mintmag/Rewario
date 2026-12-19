@@ -40,3 +40,51 @@ Deno.test("admin redemption parser rejects client-supplied actor IDs and unsafe 
     action: "list", status: "unknown", limit: 1000,
   }));
 });
+
+Deno.test("admin redemption list parser enforces inclusive bounds and accepts numeric strings", () => {
+  const result = parseAdminGiftRedemptionAction({
+    action: "list", status: "processing", limit: "100", offset: "10000",
+  });
+  if (result.action !== "list") throw new Error("Expected list action.");
+  assertEquals(result.status, "processing");
+  assertEquals(result.limit, 100);
+  assertEquals(result.offset, 10000);
+
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", limit: 0 }));
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", limit: 101 }));
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", offset: -1 }));
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", offset: 10001 }));
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", limit: 1.5 }));
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", offset: "not-a-number" }));
+});
+
+Deno.test("admin redemption parser trims references and enforces reference and reason limits", () => {
+  const result = parseAdminGiftRedemptionAction({
+    action: "fulfill", order_id: orderId, provider_reference: "  REF-001  ",
+  });
+  if (result.action !== "fulfill") throw new Error("Expected fulfill action.");
+  assertEquals(result.providerReference, "REF-001");
+
+  assertThrows(() => parseAdminGiftRedemptionAction({
+    action: "fulfill", order_id: orderId, provider_reference: "x".repeat(201),
+  }));
+  assertThrows(() => parseAdminGiftRedemptionAction({
+    action: "fulfill", order_id: orderId, provider_reference: "ab",
+  }));
+  assertThrows(() => parseAdminGiftRedemptionAction({
+    action: "fail", order_id: orderId, reason: "  ",
+  }));
+  assertThrows(() => parseAdminGiftRedemptionAction({
+    action: "cancel", order_id: orderId, reason: "x".repeat(501),
+  }));
+});
+
+Deno.test("admin redemption parser rejects non-object bodies and unexpected fields per action", () => {
+  assertThrows(() => parseAdminGiftRedemptionAction(null));
+  assertThrows(() => parseAdminGiftRedemptionAction([]));
+  assertThrows(() => parseAdminGiftRedemptionAction("list"));
+  assertThrows(() => parseAdminGiftRedemptionAction({ action: "list", country_code: "NG" }));
+  assertThrows(() => parseAdminGiftRedemptionAction({
+    action: "fail", order_id: orderId, reason: "Provider failure.", country_code: "NG",
+  }));
+});
