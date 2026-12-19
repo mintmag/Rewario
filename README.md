@@ -113,3 +113,8 @@ The Stage 9.5.76 envelope helper now also constructs a validated versioned snaps
 ## Stage 9.5.77 — Search visibility and SEO architecture
 
 Added a foundational SEO architecture for Rewario's public website and PWA entry points. It covers crawlable public pages, rendering, metadata, canonical URLs, sitemaps, robots/indexing controls, structured data, Nigeria-first content, mobile performance/Core Web Vitals, webmaster measurement and strict exclusion of private gift/account/admin content. SEO is a quality and continuous-improvement discipline; no search ranking is guaranteed. This is a specification stage, not a claim that SEO implementation or production webmaster setup is complete. See [the SEO architecture](docs/STAGE-9.5.77-SEARCH-VISIBILITY-AND-SEO-ARCHITECTURE.md).
+
+
+## Stage 9.5.78 — SEO baseline audit
+
+Audited the existing homepage, robots policy, manifest, service worker, reveal/auth/customer pages and sitemap placeholder. Confirmed the current site has a useful static homepage and PWA foundation, but no valid XML sitemap, no established canonical domain, no social/structured metadata, and no explicit noindex treatment on the guest gift-reveal page. SEO remediation and public content expansion remain outstanding; no production domain or webmaster account was assumed. See [the SEO baseline audit](docs/STAGE-9.5.78-SEO-BASELINE-AUDIT.md).
