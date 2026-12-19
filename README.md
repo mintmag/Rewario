@@ -108,3 +108,8 @@ Defined the separate digital-envelope catalogue and renderer boundary alongside 
 Stage 9.5.76 also adds a pure server-side envelope contract validator and regression suite. It rejects unsupported renderer configuration, missing required envelope layers, unsafe storage paths and unsupported MIME types, and designs that are not published/active or that cross into physical Surprises. The validator is not yet connected to a database catalogue or customer journey; see the stage document for the implementation boundary.
 
 The Stage 9.5.76 envelope helper now also constructs a validated versioned snapshot from trusted catalogue data, including allow-listed personalisation and private storage object references. The catalogue schema and live gift-draft integration remain pending; no live Supabase schema has been changed.
+
+
+## Stage 9.5.77 — Search visibility and SEO architecture
+
+Added a foundational SEO architecture for Rewario's public website and PWA entry points. It covers crawlable public pages, rendering, metadata, canonical URLs, sitemaps, robots/indexing controls, structured data, Nigeria-first content, mobile performance/Core Web Vitals, webmaster measurement and strict exclusion of private gift/account/admin content. SEO is a quality and continuous-improvement discipline; no search ranking is guaranteed. This is a specification stage, not a claim that SEO implementation or production webmaster setup is complete. See [the SEO architecture](docs/STAGE-9.5.77-SEARCH-VISIBILITY-AND-SEO-ARCHITECTURE.md).
