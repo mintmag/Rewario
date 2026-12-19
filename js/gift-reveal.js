@@ -21,8 +21,6 @@ const redemptionHistoryStatus = document.querySelector("#redemption-history-stat
 const redemptionHistoryList = document.querySelector("#redemption-history-list");
 const refreshRedemptionHistoryButton = document.querySelector("#refresh-redemption-history");
 
-const REVEAL_SESSION_KEY = "rewario.recipient-reveal-session.v1";
-const REDEMPTION_SESSION_KEY = "rewario.recipient-redemption-session.v1";
 let currentGiftReference = null;
 let currentCurrencyCode = "NGN";
 let currentCurrencyExponent = 2;
@@ -275,30 +273,20 @@ async function loadRedemptionOptions() {
       orderPanel.hidden = true;
       retryOptionsButton.hidden = true;
       redemptionAccessToken = null;
-      try { sessionStorage.removeItem(REDEMPTION_SESSION_KEY); } catch { /* Ignore unavailable storage. */ }
     }
   }
 }
 
 async function restoreRedemptionSession(canRedeem = true) {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(REDEMPTION_SESSION_KEY) || "null");
-    if (saved && saved.session_scope === "redemption" &&
-        saved.gift_reference === currentGiftReference &&
-        typeof saved.access_token === "string" &&
-        Date.parse(saved.expires_at) > Date.now()) {
-      redemptionAccessToken = saved.access_token;
-      redemptionForm.hidden = true;
-      retryOptionsButton.hidden = canRedeem;
-      if (canRedeem) await loadRedemptionOptions();
-      else await loadRedemptionOrderHistory();
-      return;
-    }
-  } catch { /* A recipient can always enter the secret again. */ }
-  redemptionForm.hidden = !canRedeem;
+  // Bearer tokens remain memory-only. Reloading requires the recipient to
+  // enter the separate redemption secret again.
+  redemptionAccessToken = null;
   orderPanel.hidden = true;
   retryOptionsButton.hidden = true;
-  if (!canRedeem) announce(redemptionStatus, "This gift has no value available for new requests. Previously submitted requests can still be checked while your redemption session remains active.");
+  redemptionForm.hidden = false;
+  if (!canRedeem) {
+    announce(redemptionStatus, "This gift has no value available for new requests. Enter the separate redemption secret to review previous requests.");
+  }
 }
 
 function announceOrder(message, kind = "info") {
@@ -321,14 +309,6 @@ revealForm?.addEventListener("submit", async (event) => {
       gift_reference: giftReference,
       reveal_pin: revealPin,
     });
-    try {
-      sessionStorage.setItem(REVEAL_SESSION_KEY, JSON.stringify({
-        access_token: result.access_token,
-        session_scope: "reveal",
-        expires_at: result.session_expires_at,
-        gift_reference: giftReference,
-      }));
-    } catch { /* The reveal view can still be shown without tab-local session persistence. */ }
     renderGift(result);
     revealForm.reset();
   } catch (error) {
@@ -355,18 +335,15 @@ redemptionForm?.addEventListener("submit", async (event) => {
       throw new Error("The redemption authorization could not be verified.");
     }
     redemptionAccessToken = result.access_token;
-    try {
-      sessionStorage.setItem(REDEMPTION_SESSION_KEY, JSON.stringify({
-        access_token: result.access_token,
-        session_scope: "redemption",
-        expires_at: result.session_expires_at,
-        gift_reference: currentGiftReference,
-      }));
-    } catch { /* The page can continue without tab-local session persistence. */ }
     redemptionForm.reset();
     redemptionForm.hidden = true;
     button.disabled = false;
-    await loadRedemptionOptions();
+    if (BigInt(currentRemainingValueMinor) > 0n) {
+      await loadRedemptionOptions();
+    } else {
+      await loadRedemptionOrderHistory();
+      announce(redemptionStatus, "Your gift has no remaining value for new requests. Previous redemption requests are shown below.");
+    }
   } catch (error) {
     announce(redemptionStatus, error instanceof Error ? error.message : "The redemption secret could not be verified.", "error");
     button.disabled = false;
@@ -450,7 +427,6 @@ orderForm?.addEventListener("submit", async (event) => {
       redemptionForm.hidden = false;
       orderPanel.hidden = true;
       retryOptionsButton.hidden = true;
-      try { sessionStorage.removeItem(REDEMPTION_SESSION_KEY); } catch { /* Ignore unavailable storage. */ }
       announceRedemption("Your redemption session expired. Enter the separate redemption secret again.", "error");
     }
     if (/request identifier was already used/i.test(message)) {
