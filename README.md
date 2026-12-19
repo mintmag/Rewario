@@ -103,3 +103,6 @@ Established the binding Rewario feature register and audited digital envelope/ca
 ## Stage 9.5.76 — Digital envelope catalogue and renderer contract
 
 Defined the separate digital-envelope catalogue and renderer boundary alongside the existing inner gift-card catalogue. The contract specifies independent design versions and immutable snapshots, exterior/flap/seal/interior asset roles, safe structured renderer configuration, sender-side selection and preview, post-PIN recipient opening, reduced-motion/accessibility behavior and security acceptance tests. This is a specification stage only: no migration, catalogue API, UI, animation or live Supabase change is claimed. See [`docs/STAGE-9.5.76-DIGITAL-ENVELOPE-CATALOGUE-AND-RENDERER-CONTRACT.md`](docs/STAGE-9.5.76-DIGITAL-ENVELOPE-CATALOGUE-AND-RENDERER-CONTRACT.md).
+
+
+Stage 9.5.76 also adds a pure server-side envelope contract validator and regression suite. It rejects unsupported renderer configuration, missing required envelope layers, unsafe storage paths and unsupported MIME types, and designs that are not published/active or that cross into physical Surprises. The validator is not yet connected to a database catalogue or customer journey; see the stage document for the implementation boundary.
