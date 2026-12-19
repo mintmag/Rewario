@@ -64,3 +64,12 @@ Fixed a recipient-side recovery error when the server rejects an idempotency key
 ## Stage 9.5.71 — Rewario Surprises Card-Only Order Contract
 
 Added a strict server-side request contract and Deno regression tests for sending a personalized printed card without requiring a physical product. The contract enforces recipient delivery details, privacy defaults and explicit consent for pre-delivery calls; product procurement order types remain unavailable until their pricing and fulfilment workflows are implemented. See `docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md`.
+
+
+## Stage 9.5.72 — Rewario Surprises card-only order draft API
+
+- Added the authenticated `create-surprise-order` Edge Function for the currently supported `card_only` order type.
+- Uses the shared strict request parser, verified Supabase user identity, persistent per-user rate limiting, persistent idempotency, deterministic order references, and audit recording.
+- Stores recipient delivery details and physical-card personalisation in the existing `surprise_orders` schema. The database's order-created event trigger records the initial draft event.
+- The endpoint creates an unpaid `draft` only. Pricing is explicitly marked `not_yet_calculated`; it does not quote a fee, create a payment, initiate printing/packaging/delivery, or contact the recipient.
+- Product-only and product-plus-card requests remain rejected. No database migration was applied to the connected Supabase project and the Edge Function was not deployed.
