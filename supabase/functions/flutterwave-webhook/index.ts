@@ -38,15 +38,14 @@ function response(
 async function markEventFailed(
   service: ReturnType<typeof createSupabaseServiceRoleClient>,
   eventId: string,
+  claimToken: string,
 ): Promise<void> {
-  const result = await service.from("payment_events")
-    .update({ processing_status: "failed" })
-    .eq("id", eventId)
-    .eq("processing_status", "processing")
-    .select("id")
-    .maybeSingle();
-  if (result.error || !result.data) {
-    throw new Error("The payment webhook event failure state could not be confirmed.");
+  const result = await service.rpc("fail_payment_event", {
+    p_event_id: eventId,
+    p_claim_token: claimToken,
+  });
+  if (result.error || result.data !== true) {
+    throw new Error("The payment webhook event failure state could not be confirmed for the current claim.");
   }
 }
 
@@ -178,12 +177,6 @@ const handler = createEdgeHandler(async (request, context) => {
         processed: eventStatus === "processed",
       });
     }
-    if (eventStatus === "processing") {
-      return response(context.requestId, 202, "This Flutterwave webhook is already being processed.", {
-        duplicate: true,
-        processing: true,
-      });
-    }
   } else {
     eventId = insertEvent.data.id as string;
     eventStatus = insertEvent.data.processing_status as string;
@@ -193,15 +186,20 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new Error("The payment webhook event has no recorded identity.");
   }
 
-  const startStatus = eventStatus === "failed" ? "failed" : "recorded";
-  const startUpdate = await service.from("payment_events")
-    .update({ processing_status: "processing" })
-    .eq("id", eventId)
-    .eq("processing_status", startStatus)
-    .select("id")
-    .maybeSingle();
-  if (startUpdate.error || !startUpdate.data) {
-    return response(context.requestId, 202, "This Flutterwave webhook is already being processed.", {
+  // Claim with a fresh secret token. The database decides lease validity
+  // using its own clock; an expired processing event may be reclaimed.
+  const claimToken = crypto.randomUUID();
+  const claim = await service.rpc("claim_payment_event", {
+    p_event_id: eventId,
+    p_claim_token: claimToken,
+    p_lease_seconds: 300,
+    p_max_attempts: 8,
+  });
+  if (claim.error) {
+    throw new Error("The Flutterwave webhook event could not be claimed.");
+  }
+  if (claim.data !== true) {
+    return response(context.requestId, 202, "This Flutterwave webhook is already being processed or has exhausted automatic retries.", {
       duplicate: true,
       processing: true,
     });
@@ -219,14 +217,14 @@ const handler = createEdgeHandler(async (request, context) => {
         customerEmail: payment.customer_email,
       }, verified);
     } catch {
-      await markEventFailed(service, eventId);
+      await markEventFailed(service, eventId, claimToken);
       return response(context.requestId, 200, "Webhook details did not match the server-verified payment. No gift value was issued.", {
         processed: false,
       });
     }
 
     if (verified.status !== "successful" && verified.status !== "succeeded") {
-      await markEventFailed(service, eventId);
+      await markEventFailed(service, eventId, claimToken);
       return response(context.requestId, 500, "Flutterwave has not yet confirmed a successful payment. The webhook may be retried.");
     }
 
@@ -277,17 +275,12 @@ const handler = createEdgeHandler(async (request, context) => {
       },
     });
 
-    const finish = await service.from("payment_events")
-      .update({
-        processing_status: "processed",
-        processed_at: new Date().toISOString(),
-      })
-      .eq("id", eventId)
-      .eq("processing_status", "processing")
-      .select("id")
-      .maybeSingle();
-    if (finish.error || !finish.data) {
-      throw new Error("The Flutterwave webhook event could not be marked complete.");
+    const finish = await service.rpc("complete_payment_event", {
+      p_event_id: eventId,
+      p_claim_token: claimToken,
+    });
+    if (finish.error || finish.data !== true) {
+      throw new Error("The Flutterwave webhook event could not be completed by its current claim.");
     }
 
     return response(context.requestId, 200, "Flutterwave payment verified and Rewario gift funded.", {
@@ -299,7 +292,7 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   } catch (error) {
     try {
-      await markEventFailed(service, eventId);
+      await markEventFailed(service, eventId, claimToken);
     } catch {
       // Preserve the original provider/funding failure; a retry can reconcile.
     }
