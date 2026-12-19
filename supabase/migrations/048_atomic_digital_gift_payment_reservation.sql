@@ -83,17 +83,7 @@ BEGIN
     END IF;
 
     IF FOUND THEN
-        -- Repair legacy reservations where the original provider reference
-        -- was not persisted. The merchant reference is immutable and remains
-        -- the sole value used for this repair.
-        IF v_payment.provider_reference IS NULL THEN
-            UPDATE public.payment_transactions
-               SET provider_reference = v_payment.merchant_reference
-             WHERE id = v_payment.id
-               AND provider_reference IS NULL
-            RETURNING * INTO v_payment;
-        END IF;
-
+        -- Validate ownership and immutable payment identity before any repair.
         IF v_payment.user_id <> p_user_id
            OR v_payment.related_entity_type <> 'gift'
            OR v_payment.related_entity_id <> p_gift_id
@@ -105,9 +95,21 @@ BEGIN
            OR v_payment.provider_id IS NULL
            OR v_payment.provider_config_id IS NULL
            OR v_payment.status NOT IN ('created','pending','processing')
-           OR v_payment.provider_reference IS DISTINCT FROM v_payment.merchant_reference
         THEN
             RAISE EXCEPTION 'An incompatible payment is already associated with this gift';
+        END IF;
+
+        -- Repair only the validated payment's missing legacy reference.
+        IF v_payment.provider_reference IS NULL THEN
+            UPDATE public.payment_transactions
+               SET provider_reference = v_payment.merchant_reference
+             WHERE id = v_payment.id
+               AND provider_reference IS NULL
+            RETURNING * INTO v_payment;
+        END IF;
+
+        IF v_payment.provider_reference IS DISTINCT FROM v_payment.merchant_reference THEN
+            RAISE EXCEPTION 'The original payment reference is inconsistent';
         END IF;
 
         IF v_gift.payment_transaction_id IS NULL THEN
