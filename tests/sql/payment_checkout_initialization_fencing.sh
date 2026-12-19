@@ -4,12 +4,10 @@ set -euo pipefail
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 PSQL=(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -qAt)
 USER_ID=""
-PROVIDER_ID=""
 PAYMENT_ID=""
 
 cleanup() {
   if [[ -n "$PAYMENT_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM private.payment_checkout_initializations WHERE payment_id = '$PAYMENT_ID'; DELETE FROM public.payment_transactions WHERE id = '$PAYMENT_ID';" >/dev/null 2>&1 || true; fi
-  if [[ -n "$PROVIDER_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM public.payment_providers WHERE id = '$PROVIDER_ID';" >/dev/null 2>&1 || true; fi
   if [[ -n "$USER_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM auth.users WHERE id = '$USER_ID';" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
