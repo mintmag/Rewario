@@ -79,3 +79,11 @@ After the baseline findings were recorded:
 - Removed the /auth/ crawl block from robots.txt so compliant crawlers can fetch those pages and observe their explicit noindex directive.
 - Kept /customer/ and /admin/ disallowed in robots.txt while their complete nested page inventory and deployment-level response-header policy remain to be audited. The crawl block is not a substitute for authentication or a final de-indexing guarantee.
 - Did not add canonical or sitemap URLs because the production hostname is not confirmed.
+
+
+## 8. Automated regression coverage
+
+- Added tests/seo/seo-baseline.test.ts and .github/workflows/seo-baseline-tests.yml.
+- The suite checks that the public homepage remains indexable and has meaningful title/description/H1 metadata; the recipient reveal and all current auth pages remain noindex/nofollow; robots.txt allows crawlers to observe those page-level directives while keeping customer/admin paths crawl-disallowed; and the PWA manifest retains the en-NG locale and root install scope.
+- GitHub Actions run 50448194936 completed successfully at commit fd7b8b7b9581e5f27dbcae021fc0c362b511bb2a.
+- This is baseline regression coverage, not a full SEO score, live crawler validation, sitemap test or production readiness sign-off.
