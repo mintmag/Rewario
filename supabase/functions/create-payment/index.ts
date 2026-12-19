@@ -591,14 +591,18 @@ const handler = createEdgeHandler(async (request, context) => {
           const reconciledUrlValid = providerCode === "paystack"
             ? isPaystackCheckoutUrl(reconciledUrl)
             : isFlutterwaveCheckoutUrl(reconciledUrl);
-          if (reconciled?.initialization_status === "ready" && reconciledUrlValid) {
+          if (reconciled?.initialization_status === "ready" && typeof reconciledUrl === "string" && reconciledUrlValid) {
             checkoutUrl = reconciledUrl;
           } else {
-            await service.rpc("mark_payment_checkout_initialization_unknown", {
-              p_payment_id: payment.id,
-              p_claim_token: initializationToken,
-              p_error_code: "checkout_url_persistence_ambiguous",
-            }).catch(() => undefined);
+            try {
+              await service.rpc("mark_payment_checkout_initialization_unknown", {
+                p_payment_id: payment.id,
+                p_claim_token: initializationToken,
+                p_error_code: "checkout_url_persistence_ambiguous",
+              });
+            } catch {
+              // The durable lease will expire to unknown if this write is lost.
+            }
             await failIdempotentOperation(execution, idemStore).catch(() => undefined);
             return jsonResponse({
               success: false,
@@ -617,11 +621,15 @@ const handler = createEdgeHandler(async (request, context) => {
         // are all ambiguous unless a provider-specific classifier proves a
         // definitive pre-creation rejection. Current adapters do not make
         // that distinction, so none is automatically retried.
-        await service.rpc("mark_payment_checkout_initialization_unknown", {
-          p_payment_id: payment.id,
-          p_claim_token: initializationToken,
-          p_error_code: "provider_initialization_ambiguous",
-        }).catch(() => undefined);
+        try {
+          await service.rpc("mark_payment_checkout_initialization_unknown", {
+            p_payment_id: payment.id,
+            p_claim_token: initializationToken,
+            p_error_code: "provider_initialization_ambiguous",
+          });
+        } catch {
+          // The durable lease will expire to unknown if this write is lost.
+        }
         await failIdempotentOperation(execution, idemStore).catch(() => undefined);
         return jsonResponse({
           success: false,
