@@ -160,6 +160,7 @@ BEGIN
 
   -- A worker that disappeared may have reached the provider. Expiry therefore
   -- closes the attempt as unknown and never returns it to not_started.
+  -- This deliberately trades checkout availability for duplicate-session safety.
   IF v_state.initialization_status = 'initializing'
      AND v_state.lease_expires_at <= v_now
   THEN
