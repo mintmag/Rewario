@@ -4,6 +4,7 @@ import {
   signUp,
   updatePassword,
 } from "./auth.js";
+import { getAuthErrorMessage } from "./auth-errors.js";
 
 const form = document.querySelector("[data-auth-form]");
 const message = document.querySelector("[data-auth-message]");
@@ -55,7 +56,7 @@ if (form) {
         throw new Error("This authentication action is not supported.");
       }
     } catch (error) {
-      announce(error instanceof Error ? error.message : "The request could not be completed.", "error");
+      announce(getAuthErrorMessage(error, form.dataset.authForm), "error");
     } finally {
       if (submit) submit.disabled = false;
     }
