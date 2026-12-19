@@ -118,3 +118,6 @@ Added a foundational SEO architecture for Rewario's public website and PWA entry
 ## Stage 9.5.78 — SEO baseline audit
 
 Audited the existing homepage, robots policy, manifest, service worker, reveal/auth/customer pages and sitemap placeholder. Confirmed the current site has a useful static homepage and PWA foundation, but no valid XML sitemap, no established canonical domain, no social/structured metadata, and no explicit noindex treatment on the guest gift-reveal page. SEO remediation and public content expansion remain outstanding; no production domain or webmaster account was assumed. See [the SEO baseline audit](docs/STAGE-9.5.78-SEO-BASELINE-AUDIT.md).
+
+
+Initial SEO indexing safeguards have also been applied: the guest gift-reveal page and all current authentication pages carry noindex/nofollow metadata, and robots.txt no longer blocks crawlers from observing the authentication-page directive. Customer/admin crawl policy remains a separate audited item; robots.txt is not access control. Canonical and sitemap URLs await confirmation of Rewario's production domain.
