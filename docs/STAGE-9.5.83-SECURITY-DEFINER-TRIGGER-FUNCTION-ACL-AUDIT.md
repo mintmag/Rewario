@@ -42,6 +42,12 @@ Also verify:
 - Existing actor-aware fulfilment and release functions remain service-role-only.
 - The complete clean migration chain passes, including all existing positive and negative RLS/security tests.
 
+## Extended source review: migrations 001–024
+
+A source-level review of the earlier migration range found SECURITY DEFINER functions in migrations 002, 003, 005, 007, 008, 013 and 017. The function definitions identified in those files have corresponding explicit function-privilege revocation statements in their migration source. Migrations 001, 004, 006, 009–012, 014–016 and 018–024 did not surface additional SECURITY DEFINER function definitions in this pass.
+
+This is a static source review, not proof of the effective ACL after the entire chain runs. It does not replace the planned PostgreSQL catalog assertions and local migration-chain execution. In particular, it does not change the Stage 9.5.83 finding in migration 047.
+
 ## Scope and limitations
 
 This finding does not prove current data exposure or successful exploitation. It identifies an ACL omission in the repository's migration source that should be corrected before Rewario application migrations are deployed. No migration file was edited in place, no live SQL was executed, and no hosted Supabase settings were changed.
