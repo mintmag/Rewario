@@ -1,4 +1,4 @@
-import { getUserAuthorization, hasPermission } from "./permissions.ts";
+import { canAccessScope, getUserAuthorization, hasPermission, requireAnyPermission, requirePermission, requireRole } from "./permissions.ts";
 
 type Row = Record<string, unknown>;
 
@@ -69,4 +69,57 @@ Deno.test("permission resolution accepts global roles and active scoped delegati
   });
   assert(await hasPermission(userId, "manage_gift_redemptions", delegatedClient, { scopeType: "country", scopeId: "NG" }), "Non-expiring Nigeria delegation should be active.");
   assert(!(await hasPermission(userId, "manage_gift_redemptions", delegatedClient, { scopeType: "country", scopeId: "GH" })), "Expired Ghana delegation must not grant access.");
+});
+
+
+Deno.test("permission guards reject missing permissions and roles", async () => {
+  const client = createPermissionClient({
+    user_roles: [{ user_id: userId, role_key: "support_agent", scope_type: "country", scope_id: "NG" }],
+    role_permissions: [{ role_key: "support_agent", permission_key: "view_support_cases" }],
+  });
+
+  let permissionDenied = false;
+  try {
+    await requirePermission(userId, "manage_gift_redemptions", client, { scopeType: "country", scopeId: "NG" });
+  } catch {
+    permissionDenied = true;
+  }
+  assert(permissionDenied, "A support agent must not pass a gift-redemption permission guard.");
+
+  let roleDenied = false;
+  try {
+    await requireRole(userId, "fulfilment_manager", client, { scopeType: "country", scopeId: "NG" });
+  } catch {
+    roleDenied = true;
+  }
+  assert(roleDenied, "A support agent must not pass the fulfilment-manager role guard.");
+
+  let anyPermissionDenied = false;
+  try {
+    await requireAnyPermission(userId, ["manage_gift_redemptions", "manage_catalogue"], client, { scopeType: "country", scopeId: "NG" });
+  } catch {
+    anyPermissionDenied = true;
+  }
+  assert(anyPermissionDenied, "A user with none of the requested permissions must be denied.");
+});
+
+Deno.test("scope access requires a matching role or global Super Admin", async () => {
+  const client = createPermissionClient({
+    user_roles: [{ user_id: userId, role_key: "support_agent", scope_type: "country", scope_id: "NG" }],
+  });
+
+  assert(await canAccessScope(userId, client, { scopeType: "country", scopeId: "NG" }), "Matching country role should allow scope access.");
+  assert(!(await canAccessScope(userId, client, { scopeType: "country", scopeId: "GH" })), "A country role must not grant access to another country.");
+  assert(!(await canAccessScope(userId, client, { scopeType: "state", scopeId: "PL" })), "A country role must not grant access to a state scope.");
+});
+
+Deno.test("invalid permission scopes are rejected before authorization queries", async () => {
+  const client = createPermissionClient({});
+  let rejected = false;
+  try {
+    await getUserAuthorization(userId, client, { scopeType: "global", scopeId: "NG" });
+  } catch {
+    rejected = true;
+  }
+  assert(rejected, "Global scope must use the wildcard identifier.");
 });
