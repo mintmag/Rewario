@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 47 THEN
+  IF v_migration_count <> 48 THEN
     RAISE EXCEPTION
-      'Expected all 47 ordered migrations to be recorded; found %.',
+      'Expected all 48 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -64,7 +64,41 @@ BEGIN
     RAISE EXCEPTION 'Nigeria-first bootstrap must include the NGN currency.';
   END IF;
 
+
+  -- The atomic gift reservation entry point must be SECURITY DEFINER,
+  -- have an empty search_path, and be callable only by service_role.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'reserve_digital_gift_payment'
+      AND p.prosecdef = TRUE
+      AND pg_catalog.array_to_string(p.proconfig, ',') LIKE '%search_path=%'
+      AND pg_catalog.array_to_string(p.proconfig, ',') LIKE '%search_path=""%'
+  ) THEN
+    RAISE EXCEPTION
+      'Atomic gift reservation function is missing SECURITY DEFINER or empty search_path.';
+  END IF;
+
+  IF pg_catalog.has_function_privilege(
+    'anon',
+    'public.reserve_digital_gift_payment(uuid,uuid,uuid,text,text,text)',
+    'EXECUTE'
+  ) OR pg_catalog.has_function_privilege(
+    'authenticated',
+    'public.reserve_digital_gift_payment(uuid,uuid,uuid,text,text,text)',
+    'EXECUTE'
+  ) OR NOT pg_catalog.has_function_privilege(
+    'service_role',
+    'public.reserve_digital_gift_payment(uuid,uuid,uuid,text,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION
+      'Atomic gift reservation function has incorrect execution privileges.';
+  END IF;
+
   RAISE NOTICE
-    'Rewario full bootstrap passed: 47 migrations, required gift/payment/audit tables, NGN currency, and RLS coverage.';
+    'Rewario full bootstrap passed: 48 migrations, required gift/payment/audit tables, NGN currency, and RLS coverage.';
 END;
 $bootstrap$;
