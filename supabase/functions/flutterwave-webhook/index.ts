@@ -265,7 +265,10 @@ const handler = createEdgeHandler(async (request, context) => {
     });
 
     const finish = await service.from("payment_events")
-      .update({ processing_status: "processed" })
+      .update({
+        processing_status: "processed",
+        processed_at: new Date().toISOString(),
+      })
       .eq("id", eventId)
       .eq("processing_status", "processing")
       .select("id")
