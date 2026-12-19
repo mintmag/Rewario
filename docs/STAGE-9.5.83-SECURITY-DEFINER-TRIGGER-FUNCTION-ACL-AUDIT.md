@@ -1,0 +1,47 @@
+# Stage 9.5.83 — SECURITY DEFINER trigger-function ACL audit
+
+**Status:** Source audit finding recorded; corrective CLI-generated migration and isolated bootstrap verification are pending. No live database changes have been made.
+
+## Finding
+
+Migration `047_gift_redemption_admin_permissions.sql` creates:
+
+```sql
+CREATE OR REPLACE FUNCTION public.set_gift_redemption_order_country()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+```
+
+The same migration creates the trigger `gift_redemption_order_country_snapshot` and later revokes/grants execution privileges for the actor-aware fulfilment and release functions. It does not explicitly revoke execution on `public.set_gift_redemption_order_country()`.
+
+PostgreSQL grants EXECUTE on newly created functions to `PUBLIC` by default unless that default has been revoked for the creating owner. Consequently, the migration source does not establish a least-privilege ACL for this SECURITY DEFINER trigger function. This is a source-level finding; the connected project's current database has no Rewario migration history or application tables, so there is no deployed Rewario instance of this function to report as exposed.
+
+## Required correction in the next migration
+
+After the default-privilege hardening migration is in place, explicitly harden the existing function:
+
+```sql
+REVOKE ALL ON FUNCTION public.set_gift_redemption_order_country()
+FROM PUBLIC, anon, authenticated, service_role;
+```
+
+The trigger must continue to work for authorised table writes. Verify trigger invocation under the actual migration/table-owner and trusted service workflow in the isolated local database before rollout. Do not grant direct API execution merely to make a trigger work; trigger invocation and direct RPC execution are distinct paths.
+
+If an authorised backend workflow genuinely requires direct invocation, add a narrowly scoped explicit grant only after proving that requirement and testing it. Do not expose this helper as a customer RPC.
+
+## Regression gate
+
+Add an assertion to the post-hardening SQL test that checks the effective ACL for this exact function and fails if grantee OID 0 (PUBLIC), `anon`, `authenticated` or `service_role` retains EXECUTE. The test must run after migration 048 (or the actual CLI-generated next migration number), and the migration-chain count must be derived from the final ordered chain rather than assumed.
+
+Also verify:
+- The trigger still snapshots country from the selected redemption option.
+- A client cannot directly call the SECURITY DEFINER trigger function through an exposed RPC.
+- An authorised order insert/update still fires the trigger.
+- Existing actor-aware fulfilment and release functions remain service-role-only.
+- The complete clean migration chain passes, including all existing positive and negative RLS/security tests.
+
+## Scope and limitations
+
+This finding does not prove current data exposure or successful exploitation. It identifies an ACL omission in the repository's migration source that should be corrected before Rewario application migrations are deployed. No migration file was edited in place, no live SQL was executed, and no hosted Supabase settings were changed.
