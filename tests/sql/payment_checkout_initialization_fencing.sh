@@ -77,7 +77,7 @@ FIRST="$(claim "$TOKEN_A")"
 [[ "$FIRST" == "initializing|$TOKEN_A||1" ]] || { echo "First initialization claim failed: $FIRST" >&2; exit 1; }
 
 SECOND="$(claim "$TOKEN_B")"
-[[ "$SECOND" == "initializing|| |1" || "$SECOND" == "initializing|||1" ]] || {
+[[ "$SECOND" == "initializing|||1" ]] || {
   echo "Concurrent second request unexpectedly obtained a claim: $SECOND" >&2; exit 1;
 }
 
