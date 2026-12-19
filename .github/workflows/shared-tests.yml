@@ -23,6 +23,7 @@ on:
       - "docs/STAGE-9.5.46-REDEMPTION-SECRET-AUTHORIZATION.md"
       - "docs/STAGE-9.5.48-REDEMPTION-API-AND-UI.md"
       - "supabase/functions/create-payment/**"
+      - "supabase/functions/create-surprise-order/**"
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/flutterwave-webhook/**"
@@ -105,6 +106,7 @@ on:
       - "docs/STAGE-9.5.42-CUSTOMER-SHELL-AUTH-UI.md"
       - "docs/STAGE-9.5.43-PWA-SHELL.md"
       - "supabase/functions/create-payment/**"
+      - "supabase/functions/create-surprise-order/**"
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/flutterwave-webhook/**"
@@ -155,7 +157,7 @@ jobs:
         run: deno check supabase/functions/_shared/*.ts supabase/functions/_shared/notification-providers/*.ts
 
       - name: Type-check payment and notification Edge Function entry points
-        run: deno check supabase/functions/create-payment/index.ts supabase/functions/verify-payment/index.ts supabase/functions/paystack-webhook/index.ts supabase/functions/flutterwave-webhook/index.ts supabase/functions/send-notification/index.ts supabase/functions/recipient-notification-preferences/index.ts supabase/functions/send-recipient-notification/index.ts supabase/functions/recipient-notification-provider-webhooks/index.ts supabase/functions/notification-inbox/index.ts supabase/functions/list-sent-gifts/index.ts supabase/functions/list-gift-redemption-orders/index.ts supabase/functions/admin-gift-redemption-orders/index.ts supabase/functions/reveal-gift/index.ts supabase/functions/authorize-gift-redemption/index.ts supabase/functions/list-gift-redemption-options/index.ts supabase/functions/create-gift-redemption-order/index.ts
+        run: deno check supabase/functions/create-payment/index.ts supabase/functions/verify-payment/index.ts supabase/functions/paystack-webhook/index.ts supabase/functions/flutterwave-webhook/index.ts supabase/functions/send-notification/index.ts supabase/functions/recipient-notification-preferences/index.ts supabase/functions/send-recipient-notification/index.ts supabase/functions/recipient-notification-provider-webhooks/index.ts supabase/functions/notification-inbox/index.ts supabase/functions/list-sent-gifts/index.ts supabase/functions/list-gift-redemption-orders/index.ts supabase/functions/admin-gift-redemption-orders/index.ts supabase/functions/reveal-gift/index.ts supabase/functions/authorize-gift-redemption/index.ts supabase/functions/list-gift-redemption-options/index.ts supabase/functions/create-gift-redemption-order/index.ts supabase/functions/create-surprise-order/index.ts
 
       - name: Syntax-check browser JavaScript modules
         run: find js -type f -name "*.js" -print0 | while IFS= read -r -d "" file; do node --input-type=module --check < "$file"; done
