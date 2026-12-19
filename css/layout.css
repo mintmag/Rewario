@@ -34,3 +34,23 @@
 .concierge .eyebrow{color:var(--rw-gold)}
 .site-footer{padding:2.5rem 0;border-top:1px solid var(--rw-line);color:var(--rw-muted);font-size:.85rem}
 .footer-inner{display:flex;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+
+/* Motion is decorative only: the page remains fully visible and usable without it. */
+.hero-copy {
+  animation: rw-enter 420ms cubic-bezier(.2,.7,.25,1) both;
+}
+.hero-art {
+  animation: rw-enter 520ms cubic-bezier(.2,.7,.25,1) 40ms both;
+}
+.gift-envelope {
+  animation: rw-envelope-float 7s ease-in-out 600ms infinite;
+}
+@keyframes rw-enter {
+  from { opacity: .82; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rw-envelope-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
