@@ -1,0 +1,37 @@
+name: Generate payment event lease migration scaffold
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/generate-payment-event-migration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate migration using the pinned Supabase CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Generate timestamped migration scaffold
+        run: |
+          supabase --version
+          supabase migration new payment_event_leases
+          test "$(find supabase/migrations -maxdepth 1 -type f -name '*_payment_event_leases.sql' | wc -l)" -eq 1
+
+      - name: Upload generated migration scaffold
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-event-lease-migration-scaffold
+          path: supabase/migrations/*_payment_event_leases.sql
+          if-no-files-found: error
+          retention-days: 3
