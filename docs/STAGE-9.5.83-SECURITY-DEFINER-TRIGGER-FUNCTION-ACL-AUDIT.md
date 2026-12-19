@@ -81,3 +81,21 @@ A follow-up review traced the actor ID passed to migration 047's actor-aware ful
 This source trace supports the intended actor-provenance path, but it is not a runtime authorization test. The full local bootstrap should additionally exercise: unauthenticated denial, authenticated user without the permission denied, authorised Nigeria-scope administrator success, and rejection of any attempt to spoof the actor identity. The current handler is explicitly Nigeria-scoped; adding another country must use a verified country scope rather than trusting a client-supplied country.
 
 No application code or migration was changed in this follow-up review. No live database or deployed Edge Function was modified.
+
+
+## Follow-up: shared administrative permission regression coverage
+
+The shared Edge Function permission resolver now has a dedicated Deno regression suite at `supabase/functions/_shared/permissions.test.ts`. The suite exercises the resolver and its enforcement helpers with a deterministic in-memory Supabase query mock.
+
+Coverage added:
+- A `fulfilment_manager` role with `manage_gift_redemptions` is effective only in the exact assigned country scope.
+- A Nigeria assignment does not authorise Ghana or a state scope.
+- A global `super_admin` assignment is recognised as platform-wide authority.
+- Non-expiring delegated permissions remain active; expired delegated permissions do not authorise.
+- `requirePermission`, `requireRole`, and `requireAnyPermission` reject a user lacking the requested authority.
+- `canAccessScope` requires a matching role or global Super Admin.
+- Invalid global-scope identifiers are rejected.
+
+The test suite is included in `.github/workflows/shared-tests.yml`. These are unit-level authorization-logic tests using mocked query results. They do not prove live database grants, RLS policy behaviour, role-assignment write controls, Supabase Auth verification, or the complete Edge Function request path. Those require isolated database and Edge Function integration tests after the migration chain is available locally.
+
+The current migration design also constrains the Super Admin assignment to global scope and enforces at most one Super Admin row with a partial unique index in migration 003. Migration 047 adds `manage_gift_redemptions` to the Super Admin and fulfilment-manager role mappings; no user is assigned either role by that migration.
