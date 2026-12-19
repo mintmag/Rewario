@@ -60,3 +60,7 @@ The customer account profile foundation was implemented in Stage 9.5.66. Stage 9
 ## Stage 9.5.70 — Recipient Redemption Retry Recovery
 
 Fixed a recipient-side recovery error when the server rejects an idempotency key already bound to different order details. The client now clears the stale per-gift retry record through the existing idempotency helper, allowing the next attempt to obtain a fresh key. See `docs/STAGE-9.5.70-RECIPIENT-REDEMPTION-RETRY-RECOVERY.md`.
+
+## Stage 9.5.71 — Rewario Surprises Card-Only Order Contract
+
+Added a strict server-side request contract and Deno regression tests for sending a personalized printed card without requiring a physical product. The contract enforces recipient delivery details, privacy defaults and explicit consent for pre-delivery calls; product procurement order types remain unavailable until their pricing and fulfilment workflows are implemented. See `docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md`.
