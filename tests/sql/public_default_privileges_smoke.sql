@@ -10,6 +10,7 @@ DECLARE
   v_role TEXT;
   v_public_execute BOOLEAN;
   v_trigger_public_execute BOOLEAN;
+  v_trigger_country CHAR(2);
 BEGIN
   IF current_user <> 'postgres' THEN
     RAISE EXCEPTION
@@ -98,6 +99,37 @@ BEGIN
     RAISE EXCEPTION
       'PUBLIC unexpectedly retains EXECUTE on the redemption country SECURITY DEFINER trigger function.';
   END IF;
+
+  -- Exercise the trigger after revoking direct EXECUTE. A disposable
+  -- temporary table avoids creating a real redemption order or debiting value.
+  EXECUTE 'CREATE TEMP TABLE __rewario_trigger_acl_probe (
+    option_id UUID NOT NULL,
+    country_code CHAR(2) NOT NULL
+  ) ON COMMIT DROP';
+
+  EXECUTE 'CREATE TRIGGER __rewario_trigger_acl_probe_country
+    BEFORE INSERT OR UPDATE OF option_id, country_code
+    ON pg_temp.__rewario_trigger_acl_probe
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_gift_redemption_order_country()';
+
+  INSERT INTO pg_temp.__rewario_trigger_acl_probe (option_id, country_code)
+  SELECT id, 'ZZ'
+  FROM public.gift_redemption_options
+  WHERE option_code = 'airtime_ng';
+
+  SELECT country_code
+  INTO v_trigger_country
+  FROM pg_temp.__rewario_trigger_acl_probe
+  LIMIT 1;
+
+  IF NOT FOUND OR v_trigger_country <> 'NG' THEN
+    RAISE EXCEPTION
+      'Redemption country trigger did not execute correctly after direct EXECUTE was revoked; observed country %.',
+      v_trigger_country;
+  END IF;
+
+  DROP TABLE pg_temp.__rewario_trigger_acl_probe;
 
   EXECUTE 'DROP FUNCTION ' || v_function;
   EXECUTE 'DROP SEQUENCE ' || v_sequence;
