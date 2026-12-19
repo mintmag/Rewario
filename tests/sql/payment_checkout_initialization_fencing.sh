@@ -43,7 +43,7 @@ WITH u AS (
     related_entity_type, related_entity_id
   )
   SELECT u.id, c.id, p.id, 'NGN', 2, 15000, 'card', 'gift_purchase',
-    'pending', 'RWG-TEST-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+    'created', 'RWG-TEST-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
     NULL, 'checkout-init-' || replace(gen_random_uuid()::text, '-', ''),
     'gift', gen_random_uuid()
   FROM u CROSS JOIN provider p CROSS JOIN public.countries c
@@ -73,13 +73,26 @@ COMMIT;
 SQL
 }
 
-FIRST="$(claim "$TOKEN_A")"
-[[ "$FIRST" == "initializing|$TOKEN_A||1" ]] || { echo "First initialization claim failed: $FIRST" >&2; exit 1; }
+FIRST_FILE="$(mktemp)"
+SECOND_FILE="$(mktemp)"
+claim "$TOKEN_A" >"$FIRST_FILE" &
+PID_A=$!
+claim "$TOKEN_B" >"$SECOND_FILE" &
+PID_B=$!
+wait "$PID_A"
+wait "$PID_B"
+FIRST="$(cat "$FIRST_FILE")"
+SECOND="$(cat "$SECOND_FILE")"
+rm -f "$FIRST_FILE" "$SECOND_FILE"
 
-SECOND="$(claim "$TOKEN_B")"
-[[ "$SECOND" == "initializing|||1" ]] || {
-  echo "Concurrent second request unexpectedly obtained a claim: $SECOND" >&2; exit 1;
-}
+if [[ "$FIRST" == "initializing|$TOKEN_A||1" && "$SECOND" == "initializing|||1" ]]; then
+  STALE_TOKEN="$TOKEN_B"
+elif [[ "$SECOND" == "initializing|$TOKEN_B||1" && "$FIRST" == "initializing|||1" ]]; then
+  STALE_TOKEN="$TOKEN_A"
+else
+  echo "Concurrent requests did not produce exactly one initialization claim: A=$FIRST B=$SECOND" >&2
+  exit 1
+fi
 
 # Simulate a worker crash after the provider may or may not have accepted the
 # request. Lease expiry must become unknown and cannot be reclaimed.
@@ -91,7 +104,7 @@ SQL
 EXPIRED="$(claim "$TOKEN_C")"
 [[ "$EXPIRED" == "unknown|||1" ]] || { echo "Expired initialization was not fenced as unknown: $EXPIRED" >&2; exit 1; }
 
-STALE_COMPLETE="$("${PSQL[@]}" -v payment_id="$PAYMENT_ID" -v token="$TOKEN_A" -v url="$CHECKOUT_URL" <<'SQL'
+STALE_COMPLETE="$("${PSQL[@]}" -v payment_id="$PAYMENT_ID" -v token="$STALE_TOKEN" -v url="$CHECKOUT_URL" <<'SQL'
 BEGIN;
 SET LOCAL ROLE service_role;
 SELECT public.complete_payment_checkout_initialization(:'payment_id'::uuid, :'token'::uuid, :'url');
@@ -129,7 +142,7 @@ INSERT INTO public.payment_transactions (
   related_entity_type, related_entity_id
 )
 SELECT :'user_id'::uuid, c.id, p.id, 'NGN', 2, 25000, 'card', 'gift_purchase',
-  'pending', 'RWG-READY-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  'created', 'RWG-READY-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
   NULL, 'checkout-ready-' || replace(gen_random_uuid()::text, '-', ''),
   'gift', gen_random_uuid()
 FROM public.countries c
