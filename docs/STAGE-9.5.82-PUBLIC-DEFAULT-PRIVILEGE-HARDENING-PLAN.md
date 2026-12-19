@@ -1,66 +1,70 @@
 # Stage 9.5.82 — Public-schema default privilege hardening plan
 
-**Status:** Prepared for CLI-generated migration; not yet applied or represented as a completed migration.
+**Status:** Corrected implementation plan; CLI-generated migration and project-setting verification remain pending. No database changes have been made.
 
 ## Why this stage exists
 
 The connected REWARIO Supabase project was inspected read-only on 2026-12-19. The inspected `public` and `private` schemas contained no Rewario application tables, no Rewario migration history and no application policies. Supabase Security and Performance Advisor returned zero lints. Those results do not establish that future objects will be safe.
 
-The catalog inspection found broad default ACLs for `anon` and `authenticated` under both `postgres` and `supabase_admin` in the `public` schema:
+The catalog inspection found broad default ACLs for `anon` and `authenticated` under both `postgres` and `supabase_admin` in `public`. Default ACLs affect future objects created by the respective owner; they are not evidence that absent Rewario application tables currently contain exposed data.
 
-- Tables: broad read/write/DDL-related privileges.
-- Sequences: read/write/usage privileges.
-- Functions: execute privileges.
+## Important Supabase platform limitation
 
-Default privileges affect objects created in the future by the named owner. They are not evidence that an absent Rewario application table currently contains exposed data. Existing-object grants and policies must still be audited separately.
+**Do not attempt to alter the `supabase_admin` default privileges.** Supabase documents that customers cannot change that internal role's defaults; PostgreSQL rejects the attempt with permission denied. Supabase uses this role for internal administration and platform operations. Those defaults are platform-managed, not a customer-controlled migration target.
 
-## Required implementation
+Therefore, the hardening strategy is:
 
-Generate the migration using the installed Supabase CLI command `supabase migration new harden_public_default_privileges`. Do not invent a timestamp or apply SQL directly to the connected project.
+1. Make sure all Rewario-owned migrations and application objects are created by the controlled `postgres` migration owner, never by `supabase_admin`.
+2. Revoke unnecessary future-object defaults for `postgres`.
+3. Disable automatic exposure of newly created tables in the Supabase Data API settings where that setting is available for this project. Verify the actual setting rather than assuming it is disabled.
+4. Explicitly review and grant only the table, sequence and function privileges each API role actually needs. Keep `service_role` server-side only.
+5. Monitor object ownership and grants so unexpected objects owned by `supabase_admin` are identified and reviewed. Do not claim customer control over platform-owned defaults.
 
-The migration must explicitly remove default access for both object-creating roles:
+Supabase's current documentation explains both the default grants and the `supabase_admin` limitation:
+- https://supabase.com/docs/guides/api/securing-your-api
+- https://supabase.com/kb/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema-448af9
 
-1. For `postgres` and `supabase_admin`, in schema `public`, revoke all default table privileges from `PUBLIC`, `anon` and `authenticated`.
-2. Revoke all default sequence privileges from the same grantees.
-3. Revoke default function EXECUTE from `PUBLIC`, `anon` and `authenticated`.
-4. Do not grant blanket replacement access. Each future table, sequence or function must receive narrowly scoped grants only after its owner, API exposure, RLS policy and server-side call path are reviewed.
-5. Keep `service_role` out of broad default grants as well; grant only the capabilities required by the trusted backend.
-6. Add migration-time assertions that inspect `pg_default_acl` for both owners and fail if any of the prohibited grantees retain table, sequence or function access in `public`.
-7. Do not modify existing object ACLs indiscriminately in this migration. Existing objects need a separately reviewed inventory and least-privilege plan.
+## Required migration
 
-Illustrative SQL pattern to adapt and verify in the generated migration:
+Generate the migration with the installed Supabase CLI command `supabase migration new harden_public_default_privileges`. Do not invent a timestamp or apply SQL directly to the connected project.
+
+For objects created by `postgres`, the migration should revoke automatic privileges from `anon`, `authenticated` and `service_role` in `public`, unless a documented Rewario workflow requires a narrower explicit grant:
 
 ```sql
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
+  REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
-
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+  REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;
 ```
 
-These statements are a reviewed implementation pattern, not a claim that the migration has been created or executed. PostgreSQL default ACL semantics are owner-specific; a revoke for one owner does not change another owner's defaults.
+PostgreSQL grants function EXECUTE to `PUBLIC` by default. A schema-scoped revoke does not remove a global default grant to `PUBLIC`. Add the owner-wide revoke:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+```
+
+This owner-wide function change also affects functions created by `postgres` outside `public`. Any private helper function called by an RLS policy or trusted workflow must receive a deliberate, explicit EXECUTE grant to its required role. Test these dependencies before rollout.
+
+Do not include any `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin` statement. Do not revoke database CONNECT/TEMP or `USAGE` on the `public` schema as a shortcut; those platform permissions can be required by Supabase services.
 
 ## Required verification gates
 
-- Run `supabase --version` and discover the supported migration command with `supabase migration new --help`.
-- Generate the migration with the CLI; inspect the generated timestamp and SQL.
+- Run `supabase --version` and discover the supported command with `supabase migration new --help`. The repository currently pins Supabase CLI 3.5.0; CLI v3 has breaking changes, so verify the exact syntax against that version.
+- Generate the migration with the CLI; inspect its timestamp and SQL.
 - Run the complete clean local bootstrap from migration 001 through the new migration. Update the bootstrap smoke test's expected migration count only after confirming the actual chain.
-- Assert no prohibited default ACL remains for either owner in `public`.
-- Create disposable test objects as each owner in an isolated test database and verify that `anon` and `authenticated` cannot read/write tables, use sequences or execute functions unless an explicit grant is added.
-- Verify that an explicit least-privilege grant works as intended and that RLS independently denies unauthorised row access.
-- Run Supabase Security and Performance Advisors and review the full object grants, policies, functions, views and Storage policies.
+- Assert that `postgres` no longer grants default table, sequence or function privileges to `anon`, `authenticated` or `service_role` in `public`, and that its global default function EXECUTE grant to `PUBLIC` is removed.
+- Do not write an assertion that expects `supabase_admin` defaults to be changed. Instead, record that those defaults remain platform-managed and verify Rewario application objects are not created under that owner.
+- In an isolated database, create disposable objects as `postgres` and verify unauthorised roles cannot access them until explicit grants are added. Test function EXECUTE, including inherited `PUBLIC` access.
+- Verify that explicit least-privilege grants work and RLS independently denies unauthorised rows.
+- Verify the live Data API automatic-exposure setting separately; do not assume a local config file changes the hosted project setting.
+- Run Supabase Security and Performance Advisors and review object grants, policies, functions, views and Storage policies.
 - Only after all local tests pass, prepare a separately reviewed deployment plan. This document does not authorise or perform a live migration.
 
 ## Current boundary
 
-No live Supabase schema, data, grants, policies, secrets, functions or settings were changed for this stage. The local CLI and repository checkout are not available in the current execution environment, so the CLI-generated migration and clean-stack execution remain pending. The existing full-bootstrap GitHub Actions workflow is the project's validation path once the migration is committed.
+No live Supabase schema, data, grants, policies, secrets, functions or settings were changed. The local CLI and repository checkout are not available in this execution environment, so the CLI-generated migration and clean-stack execution remain pending. The existing full-bootstrap GitHub Actions workflow uses Supabase CLI 3.5.0 and is the project's validation path once the migration is committed.
 
 **Security rule:** Rewario must never collect or store payment-card numbers, CVV/CVC or ATM PINs. Payment entry remains on provider-hosted/tokenised payment pages; Rewario stores only the minimum verified transaction metadata required for reconciliation.
