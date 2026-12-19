@@ -83,6 +83,17 @@ BEGIN
     END IF;
 
     IF FOUND THEN
+        -- Repair legacy reservations where the original provider reference
+        -- was not persisted. The merchant reference is immutable and remains
+        -- the sole value used for this repair.
+        IF v_payment.provider_reference IS NULL THEN
+            UPDATE public.payment_transactions
+               SET provider_reference = v_payment.merchant_reference
+             WHERE id = v_payment.id
+               AND provider_reference IS NULL
+            RETURNING * INTO v_payment;
+        END IF;
+
         IF v_payment.user_id <> p_user_id
            OR v_payment.related_entity_type <> 'gift'
            OR v_payment.related_entity_id <> p_gift_id
