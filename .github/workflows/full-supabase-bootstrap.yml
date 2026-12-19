@@ -9,6 +9,7 @@ on:
       - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
       - "tests/sql/payment_event_claim_fencing.sh"
       - "tests/sql/payment_event_retry_exhaustion.sh"
+      - "tests/sql/payment_checkout_initialization_fencing.sh"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -72,6 +73,9 @@ jobs:
 
       - name: Prove retry exhaustion and audited manual recovery
         run: bash tests/sql/payment_event_retry_exhaustion.sh
+
+      - name: Prove provider checkout initialization is fenced against duplicate sessions
+        run: bash tests/sql/payment_checkout_initialization_fencing.sh
 
       - name: Stop local Supabase stack
         if: always()
