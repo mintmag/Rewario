@@ -27,7 +27,7 @@ import {
   createSupabaseServiceRoleClient,
   createSupabaseUserClient,
 } from "../_shared/supabase.ts";
-import { parseJsonRequest } from "../_shared/validation.ts";
+import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { createdResponse, jsonResponse } from "../_shared/response.ts";
 
 const RATE_LIMIT: RateLimitPolicy = {
@@ -51,8 +51,8 @@ interface PublicOrder {
   order_id: string;
   order_reference: string;
   order_type: "card_only";
-  order_status: "draft";
-  payment_status: "unpaid";
+  order_status: string;
+  payment_status: string;
   currency: "NGN";
   pricing_status: "not_yet_calculated";
   next_step: "pricing_required";
@@ -63,7 +63,7 @@ function requireIdempotencyKey(request: Request): string {
   const key = request.headers.get("Idempotency-Key")?.trim();
   if (!key || key.length < 16 || key.length > 200 ||
       !/^[A-Za-z0-9._:-]+$/.test(key)) {
-    throw new Error("A valid Idempotency-Key header is required.");
+    throw new ValidationError("A valid Idempotency-Key header is required.");
   }
   return key;
 }
@@ -80,8 +80,8 @@ function toPublicOrder(order: CreatedOrder): PublicOrder {
     order_id: order.id,
     order_reference: order.order_reference,
     order_type: "card_only",
-    order_status: "draft",
-    payment_status: "unpaid",
+    order_status: order.order_status,
+    payment_status: order.payment_status,
     currency: "NGN",
     pricing_status: "not_yet_calculated",
     next_step: "pricing_required",
