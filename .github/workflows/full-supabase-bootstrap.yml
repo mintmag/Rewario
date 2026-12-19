@@ -9,15 +9,15 @@ on:
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
-      - main
+      - "**"
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
-# Pull-request runs cover the development branch; avoid duplicate push/PR
-# boots of the same Docker-based local stack on the shared CI runner pool.
+# Run migration bootstrap on relevant branch pushes as well as pull requests.
+# Concurrency prevents overlapping boots of the same local stack.
 concurrency:
   group: rewario-full-supabase-bootstrap-${{ github.repository }}
   cancel-in-progress: true
