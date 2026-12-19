@@ -27,7 +27,7 @@ on:
 # Run migration bootstrap on relevant branch pushes as well as pull requests.
 # Concurrency prevents overlapping boots of the same local stack.
 concurrency:
-  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.ref }}
+  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -53,7 +53,18 @@ jobs:
           supabase config validate --output-format json
 
       - name: Start isolated local Supabase stack
-        run: supabase start
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start; then
+              exit 0
+            fi
+            supabase stop || true
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "Supabase local stack failed to start after three attempts." >&2
+          exit 1
 
       - name: Apply the complete migration chain to a clean local database
         run: supabase db reset --no-seed
