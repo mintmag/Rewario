@@ -1,0 +1,77 @@
+# Stage 9.5.83 — SECURITY DEFINER trigger-function ACL audit
+
+**Status:** Source audit finding recorded; corrective CLI-generated migration and isolated bootstrap verification are pending. No live database changes have been made.
+
+## Finding
+
+Migration `047_gift_redemption_admin_permissions.sql` creates:
+
+```sql
+CREATE OR REPLACE FUNCTION public.set_gift_redemption_order_country()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+```
+
+The same migration creates the trigger `gift_redemption_order_country_snapshot` and later revokes/grants execution privileges for the actor-aware fulfilment and release functions. It does not explicitly revoke execution on `public.set_gift_redemption_order_country()`.
+
+PostgreSQL grants EXECUTE on newly created functions to `PUBLIC` by default unless that default has been revoked for the creating owner. Consequently, the migration source does not establish a least-privilege ACL for this SECURITY DEFINER trigger function. This is a source-level finding; the connected project's current database has no Rewario migration history or application tables, so there is no deployed Rewario instance of this function to report as exposed.
+
+## Required correction in the next migration
+
+After the default-privilege hardening migration is in place, explicitly harden the existing function:
+
+```sql
+REVOKE ALL ON FUNCTION public.set_gift_redemption_order_country()
+FROM PUBLIC, anon, authenticated, service_role;
+```
+
+The trigger must continue to work for authorised table writes. Verify trigger invocation under the actual migration/table-owner and trusted service workflow in the isolated local database before rollout. Do not grant direct API execution merely to make a trigger work; trigger invocation and direct RPC execution are distinct paths.
+
+If an authorised backend workflow genuinely requires direct invocation, add a narrowly scoped explicit grant only after proving that requirement and testing it. Do not expose this helper as a customer RPC.
+
+## Regression gate
+
+Add an assertion to the post-hardening SQL test that checks the effective ACL for this exact function and fails if grantee OID 0 (PUBLIC), `anon`, `authenticated` or `service_role` retains EXECUTE. The test must run after migration 048 (or the actual CLI-generated next migration number), and the migration-chain count must be derived from the final ordered chain rather than assumed.
+
+Also verify:
+- The trigger still snapshots country from the selected redemption option.
+- A client cannot directly call the SECURITY DEFINER trigger function through an exposed RPC.
+- An authorised order insert/update still fires the trigger.
+- Existing actor-aware fulfilment and release functions remain service-role-only.
+- The complete clean migration chain passes, including all existing positive and negative RLS/security tests.
+
+## Extended source review: migrations 001–024
+
+A source-level review of the earlier migration range found SECURITY DEFINER functions in migrations 002, 003, 005, 007, 008, 013 and 017. The function definitions identified in those files have corresponding explicit function-privilege revocation statements in their migration source. Migrations 001, 004, 006, 009–012, 014–016 and 018–024 did not surface additional SECURITY DEFINER function definitions in this pass.
+
+This is a static source review, not proof of the effective ACL after the entire chain runs. It does not replace the planned PostgreSQL catalog assertions and local migration-chain execution. In particular, it does not change the Stage 9.5.83 finding in migration 047.
+
+## Scope and limitations
+
+This finding does not prove current data exposure or successful exploitation. It identifies an ACL omission in the repository's migration source that should be corrected before Rewario application migrations are deployed. No migration file was edited in place, no live SQL was executed, and no hosted Supabase settings were changed.
+
+## Extended source review: migrations 025–046
+
+A second static pass reviewed the SQL function definitions and their explicit privilege statements across migrations 025–046. It found SECURITY DEFINER routines in migrations 025–027, 029–030, 033–034, 036–040, 042 and 044–046. The definitions were checked against function-specific revocations in the creating migration or, where a later migration used `CREATE OR REPLACE FUNCTION`, against the earlier ACL hardening for that same function identity.
+
+No additional confirmed missing function-execution revocation was identified in migrations 025–046. The review deliberately did not classify every same-file absence as a defect: for example, a function redefinition can retain the ACL established by its earlier creation, and ordinary SECURITY INVOKER helpers do not require the SECURITY DEFINER treatment described in this audit. The trigger helper introduced in migration 047 is different: it is a newly created SECURITY DEFINER trigger function, and the reviewed migration chain contains no earlier ACL revocation for that function identity.
+
+This conclusion is limited to source-level function ACL statements in the reviewed migration files. It does not establish the effective runtime ACL after the full chain, default privileges, role membership, grants made outside migrations, or hosted platform behaviour. Those require the planned isolated migration-chain run and PostgreSQL catalog assertions.
+
+## Audit method and verification state
+
+- Reviewed the function definitions and function-specific `REVOKE ALL ON FUNCTION` / `GRANT EXECUTE ON FUNCTION` statements in migrations 025–046.
+- Cross-checked redefined function identities against earlier migrations rather than treating each migration as an isolated ACL state.
+- Kept the migration 047 trigger-function omission as the only confirmed source-level gap found in this pass.
+- No SQL was run against the hosted database, no migration was created or applied, and no CI result is claimed for this expanded static review.
+
+## Trigger-execution regression added
+
+The SQL regression probe at `tests/sql/public_default_privileges_smoke.sql` now checks both sides of the intended boundary:
+
+1. Direct function EXECUTE is absent for `PUBLIC` (grantee OID 0), `anon`, `authenticated` and `service_role`.
+2. A temporary probe table attaches the same trigger function and inserts an option row using the seeded `airtime_ng` option. The test expects the trigger to overwrite a deliberately incorrect country value with the option's `NG` country.
+
+The probe uses a temporary table and does not create a real redemption order, reserve gift value, or alter the seeded option. It must be run only after the corrective migration has been applied to the disposable local database. This test has been committed but has not yet been executed; it is not evidence of runtime success until the clean bootstrap workflow passes.
