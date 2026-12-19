@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 48 THEN
+  IF v_migration_count <> 49 THEN
     RAISE EXCEPTION
-      'Expected all 48 ordered migrations to be recorded; found %.',
+      'Expected all 49 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -98,7 +98,42 @@ BEGIN
       'Atomic gift reservation function has incorrect execution privileges.';
   END IF;
 
+  -- Payment event lifecycle RPCs must be SECURITY DEFINER with empty
+  -- search_path and restricted to the trusted service role.
+  IF (
+    SELECT COUNT(*)
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'claim_payment_event',
+        'complete_payment_event',
+        'fail_payment_event'
+      )
+      AND p.prosecdef = TRUE
+      AND pg_catalog.array_to_string(p.proconfig, ',') LIKE '%search_path=""%'
+  ) <> 3 THEN
+    RAISE EXCEPTION
+      'Payment event lifecycle RPCs are missing SECURITY DEFINER or empty search_path.';
+  END IF;
+
+  IF pg_catalog.has_function_privilege(
+    'anon',
+    'public.claim_payment_event(uuid,uuid,integer,integer)',
+    'EXECUTE'
+  ) OR pg_catalog.has_function_privilege(
+    'authenticated',
+    'public.claim_payment_event(uuid,uuid,integer,integer)',
+    'EXECUTE'
+  ) OR NOT pg_catalog.has_function_privilege(
+    'service_role',
+    'public.claim_payment_event(uuid,uuid,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Payment event claim RPC has incorrect execution privileges.';
+  END IF;
+
   RAISE NOTICE
-    'Rewario full bootstrap passed: 48 migrations, required gift/payment/audit tables, NGN currency, and RLS coverage.';
+    'Rewario full bootstrap passed: 49 migrations, required gift/payment/audit tables, NGN currency, and RLS coverage.';
 END;
 $bootstrap$;
