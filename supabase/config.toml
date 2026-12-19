@@ -69,3 +69,7 @@ verify_jwt = true
 # Account-free recipient status lookup uses a live redemption-scoped session token.
 [functions.list-gift-redemption-orders]
 verify_jwt = false
+
+# Customer card-only order intake requires a verified Rewario user JWT.
+[functions.create-surprise-order]
+verify_jwt = true
