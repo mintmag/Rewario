@@ -1,8 +1,9 @@
 .container{width:min(1160px,calc(100% - 40px));margin-inline:auto}
 .site-header{position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(232,222,213,.8);background:rgba(255,252,248,.94);backdrop-filter:blur(14px)}
 .header-inner{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.brand-wordmark{display:inline-flex;align-items:flex-start;gap:.12rem;color:var(--rw-burgundy);font-size:1.3rem;font-weight:900;letter-spacing:.16em;text-decoration:none}
-.brand-wordmark span{font-size:.55rem;letter-spacing:0}
+.brand-logo{display:inline-flex;align-items:center;flex:0 0 auto;text-decoration:none}
+.brand-logo img{display:block;width:min(248px,32vw);height:auto;max-height:58px}
+@media(max-width:480px){.brand-logo img{width:190px;max-height:48px}}
 .main-nav{display:flex;align-items:center;gap:1.5rem}
 .main-nav a{text-decoration:none;color:var(--rw-muted);font-size:.9rem;font-weight:650}
 .main-nav a:hover{color:var(--rw-burgundy)}
