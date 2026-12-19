@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <title>Create a Rewario Gift | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/gifts.css">
+  <script type="module" src="/js/gift-create.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><a class="button button-secondary" href="/customer/dashboard.html">My dashboard</a></div></header>
+  <main class="container gift-page">
+    <div class="gift-page-heading"><p class="eyebrow">REWARIO GIFTS</p><h1>Send value. Let them choose.</h1><p>Choose the value and write your message. Your recipient will decide how to use the available value across eligible redemption choices.</p></div>
+    <div id="gift-create-status" class="form-status" role="status" aria-live="polite" hidden></div>
+    <section id="gift-form-panel" class="gift-form-card" hidden>
+      <form id="gift-create-form">
+        <div class="form-section"><h2>Gift details</h2>
+          <label for="amount">Gift value (₦)</label>
+          <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
+          <label for="sender_message">Your personal message</label>
+          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write something meaningful…" required></textarea>
+        </div>
+        <div class="form-section"><h2>Recipient details <span class="optional-label">Optional</span></h2>
+          <label for="recipient_name">Recipient's name</label>
+          <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
+          <div class="gift-form-grid">
+            <div><label for="recipient_email">Email address</label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
+            <div><label for="recipient_whatsapp_phone">WhatsApp number</label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
+            <div><label for="recipient_sms_phone">SMS number</label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
+          </div>
+          <p class="field-note">WhatsApp and SMS numbers are separate so you can provide the correct destination for each channel. Use international format beginning with +.</p>
+          <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
+          <p class="field-note">Leave this unchecked unless you have the recipient's permission. Rewario will not send recipient notifications without recorded consent.</p>
+        </div>
+        <div class="form-section"><h2>How your name appears</h2>
+          <label for="sender_display_mode">Sender display</label>
+          <select id="sender_display_mode" name="sender_display_mode">
+            <option value="named">Show my name</option>
+            <option value="anonymous">Send anonymously</option>
+            <option value="company">Show company branding</option>
+          </select>
+          <div id="sender-name-field"><label for="sender_display_name">Display name <span class="optional-label">Optional</span></label><input id="sender_display_name" name="sender_display_name" type="text" maxlength="120"></div>
+          <div id="company-fields" hidden>
+            <label for="company_name">Company name</label><input id="company_name" name="company_name" type="text" maxlength="160">
+            <label for="company_logo_url">Company logo URL <span class="optional-label">Optional, HTTPS</span></label><input id="company_logo_url" name="company_logo_url" type="url" placeholder="https://">
+          </div>
+        </div>
+        <div class="form-section"><h2>Delivery timing</h2>
+          <label for="scheduled_delivery_at">Schedule delivery <span class="optional-label">Optional</span></label>
+          <input id="scheduled_delivery_at" name="scheduled_delivery_at" type="datetime-local">
+          <p class="field-note">Leave blank to continue with the standard gift process. Scheduled delivery must be in the future.</p>
+        </div>
+        <div class="form-section"><h2>Payment</h2>
+          <label for="payment_method">Payment method</label>
+          <select id="payment_method" name="payment_method"><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="bank_account">Bank account</option><option value="ussd">USSD</option></select>
+          <p class="field-note">Paystack is Rewario's primary payment route. The Flutterwave backup is not enabled in this environment; no automatic provider switching occurs.</p>
+        </div>
+        <button class="button button-primary button-full" type="submit">Create gift and continue to payment</button>
+      </form>
+    </section>
+    <section id="gift-pending-panel" class="gift-form-card pending-card" hidden>
+      <p class="eyebrow">GIFT DRAFT CREATED</p><h2>Your gift is ready for payment.</h2>
+      <p>Gift reference: <strong id="pending-gift-reference"></strong></p>
+      <p>Gift value: <strong id="pending-gift-amount"></strong></p>
+      <p>Your gift is not funded or redeemable until the payment provider confirms the payment.</p>
+      <button id="resume-payment" class="button button-primary button-full" type="button">Continue to secure Paystack checkout</button>
+      <a class="back-home" href="/customer/dashboard.html">Return to dashboard</a>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>\n</body>
+</html>

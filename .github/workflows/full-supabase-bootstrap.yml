@@ -1,0 +1,58 @@
+name: Rewario Full Supabase Migration Bootstrap
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - ".github/workflows/full-supabase-bootstrap.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - ".github/workflows/full-supabase-bootstrap.yml"
+
+# Pull-request runs cover the development branch; avoid duplicate push/PR
+# boots of the same Docker-based local stack on the shared CI runner pool.
+concurrency:
+  group: rewario-full-supabase-bootstrap-${{ github.repository }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  full-schema-bootstrap:
+    name: Apply all Rewario migrations to a clean local Supabase stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Validate Supabase project configuration
+        run: |
+          supabase --version
+          supabase config validate --output-format json
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Apply the complete migration chain to a clean local database
+        run: supabase db reset --no-seed
+
+      - name: Verify migration history, critical tables, NGN and RLS
+        run: supabase db query --file tests/sql/full_schema_bootstrap_smoke.sql --output json
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop

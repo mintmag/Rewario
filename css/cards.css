@@ -1,1 +1,17 @@
-
+/* Reusable content cards for customer, partner and administration surfaces. */
+.rw-card{min-width:0;padding:clamp(1.1rem,3vw,1.65rem);border:1px solid var(--rw-line);border-radius:var(--rw-radius);background:var(--rw-white);box-shadow:var(--rw-shadow)}
+.rw-card__eyebrow{margin:0 0 .55rem;color:var(--rw-burgundy);font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.rw-card__title{margin:0 0 .65rem;color:var(--rw-burgundy);font-size:1.2rem}
+.rw-card__body{margin:0;color:var(--rw-muted);font-size:.9rem;line-height:1.65}
+.rw-card__actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.2rem}
+.rw-card--interactive{transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.rw-card--interactive:hover{transform:translateY(-2px);border-color:rgba(114,13,37,.3);box-shadow:0 22px 60px rgba(42,18,25,.12)}
+.rw-card--muted{background:#fffcf8;box-shadow:none}
+.rw-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.rw-card__meta{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem;margin-top:.9rem;color:var(--rw-muted);font-size:.78rem}
+.rw-status{display:inline-flex;align-items:center;min-height:26px;padding:.25rem .65rem;border:1px solid var(--rw-line);border-radius:999px;background:#f8f3ec;color:var(--rw-ink);font-size:.72rem;font-weight:750}
+.rw-status--success{border-color:#b9ddc7;background:#edf7f0;color:#075b32}
+.rw-status--warning{border-color:#ead7aa;background:#fff8e8;color:#76520b}
+.rw-status--danger{border-color:#edc6ca;background:#fff0f0;color:#9a1c2b}
+@media(max-width:640px){.rw-card-grid{grid-template-columns:1fr}.rw-card__actions>*{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.rw-card--interactive{transition:none}.rw-card--interactive:hover{transform:none}}

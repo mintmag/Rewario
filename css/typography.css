@@ -1,1 +1,6 @@
-
+h1,h2,h3,p{margin-top:0}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.08}
+h1{font-size:clamp(2.5rem,6vw,5rem);font-weight:750}
+h2{font-size:clamp(1.65rem,3vw,2.65rem)}
+p{line-height:1.7}
+.eyebrow{color:var(--rw-burgundy);font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}

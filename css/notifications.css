@@ -1,0 +1,26 @@
+/* Rewario customer notification inbox */
+.rewario-inbox{--inbox-burgundy:#720d25;--inbox-gold:#d4af68;--inbox-ink:#171114;width:min(100%,860px);margin-inline:auto;color:var(--inbox-ink);font-family:inherit}
+.rewario-inbox__heading,.rewario-inbox__toolbar,.rewario-inbox__item-top,.rewario-inbox__actions{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.rewario-inbox__heading{margin-bottom:1.5rem}
+.rewario-inbox__eyebrow{margin:0 0 .35rem;color:var(--inbox-burgundy);font-size:.72rem;font-weight:800;letter-spacing:.13em}
+.rewario-inbox__title{margin:0;font-size:clamp(1.7rem,5vw,2.35rem)}
+.rewario-inbox__intro{margin:.45rem 0 0;color:#655d5f;line-height:1.6}
+.rewario-inbox__toolbar{justify-content:flex-start;flex-wrap:wrap;padding:.75rem 0;border-bottom:1px solid #e9e1d8}
+.rewario-inbox__button,.rewario-inbox__filter{min-height:42px;padding:.65rem 1rem;border:1px solid #ded2c4;border-radius:999px;background:#fff;color:var(--inbox-ink);font:inherit;font-weight:650;cursor:pointer}
+.rewario-inbox__filter.is-active{border-color:var(--inbox-burgundy);background:#fbf2f3;color:var(--inbox-burgundy)}
+.rewario-inbox__button:disabled,.rewario-inbox__filter:disabled,.rewario-inbox__text-button:disabled{cursor:not-allowed;opacity:.55}
+.rewario-inbox__text-button,.rewario-inbox__link{padding:.35rem 0;border:0;background:transparent;color:var(--inbox-burgundy);font:inherit;font-size:.88rem;font-weight:700;text-decoration:none;cursor:pointer}
+.rewario-inbox__text-button:hover,.rewario-inbox__link:hover{text-decoration:underline}
+.rewario-inbox__list{display:grid;gap:.85rem;padding-top:1rem}
+.rewario-inbox__item{padding:1.1rem;border:1px solid #e9e1d8;border-radius:16px;background:#fff}
+.rewario-inbox__item.is-unread{border-left:4px solid var(--inbox-gold);background:#fffdf9}
+.rewario-inbox__item-top{align-items:flex-start}
+.rewario-inbox__item-title{margin:0;font-size:1rem;line-height:1.4}
+.rewario-inbox__date{flex:0 0 auto;color:#71696b;font-size:.75rem}
+.rewario-inbox__message{margin:.65rem 0;color:#51494b;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.rewario-inbox__actions{justify-content:flex-start;flex-wrap:wrap;gap:.5rem 1rem}
+.rewario-inbox__status{min-height:1.5rem;margin:1rem 0;color:#655d5f;line-height:1.5}
+.rewario-inbox__load-more{display:block;margin:1rem auto}
+.rewario-inbox button:focus-visible,.rewario-inbox a:focus-visible{outline:3px solid var(--inbox-gold);outline-offset:3px}
+@media(max-width:560px){.rewario-inbox__heading{align-items:flex-start}.rewario-inbox__item-top{flex-direction:column;gap:.3rem}.rewario-inbox__date{order:-1}.rewario-inbox__toolbar{gap:.5rem}}
+@media(prefers-reduced-motion:no-preference){.rewario-inbox__item{animation:inbox-enter .18s ease-out both}@keyframes inbox-enter{from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}

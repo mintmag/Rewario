@@ -1,0 +1,164 @@
+name: Shared Infrastructure Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/**"
+      - "docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md"
+      - "index.html"
+      - "404.html"
+      - "offline.html"
+      - "manifest.json"
+      - "robots.txt"
+      - "service-worker.js"
+      - "auth/**"
+      - "customer/**"
+      - "css/**"
+      - "js/**"
+      - "assets/images/icons/**"
+      - "docs/STAGE-9.5.42-CUSTOMER-SHELL-AUTH-UI.md"
+      - "docs/STAGE-9.5.43-PWA-SHELL.md"
+      - "docs/STAGE-9.5.44-GIFT-CREATION-PAYMENT-UI.md"
+      - "docs/STAGE-9.5.45-RECIPIENT-GIFT-REVEAL.md"
+      - "docs/STAGE-9.5.46-REDEMPTION-SECRET-AUTHORIZATION.md"
+      - "docs/STAGE-9.5.48-REDEMPTION-API-AND-UI.md"
+      - "supabase/functions/create-payment/**"
+      - "supabase/functions/verify-payment/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/flutterwave-webhook/**"
+      - "supabase/functions/send-notification/**"
+      - "supabase/functions/recipient-notification-preferences/**"
+      - "supabase/functions/send-recipient-notification/**"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "supabase/functions/notification-inbox/**"
+      - "supabase/functions/list-sent-gifts/**"
+      - "supabase/functions/list-gift-redemption-orders/**"
+      - "docs/STAGE-9.5.53-RECIPIENT-REDEMPTION-STATUS.md"
+      - "docs/STAGE-9.5.54-SENDER-GIFT-LIFECYCLE-TIMELINE.md"
+      - "docs/STAGE-9.5.55-SENDER-GIFT-STATUS-REFRESH.md"
+      - "docs/STAGE-9.5.56-COMPLETE-SENDER-GIFT-MILESTONES.md"
+      - "docs/STAGE-9.5.57-SENDER-GIFT-REFERENCE-COPY.md"
+      - "docs/STAGE-9.5.58-SENDER-HISTORY-REFRESH-RESILIENCE.md"
+      - "docs/STAGE-9.5.59-SENDER-HISTORY-REFRESH-TESTS.md"
+      - "js/sent-gifts.js"
+      - "js/sent-gifts.test.js"
+      - "css/gift-history.css"
+      - "docs/STAGE-9.5.50-SENDER-GIFT-HISTORY.md"
+      - "supabase/functions/reveal-gift/**"
+      - "recipient/**"
+      - "supabase/config.toml"
+      - "css/gift-reveal.css"
+      - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"
+      - "js/notifications.js"
+      - "js/config.js"
+      - "js/runtime-config.js"
+      - "js/config.test.js"
+      - "js/supabase.js"
+      - "js/auth.js"
+      - "docs/STAGE-9.5.41-BROWSER-AUTH-FOUNDATION.md"
+      - "js/config.js"
+      - "js/runtime-config.js"
+      - "js/config.test.js"
+      - "js/supabase.js"
+      - "js/auth.js"
+      - "docs/STAGE-9.5.41-BROWSER-AUTH-FOUNDATION.md"
+      - "js/notifications.test.js"
+      - "js/gift-redemption-contract.js"
+      - "js/gift-redemption-contract.test.js"
+      - "css/admin-redemptions.css"
+      - "js/admin-redemptions.js"
+      - "admin/redemptions/**"
+      - "docs/STAGE-9.5.52-GIFT-REDEMPTION-ADMIN-UI.md"
+      - "supabase/functions/_shared/admin-gift-redemption.test.ts"
+      - "supabase/functions/_shared/admin-gift-redemption.ts"
+      - "supabase/functions/admin-gift-redemption-orders/**"
+      - "docs/STAGE-9.5.49-REDEMPTION-RETRY-SAFETY.md"
+      - "css/notifications.css"
+      - "docs/STAGE-9.5.40-NOTIFICATION-INBOX-CUSTOMER-UI.md"
+      - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
+      - "supabase/config.toml"
+      - ".github/workflows/shared-tests.yml"
+  push:
+    branches:
+      - main
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/functions/_shared/**"
+      - "docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md"
+      - "index.html"
+      - "404.html"
+      - "offline.html"
+      - "manifest.json"
+      - "robots.txt"
+      - "service-worker.js"
+      - "auth/**"
+      - "customer/**"
+      - "recipient/**"
+      - "css/**"
+      - "docs/STAGE-9.5.52-GIFT-REDEMPTION-ADMIN-UI.md"
+      - "supabase/functions/_shared/admin-gift-redemption.test.ts"
+      - "supabase/functions/_shared/admin-gift-redemption.ts"
+      - "supabase/functions/admin-gift-redemption-orders/**"
+      - "admin/redemptions/**"
+      - "js/**"
+      - "assets/images/icons/**"
+      - "docs/STAGE-9.5.42-CUSTOMER-SHELL-AUTH-UI.md"
+      - "docs/STAGE-9.5.43-PWA-SHELL.md"
+      - "supabase/functions/create-payment/**"
+      - "supabase/functions/verify-payment/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/flutterwave-webhook/**"
+      - "supabase/functions/send-notification/**"
+      - "supabase/functions/recipient-notification-preferences/**"
+      - "supabase/functions/send-recipient-notification/**"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "supabase/functions/notification-inbox/**"
+      - "supabase/functions/list-sent-gifts/**"
+      - "docs/STAGE-9.5.50-SENDER-GIFT-HISTORY.md"
+      - "docs/STAGE-9.5.54-SENDER-GIFT-LIFECYCLE-TIMELINE.md"
+      - "docs/STAGE-9.5.55-SENDER-GIFT-STATUS-REFRESH.md"
+      - "docs/STAGE-9.5.56-COMPLETE-SENDER-GIFT-MILESTONES.md"
+      - "docs/STAGE-9.5.57-SENDER-GIFT-REFERENCE-COPY.md"
+      - "docs/STAGE-9.5.58-SENDER-HISTORY-REFRESH-RESILIENCE.md"
+      - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"
+      - "js/notifications.js"
+      - "js/config.js"
+      - "js/runtime-config.js"
+      - "js/config.test.js"
+      - "js/supabase.js"
+      - "js/auth.js"
+      - "docs/STAGE-9.5.41-BROWSER-AUTH-FOUNDATION.md"
+      - "js/notifications.test.js"
+      - "css/notifications.css"
+      - "docs/STAGE-9.5.40-NOTIFICATION-INBOX-CUSTOMER-UI.md"
+      - "docs/STAGE-9.5.31-PAYSTACK-ADAPTER.md"
+      - "supabase/config.toml"
+      - ".github/workflows/shared-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  shared-tests:
+    name: Deno shared-module regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check all shared modules
+        run: deno check supabase/functions/_shared/*.ts supabase/functions/_shared/notification-providers/*.ts
+
+      - name: Type-check payment and notification Edge Function entry points
+        run: deno check supabase/functions/create-payment/index.ts supabase/functions/verify-payment/index.ts supabase/functions/paystack-webhook/index.ts supabase/functions/flutterwave-webhook/index.ts supabase/functions/send-notification/index.ts supabase/functions/recipient-notification-preferences/index.ts supabase/functions/send-recipient-notification/index.ts supabase/functions/recipient-notification-provider-webhooks/index.ts supabase/functions/notification-inbox/index.ts supabase/functions/list-sent-gifts/index.ts supabase/functions/list-gift-redemption-orders/index.ts supabase/functions/admin-gift-redemption-orders/index.ts supabase/functions/reveal-gift/index.ts supabase/functions/authorize-gift-redemption/index.ts supabase/functions/list-gift-redemption-options/index.ts supabase/functions/create-gift-redemption-order/index.ts
+
+      - name: Syntax-check browser JavaScript modules
+        run: find js -type f -name "*.js" -print0 | while IFS= read -r -d "" file; do node --input-type=module --check < "$file"; done
+
+      - name: Run shared infrastructure tests
+        run: deno test --allow-read=./manifest.json,./service-worker.js supabase/functions/_shared/surprise-creation.test.ts supabase/functions/_shared/gift-reveal.test.ts supabase/functions/_shared/gift-redemption.test.ts supabase/functions/_shared/gift-redemption-orders.test.ts supabase/functions/_shared/admin-gift-redemption.test.ts supabase/functions/_shared/gift-redemption-history.test.ts js/payment-contract.test.js js/pwa.test.js js/config.test.js js/notifications.test.js js/notification-service.test.js js/gift-redemption-contract.test.js js/sent-gifts.test.js js/shared-foundations.test.js js/auth-errors.test.js js/session-guard.test.js supabase/functions/_shared/notification-inbox.test.ts supabase/functions/_shared/sent-gifts.test.ts supabase/functions/_shared/shared.test.ts supabase/functions/_shared/persistent-stores.test.ts supabase/functions/_shared/audit-store.test.ts supabase/functions/_shared/audit-service.test.ts supabase/functions/_shared/edge-handler.test.ts supabase/functions/_shared/payment-providers/paystack.test.ts supabase/functions/_shared/payment-providers/flutterwave.test.ts supabase/functions/_shared/payment-validation.test.ts supabase/functions/_shared/payment-routing.test.ts supabase/functions/_shared/gift-credentials.test.ts supabase/functions/_shared/notification-providers/termii.test.ts supabase/functions/_shared/notification-providers/resend.test.ts supabase/functions/_shared/notification-providers/meta-whatsapp.test.ts

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <title>Sign in | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <script type="module" src="/js/auth-ui.js"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a>
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1>Sign in to Rewario</h1>
+    <p class="auth-lead">Continue creating thoughtful moments and managing your gifts.</p>
+    <form data-auth-form="login">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="button button-primary button-full" type="submit">Sign in</button>
+      <p class="auth-message" data-auth-message role="status" aria-live="polite" hidden></p>
+    </form>
+    <div class="auth-links"><a href="/auth/forgot-password.html">Forgot password?</a><span>New to Rewario? <a href="/auth/signup.html">Create an account</a></span></div>
+    <a class="back-home" href="/">← Back to home</a>
+  </main>
+</body>
+</html>

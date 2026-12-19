@@ -222,9 +222,13 @@ export async function sha256Hex(
     );
   }
 
-  const input = typeof value === "string"
-    ? new TextEncoder().encode(value)
-    : value;
+  // Copy into a fresh ArrayBuffer-backed view. This avoids
+  // passing a potentially SharedArrayBuffer-backed view to Web Crypto.
+  const input = new Uint8Array(
+    typeof value === "string"
+      ? new TextEncoder().encode(value)
+      : value,
+  ).buffer;
 
   const digest = await getSecureCrypto()
     .subtle

@@ -1,1 +1,9 @@
-
+.button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:.78rem 1.25rem;border:1px solid transparent;border-radius:999px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform .18s ease,background .18s ease}
+.button:hover{transform:translateY(-1px)}
+.button-primary{background:var(--rw-burgundy);color:#fff}
+.button-primary:hover{background:var(--rw-burgundy-dark)}
+.button-secondary{border-color:rgba(114,13,37,.24);background:transparent;color:var(--rw-burgundy)}
+.button-light{background:var(--rw-ivory);color:var(--rw-burgundy)}
+.button-full{width:100%}
+button:disabled{opacity:.6;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--rw-gold);outline-offset:3px}

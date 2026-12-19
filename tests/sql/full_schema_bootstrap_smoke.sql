@@ -1,0 +1,70 @@
+-- Rewario full migration-chain bootstrap smoke test.
+-- Executed only against the disposable local Supabase database in CI.
+
+DO $bootstrap$
+DECLARE
+  v_migration_count INTEGER;
+  v_missing_tables TEXT;
+  v_unprotected_tables TEXT;
+BEGIN
+  SELECT COUNT(*)
+  INTO v_migration_count
+  FROM supabase_migrations.schema_migrations;
+
+  IF v_migration_count <> 47 THEN
+    RAISE EXCEPTION
+      'Expected all 47 ordered migrations to be recorded; found %.',
+      v_migration_count;
+  END IF;
+
+  SELECT string_agg(required.table_name, ', ' ORDER BY required.table_name)
+  INTO v_missing_tables
+  FROM (
+    VALUES
+      ('app_roles'),
+      ('permissions'),
+      ('role_permissions'),
+      ('currencies'),
+      ('digital_gifts'),
+      ('gift_events'),
+      ('gift_value_accounts'),
+      ('gift_value_ledger_entries'),
+      ('payment_transactions'),
+      ('audit_logs'),
+      ('gift_redemption_orders')
+  ) AS required(table_name)
+  WHERE to_regclass('public.' || required.table_name) IS NULL;
+
+  IF v_missing_tables IS NOT NULL THEN
+    RAISE EXCEPTION
+      'Full migration bootstrap is missing required public tables: %.',
+      v_missing_tables;
+  END IF;
+
+  SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ' ORDER BY c.relname)
+  INTO v_unprotected_tables
+  FROM pg_catalog.pg_class AS c
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND NOT c.relispartition
+    AND c.relrowsecurity IS DISTINCT FROM TRUE;
+
+  IF v_unprotected_tables IS NOT NULL THEN
+    RAISE EXCEPTION
+      'Public application tables without Row Level Security: %.',
+      v_unprotected_tables;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.currencies
+    WHERE currency_code = 'NGN'
+  ) THEN
+    RAISE EXCEPTION 'Nigeria-first bootstrap must include the NGN currency.';
+  END IF;
+
+  RAISE NOTICE
+    'Rewario full bootstrap passed: 47 migrations, required gift/payment/audit tables, NGN currency, and RLS coverage.';
+END;
+$bootstrap$;

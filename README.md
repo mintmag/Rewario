@@ -1,1 +1,66 @@
 # Rewario
+
+Rewario is a Nigeria-first gifting platform being built as a mobile-first Progressive Web App.
+
+## Product principles
+- **Rewario Gifts:** value-first digital gifting. A sender can send Rewario Credit with a personal message; the recipient chooses eligible redemption options independently.
+- **Rewario Surprises:** a separate physical gifting service. A personalized printed card can be the complete gift and can be delivered in Rewario-branded packaging.
+- **Gift Concierge:** optional guidance, never a required part of sending a gift.
+- **Security:** gift reveal credentials and redemption secrets are separate; private customer data is never cached offline.
+- **Payments:** Paystack primary in Nigeria, Flutterwave secondary. No silent provider failover.
+- No cryptocurrency or token functionality is included.
+
+## Frontend configuration
+1. Edit `js/runtime-config.js`.
+2. Set `supabaseUrl` to the Supabase Project URL.
+3. Set `supabasePublishableKey` to the Supabase Publishable key (legacy anon key temporarily accepted).
+4. Never put a Supabase secret/service-role key, payment secret, webhook secret or provider credential in browser files.
+5. In Supabase Auth URL Configuration, set the deployed website as Site URL and allow:
+   - `/auth/callback.html`
+   - `/auth/reset-password.html`
+
+The committed runtime config intentionally contains empty values. No live credentials are stored here.
+
+## Current implementation
+- Public landing page and mobile-first design system.
+- Customer sign-up, sign-in, email confirmation callback, password reset and password update screens.
+- Authenticated customer dashboard with sender gift history, delivery/opening/redemption lifecycle milestones and notification inbox.
+- Authenticated customer profile screen with own-row profile reads and updates.
+- Profile service authenticates using the injected Supabase client, scopes operations to the verified user, and forwards only an explicit profile-field allow-list.
+- Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
+- Separate redemption-secret verification and short-lived redemption authorization.
+- Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface and recipient redemption-status history. Value is debited only after trusted fulfilment confirmation.
+- PWA manifest, plain seal app icon, service worker and offline fallback.
+- Private customer/admin pages are network-only; authenticated data is not cached.
+
+## Backend and deployment
+Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.
+
+Sender gift history includes a manual status refresh so customers can retrieve the latest server-confirmed gift lifecycle and remaining-value information without relying on a page reload.
+
+Sender gift lifecycle history also displays the available activation, refund and cancellation timestamps, alongside scheduling, delivery, opening and full-redemption milestones.
+
+Sender gift cards provide a copy-reference action for support conversations. The reference is not a gift credential; reveal PINs and redemption secrets must never be shared with support or other people.
+
+Sender gift history refresh is resilient to temporary network failures and keeps the last successfully loaded records visible when a manual refresh cannot complete.
+
+Sender gift history refresh now has regression tests for failed-refresh recovery, pagination restoration, successful page replacement and status-filter isolation.
+
+The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the full migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The latest full bootstrap completed successfully on the customer-profile foundation commit.
+
+The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
+
+Customer authentication screens use allow-listed, user-safe error messages rather than displaying raw provider diagnostics (Stage 9.5.65).
+
+The customer account profile foundation was implemented in Stage 9.5.66. Stage 9.5.67 hardens the profile service by verifying identity through the same injected Supabase client used for profile queries, rejecting whitespace-only optional names, and adding dedicated regression tests for identity scoping, field allow-listing and invalid input.
+
+- **Stage 9.5.69 — Gift checkout session protection:** gift creation form gated on verified authentication, explicit sign-out handling, and payment-return verification gated on an authenticated session. See `docs/STAGE-9.5.69-GIFT-CHECKOUT-SESSION-PROTECTION.md`.
+- **Stage 9.5.68 — Customer session lifecycle hardening:** verified session checks on customer profile pages, explicit sign-out handling on dashboard/profile, and Deno regression coverage for session restoration and sign-out events. See `docs/STAGE-9.5.68-CUSTOMER-SESSION-LIFECYCLE.md`.
+
+## Stage 9.5.70 — Recipient Redemption Retry Recovery
+
+Fixed a recipient-side recovery error when the server rejects an idempotency key already bound to different order details. The client now clears the stale per-gift retry record through the existing idempotency helper, allowing the next attempt to obtain a fresh key. See `docs/STAGE-9.5.70-RECIPIENT-REDEMPTION-RETRY-RECOVERY.md`.
+
+## Stage 9.5.71 — Rewario Surprises Card-Only Order Contract
+
+Added a strict server-side request contract and Deno regression tests for sending a personalized printed card without requiring a physical product. The contract enforces recipient delivery details, privacy defaults and explicit consent for pre-delivery calls; product procurement order types remain unavailable until their pricing and fulfilment workflows are implemented. See `docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md`.

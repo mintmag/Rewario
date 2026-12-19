@@ -1,1 +1,22 @@
-
+{
+  "id": "/",
+  "name": "Rewario",
+  "short_name": "Rewario",
+  "description": "Thoughtfully given. Freely chosen.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6E8CF",
+  "theme_color": "#720D25",
+  "lang": "en-NG",
+  "categories": ["lifestyle", "shopping"],
+  "icons": [
+    {
+      "src": "/assets/images/icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

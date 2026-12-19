@@ -1,1 +1,71 @@
+# Rewario Supabase local project configuration.
+# The actual linked Supabase project is selected separately by the operator.
+project_id = "rewario"
 
+# Match the connected REWARIO project's PostgreSQL major version.
+[db]
+major_version = 17
+
+# Paystack authenticates this public webhook using its cryptographic
+# signature over the exact raw request body. Supabase JWT auth must be
+# disabled only for this provider callback; all customer Edge Functions
+# retain the default JWT verification.
+[functions.paystack-webhook]
+verify_jwt = false
+
+# Flutterwave authenticates its public callback with the raw-body HMAC
+# signature (or the legacy verif-hash header), not a Rewario user JWT.
+[functions.flutterwave-webhook]
+verify_jwt = false
+
+# Internal worker authenticates with a dedicated high-entropy header secret.
+[functions.send-notification]
+verify_jwt = false
+
+# Public endpoint for account-free recipient notification opt-out.
+# The token is high entropy, one-time, short-lived and confirmed by POST.
+[functions.recipient-notification-preferences]
+verify_jwt = false
+
+# Internal recipient gift notification worker. It authenticates with its
+# dedicated high-entropy header secret and a separate disabled-by-default
+# feature switch; no scheduler or provider is enabled by this configuration.
+[functions.send-recipient-notification]
+verify_jwt = false
+
+# External delivery-status callbacks authenticate with provider-specific
+# signatures (Termii HMAC-SHA512, Meta HMAC-SHA256, Resend Svix).
+# No Rewario user JWT is used for these provider-to-server requests.
+[functions.recipient-notification-provider-webhooks]
+verify_jwt = false
+
+# Public account-free recipient gift reveal. The endpoint verifies its own
+# HMAC credential, persistent rate limits and reveal-session RPC; it does not
+# rely on a Rewario user JWT.
+[functions.reveal-gift]
+verify_jwt = false
+
+# Account-free recipient redemption-secret authorization. This verifies the
+# separate secret and creates a scoped session; it does not redeem or debit value.
+[functions.authorize-gift-redemption]
+verify_jwt = false
+
+# Public recipient access to the enabled redemption catalogue and order
+# reservation. Both endpoints require a short-lived redemption session.
+[functions.list-gift-redemption-options]
+verify_jwt = false
+
+[functions.create-gift-redemption-order]
+verify_jwt = false
+
+# Authenticated sender gift history. JWT verification remains enabled.
+[functions.list-sent-gifts]
+verify_jwt = true
+
+# Administrative redemption queue and actions require an authenticated Rewario user JWT.
+[functions.admin-gift-redemption-orders]
+verify_jwt = true
+
+# Account-free recipient status lookup uses a live redemption-scoped session token.
+[functions.list-gift-redemption-orders]
+verify_jwt = false
