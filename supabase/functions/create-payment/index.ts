@@ -474,18 +474,70 @@ const handler = createEdgeHandler(async (request, context) => {
       payment.status = "pending";
     }
 
+    // Durable checkout state is independent from payment settlement. Claim it
+    // before any provider network request; uncertain attempts are never retried.
+    const initializationToken = crypto.randomUUID();
+    const claimResult = await service.rpc("claim_payment_checkout_initialization", {
+      p_payment_id: payment.id,
+      p_claim_token: initializationToken,
+      p_lease_seconds: 90,
+    });
+    if (claimResult.error || !claimResult.data) {
+      throw new Error("The checkout initialization state could not be safely claimed.");
+    }
+
+    type CheckoutInitialization = {
+      initialization_status: "not_started" | "initializing" | "ready" | "unknown" | "rejected";
+      claim_token: string | null;
+      checkout_url: string | null;
+      provider_code: string;
+      provider_reference: string;
+      attempt_count: number;
+    };
+    const initialization = (Array.isArray(claimResult.data)
+      ? claimResult.data[0]
+      : claimResult.data) as CheckoutInitialization | undefined;
+    if (!initialization) {
+      throw new Error("The checkout initialization state is unavailable.");
+    }
+
     let checkoutUrl: string | null = null;
-    const storedCheckout = payment.provider_response_summary?.checkout_url;
-    const storedCheckoutValid = providerCode === "paystack"
-      ? isPaystackCheckoutUrl(storedCheckout)
-      : isFlutterwaveCheckoutUrl(storedCheckout);
-    if (storedCheckoutValid) {
-      checkoutUrl = storedCheckout as string;
+    if (initialization.initialization_status === "ready") {
+      const storedUrl = initialization.checkout_url;
+      const validStoredUrl = providerCode === "paystack"
+        ? isPaystackCheckoutUrl(storedUrl)
+        : isFlutterwaveCheckoutUrl(storedUrl);
+      if (!validStoredUrl) {
+        throw new Error("The recorded checkout session failed provider validation.");
+      }
+      checkoutUrl = storedUrl;
+    } else if (
+      initialization.initialization_status !== "initializing" ||
+      initialization.claim_token !== initializationToken
+    ) {
+      // Another request owns the lease, or the prior attempt is ambiguous.
+      // Release only this HTTP idempotency execution; the payment reservation
+      // and checkout state remain durable and unchanged.
+      await failIdempotentOperation(execution, idemStore).catch(() => undefined);
+      return jsonResponse({
+        success: false,
+        message: initialization.initialization_status === "unknown"
+          ? "Your payment checkout is being reconciled. Do not start another payment."
+          : initialization.initialization_status === "rejected"
+          ? "The payment provider rejected this checkout attempt. Support review is required."
+          : "Your payment checkout is already being prepared. Please check again shortly.",
+        data: {
+          payment_transaction_id: payment.id,
+          reference: payment.merchant_reference,
+          checkout_initialization: initialization.initialization_status,
+        },
+        requestId: context.requestId,
+      }, { status: 202, requestId: context.requestId });
     } else {
       try {
         if (providerCode === "paystack") {
           const checkout = await createPaystackAdapter().initialize({
-            reference: payment.merchant_reference,
+            reference: initialization.provider_reference,
             email: payment.customer_email ?? user.email.toLowerCase(),
             amountMinor: BigInt(String(payment.amount_minor)),
             currency: "NGN",
@@ -500,10 +552,10 @@ const handler = createEdgeHandler(async (request, context) => {
           checkoutUrl = checkout.authorizationUrl;
         } else {
           if (!flutterwaveRedirectUrl) {
-            throw new Error("FLUTTERWAVE_REDIRECT_URL must be configured before Flutterwave checkout is enabled.");
+            throw new Error("Flutterwave redirect URL is not configured.");
           }
           const checkout = await createFlutterwaveAdapter().initialize({
-            reference: payment.merchant_reference,
+            reference: initialization.provider_reference,
             email: payment.customer_email ?? user.email.toLowerCase(),
             amountMinor: BigInt(String(payment.amount_minor)),
             currency: "NGN",
@@ -517,22 +569,75 @@ const handler = createEdgeHandler(async (request, context) => {
           checkoutUrl = checkout.checkoutUrl;
         }
 
-        const summaryUpdate = await service.from("payment_transactions")
-          .update({
-            provider_response_summary: {
-              checkout_url: checkoutUrl,
-              checkout_created_at: new Date().toISOString(),
-              provider: providerCode,
-            },
-          })
-          .eq("id", payment.id);
-        if (summaryUpdate.error) {
-          throw new Error("The checkout session could not be safely recorded.");
+        const completeResult = await service.rpc("complete_payment_checkout_initialization", {
+          p_payment_id: payment.id,
+          p_claim_token: initializationToken,
+          p_checkout_url: checkoutUrl,
+        });
+        if (completeResult.error || completeResult.data !== true) {
+          // The database may have committed the URL even if its response was
+          // lost. Read the durable state before deciding what the client sees.
+          const reconcileResult = await service.rpc("claim_payment_checkout_initialization", {
+            p_payment_id: payment.id,
+            p_claim_token: crypto.randomUUID(),
+            p_lease_seconds: 90,
+          });
+          const reconciled = reconcileResult.error || !reconcileResult.data
+            ? undefined
+            : (Array.isArray(reconcileResult.data)
+              ? reconcileResult.data[0]
+              : reconcileResult.data) as CheckoutInitialization;
+          const reconciledUrl = reconciled?.checkout_url;
+          const reconciledUrlValid = providerCode === "paystack"
+            ? isPaystackCheckoutUrl(reconciledUrl)
+            : isFlutterwaveCheckoutUrl(reconciledUrl);
+          if (reconciled?.initialization_status === "ready" && reconciledUrlValid) {
+            checkoutUrl = reconciledUrl;
+          } else {
+            await service.rpc("mark_payment_checkout_initialization_unknown", {
+              p_payment_id: payment.id,
+              p_claim_token: initializationToken,
+              p_error_code: "checkout_url_persistence_ambiguous",
+            }).catch(() => undefined);
+            await failIdempotentOperation(execution, idemStore).catch(() => undefined);
+            return jsonResponse({
+              success: false,
+              message: "The provider checkout result is being reconciled. Do not start another payment.",
+              data: {
+                payment_transaction_id: payment.id,
+                reference: payment.merchant_reference,
+                checkout_initialization: "unknown",
+              },
+              requestId: context.requestId,
+            }, { status: 202, requestId: context.requestId });
+          }
         }
       } catch {
-        paymentMayHaveCommitted = true;
-        throw new Error(`${providerCode} checkout could not be confirmed. Retry this same payment request; Rewario will reuse its original reference.`);
+        // Provider timeouts, resets, malformed responses and unexpected errors
+        // are all ambiguous unless a provider-specific classifier proves a
+        // definitive pre-creation rejection. Current adapters do not make
+        // that distinction, so none is automatically retried.
+        await service.rpc("mark_payment_checkout_initialization_unknown", {
+          p_payment_id: payment.id,
+          p_claim_token: initializationToken,
+          p_error_code: "provider_initialization_ambiguous",
+        }).catch(() => undefined);
+        await failIdempotentOperation(execution, idemStore).catch(() => undefined);
+        return jsonResponse({
+          success: false,
+          message: "The provider checkout result is uncertain and is being reconciled. Do not start another payment.",
+          data: {
+            payment_transaction_id: payment.id,
+            reference: payment.merchant_reference,
+            checkout_initialization: "unknown",
+          },
+          requestId: context.requestId,
+        }, { status: 202, requestId: context.requestId });
       }
+    }
+
+    if (!checkoutUrl) {
+      throw new Error("The checkout URL is not available.");
     }
 
     const audit = createAuditService(service);
