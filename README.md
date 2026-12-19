@@ -81,3 +81,11 @@ Added a strict server-side request contract and Deno regression tests for sendin
 - Uses integer NGN kobo throughout; rejects malformed/fractional amounts, missing or duplicate components, invalid quote windows and discounts above the gross amount.
 - Produces an auditable, versioned line-item pricing snapshot with pricing-rule provenance.
 - This is the calculation core only. Active rule selection, delivery-zone validation, quote persistence and checkout remain subsequent stages; no fees are invented or seeded.
+
+
+## Stage 9.5.74 — Rewario Surprises trusted pricing source audit
+
+- Verified the existing print, packaging, delivery-zone and generic quote schemas against the card-only order intake.
+- Recorded the missing customer option selections, unconfigured Surprises pricing-rule catalogue, unresolved fee allocation and atomic quote-persistence requirements.
+- Established fail-closed requirements for location matching, active rules, explicit zero-value components, NGN kobo, quote ownership, idempotency and expiry.
+- No commercial prices were invented, no quote endpoint was exposed, and no live Supabase changes were made. See `docs/STAGE-9.5.74-SURPRISE-PRICING-SOURCE-AUDIT.md`.
