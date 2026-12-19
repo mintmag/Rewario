@@ -98,3 +98,8 @@ The complete approved product boundaries, digital and physical envelope/card exp
 ## Stage 9.5.75 — Master feature preservation and design audit
 
 Established the binding Rewario feature register and audited digital envelope/card and physical card/envelope/packaging journeys. The audit records the current implementation gaps and next dependencies; it does not misrepresent design schemas or placeholders as completed customer experiences. See [`docs/STAGE-9.5.75-MASTER-FEATURE-PRESERVATION-AUDIT.md`](docs/STAGE-9.5.75-MASTER-FEATURE-PRESERVATION-AUDIT.md).
+
+
+## Stage 9.5.76 — Digital envelope catalogue and renderer contract
+
+Defined the separate digital-envelope catalogue and renderer boundary alongside the existing inner gift-card catalogue. The contract specifies independent design versions and immutable snapshots, exterior/flap/seal/interior asset roles, safe structured renderer configuration, sender-side selection and preview, post-PIN recipient opening, reduced-motion/accessibility behavior and security acceptance tests. This is a specification stage only: no migration, catalogue API, UI, animation or live Supabase change is claimed. See [`docs/STAGE-9.5.76-DIGITAL-ENVELOPE-CATALOGUE-AND-RENDERER-CONTRACT.md`](docs/STAGE-9.5.76-DIGITAL-ENVELOPE-CATALOGUE-AND-RENDERER-CONTRACT.md).
