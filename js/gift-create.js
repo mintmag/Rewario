@@ -1,4 +1,6 @@
 import { getVerifiedUser } from "./auth.js";
+import { getSupabaseClient } from "./supabase.js";
+import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
 import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { createGiftPayment, newPaymentIdempotencyKey } from "./services/payment.service.js";
@@ -161,8 +163,10 @@ try {
   if (!user) {
     globalThis.location.replace("/auth/login.html");
   } else {
+    watchForSignOut(getSupabaseClient(), () => globalThis.location.replace("/auth/login.html"));
     const saved = readPending();
     if (saved) showPending(saved);
+    else if (formPanel) formPanel.hidden = false;
   }
 } catch (error) {
   if (formPanel) formPanel.hidden = true;
