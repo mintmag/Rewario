@@ -44,7 +44,7 @@ Deno.test("normalizes optional contact details and explicit privacy preferences"
 
 Deno.test("rejects product orders until procurement and pricing are activated", () => {
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "not available yet");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_id: "untrusted" }), "Unexpected");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_id: "untrusted" }), "unsupported properties");
 });
 
 Deno.test("requires explicit recipient consent for pre-delivery calls", () => {
@@ -63,7 +63,7 @@ Deno.test("rejects malformed recipient, address, message and date inputs", () =>
 });
 
 Deno.test("does not accept a client-selected order status, price or sender identity", () => {
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_status: "paid" }), "Unexpected");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, total_amount_minor: 1 }), "Unexpected");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, sender_user_id: "attacker" }), "Unexpected");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_status: "paid" }), "unsupported properties");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, total_amount_minor: 1 }), "unsupported properties");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, sender_user_id: "attacker" }), "unsupported properties");
 });
