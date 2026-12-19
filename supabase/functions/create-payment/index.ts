@@ -404,41 +404,48 @@ const handler = createEdgeHandler(async (request, context) => {
         throw new ValidationError("The gift amount exceeds the maximum for this payment method.");
       }
 
-      const paymentInsert = await service.from("payment_transactions").insert({
-        user_id: user.id,
-        country_id: gift.country_id,
-        provider_id: providerId,
-        provider_config_id: providerConfig.id,
-        currency_code: "NGN",
-        currency_exponent: 2,
-        amount_minor: amountMinor.toString(),
-        payment_method: input.paymentMethod,
-        payment_purpose: "gift_purchase",
-        status: "created",
-        merchant_reference: makeReference(),
-        idempotency_key: execution.keyHash,
-        related_entity_type: "gift",
-        related_entity_id: gift.id,
-        customer_email: user.email.toLowerCase(),
-      }).select("id,user_id,provider_id,provider_config_id,amount_minor,currency_code,currency_exponent,payment_method,status,payment_purpose,merchant_reference,provider_reference,related_entity_type,related_entity_id,customer_email,provider_response_summary").single();
+      // The database serializes all reservations on the gift row. If another
+      // request won the race, this RPC returns that canonical payment instead
+      // of creating a second provider attempt.
+      const reservation = await service.rpc("reserve_digital_gift_payment", {
+        p_user_id: user.id,
+        p_gift_id: gift.id,
+        p_provider_config_id: String(providerConfig.id),
+        p_payment_method: input.paymentMethod,
+        p_idempotency_key: execution.keyHash,
+        p_customer_email: user.email.toLowerCase(),
+      });
 
-      if (paymentInsert.error || !paymentInsert.data) {
-        throw new Error("The payment record could not be created.");
+      if (reservation.error || !reservation.data) {
+        throw new Error("The gift payment could not be atomically reserved.");
       }
-      payment = paymentInsert.data as PaymentRow;
+      payment = reservation.data as PaymentRow;
       paymentMayHaveCommitted = true;
 
-      // The provider reference is immutable once set. Rewario's generated
-      // reference is sent unchanged to the selected provider.
-      const refUpdate = await service.from("payment_transactions")
-        .update({ provider_reference: payment.merchant_reference })
-        .eq("id", payment.id)
-        .is("provider_reference", null)
-        .select("id")
-        .maybeSingle();
-      if (refUpdate.error || !refUpdate.data) {
-        throw new Error("The payment reference could not be reserved.");
+      // Always continue with the provider/configuration actually reserved by
+      // the database. A concurrent request may have selected another route.
+      if (!payment.provider_id || !payment.provider_config_id) {
+        throw new Error("The reserved payment is missing its original provider route.");
       }
+      const canonicalProvider = await service.from("payment_providers")
+        .select("id,provider_code")
+        .eq("id", payment.provider_id)
+        .maybeSingle();
+      if (canonicalProvider.error || !canonicalProvider.data ||
+          !["paystack", "flutterwave"].includes(canonicalProvider.data.provider_code)) {
+        throw new Error("The reserved payment provider could not be verified.");
+      }
+      providerCode = canonicalProvider.data.provider_code as "paystack" | "flutterwave";
+      providerId = payment.provider_id;
+
+      const canonicalConfig = await service.from("payment_provider_configs")
+        .select("id,public_config,is_enabled,maintenance_mode")
+        .eq("id", payment.provider_config_id)
+        .maybeSingle();
+      if (canonicalConfig.error || !canonicalConfig.data) {
+        throw new Error("The reserved payment configuration could not be verified.");
+      }
+      providerConfig = canonicalConfig.data as Record<string, unknown>;
     }
 
     if (gift.payment_transaction_id !== payment.id || gift.status === "draft") {
