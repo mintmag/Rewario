@@ -114,6 +114,7 @@ AS $function$
 DECLARE
   v_payment public.payment_transactions%ROWTYPE;
   v_provider_code TEXT;
+  v_expected_provider_reference TEXT;
   v_state private.payment_checkout_initializations%ROWTYPE;
   v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
@@ -133,16 +134,21 @@ BEGIN
      AND pp.provider_code IN ('paystack', 'flutterwave')
    FOR UPDATE OF p;
 
-  IF NOT FOUND OR COALESCE(v_payment.provider_reference, v_payment.merchant_reference)
-       IS DISTINCT FROM v_payment.merchant_reference
-  THEN
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Payment is not eligible for checkout initialization';
+  END IF;
+
+  v_expected_provider_reference :=
+    COALESCE(v_payment.provider_reference, v_payment.merchant_reference);
+
+  IF pg_catalog.length(pg_catalog.btrim(v_expected_provider_reference)) NOT BETWEEN 8 AND 100 THEN
+    RAISE EXCEPTION 'Original provider reference is invalid for checkout initialization';
   END IF;
 
   INSERT INTO private.payment_checkout_initializations (
     payment_id, provider_code, provider_reference
   ) VALUES (
-    p_payment_id, v_provider_code, v_payment.merchant_reference
+    p_payment_id, v_provider_code, v_expected_provider_reference
   )
   ON CONFLICT (payment_id) DO NOTHING;
 
@@ -153,7 +159,7 @@ BEGIN
    FOR UPDATE;
 
   IF v_state.provider_code IS DISTINCT FROM v_provider_code
-     OR v_state.provider_reference IS DISTINCT FROM v_payment.merchant_reference
+     OR v_state.provider_reference IS DISTINCT FROM v_expected_provider_reference
   THEN
     RAISE EXCEPTION 'Checkout initialization identity is immutable';
   END IF;
@@ -209,6 +215,9 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_provider_code TEXT;
+  v_payment_provider_code TEXT;
+  v_payment_status TEXT;
+  v_provider_reference TEXT;
   v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
   IF p_payment_id IS NULL OR p_claim_token IS NULL
@@ -217,15 +226,46 @@ BEGIN
     RAISE EXCEPTION 'Invalid checkout initialization completion parameters';
   END IF;
 
-  SELECT s.provider_code INTO v_provider_code
+  SELECT s.provider_code
+    INTO v_provider_code
     FROM private.payment_checkout_initializations AS s
    WHERE s.payment_id = p_payment_id;
 
+  IF v_provider_code IS NULL THEN
+    RETURN FALSE;
+  END IF;
+
+  -- Settlement/cancellation can race with the provider initialization call.
+  -- Lock the payment and refuse to publish a checkout URL for a terminal row.
+  SELECT p.status,
+         COALESCE(p.provider_reference, p.merchant_reference),
+         pp.provider_code
+    INTO v_payment_status, v_provider_reference, v_payment_provider_code
+    FROM public.payment_transactions AS p
+    JOIN public.payment_providers AS pp ON pp.id = p.provider_id
+   WHERE p.id = p_payment_id
+   FOR UPDATE OF p;
+
+  IF NOT FOUND
+     OR v_payment_status NOT IN ('created', 'pending', 'processing')
+     OR v_payment_provider_code IS DISTINCT FROM v_provider_code
+  THEN
+    RETURN FALSE;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM private.payment_checkout_initializations AS s
+     WHERE s.payment_id = p_payment_id
+       AND s.provider_reference IS DISTINCT FROM v_provider_reference
+  ) THEN
+    RETURN FALSE;
+  END IF;
+
   IF (v_provider_code = 'paystack'
-      AND p_checkout_url !~ '^https://checkout\.paystack\.com/[^[:space:]]+$')
+      AND p_checkout_url !~ '^https://checkout\\.paystack\\.com/[^[:space:]]+$')
      OR (v_provider_code = 'flutterwave'
-      AND p_checkout_url !~ '^https://checkout\.flutterwave\.com/v3/hosted/pay/[^[:space:]]+$')
-     OR v_provider_code IS NULL
+      AND p_checkout_url !~ '^https://checkout\\.flutterwave\\.com/v3/hosted/pay/[^[:space:]]+$')
   THEN
     RAISE EXCEPTION 'Checkout URL does not match the assigned provider';
   END IF;
