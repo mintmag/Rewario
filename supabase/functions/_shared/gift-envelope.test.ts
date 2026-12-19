@@ -1,5 +1,6 @@
 import {
   assertPublishedDigitalEnvelopeDesign,
+  createDigitalEnvelopeSnapshot,
   parseDigitalEnvelopeRendererConfig,
   validateDigitalEnvelopeAssets,
 } from "./gift-envelope.ts";
@@ -116,5 +117,65 @@ Deno.test("digital envelope design must be published, active, versioned and Gift
   assertThrows(
     () => assertPublishedDigitalEnvelopeDesign({ ...design, publicationStatus: "draft" }),
     "Draft designs must not be selectable.",
+  );
+});
+
+
+Deno.test("digital envelope snapshot freezes selected design version, assets and personalisation", () => {
+  const design = {
+    id: "a4b2b0f0-8c34-4d10-8f6b-123456789abc",
+    designCode: "classic_gold",
+    designName: "Classic Gold",
+    designVersion: 3,
+    publicationStatus: "published",
+    active: true,
+    supportedContexts: ["digital_gift"],
+    availableFrom: null,
+    availableUntil: null,
+    rendererConfig: config,
+  };
+  const snapshot = createDigitalEnvelopeSnapshot({
+    design,
+    assets,
+    personalisation: {
+      recipientName: "Ada",
+      senderDisplayName: "Tomi",
+    },
+    capturedAt: "2026-12-19T12:00:00.000Z",
+  }, Date.parse("2026-12-19T12:00:00.000Z"));
+
+  assert(snapshot.designVersion === 3, "Selected design version must be snapshotted.");
+  assert(snapshot.assets.length === 4, "Active envelope asset references must be snapshotted.");
+  assert(snapshot.personalisation.recipientName === "Ada", "Recipient personalisation must be retained.");
+  assert(snapshot.capturedAt === "2026-12-19T12:00:00.000Z", "Snapshot time must be normalised.");
+});
+
+Deno.test("digital envelope snapshot rejects unapproved personalisation and invalid design state", () => {
+  const design = {
+    id: "a4b2b0f0-8c34-4d10-8f6b-123456789abc",
+    designCode: "classic_gold",
+    designName: "Classic Gold",
+    designVersion: 1,
+    publicationStatus: "published",
+    active: true,
+    supportedContexts: ["digital_gift"],
+    availableFrom: null,
+    availableUntil: null,
+    rendererConfig: config,
+  };
+  assertThrows(
+    () => createDigitalEnvelopeSnapshot({
+      design,
+      assets,
+      personalisation: { recipientName: "Ada", rawHtml: "<script>" },
+    }),
+    "Unapproved personalisation fields must be rejected.",
+  );
+  assertThrows(
+    () => createDigitalEnvelopeSnapshot({
+      design: { ...design, publicationStatus: "archived" },
+      assets,
+    }),
+    "Archived designs must not be snapshotted for new gifts.",
   );
 });
