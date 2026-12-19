@@ -92,8 +92,11 @@ SQL
 )"
 [[ "$CLAIM_B_ACTIVE" == "f" ]] || { echo "A second worker claimed an active lease." >&2; exit 1; }
 
-"${PSQL[@]}" -v event_id="$EVENT_ID" -c \
-  "UPDATE public.payment_events SET processing_lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = :'event_id'::uuid;" >/dev/null
+"${PSQL[@]}" -v event_id="${EVENT_ID}" <<'SQL' >/dev/null
+UPDATE public.payment_events
+SET processing_lease_expires_at = clock_timestamp() - interval '1 second'
+WHERE id = :'event_id'::uuid;
+SQL
 
 CLAIM_B_EXPIRED="$("${PSQL[@]}" -v event_id="$EVENT_ID" -v token="$TOKEN_B" <<'SQL'
 BEGIN;
