@@ -572,7 +572,7 @@ const handler = createEdgeHandler(async (request, context) => {
         const completeResult = await service.rpc("complete_payment_checkout_initialization", {
           p_payment_id: payment.id,
           p_claim_token: initializationToken,
-          p_checkout_url: checkoutUrl,
+          p_checkout_url: checkoutUrl!,
         });
         if (completeResult.error || completeResult.data !== true) {
           // The database may have committed the URL even if its response was
