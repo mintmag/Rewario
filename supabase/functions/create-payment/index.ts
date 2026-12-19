@@ -522,7 +522,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return jsonResponse({
         success: false,
         message: initialization.initialization_status === "unknown"
-          ? "Your payment checkout is being reconciled. Do not start another payment."
+          ? "Your payment checkout could not be confirmed automatically and needs support review. Do not start another payment."
           : initialization.initialization_status === "rejected"
           ? "The payment provider rejected this checkout attempt. Support review is required."
           : "Your payment checkout is already being prepared. Please check again shortly.",
@@ -606,7 +606,7 @@ const handler = createEdgeHandler(async (request, context) => {
             await failIdempotentOperation(execution, idemStore).catch(() => undefined);
             return jsonResponse({
               success: false,
-              message: "The provider checkout result is being reconciled. Do not start another payment.",
+              message: "The provider checkout result is uncertain and needs support review. Do not start another payment.",
               data: {
                 payment_transaction_id: payment.id,
                 reference: payment.merchant_reference,
@@ -633,7 +633,7 @@ const handler = createEdgeHandler(async (request, context) => {
         await failIdempotentOperation(execution, idemStore).catch(() => undefined);
         return jsonResponse({
           success: false,
-          message: "The provider checkout result is uncertain and is being reconciled. Do not start another payment.",
+          message: "The provider checkout result is uncertain and needs support review. Do not start another payment.",
           data: {
             payment_transaction_id: payment.id,
             reference: payment.merchant_reference,
