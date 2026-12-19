@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 50 THEN
+  IF v_migration_count <> 51 THEN
     RAISE EXCEPTION
-      'Expected all 50 ordered migrations to be recorded; found %.',
+      'Expected all 51 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -150,7 +150,39 @@ BEGIN
     RAISE EXCEPTION 'Manual payment event recovery RPC has incorrect execution privileges.';
   END IF;
 
+  IF (
+    SELECT COUNT(*)
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'claim_payment_checkout_initialization',
+        'complete_payment_checkout_initialization',
+        'mark_payment_checkout_initialization_unknown'
+      )
+      AND p.prosecdef = TRUE
+      AND pg_catalog.array_to_string(p.proconfig, ',') LIKE '%search_path=""%'
+  ) <> 3 THEN
+    RAISE EXCEPTION 'Checkout initialization RPCs are missing SECURITY DEFINER or empty search_path.';
+  END IF;
+
+  IF pg_catalog.has_function_privilege(
+    'anon',
+    'public.claim_payment_checkout_initialization(uuid,uuid,integer)',
+    'EXECUTE'
+  ) OR pg_catalog.has_function_privilege(
+    'authenticated',
+    'public.claim_payment_checkout_initialization(uuid,uuid,integer)',
+    'EXECUTE'
+  ) OR NOT pg_catalog.has_function_privilege(
+    'service_role',
+    'public.claim_payment_checkout_initialization(uuid,uuid,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Checkout initialization RPC has incorrect execution privileges.';
+  END IF;
+
   RAISE NOTICE
-    'Rewario full bootstrap passed: 50 migrations, required gift/payment/audit tables, NGN currency, and RLS coverage.';
+    'Rewario full bootstrap passed: 51 migrations, required gift/payment/audit tables, NGN, RLS, and fenced checkout initialization.';
 END;
 $bootstrap$;
