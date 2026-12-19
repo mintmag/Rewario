@@ -453,7 +453,11 @@ orderForm?.addEventListener("submit", async (event) => {
       try { sessionStorage.removeItem(REDEMPTION_SESSION_KEY); } catch { /* Ignore unavailable storage. */ }
       announceRedemption("Your redemption session expired. Enter the separate redemption secret again.", "error");
     }
-    if (/request identifier was already used/i.test(message)) pendingOrderIdempotencyKey = null;
+    if (/request identifier was already used/i.test(message)) {
+      // The server rejected this key as bound to a different payload. Clear the
+      // stale client retry record so the next attempt receives a fresh key.
+      clearOrderIdempotencyKey(getTabStorage(), currentGiftReference);
+    }
     announceOrder(message, "error");
   } finally {
     if (BigInt(currentRemainingValueMinor) > 0n) button.disabled = false;
