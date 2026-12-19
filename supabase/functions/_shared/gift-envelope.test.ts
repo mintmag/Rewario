@@ -1,0 +1,120 @@
+import {
+  assertPublishedDigitalEnvelopeDesign,
+  parseDigitalEnvelopeRendererConfig,
+  validateDigitalEnvelopeAssets,
+} from "./gift-envelope.ts";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+function assertThrows(operation: () => unknown, message: string): void {
+  let thrown = false;
+  try { operation(); } catch { thrown = true; }
+  assert(thrown, message);
+}
+
+const config = {
+  schemaVersion: 1,
+  aspectRatio: "portrait",
+  animation: { durationMs: 900, easing: "ease-in-out", enabled: true },
+  reducedMotion: "direct-reveal",
+};
+
+const assets = [
+  "envelope_exterior",
+  "envelope_flap",
+  "envelope_seal",
+  "envelope_preview",
+].map((role) => ({
+  role,
+  storageBucket: "rewario-designs",
+  storagePath: `digital/envelopes/classic/${role}.webp`,
+  mimeType: "image/webp",
+  active: true,
+  required: true,
+}));
+
+Deno.test("digital envelope renderer accepts bounded structured configuration", () => {
+  const parsed = parseDigitalEnvelopeRendererConfig(config);
+  assert(parsed.animation.durationMs === 900, "Animation duration should be retained.");
+  assert(parsed.reducedMotion === "direct-reveal", "Reduced-motion fallback must be retained.");
+});
+
+Deno.test("digital envelope renderer rejects executable and unknown configuration keys", () => {
+  assertThrows(
+    () => parseDigitalEnvelopeRendererConfig({ ...config, script: "alert(1)" }),
+    "Unknown executable configuration must be rejected.",
+  );
+  assertThrows(
+    () => parseDigitalEnvelopeRendererConfig({
+      ...config,
+      animation: { ...config.animation, css: "transform: rotate(90deg)" },
+    }),
+    "Arbitrary CSS must be rejected.",
+  );
+});
+
+Deno.test("digital envelope renderer bounds animation and requires reduced-motion fallback", () => {
+  assertThrows(
+    () => parseDigitalEnvelopeRendererConfig({
+      ...config,
+      animation: { ...config.animation, durationMs: 9000 },
+    }),
+    "Excessive animation duration must be rejected.",
+  );
+  assertThrows(
+    () => parseDigitalEnvelopeRendererConfig({ ...config, reducedMotion: "none" }),
+    "Missing reduced-motion behavior must be rejected.",
+  );
+});
+
+Deno.test("digital envelope assets require exterior, flap, seal and preview roles", () => {
+  const parsed = validateDigitalEnvelopeAssets(assets);
+  assert(parsed.length === 4, "Expected four required envelope layers.");
+  assertThrows(
+    () => validateDigitalEnvelopeAssets(assets.filter((asset) => asset.role !== "envelope_flap")),
+    "Missing flap asset must be rejected.",
+  );
+});
+
+Deno.test("digital envelope assets reject traversal, remote URLs and executable MIME types", () => {
+  assertThrows(
+    () => validateDigitalEnvelopeAssets(assets.map((asset, index) =>
+      index === 0 ? { ...asset, storagePath: "../private/secret.webp" } : asset
+    )),
+    "Path traversal must be rejected.",
+  );
+  assertThrows(
+    () => validateDigitalEnvelopeAssets(assets.map((asset, index) =>
+      index === 0 ? { ...asset, storagePath: "https://evil.example/image.webp" } : asset
+    )),
+    "Remote URLs must be rejected as storage identity.",
+  );
+  assertThrows(
+    () => validateDigitalEnvelopeAssets(assets.map((asset, index) =>
+      index === 0 ? { ...asset, mimeType: "text/html" } : asset
+    )),
+    "Executable or unsupported MIME types must be rejected.",
+  );
+});
+
+Deno.test("digital envelope design must be published, active, versioned and Gifts-only", () => {
+  const design = {
+    id: "a4b2b0f0-8c34-4d10-8f6b-123456789abc",
+    publicationStatus: "published",
+    active: true,
+    supportedContexts: ["digital_gift"],
+    designVersion: 2,
+    availableFrom: null,
+    availableUntil: null,
+  };
+  assertPublishedDigitalEnvelopeDesign(design, Date.parse("2026-12-19T00:00:00Z"));
+  assertThrows(
+    () => assertPublishedDigitalEnvelopeDesign({ ...design, supportedContexts: ["digital_gift", "physical_surprise"] }),
+    "Physical Surprises must not inherit the digital envelope catalogue.",
+  );
+  assertThrows(
+    () => assertPublishedDigitalEnvelopeDesign({ ...design, publicationStatus: "draft" }),
+    "Draft designs must not be selectable.",
+  );
+});
