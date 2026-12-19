@@ -34,6 +34,21 @@ function response(
   }, { status, requestId });
 }
 
+async function markEventFailed(
+  service: ReturnType<typeof createSupabaseServiceRoleClient>,
+  eventId: string,
+): Promise<void> {
+  const result = await service.from("payment_events")
+    .update({ processing_status: "failed" })
+    .eq("id", eventId)
+    .eq("processing_status", "processing")
+    .select("id")
+    .maybeSingle();
+  if (result.error || !result.data) {
+    throw new Error("The payment webhook event failure state could not be confirmed.");
+  }
+}
+
 const handler = createEdgeHandler(async (request, context) => {
   const rawBuffer = await request.arrayBuffer();
   if (rawBuffer.byteLength === 0 || rawBuffer.byteLength > MAX_BODY_BYTES) {
@@ -175,6 +190,10 @@ const handler = createEdgeHandler(async (request, context) => {
     eventStatus = insertEvent.data.processing_status as string;
   }
 
+  if (!eventId) {
+    throw new Error("The payment webhook event has no recorded identity.");
+  }
+
   const startStatus = eventStatus === "failed" ? "failed" : "recorded";
   const startUpdate = await service.from("payment_events")
     .update({ processing_status: "processing" })
@@ -199,30 +218,21 @@ const handler = createEdgeHandler(async (request, context) => {
         customerEmail: payment.customer_email,
       }, verified);
     } catch {
-      await service.from("payment_events")
-        .update({ processing_status: "failed" })
-        .eq("id", eventId)
-        .eq("processing_status", "processing");
+      await markEventFailed(service, eventId);
       return response(context.requestId, 200, "Webhook details did not match the server-verified payment. No gift value was issued.", {
         processed: false,
       });
     }
 
     if (verified.id !== providerTransactionId) {
-      await service.from("payment_events")
-        .update({ processing_status: "failed" })
-        .eq("id", eventId)
-        .eq("processing_status", "processing");
+      await markEventFailed(service, eventId);
       return response(context.requestId, 200, "Webhook details did not match the server-verified payment. No gift value was issued.", {
         processed: false,
       });
     }
 
     if (verified.status !== "success") {
-      await service.from("payment_events")
-        .update({ processing_status: "failed" })
-        .eq("id", eventId)
-        .eq("processing_status", "processing");
+      await markEventFailed(service, eventId);
       return response(context.requestId, 500, "Paystack has not yet confirmed a successful payment. The webhook may be retried.");
     }
 
@@ -294,10 +304,7 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   } catch (error) {
     try {
-      await service.from("payment_events")
-        .update({ processing_status: "failed" })
-        .eq("id", eventId)
-        .eq("processing_status", "processing");
+      await markEventFailed(service, eventId);
     } catch {
       // Preserve the original provider/funding failure; a retry can reconcile.
     }
