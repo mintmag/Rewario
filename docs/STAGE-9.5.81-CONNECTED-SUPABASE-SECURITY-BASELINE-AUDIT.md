@@ -19,7 +19,7 @@ The Security Advisor and Performance Advisor returned zero lints during this ins
 - Sequences: `rwU` for `anon` and `authenticated`.
 - Functions: `X` (EXECUTE) for `anon` and `authenticated`.
 
-These are default ACLs, not proof that an existing Rewario table is exposed. No Rewario application tables were present. However, they create an unsafe default for future objects unless every migration explicitly revokes and grants the correct privileges. RLS does not remove SQL grants. The baseline should be hardened through a version-controlled migration for each relevant object owner and object type before the application schema is rolled out.
+These are default ACLs, not proof that an existing Rewario table is exposed. No Rewario application tables were present. However, they create an unsafe default for future objects unless every migration explicitly revokes and grants the correct privileges. RLS does not remove SQL grants. The `postgres`-owned defaults can be hardened through a version-controlled migration. Supabase documents that customers cannot alter the platform-managed defaults for the internal `supabase_admin` role; do not attempt to revoke those defaults. Rewario application objects must be created by the controlled migration owner, and the Data API automatic-exposure setting must be checked separately before application schema rollout.
 
 ## 2. Read-only evidence
 
@@ -51,12 +51,14 @@ The chain's security migration 023 explicitly states that RLS enablement does no
 ## 4. Required corrective sequence
 
 1. Generate the next migration using the Supabase CLI in a CLI-enabled repository workspace. Do not hand-invent a timestamped migration filename.
-2. Add narrowly scoped `ALTER DEFAULT PRIVILEGES` revocations for `anon` and `authenticated` for tables, sequences and functions, covering the relevant object-creating roles (`postgres` and `supabase_admin`) in the exposed `public` schema. Keep `service_role` server-side only; explicitly grant only the required access in individual migrations.
-3. Audit every migration for explicit grants, revokes, RLS policies, function EXECUTE grants, SECURITY DEFINER search paths, and any use of public user metadata for authorization.
-4. Add database tests asserting that future tables/sequences/functions are not automatically exposed to `anon` or `authenticated`, and that each application table has RLS plus intentional per-operation policies and grants.
-5. Run the full 001–047 migration chain on a clean isolated local Supabase stack, then add the new migration and rerun the complete bootstrap and SQL tests.
-6. Run Security Advisor, inspect all findings, and perform positive/negative RLS and API authorization tests.
-7. Only after successful local validation should the complete migration chain be considered for the connected project. Apply it as a controlled, reviewed deployment—not as an isolated feature migration against an empty database.
+2. For objects created by `postgres`, revoke automatic default table, sequence and function privileges from `anon`, `authenticated` and `service_role` in `public`. Also revoke the global default function EXECUTE privilege from `PUBLIC`; explicitly grant only the helper-function access required by reviewed workflows.
+3. Do not attempt `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin`: Supabase documents that customers cannot change this internal role's defaults. Keep all Rewario-owned migrations and application objects under the controlled `postgres` migration owner, verify ownership, and monitor for unexpected platform-owned objects.
+4. Verify the hosted Data API setting that controls automatic exposure of newly created tables; do not assume a local migration changes this project-level setting.
+5. Audit every migration for explicit grants, revokes, RLS policies, function EXECUTE grants, SECURITY DEFINER search paths, and any use of public user metadata for authorization.
+6. Add database tests asserting that future `postgres`-owned tables/sequences/functions are not automatically exposed to API roles, and that each application table has RLS plus intentional per-operation policies and grants.
+7. Run the full 001–047 migration chain on a clean isolated local Supabase stack, then add the new migration and rerun the complete bootstrap and SQL tests.
+8. Run Security Advisor, inspect all findings, and perform positive/negative RLS and API authorization tests.
+9. Only after successful local validation should the complete migration chain be considered for the connected project. Apply it as a controlled, reviewed deployment—not as an isolated feature migration against an empty database.
 
 ## 5. Why no live change was made
 
@@ -72,6 +74,7 @@ The current environment does not provide a local Supabase CLI or a checked-out r
 - Supabase Securing Your Data: https://supabase.com/docs/guides/database/secure-data
 - Supabase Securing the Data API: https://supabase.com/docs/guides/api/securing-your-api
 - Supabase Production Security Checklist: https://supabase.com/docs/guides/security/production-checklist
+- Supabase limitation on changing `supabase_admin` defaults: https://supabase.com/kb/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema-448af9
 - Supabase Advisors: https://supabase.com/docs/guides/observability/advisors
 
 Supabase documents that grants and RLS are separate checks; RLS policies do not revoke existing grants. New tables, sequences and functions need explicit least-privilege grants, and database tests must assert both allowed and denied operations.
