@@ -40,7 +40,7 @@ WITH u AS (
     merchant_reference, idempotency_key, related_entity_type, related_entity_id
   )
   SELECT u.id, c.id, p.id, 'NGN', 2, 10000, 'card', 'gift_purchase',
-    'pending', 'TEST-EVENT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 20)),
+    'created', 'TEST-EVENT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 20)),
     'event-lease-' || replace(gen_random_uuid()::text, '-', ''), 'gift',
     gen_random_uuid()
   FROM u CROSS JOIN p CROSS JOIN public.countries c
