@@ -186,3 +186,121 @@ export function assertPublishedDigitalEnvelopeDesign(value: unknown, nowMs = Dat
     throw new Error("Envelope design is no longer available.");
   }
 }
+
+
+export interface DigitalEnvelopeDesignRecord {
+  id: string;
+  designCode: string;
+  designName: string;
+  designVersion: number;
+  publicationStatus: string;
+  active: boolean;
+  supportedContexts: string[];
+  availableFrom: string | null;
+  availableUntil: string | null;
+  rendererConfig: unknown;
+}
+
+export interface DigitalEnvelopeSnapshot {
+  snapshotSchemaVersion: 1;
+  designId: string;
+  designCode: string;
+  designName: string;
+  designVersion: number;
+  capturedAt: string;
+  rendererConfig: DigitalEnvelopeRendererConfig;
+  assets: Array<{
+    role: DigitalEnvelopeAssetRole;
+    storageBucket: string;
+    storagePath: string;
+    mimeType: string;
+  }>;
+  personalisation: {
+    recipientName?: string;
+    senderDisplayName?: string;
+    companyName?: string;
+  };
+}
+
+function snapshotText(value: unknown, field: string, maxLength: number): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string") throw new Error(`Envelope ${field} must be text.`);
+  const normalized = value.trim();
+  if (!normalized || normalized.length > maxLength || /[<>]/.test(normalized)) {
+    throw new Error(`Envelope ${field} is invalid.`);
+  }
+  return normalized;
+}
+
+/**
+ * Build the immutable-at-capture snapshot from trusted catalogue rows.
+ * Persist the returned value with the gift draft; do not reconstruct it from
+ * mutable catalogue data when an existing gift is later revealed.
+ */
+export function createDigitalEnvelopeSnapshot(input: {
+  design: DigitalEnvelopeDesignRecord;
+  assets: unknown;
+  personalisation?: unknown;
+  capturedAt?: string;
+}, nowMs = Date.now()): DigitalEnvelopeSnapshot {
+  const { design } = input;
+  assertPublishedDigitalEnvelopeDesign({
+    id: design.id,
+    publicationStatus: design.publicationStatus,
+    active: design.active,
+    supportedContexts: design.supportedContexts,
+    designVersion: design.designVersion,
+    availableFrom: design.availableFrom,
+    availableUntil: design.availableUntil,
+  }, nowMs);
+
+  if (!/^[a-z0-9][a-z0-9_-]{1,63}$/.test(design.designCode)) {
+    throw new Error("Invalid digital envelope design code.");
+  }
+  const designName = snapshotText(design.designName, "design name", 120);
+  if (!designName) throw new Error("Digital envelope design name is required.");
+
+  const rendererConfig = parseDigitalEnvelopeRendererConfig(design.rendererConfig);
+  const assets = validateDigitalEnvelopeAssets(input.assets)
+    .filter((asset) => asset.active)
+    .map(({ role, storageBucket, storagePath, mimeType }) => ({
+      role,
+      storageBucket,
+      storagePath,
+      mimeType,
+    }));
+
+  const personalisation = isRecord(input.personalisation) ? input.personalisation : {};
+  assertExactKeys(
+    personalisation,
+    ["recipientName", "senderDisplayName", "companyName"],
+    "Envelope personalisation",
+  );
+
+  const capturedAt = input.capturedAt ?? new Date(nowMs).toISOString();
+  if (!Number.isFinite(Date.parse(capturedAt))) {
+    throw new Error("Envelope snapshot capture time is invalid.");
+  }
+
+  return {
+    snapshotSchemaVersion: 1,
+    designId: design.id,
+    designCode: design.designCode,
+    designName,
+    designVersion: design.designVersion,
+    capturedAt: new Date(capturedAt).toISOString(),
+    rendererConfig,
+    assets,
+    personalisation: {
+      ...(snapshotText(personalisation.recipientName, "recipient name", 120)
+        ? { recipientName: snapshotText(personalisation.recipientName, "recipient name", 120) }
+        : {}),
+      ...(snapshotText(personalisation.senderDisplayName, "sender display name", 120)
+        ? { senderDisplayName: snapshotText(personalisation.senderDisplayName, "sender display name", 120) }
+        : {}),
+      ...(snapshotText(personalisation.companyName, "company name", 160)
+        ? { companyName: snapshotText(personalisation.companyName, "company name", 160) }
+        : {}),
+    },
+  };
+}
