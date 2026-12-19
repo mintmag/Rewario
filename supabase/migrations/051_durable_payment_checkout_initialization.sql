@@ -263,9 +263,9 @@ BEGIN
   END IF;
 
   IF (v_provider_code = 'paystack'
-      AND p_checkout_url !~ '^https://checkout\\.paystack\\.com/[^[:space:]]+$')
+      AND p_checkout_url !~ '^https://checkout\.paystack\.com/[^[:space:]]+$')
      OR (v_provider_code = 'flutterwave'
-      AND p_checkout_url !~ '^https://checkout\\.flutterwave\\.com/v3/hosted/pay/[^[:space:]]+$')
+      AND p_checkout_url !~ '^https://checkout\.flutterwave\.com/v3/hosted/pay/[^[:space:]]+$')
   THEN
     RAISE EXCEPTION 'Checkout URL does not match the assigned provider';
   END IF;
