@@ -129,7 +129,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid checkout initialization claim parameters';
   END IF;
 
-  SELECT p.*, pp.provider_code
+  SELECT p, pp.provider_code
     INTO v_payment, v_provider_code
     FROM public.payment_transactions AS p
     JOIN public.payment_providers AS pp ON pp.id = p.provider_id
