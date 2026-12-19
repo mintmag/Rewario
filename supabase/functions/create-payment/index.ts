@@ -565,7 +565,34 @@ const handler = createEdgeHandler(async (request, context) => {
     }, { status: 200, requestId: context.requestId });
   } catch (error) {
     if (!paymentMayHaveCommitted) {
-      await failIdempotentOperation(execution, idemStore).catch(() => undefined);
+      // A failed INSERT response is not proof that Postgres rolled back.
+      // Reconcile by the immutable idempotency hash before releasing the
+      // operation lease. If the lookup itself is uncertain, leave the lease
+      // intact so the same key can recover after expiry rather than poisoning
+      // a possibly committed payment as a terminal failure.
+      let insertDefinitelyAbsent = false;
+      try {
+        const recovery = await service.from("payment_transactions")
+          .select("id")
+          .eq("idempotency_key", execution.keyHash)
+          .eq("user_id", user.id)
+          .eq("related_entity_type", "gift")
+          .eq("related_entity_id", input.giftId)
+          .eq("payment_purpose", "gift_purchase")
+          .maybeSingle();
+
+        if (!recovery.error && recovery.data) {
+          paymentMayHaveCommitted = true;
+        } else if (!recovery.error && !recovery.data) {
+          insertDefinitelyAbsent = true;
+        }
+      } catch {
+        // Unknown database outcome: do not mark the idempotency record failed.
+      }
+
+      if (insertDefinitelyAbsent) {
+        await failIdempotentOperation(execution, idemStore).catch(() => undefined);
+      }
     }
     throw error;
   }
