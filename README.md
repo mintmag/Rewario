@@ -94,3 +94,7 @@ Added a strict server-side request contract and Deno regression tests for sendin
 ## Master product architecture and feature preservation
 
 The complete approved product boundaries, digital and physical envelope/card experiences, gifting journeys, shared capabilities, admin architecture, security rules, deferred features and delivery sequencing are recorded in [`docs/MASTER-PRODUCT-ARCHITECTURE-FEATURE-REGISTER.md`](docs/MASTER-PRODUCT-ARCHITECTURE-FEATURE-REGISTER.md). This register is the preservation checklist for future implementation stages; deferred capabilities remain on the roadmap and must not be treated as removed.
+
+## Stage 9.5.75 — Master feature preservation and design audit
+
+Established the binding Rewario feature register and audited digital envelope/card and physical card/envelope/packaging journeys. The audit records the current implementation gaps and next dependencies; it does not misrepresent design schemas or placeholders as completed customer experiences. See [`docs/STAGE-9.5.75-MASTER-FEATURE-PRESERVATION-AUDIT.md`](docs/STAGE-9.5.75-MASTER-FEATURE-PRESERVATION-AUDIT.md).
