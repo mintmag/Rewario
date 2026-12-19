@@ -90,3 +90,7 @@ Added a strict server-side request contract and Deno regression tests for sendin
 - Recorded the missing customer option selections, unconfigured Surprises pricing-rule catalogue, unresolved fee allocation and atomic quote-persistence requirements.
 - Established fail-closed requirements for location matching, active rules, explicit zero-value components, NGN kobo, quote ownership, idempotency and expiry.
 - No commercial prices were invented, no quote endpoint was exposed, and no live Supabase changes were made. See `docs/STAGE-9.5.74-SURPRISE-PRICING-SOURCE-AUDIT.md`.
+
+## Master product architecture and feature preservation
+
+The complete approved product boundaries, digital and physical envelope/card experiences, gifting journeys, shared capabilities, admin architecture, security rules, deferred features and delivery sequencing are recorded in [`docs/MASTER-PRODUCT-ARCHITECTURE-FEATURE-REGISTER.md`](docs/MASTER-PRODUCT-ARCHITECTURE-FEATURE-REGISTER.md). This register is the preservation checklist for future implementation stages; deferred capabilities remain on the roadmap and must not be treated as removed.
