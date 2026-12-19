@@ -31,6 +31,7 @@ The committed runtime config intentionally contains empty values. No live creden
 - Separate redemption-secret verification and short-lived redemption authorization.
 - Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface and recipient redemption-status history. Value is debited only after trusted fulfilment confirmation.
 - PWA manifest, plain seal app icon, service worker and offline fallback.
+- Official integrated ribbon-R primary logo and light variant; separate plain envelope seal and unlettered app icon.
 - Private customer/admin pages are network-only; authenticated data is not cached.
 
 ## Backend and deployment
