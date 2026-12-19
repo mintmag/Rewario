@@ -82,6 +82,7 @@ Do not apply any new migration to the live Supabase project or activate live pro
 - The claim is serialized against the canonical payment row and uses a database-clock 90-second lease plus a random claim token.
 - The only automatic transition from an expired `initializing` state is to `unknown`. Neither a different HTTP idempotency key nor a later retry can claim it again.
 - A ready checkout URL is stored in the initialization table in the same database update that changes the state to `ready`. The URL is checked against the provider-specific hosted-checkout hostname.
+- Completion now locks and rechecks the payment row; it refuses to publish a checkout URL if settlement or cancellation has already made the payment terminal. It also verifies the immutable original provider reference, including legacy references that differ from Rewario's merchant reference.
 - Migration backfill adopts only legacy URLs that match the exact Paystack or Flutterwave hosted-checkout host/path pattern. Other legacy provider metadata is not trusted.
 - `create-payment` now claims initialization before making a provider call. It returns the same durable URL only for `ready`; concurrent, expired or ambiguous attempts return a pending reconciliation response and do not initialize again.
 - Provider errors are conservatively classified as ambiguous. The existing adapters do not expose a complete provider-specific definitive-rejection taxonomy, so this implementation deliberately does not set `rejected` automatically.
