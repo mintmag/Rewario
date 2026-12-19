@@ -43,7 +43,7 @@ const CONFIG_KEYS = ["schemaVersion", "aspectRatio", "animation", "reducedMotion
 const ANIMATION_KEYS = ["durationMs", "easing", "enabled"];
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_BUCKET = /^[a-z0-9][a-z0-9._-]{0,62}$/;
-const SAFE_PATH = /^[a-zA-Z0-9][a-zA-Z0-9/_-]{0,511}$/;
+const SAFE_PATH = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,511}$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
