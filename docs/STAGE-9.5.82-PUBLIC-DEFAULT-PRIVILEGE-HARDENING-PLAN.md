@@ -58,6 +58,7 @@ Do not include any `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin` statement.
 - Assert that `postgres` no longer grants default table, sequence or function privileges to `anon`, `authenticated` or `service_role` in `public`, and that its global default function EXECUTE grant to `PUBLIC` is removed.
 - Do not write an assertion that expects `supabase_admin` defaults to be changed. Instead, record that those defaults remain platform-managed and verify Rewario application objects are not created under that owner.
 - A standalone regression probe now exists at `tests/sql/public_default_privileges_smoke.sql`. It creates and drops disposable table, sequence and function objects as `postgres`, then checks effective privileges for `anon`, `authenticated`, `service_role` and `PUBLIC`.
+- The same regression probe now requires the SECURITY DEFINER trigger helper introduced in migration 047 (`public.set_gift_redemption_order_country()`) to have no direct EXECUTE grant for API roles or `service_role`. The source-level omission and required correction are documented in Stage 9.5.83.
 - Wire that probe into `.github/workflows/full-supabase-bootstrap.yml` in the same commit that adds the CLI-generated hardening migration. Do not run it before the migration, because the current baseline is expected to fail these assertions.
 - In the isolated database, also verify that explicit least-privilege grants work and RLS independently denies unauthorised rows.
 - Verify that explicit least-privilege grants work and RLS independently denies unauthorised rows.
