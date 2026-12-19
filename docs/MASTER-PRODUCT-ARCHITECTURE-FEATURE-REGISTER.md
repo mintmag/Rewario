@@ -201,3 +201,19 @@ For every feature, track **not started / specified / in progress / implemented /
 - The current card-only draft API does not yet implement physical envelope/card design selection, printing, packaging, delivery, payment or recipient contact.
 - Digital envelope and physical envelope design experiences must be explicitly audited against the UI/assets before they are marked implemented. Do not infer completion from database columns or a static placeholder asset.
 - The connected Supabase project has not been migrated/deployed as part of repository development. Do not apply live migrations, deploy, configure production secrets, activate providers, register webhooks, schedule production jobs or contact customers without separate explicit approval.
+
+
+## 12. Search visibility, SEO and public discovery — foundational requirement
+
+- Rewario must be engineered for strong organic discoverability across major search engines. Ranking positions cannot be guaranteed; implementation must maximise technical quality, relevance, usefulness, trust, authority, performance and measurable improvement.
+- Maintain a distinct public, crawlable website surface for Rewario brand information, Gifts, Surprises, Concierge, verified public partner offers, help and original gifting guides.
+- Public pages must return meaningful indexable HTML through server rendering, static generation or reliable pre-rendering appropriate to the existing stack. Core content and metadata must not depend entirely on client-side JavaScript execution.
+- Provide unique titles/descriptions, canonical URLs, stable readable slugs, Open Graph metadata, semantic headings/links, valid status codes, redirect governance, XML sitemaps and a correct robots policy.
+- Use accurate JSON-LD structured data only for visible and verifiable content. Never fabricate ratings, reviews, prices, availability, coverage, partnerships, awards or licences.
+- Build Nigeria-first content from genuine customer search intent and useful answers. Location pages require verified service coverage and unique value; no doorway pages, keyword stuffing, thin duplicate pages, fabricated reviews or purchased/fabricated backlinks.
+- Optimise mobile performance and Core Web Vitals (LCP, INP, CLS), responsive images, accessibility, semantic HTML and low-bandwidth Android experience. PWA installability is valuable but does not itself guarantee search ranking.
+- Keep account, dashboard, admin, checkout, payment-session, private gift history, recipient reveal and other credential-protected pages out of public indexing. Authentication/RLS/private storage remain the actual security controls; robots.txt/noindex are not access controls.
+- Never expose recipient details, secret-bearing references, reveal PINs, redemption secrets, payment/auth tokens or private content in page metadata, sitemaps, structured data, analytics or social previews.
+- Establish Google Search Console and Bing Webmaster Tools, sitemap validation, privacy-conscious measurement, crawl/indexing monitoring and a continuous content/performance improvement cycle during controlled launch setup.
+- SEO has its own delivery states: specified, audited, implemented, tested, integrated, measured and production-ready. A homepage meta tag, sitemap, manifest or Lighthouse score alone does not complete SEO.
+- Detailed requirements and delivery sequence: docs/STAGE-9.5.77-SEARCH-VISIBILITY-AND-SEO-ARCHITECTURE.md.
