@@ -66,3 +66,18 @@ This conclusion is limited to source-level function ACL statements in the review
 - Cross-checked redefined function identities against earlier migrations rather than treating each migration as an isolated ACL state.
 - Kept the migration 047 trigger-function omission as the only confirmed source-level gap found in this pass.
 - No SQL was run against the hosted database, no migration was created or applied, and no CI result is claimed for this expanded static review.
+
+## Administrative redemption actor-provenance review
+
+A follow-up review traced the actor ID passed to migration 047's actor-aware fulfilment and release functions through the administrative Edge Function:
+
+- `admin-gift-redemption-orders` first requires an authenticated Supabase user.
+- It checks `manage_gift_redemptions` permission for the `country:NG` scope before allowing list or state-changing actions.
+- The RPC arguments `p_actor_user_id` are populated from the verified `user.id` returned by authentication; the request parser does not accept an actor ID.
+- The parser uses an allow-list of request keys and has a regression test proving that a client-supplied `actor_user_id` is rejected.
+- The administrative handler rate-limits by authenticated user and request IP before performing the action.
+- The SQL functions are granted to `service_role` rather than directly to customer roles; the Edge Function is the intended authorization boundary for this workflow.
+
+This source trace supports the intended actor-provenance path, but it is not a runtime authorization test. The full local bootstrap should additionally exercise: unauthenticated denial, authenticated user without the permission denied, authorised Nigeria-scope administrator success, and rejection of any attempt to spoof the actor identity. The current handler is explicitly Nigeria-scoped; adding another country must use a verified country scope rather than trusting a client-supplied country.
+
+No application code or migration was changed in this follow-up review. No live database or deployed Edge Function was modified.
