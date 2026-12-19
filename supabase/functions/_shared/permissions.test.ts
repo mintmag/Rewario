@@ -11,7 +11,7 @@ function createPermissionClient(rows: {
     from(table: string) {
       let equality: Record<string, string> = {};
       let included: { column: string; values: string[] } | null = null;
-      const query = {
+      const query: any = {
         select(_columns: string) { return query; },
         eq(column: string, value: string) {
           equality = { ...equality, [column]: value };
