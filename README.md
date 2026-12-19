@@ -53,3 +53,5 @@ The first full-chain bootstrap exposed and corrected an apostrophe-escaping defe
 Customer authentication screens use allow-listed, user-safe error messages rather than displaying raw provider diagnostics (Stage 9.5.65).
 
 The customer account profile foundation was implemented in Stage 9.5.66. Stage 9.5.67 hardens the profile service by verifying identity through the same injected Supabase client used for profile queries, rejecting whitespace-only optional names, and adding dedicated regression tests for identity scoping, field allow-listing and invalid input.
+
+- **Stage 9.5.68 — Customer session lifecycle hardening:** verified session checks on customer profile pages, explicit sign-out handling on dashboard/profile, and Deno regression coverage for session restoration and sign-out events. See `docs/STAGE-9.5.68-CUSTOMER-SESSION-LIFECYCLE.md`.
