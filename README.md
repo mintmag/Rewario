@@ -134,3 +134,8 @@ Established a binding security threat model and release-gate specification for R
 ## Stage 9.5.81 — Connected Supabase security baseline audit
 
 Performed a read-only inspection of the connected REWARIO Supabase project. It currently has no Rewario migration history and no application tables in the inspected `public`/`private` schemas. Security and Performance Advisors returned zero lints, but this is not an application security clearance because the application schema is not deployed. The audit identified broad default privileges for `anon` and `authenticated` on future public tables, sequences and functions under the inspected object owners. This must be corrected through a tracked migration and tested before deploying the application schema. No live database settings, grants, tables, migrations, secrets or data were changed. See `docs/STAGE-9.5.81-CONNECTED-SUPABASE-SECURITY-BASELINE-AUDIT.md`.
+
+
+## Stage 9.5.82 — Public-schema default privilege hardening plan
+
+Prepared the controlled migration and verification requirements for removing broad future-object defaults from the `public` schema for `anon` and `authenticated`, covering tables, sequences and functions created by both `postgres` and `supabase_admin`. The migration must be generated with the Supabase CLI and validated against the complete clean local migration chain before any live deployment. This stage is a plan only; no live database privileges or schema were changed. See [the hardening plan](docs/STAGE-9.5.82-PUBLIC-DEFAULT-PRIVILEGE-HARDENING-PLAN.md).
