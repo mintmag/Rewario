@@ -179,3 +179,43 @@ Deno.test("digital envelope snapshot rejects unapproved personalisation and inva
     "Archived designs must not be snapshotted for new gifts.",
   );
 });
+
+
+Deno.test("digital envelope snapshot is detached from later catalogue mutations", () => {
+  const mutableDesign = {
+    id: "a4b2b0f0-8c34-4d10-8f6b-123456789abc",
+    designCode: "classic_gold",
+    designName: "Classic Gold",
+    designVersion: 4,
+    publicationStatus: "published",
+    active: true,
+    supportedContexts: ["digital_gift"],
+    availableFrom: null,
+    availableUntil: null,
+    rendererConfig: {
+      schemaVersion: 1,
+      aspectRatio: "portrait",
+      animation: { durationMs: 900, easing: "ease-in-out", enabled: true },
+      reducedMotion: "direct-reveal",
+    },
+  };
+  const mutableAssets = assets.map((asset) => ({ ...asset }));
+  const snapshot = createDigitalEnvelopeSnapshot({
+    design: mutableDesign,
+    assets: mutableAssets,
+    personalisation: { recipientName: "Ada" },
+  }, Date.parse("2026-12-19T12:00:00.000Z"));
+
+  mutableDesign.designName = "Renamed after purchase";
+  mutableDesign.designVersion = 5;
+  mutableDesign.rendererConfig.animation.durationMs = 10;
+  mutableAssets[0].storagePath = "replaced/after-purchase.webp";
+
+  assert(snapshot.designName === "Classic Gold", "Snapshot name must not follow catalogue edits.");
+  assert(snapshot.designVersion === 4, "Snapshot version must not follow catalogue edits.");
+  assert(snapshot.rendererConfig.animation.durationMs === 900, "Snapshot renderer config must be detached.");
+  assert(
+    snapshot.assets[0].storagePath !== "replaced/after-purchase.webp",
+    "Snapshot asset references must not follow catalogue edits.",
+  );
+});
