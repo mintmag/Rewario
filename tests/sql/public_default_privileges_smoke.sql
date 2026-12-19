@@ -9,6 +9,7 @@ DECLARE
   v_function CONSTANT TEXT := 'public.__rewario_default_acl_probe_fn()';
   v_role TEXT;
   v_public_execute BOOLEAN;
+  v_trigger_public_execute BOOLEAN;
 BEGIN
   IF current_user <> 'postgres' THEN
     RAISE EXCEPTION
@@ -78,6 +79,24 @@ BEGIN
      OR pg_catalog.has_function_privilege('service_role', 'public.set_gift_redemption_order_country()', 'EXECUTE') THEN
     RAISE EXCEPTION
       'Redemption country SECURITY DEFINER trigger function retains an unintended API/backend EXECUTE grant.';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc AS p
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+    ) AS acl
+    WHERE p.oid = pg_catalog.to_regprocedure(
+      'public.set_gift_redemption_order_country()'
+    )
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) INTO v_trigger_public_execute;
+
+  IF v_trigger_public_execute THEN
+    RAISE EXCEPTION
+      'PUBLIC unexpectedly retains EXECUTE on the redemption country SECURITY DEFINER trigger function.';
   END IF;
 
   EXECUTE 'DROP FUNCTION ' || v_function;
