@@ -25,6 +25,8 @@ The committed runtime config intentionally contains empty values. No live creden
 - Public landing page and mobile-first design system.
 - Customer sign-up, sign-in, email confirmation callback, password reset and password update screens.
 - Authenticated customer dashboard with sender gift history, delivery/opening/redemption lifecycle milestones and notification inbox.
+- Authenticated customer profile screen with own-row profile reads and updates.
+- Profile service authenticates using the injected Supabase client, scopes operations to the verified user, and forwards only an explicit profile-field allow-list.
 - Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
 - Separate redemption-secret verification and short-lived redemption authorization.
 - Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface and recipient redemption-status history. Value is debited only after trusted fulfilment confirmation.
@@ -33,7 +35,6 @@ The committed runtime config intentionally contains empty values. No live creden
 
 ## Backend and deployment
 Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.
-
 
 Sender gift history includes a manual status refresh so customers can retrieve the latest server-confirmed gift lifecycle and remaining-value information without relying on a page reload.
 
@@ -45,11 +46,10 @@ Sender gift history refresh is resilient to temporary network failures and keeps
 
 Sender gift history refresh now has regression tests for failed-refresh recovery, pagination restoration, successful page replacement and status-filter isolation.
 
-The complete Supabase migration chain now has a dedicated clean-stack bootstrap workflow. It validates all 47 migrations, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project.
+The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the full migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The latest full bootstrap completed successfully on the customer-profile foundation commit.
 
 The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
 
 Customer authentication screens use allow-listed, user-safe error messages rather than displaying raw provider diagnostics (Stage 9.5.65).
 
-
-The customer account profile foundation is now implemented on the development branch (Stage 9.5.66). Authenticated customers can view and update their own profile fields through a constrained browser service, with database RLS remaining authoritative. No live database changes were made.
+The customer account profile foundation was implemented in Stage 9.5.66. Stage 9.5.67 hardens the profile service by verifying identity through the same injected Supabase client used for profile queries, rejecting whitespace-only optional names, and adding dedicated regression tests for identity scoping, field allow-listing and invalid input.
