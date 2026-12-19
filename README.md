@@ -121,3 +121,8 @@ Audited the existing homepage, robots policy, manifest, service worker, reveal/a
 
 
 Initial SEO indexing safeguards have also been applied: the guest gift-reveal page and all current authentication pages carry noindex/nofollow metadata, and robots.txt no longer blocks crawlers from observing the authentication-page directive. Customer/admin crawl policy remains a separate audited item; robots.txt is not access control. Canonical and sitemap URLs await confirmation of Rewario's production domain.
+
+
+## Stage 9.5.79 — Digital envelope catalogue integration contract
+
+Added a trusted server-side adapter for the proposed digital-envelope catalogue row shape. It resolves only published, active, available digital-Gifts designs and creates the existing validated immutable-at-capture snapshot. Regression tests cover invalid design states, cross-service catalogue use, malformed assets, missing required layers, invalid renderer configuration and availability/version checks. The adapter is not yet connected to a database query or sender UI because the catalogue schema migration has not been generated. See [the integration contract](docs/STAGE-9.5.79-DIGITAL-ENVELOPE-CATALOGUE-INTEGRATION.md).
