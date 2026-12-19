@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/_shared/**"
       - "docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md"
+      - "docs/STAGE-9.5.72-SURPRISE-CARD-ORDER-DRAFT-API.md"
       - "index.html"
       - "404.html"
       - "offline.html"
@@ -86,6 +87,7 @@ on:
     paths:
       - "supabase/functions/_shared/**"
       - "docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md"
+      - "docs/STAGE-9.5.72-SURPRISE-CARD-ORDER-DRAFT-API.md"
       - "index.html"
       - "404.html"
       - "offline.html"
