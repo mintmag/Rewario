@@ -2,4 +2,3 @@ User-agent: *
 Allow: /
 Disallow: /customer/
 Disallow: /admin/
-Disallow: /auth/
