@@ -2,7 +2,7 @@
 
 ## Status
 
-Engineering finding and implementation contract. This document does not claim that checkout recovery has been implemented.
+Implemented in repository code and isolated CI tests; live Supabase migration, provider activation and deployment remain intentionally out of scope.
 
 ## Scope
 
@@ -74,3 +74,22 @@ Do not treat a lease expiry as proof that the provider did not receive the reque
 ## Release boundary
 
 Do not apply any new migration to the live Supabase project or activate live provider credentials as part of this stage. Validate the schema, concurrency behavior, and fault-injection tests against the isolated local Supabase stack first.
+
+
+## Implemented repository changes
+
+- Added migration `051_durable_payment_checkout_initialization.sql` with a private, RLS-enabled state table and service-role-only RPCs to claim, complete, and mark an initialization as unknown.
+- The claim is serialized against the canonical payment row and uses a database-clock 90-second lease plus a random claim token.
+- The only automatic transition from an expired `initializing` state is to `unknown`. Neither a different HTTP idempotency key nor a later retry can claim it again.
+- A ready checkout URL is stored in the initialization table in the same database update that changes the state to `ready`. The URL is checked against the provider-specific hosted-checkout hostname.
+- Migration backfill adopts only legacy URLs that match the exact Paystack or Flutterwave hosted-checkout host/path pattern. Other legacy provider metadata is not trusted.
+- `create-payment` now claims initialization before making a provider call. It returns the same durable URL only for `ready`; concurrent, expired or ambiguous attempts return a pending reconciliation response and do not initialize again.
+- Provider errors are conservatively classified as ambiguous. The existing adapters do not expose a complete provider-specific definitive-rejection taxonomy, so this implementation deliberately does not set `rejected` automatically.
+- Added `tests/sql/payment_checkout_initialization_fencing.sh` to exercise claim exclusivity, lease-expiry-to-unknown, stale-token rejection, no reinitialization of unknown attempts, and replay of an already committed URL.
+- The full Supabase bootstrap workflow now applies migration 051, asserts the new RPC security boundary, and runs the checkout-initialization regression.
+
+## Important remaining limitation
+
+This stage prevents a second automatic checkout initialization; it does **not** yet provide a complete reconciliation operator or a guaranteed way to recover a provider-created URL that was lost before persistence. An `unknown` payment must be investigated against the original provider and, if the hosted URL cannot be recovered, assigned for support/admin resolution. A separate audited recovery flow and provider-specific definitive-rejection classifiers remain follow-on work.
+
+No live Supabase migration was applied, no provider credentials were activated, no customer payment was made, and no Edge Function was deployed.
