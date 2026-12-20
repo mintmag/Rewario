@@ -205,7 +205,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  RAISE EXCEPTION 'Fulfilment checkpoints are immutable; append a correcting event';
+  RAISE EXCEPTION 'Fulfilment identity and checkpoint records are immutable';
 END;
 $function$;
 
@@ -214,6 +214,11 @@ REVOKE ALL ON FUNCTION private.reject_surprise_fulfilment_checkpoint_mutation()
 
 CREATE TRIGGER surprise_item_fulfilment_checkpoint_immutable
 BEFORE UPDATE OR DELETE ON public.surprise_item_fulfilment_checkpoints
+FOR EACH ROW
+EXECUTE FUNCTION private.reject_surprise_fulfilment_checkpoint_mutation();
+
+CREATE TRIGGER surprise_item_fulfilment_identity_immutable
+BEFORE UPDATE OR DELETE ON public.surprise_item_fulfilment_identities
 FOR EACH ROW
 EXECUTE FUNCTION private.reject_surprise_fulfilment_checkpoint_mutation();
 
