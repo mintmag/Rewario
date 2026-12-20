@@ -250,3 +250,13 @@ The admin physical-card catalogue manager provides a dedicated super-admin permi
 ## Brand identity clarification — signature emblem applications
 
 The approved integrated champagne-gold ribbon-R emblem is part of the premium Rewario signature identity. It is appropriate for the mobile app icon and the envelope seal as well as the primary wordmark and physical-card stationery. The app icon uses the burgundy/gold framed emblem; the envelope seal uses the emblem embossed into a burgundy wax-style seal with gold rings. Do not replace these with plain/unlettered marks unless a future deliberate brand decision approves a specific alternate application.
+
+
+## 18. Approved signature envelope and book-fold gift-card form
+
+- The Rewario primary logo presentation uses a deep wine-red background coordinated with the signature envelope/seal palette, champagne-gold integrated ribbon-R monogram and emerald ribbon detail. Preserve transparent/light variants for appropriate contexts.
+- The envelope exterior itself must visibly include the coordinated ribbon treatment; a decorative seal alone is insufficient. Ribbon, envelope flap, seal and inner card remain distinct visual layers.
+- Rewario gift cards are landscape **book-fold cards** that are removed from the envelope while closed and opened like a small book. They are not flat invitation cards, postcards or single-panel greeting cards.
+- The opened interior has two designed panels: left for the sender's dedication/message; right for the gift presentation and secure reveal/redeem guidance. The exterior cover, interior spread, back, centre fold/spine, envelope and seal are separate design surfaces.
+- The same book-fold visual language applies to the digital reveal experience while retaining accessible reduced-motion and non-animated presentation paths.
+- Physical production must use verified print specifications for dimensions, fold/score, bleed, safe margins, stock, finish and compatible envelope/packaging. Concept artwork must never be treated as a production-ready print file or used to invent dimensions/prices.
