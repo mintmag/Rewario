@@ -606,10 +606,10 @@ BEGIN
   END IF;
 
   SELECT * INTO v_agreement
-  FROM public.marketplace_merchant_agreements
-  WHERE merchant_id = v_merchant.id
-    AND agreement_status = 'signed'
-  ORDER BY issued_at DESC
+  FROM public.marketplace_merchant_agreements AS current_agreement
+  WHERE current_agreement.merchant_id = v_merchant.id
+    AND current_agreement.agreement_status = 'signed'
+  ORDER BY current_agreement.issued_at DESC
   LIMIT 1
   FOR UPDATE;
 
