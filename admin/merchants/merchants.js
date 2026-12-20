@@ -3,6 +3,9 @@ import { getSupabaseClient } from "../../js/supabase.js";
 import { signOut } from "../../js/auth.js";
 const config = getRuntimeConfig(), supabase = getSupabaseClient();
 const status = document.querySelector("#merchant-status"), content = document.querySelector("#merchant-content");
+const merchantInvitationResult = document.querySelector("#merchant-invitation-result");
+const merchantInvitationToken = document.querySelector("#merchant-invitation-token");
+const merchantInvitationDetail = document.querySelector("#merchant-invitation-detail");
 const onboardingPanel = document.querySelector("#merchant-onboarding-panel");
 const evidencePanel = document.querySelector("#merchant-evidence-panel");
 const decisionPanel = document.querySelector("#merchant-decision-panel");
@@ -39,9 +42,17 @@ async function load(append = false) {
         agreementButton.textContent = "Open agreements";
         agreementButton.addEventListener("click", () => openAgreementWorkspace(item.id, item.display_name, item.reference));
         agreementCell.append(agreementButton);
-      } else {
-        agreementCell.textContent = "Restricted";
       }
+      if (payload.data.capabilities?.membership_management &&
+          item.verification_status === "verified" && item.agreement_status === "signed" && item.merchant_status === "active") {
+        const ownerButton = document.createElement("button");
+        ownerButton.type = "button";
+        ownerButton.className = "admin-button admin-button--secondary merchant-open-agreements";
+        ownerButton.textContent = "Invite initial owner";
+        ownerButton.addEventListener("click", () => createInitialOwnerInvitation(item));
+        agreementCell.append(ownerButton);
+      }
+      if (!agreementCell.childNodes.length) agreementCell.textContent = "Restricted";
       tr.append(agreementCell);
       fragment.append(tr);
     }
@@ -53,6 +64,36 @@ async function load(append = false) {
   } catch (error) { announce(error instanceof Error ? error.message : "Merchant access could not be verified.", "error"); if (error?.status === 401 || error?.status === 403) { content.hidden = true; onboardingPanel.hidden = true; } }
   finally { busy = false; more.disabled = false; }
 }
+async function createInitialOwnerInvitation(merchant) {
+  const email = globalThis.prompt("Enter the verified primary contact email for " + merchant.display_name + ":");
+  if (!email) return;
+  try {
+    announce("Creating the initial merchant owner invitation…");
+    const response = await fetch(new URL("/functions/v1/admin-merchant-memberships", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(),
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ action: "create_invitation", merchantId: merchant.id, email: email.trim(), role: "merchant_owner" }),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The merchant invitation service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !payload?.data?.invitationToken) {
+      throw new Error(payload?.message || "The initial owner invitation could not be created.");
+    }
+    merchantInvitationToken.value = payload.data.invitationToken;
+    merchantInvitationDetail.textContent = merchant.display_name + " · " + payload.data.invitation.email +
+      " · Expires " + new Date(payload.data.invitation.expiresAt).toLocaleString() +
+      ". Copy the token and deliver it using a verified private channel. Rewario has not emailed the recipient.";
+    merchantInvitationResult.hidden = false;
+    announce("Initial owner invitation created. Copy the token before closing this panel.");
+  } catch (error) {
+    announce(error instanceof Error ? error.message : "The owner invitation failed.", "error");
+  }
+}
+
 async function start() { try { const { data, error } = await supabase.auth.getUser(); if (error || !data?.user) { globalThis.location.replace("/auth/login.html"); return; } currentUserId = data.user.id; identity.textContent = data.user.email || "Authorised staff"; await load(); } catch (error) { announce(error instanceof Error ? error.message : "Your access could not be verified.", "error"); } }
 filter.addEventListener("change", () => { offset = 0; load(); });
 search.addEventListener("input", () => { globalThis.clearTimeout(searchTimer); searchTimer = globalThis.setTimeout(() => { offset = 0; load(); }, 250); });
@@ -684,3 +725,18 @@ agreementSignedForm.addEventListener("submit", (event) => {
 });
 document.querySelector("#agreement-refresh").addEventListener("click", loadAgreements);
 document.querySelector("#agreement-close").addEventListener("click", () => { agreementPanel.hidden = true; });
+
+document.querySelector("#merchant-invitation-copy")?.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(merchantInvitationToken.value);
+    announce("Invitation token copied. Send it only to the verified merchant contact.");
+  } catch {
+    merchantInvitationToken.focus();
+    merchantInvitationToken.select();
+    announce("Select and copy the invitation token manually.");
+  }
+});
+document.querySelector("#merchant-invitation-close")?.addEventListener("click", () => {
+  merchantInvitationToken.value = "";
+  merchantInvitationResult.hidden = true;
+});
