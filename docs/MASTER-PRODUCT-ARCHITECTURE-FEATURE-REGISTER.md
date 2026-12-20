@@ -312,3 +312,15 @@ Customer service is a platform-wide operational capability and a first-class pro
 - Voice-call outreach to gift recipients is a separate consent-controlled notification capability, not a substitute for customer support. Respect consent, opt-out/DND, calling windows, attempt limits and provider availability.
 - Acceptance requires customer and staff journeys, authorisation/RLS tests, transaction ownership tests, internal-note privacy tests, attachment controls, lifecycle transition tests, escalation/SLA tests, audit coverage and support-channel configuration tests.
 - Support implementation states must be tracked separately: specified, schema/API, customer UI, staff workspace, integrated channels, tested and production-ready. A help link, WhatsApp URL or placeholder directory alone does not constitute a support system.
+
+
+## 22. Merchant governance and verified retail partner network
+
+- Maintain a Rewario-controlled retail merchant network separate from private supplier/procurement relationships.
+- Merchant onboarding must capture verified legal identity, public display identity, due-diligence evidence, agreement status, authorised contacts, service coverage and accountable Rewario reviewer.
+- Merchant verification, agreement execution, activation, suspension and termination must be explicit, server-authorised state transitions with immutable audit records and maker-checker approval for material changes.
+- Store registration must validate the Nigerian state/city relationship, address, operating status, customer-visible contact fields and supported fulfilment modes. Store activation requires merchant verification and a signed, current agreement.
+- Product listings must map to canonical Rewario products/variants, have validated retail price/currency, freshness timestamps, availability and gift eligibility. Publishing must require a verified merchant, active store, signed agreement and review approval.
+- Customer marketplace responses may show only approved merchant display name, public store location/contact and fresh published retail listing data. Legal identity, private contact/documentation, supplier identity, procurement cost and internal SKU data remain restricted.
+- Merchant onboarding, verification decisions, store/listing mutations, feed imports, inventory sync, settlement and merchant self-service require separate scoped roles, atomic APIs, audit events, idempotency and operational monitoring.
+- Current delivery status: Stage 9.5.123 provides a restricted read-only admin governance register. It does not yet provide onboarding, verification actions, store CRUD, listing approval or merchant self-service.
