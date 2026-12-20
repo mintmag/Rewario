@@ -1,4 +1,4 @@
-import { listMarketplaceCatalogue } from "./services/marketplace.service.js";
+import { listMarketplaceCatalogue, listMarketplaceProductStores } from "./services/marketplace.service.js";
 
 const grid = document.querySelector("#marketplace-products");
 const status = document.querySelector("#marketplace-status");
@@ -40,6 +40,44 @@ function renderCategories(categories) {
   }
   categoryRoot.append(fragment);
 }
+function formatNaira(amountMinor) {
+  const amount = Number(amountMinor) / 100;
+  return Number.isFinite(amount)
+    ? new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 }).format(amount)
+    : "Price confirmed by Rewario";
+}
+function renderMerchantStores(root, stores) {
+  root.replaceChildren();
+  if (!stores.length) {
+    root.append(element("p", "marketplace-no-stores", "No participating merchant listings were found for this location yet. Try another nearby city or check again later."));
+    return;
+  }
+  const list = element("div", "marketplace-store-list");
+  for (const item of stores) {
+    const card = element("article", "marketplace-store-card");
+    const heading = element("div", "marketplace-store-heading");
+    heading.append(element("h4", "", item.merchant.name), element("span", "marketplace-store-price", formatNaira(item.price.amount_minor)));
+    const address = [item.store.address_line_1, item.store.address_line_2, item.store.city, item.store.state, item.store.postal_code].filter(Boolean).join(", ");
+    card.append(heading, element("p", "marketplace-store-name", item.store.name), element("p", "marketplace-store-address", address));
+    const meta = element("p", "marketplace-store-meta", [
+      item.availability.replaceAll("_", " "),
+      item.fulfilment_modes.map((mode) => mode === "collection" ? "Store collection" : "Delivery").join(" · "),
+      item.gift_order_supported ? "Gift redemption eligible" : "Standard purchase listing"
+    ].join(" · "));
+    card.append(meta);
+    if (item.store.public_phone) {
+      const phone = element("a", "marketplace-store-phone", "Call store");
+      phone.href = "tel:" + item.store.public_phone;
+      card.append(phone);
+    }
+    if (item.price_checked_at) {
+      const checked = new Date(item.price_checked_at);
+      if (!Number.isNaN(checked.valueOf())) card.append(element("p", "marketplace-store-timestamp", "Price last checked: " + checked.toLocaleString("en-NG")));
+    }
+    list.append(card);
+  }
+  root.append(list);
+}
 function showProduct(product) {
   dialogContent.replaceChildren();
   const layout = element("div", "marketplace-dialog-product");
@@ -58,6 +96,7 @@ function showProduct(product) {
     element("p", "eyebrow", product.category?.name || "THE REWARIO COLLECTION"),
     element("h2", "", product.name)
   );
+  details.lastChild.id = "marketplace-dialog-title";
   if (product.brand) details.append(element("p", "marketplace-dialog-brand", product.brand));
   details.append(element("p", "marketplace-dialog-description", product.description || product.short_description || "A considered choice from the Rewario collection."));
   const facts = element("dl", "marketplace-product-facts");
@@ -78,15 +117,84 @@ function showProduct(product) {
     product.availability.slice(0, 12).forEach((entry) => {
       const place = [entry.city, entry.state].filter(Boolean).join(", ") || entry.country;
       const modes = [entry.delivery_supported ? "Delivery" : "", entry.collection_supported ? "Collection" : ""].filter(Boolean).join(" · ");
-      const label = [place, entry.status?.replaceAll("_", " "), modes].filter(Boolean).join(" — ");
-      list.append(element("li", "", label));
+      list.append(element("li", "", [place, entry.status?.replaceAll("_", " "), modes].filter(Boolean).join(" — ")));
     });
     details.append(heading, list);
-  } else {
-    details.append(element("p", "marketplace-availability", "Location-specific merchant availability will be checked when a recipient's delivery or collection location is provided."));
   }
   layout.append(media, details);
   dialogContent.append(layout);
+
+  const merchantSection = element("section", "marketplace-merchant-availability");
+  merchantSection.append(
+    element("h3", "marketplace-availability-heading", "Find a participating merchant"),
+    element("p", "marketplace-dialog-description", "Choose the recipient's state and city to see participating Rewario merchant stores, their addresses, indicative prices and fulfilment options.")
+  );
+  const controls = element("div", "marketplace-location-controls");
+  const stateLabel = element("label", "", "State");
+  const stateSelect = element("select", "marketplace-location-select");
+  stateSelect.append(new Option("Choose a state", ""));
+  const cityLabel = element("label", "", "City");
+  const citySelect = element("select", "marketplace-location-select");
+  citySelect.append(new Option("Choose a city", ""));
+  citySelect.disabled = true;
+  stateLabel.append(stateSelect);
+  cityLabel.append(citySelect);
+  controls.append(stateLabel, cityLabel);
+  const storeStatus = element("p", "marketplace-store-status", "Loading Nigerian locations…");
+  storeStatus.setAttribute("role", "status");
+  const storeResults = element("div", "marketplace-store-results");
+  merchantSection.append(controls, storeStatus, storeResults);
+  merchantSection.append(element("p", "marketplace-dialog-note", "Prices and stock are indicative until Rewario confirms the current merchant listing and recipient's exact fulfilment address. This lookup does not reserve stock or place an order."));
+  dialogContent.append(merchantSection);
+
+  (async () => {
+    try {
+      const data = await listMarketplaceProductStores({ productId: product.id });
+      for (const state of data.locations.states) {
+        const option = new Option(state.name, state.code);
+        stateSelect.add(option);
+      }
+      storeStatus.textContent = "Select a state to find participating stores.";
+    } catch (error) {
+      storeStatus.textContent = error instanceof Error ? error.message : "Nigerian locations could not be loaded.";
+    }
+  })();
+  stateSelect.addEventListener("change", async () => {
+    citySelect.replaceChildren(new Option("Choose a city", ""));
+    citySelect.disabled = true;
+    storeResults.replaceChildren();
+    if (!stateSelect.value) {
+      storeStatus.textContent = "Select a state to continue.";
+      return;
+    }
+    storeStatus.textContent = "Loading cities…";
+    try {
+      const data = await listMarketplaceProductStores({ productId: product.id, stateCode: stateSelect.value });
+      for (const city of data.locations.cities) citySelect.add(new Option(city.name, city.id));
+      citySelect.disabled = data.locations.cities.length === 0;
+      storeStatus.textContent = data.locations.cities.length ? "Select the recipient's city to view merchant stores." : "No active city records are available for this state yet.";
+    } catch (error) {
+      storeStatus.textContent = error instanceof Error ? error.message : "Cities could not be loaded.";
+    }
+  });
+  citySelect.addEventListener("change", async () => {
+    storeResults.replaceChildren();
+    if (!citySelect.value) {
+      storeStatus.textContent = "Select a city to view merchant stores.";
+      return;
+    }
+    storeStatus.textContent = "Checking participating merchant listings…";
+    try {
+      const data = await listMarketplaceProductStores({ productId: product.id, stateCode: stateSelect.value, cityId: citySelect.value });
+      renderMerchantStores(storeResults, data.stores);
+      storeStatus.textContent = data.stores.length
+        ? `${data.stores.length} participating listing(s) found in the selected city.`
+        : "No participating merchant listing was found in this city yet.";
+    } catch (error) {
+      storeStatus.textContent = error instanceof Error ? error.message : "Merchant availability could not be checked.";
+    }
+  });
+
   if (!productDialog.open) productDialog.showModal();
 }
 function renderProducts(products, append = false) {
