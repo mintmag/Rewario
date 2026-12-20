@@ -120,3 +120,7 @@ verify_jwt = true
 # Customer-safe public marketplace catalogue. Only published customer fields are exposed.
 [functions.list-marketplace-catalogue]
 verify_jwt = false
+
+# Marketplace administration requires an authenticated user and manage_marketplace permission.
+[functions.admin-marketplace-catalogue]
+verify_jwt = true
