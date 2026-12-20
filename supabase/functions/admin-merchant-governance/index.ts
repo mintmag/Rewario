@@ -50,6 +50,14 @@ const handler = createEdgeHandler(async (request, context) => {
   if (merchantResult.error) throw new Error("The merchant register could not be loaded.");
   const merchants = merchantResult.data ?? [];
   const merchantIds = merchants.map((item) => item.id);
+  let activeOwnerMerchantIds = new Set<string>();
+  if (canManageMemberships && merchantIds.length) {
+    const ownerResult = await service.from("marketplace_merchant_memberships")
+      .select("merchant_id").in("merchant_id", merchantIds)
+      .eq("member_role", "merchant_owner").eq("membership_status", "active").limit(500);
+    if (ownerResult.error) throw new Error("Merchant owner access summaries could not be loaded.");
+    activeOwnerMerchantIds = new Set((ownerResult.data ?? []).map((item) => item.merchant_id));
+  }
   let stores: Record<string, unknown>[] = [];
   if (merchantIds.length) {
     const result = await service.from("marketplace_merchant_stores")
@@ -75,7 +83,7 @@ const handler = createEdgeHandler(async (request, context) => {
       id: merchant.id, reference: merchant.merchant_reference, legal_name: merchant.legal_business_name,
       display_name: merchant.public_display_name, verification_status: merchant.verification_status,
       agreement_status: merchant.agreement_status, merchant_status: merchant.merchant_status,
-      website: merchant.public_website_url, created_at: merchant.created_at, updated_at: merchant.updated_at,
+      website: merchant.public_website_url, owner_active: activeOwnerMerchantIds.has(merchant.id), created_at: merchant.created_at, updated_at: merchant.updated_at,
       stores: { total: merchantStores.length, active: count(merchantStores, "store_status", "active"), pending: count(merchantStores, "store_status", "pending") },
       listings: { total: merchantListings.length, published: count(merchantListings, "listing_status", "published"), under_review: count(merchantListings, "listing_status", "under_review") },
     };
