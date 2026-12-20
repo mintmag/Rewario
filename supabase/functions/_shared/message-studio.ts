@@ -4,14 +4,14 @@ export const MESSAGE_TONES = Object.freeze([
 ]);
 export const MESSAGE_LENGTHS = Object.freeze(["short", "medium", "long"]);
 
-export class MessageStudioValidationError extends Error {
+export interface MessageStudioInput { mode: "generate" | "refine"; tone: string; length: string; occasion: string; relationship: string; language: string; keyPoints: string; draft: string; }\n\nexport class MessageStudioValidationError extends Error {
   constructor(message) {
     super(message);
     this.name = "MessageStudioValidationError";
   }
 }
 
-function textField(value, label, maximum, required = false) {
+function textField(value: unknown, label: string, maximum: number, required = false): string {
   if (value === undefined || value === null || value === "") {
     if (required) throw new MessageStudioValidationError(label + " is required.");
     return "";
@@ -23,7 +23,7 @@ function textField(value, label, maximum, required = false) {
   return result;
 }
 
-export function parseMessageStudioRequest(value) {
+export function parseMessageStudioRequest(value: unknown): MessageStudioInput {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new MessageStudioValidationError("A valid message request is required.");
   }
@@ -48,7 +48,7 @@ export function parseMessageStudioRequest(value) {
   return Object.freeze({ mode, tone, length, occasion, relationship, language, keyPoints, draft });
 }
 
-export function buildMessageStudioPrompt(input) {
+export function buildMessageStudioPrompt(input: MessageStudioInput) {
   const target = input.mode === "refine"
     ? "Carefully improve the supplied draft while preserving its meaning, personal facts and intent. Do not invent events, promises, memories or feelings."
     : "Write an original personal gift message using only the supplied context. Do not invent events, promises, memories or facts.";
@@ -82,7 +82,7 @@ export function extractMessageStudioText(payload) {
   const text = typeof content === "string"
     ? content
     : Array.isArray(content)
-      ? content.map((part) => typeof part?.text === "string" ? part.text : "").join("\n")
+      ? content.map((part: unknown) => typeof (part as { text?: unknown })?.text === "string" ? (part as { text: string }).text : "").join("\n")
       : "";
   const result = text.replace(/\u0000/g, "").trim();
   if (!result || result.length > 5000) {
