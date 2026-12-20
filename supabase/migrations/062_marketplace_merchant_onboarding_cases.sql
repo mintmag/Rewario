@@ -106,7 +106,8 @@ DECLARE
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_case public.marketplace_merchant_verification_cases%ROWTYPE;
 BEGIN
-  IF p_admin_user_id IS NULL OR p_idempotency_key IS NULL
+  IF p_admin_user_id IS NULL OR p_idempotency_key IS NULL OR p_payload_hash IS NULL
+     OR p_legal_business_name IS NULL OR p_public_display_name IS NULL
      OR p_payload_hash !~ '^[a-f0-9]{64}$'
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
      OR length(trim(p_legal_business_name)) NOT BETWEEN 2 AND 200
