@@ -132,7 +132,7 @@ BEGIN
     INSERT INTO public.surprise_item_fulfilment_checkpoints (
       order_id, surprise_order_item_id, checkpoint_code, staff_user_id, idempotency_key
     ) VALUES (
-      v_order_b, v_item_a, 'payment_verified', v_staff, 'rws-id-cross-order'
+      v_order_a, v_item_b, 'payment_verified', v_staff, 'rws-id-cross-order'
     );
     RAISE EXCEPTION 'Cross-order fulfilment checkpoint unexpectedly succeeded';
   EXCEPTION WHEN foreign_key_violation THEN
