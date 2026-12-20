@@ -224,8 +224,9 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'This merchant invitation is invalid or unavailable.' USING ERRCODE = '22023'; END IF;
 
   IF v_invitation.invitation_status='accepted' AND v_invitation.accepted_by_user_id=p_user_id THEN
-    SELECT * INTO v_membership FROM public.marketplace_merchant_memberships
-    WHERE merchant_id=v_invitation.merchant_id AND user_id=p_user_id;
+    SELECT * INTO v_membership FROM public.marketplace_merchant_memberships AS membership_lookup
+    WHERE membership_lookup.merchant_id=v_invitation.merchant_id
+      AND membership_lookup.user_id=p_user_id;
     IF FOUND THEN
       RETURN QUERY SELECT v_membership.id,v_membership.merchant_id,v_membership.member_role,v_membership.membership_status,FALSE;
       RETURN;
