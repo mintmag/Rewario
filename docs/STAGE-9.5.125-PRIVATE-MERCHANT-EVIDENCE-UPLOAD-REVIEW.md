@@ -44,4 +44,4 @@
 
 ## Verification
 
-The clean Supabase bootstrap workflow now includes the Stage 9.5.125 SQL smoke test. A successful CI run is required before this stage is considered verified. No production Supabase project, live Storage bucket, Vercel deployment or merchant data was changed.
+The clean Supabase bootstrap workflow, including the Stage 9.5.125 SQL smoke test, passed on commit feee45acd40a21503f397ee7ffcaf1db6f4a8066 (run 50660250600). The run applied all 63 migrations and passed the full regression suite, including the private evidence bucket, atomic-only write privileges, idempotency, reviewer separation and audit checks. No production Supabase project, live Storage bucket, Vercel deployment or merchant data was changed.
