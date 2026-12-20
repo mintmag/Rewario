@@ -80,6 +80,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_case public.marketplace_merchant_verification_cases%ROWTYPE;
+  v_case_id UUID;
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_proposal public.marketplace_merchant_verification_decision_proposals%ROWTYPE;
   v_inserted INTEGER := 0;
@@ -100,6 +101,38 @@ BEGIN
      OR p_decision_summary IS NULL OR length(trim(p_decision_summary)) NOT BETWEEN 20 AND 2000
   THEN
     RAISE EXCEPTION 'Invalid merchant verification decision proposal.' USING ERRCODE = '22023';
+  END IF;
+
+  -- Resolve a completed idempotency key before checking mutable case state.
+  -- Lock ordering remains case first, then proposal, matching checker review.
+  SELECT verification_case_id INTO v_case_id
+  FROM public.marketplace_merchant_verification_decision_proposals
+  WHERE idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    SELECT * INTO v_case
+    FROM public.marketplace_merchant_verification_cases
+    WHERE id = v_case_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Verification case was not found.' USING ERRCODE = '22023';
+    END IF;
+
+    SELECT * INTO v_proposal
+    FROM public.marketplace_merchant_verification_decision_proposals
+    WHERE idempotency_key = p_idempotency_key
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_proposal.proposed_by_admin_user_id <> p_admin_user_id
+       OR v_proposal.payload_hash <> p_payload_hash
+       OR v_proposal.verification_case_id <> p_verification_case_id THEN
+      RAISE EXCEPTION 'Decision proposal idempotency key was used for a different request.' USING ERRCODE = '22023';
+    END IF;
+
+    RETURN QUERY SELECT v_proposal.id, v_proposal.proposal_reference,
+      v_proposal.proposal_status, FALSE;
+    RETURN;
   END IF;
 
   SELECT * INTO v_case
@@ -160,7 +193,8 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND OR v_proposal.proposed_by_admin_user_id <> p_admin_user_id
-     OR v_proposal.payload_hash <> p_payload_hash THEN
+     OR v_proposal.payload_hash <> p_payload_hash
+     OR v_proposal.verification_case_id <> p_verification_case_id THEN
     RAISE EXCEPTION 'Decision proposal idempotency key was used for a different request.' USING ERRCODE = '22023';
   END IF;
 
