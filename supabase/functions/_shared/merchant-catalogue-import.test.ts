@@ -19,9 +19,12 @@ Deno.test("only customer-facing merchants expose storefronts and addresses", () 
   const merchant = getCatalogueParticipantVisibility("customer_facing_merchant");
   const supplier = getCatalogueParticipantVisibility("procurement_supplier");
   const servicePartner = getCatalogueParticipantVisibility("service_partner");
-  assert(merchant.storefrontVisible && merchant.addressVisible && merchant.productsVisibleToCustomers, "Merchant visibility should be enabled.");
-  assert(!supplier.storefrontVisible && !supplier.addressVisible && !supplier.productsVisibleToCustomers && supplier.productAudience === "internal_procurement_only", "Supplier must remain internal.");
-  assert(!servicePartner.storefrontVisible && !servicePartner.addressVisible && !servicePartner.productsVisibleToCustomers, "Service partner must remain internal.");
+  assert(merchant.participantIdentityVisible && merchant.storefrontVisible && merchant.addressVisible, "Approved merchant identity/storefront fields may be public.");
+  assert(merchant.productsMayAppearInRewarioMarketplace && merchant.publicationRequiresRewarioApproval, "Merchant products still require Rewario publication approval.");
+  assert(!supplier.participantIdentityVisible && !supplier.storefrontVisible && !supplier.addressVisible, "Supplier identity and address must remain private.");
+  assert(supplier.productsMayAppearInRewarioMarketplace && supplier.publicationRequiresRewarioApproval && supplier.productListingPolicy === "rewario_branded_marketplace", "Supplier products may be published as Rewario items without exposing the supplier.");
+  assert(!servicePartner.participantIdentityVisible && !servicePartner.storefrontVisible && !servicePartner.addressVisible, "Partner identity and address must remain private.");
+  assert(servicePartner.productsMayAppearInRewarioMarketplace && servicePartner.publicationRequiresRewarioApproval && servicePartner.productListingPolicy === "rewario_branded_marketplace", "Partner products may be published as Rewario items without exposing the partner.");
 });
 Deno.test("website URL requires public HTTPS and rejects credentials or local targets", () => {
   assert(validateMerchantWebsiteUrl("https://shop.example.ng/products") === "https://shop.example.ng/products", "URL normalization failed.");
