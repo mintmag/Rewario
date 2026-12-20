@@ -13,10 +13,7 @@ import {
   requireRateLimit,
   type RateLimitPolicy,
 } from "../_shared/rate-limit.ts";
-import {
-  createSupabaseRateLimitStore,
-  createSupabaseServiceRoleClient,
-} from "../_shared/persistent-stores.ts";
+import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { createSupabaseServiceRoleClient as createServiceClient } from "../_shared/supabase.ts";
 import { serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
 
