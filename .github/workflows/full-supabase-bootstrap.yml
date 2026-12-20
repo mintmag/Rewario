@@ -26,7 +26,7 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
-# Run migration bootstrap and the Surprise item-identity regression on relevant branch pushes as well as pull requests.
+# Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
 # Concurrency prevents overlapping boots of the same local stack.
 concurrency:
   group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.sha }}
