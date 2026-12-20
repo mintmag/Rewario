@@ -199,7 +199,10 @@ BEGIN
   END IF;
 
   IF v_session.session_status = 'completed' AND v_session.evidence_id IS NOT NULL THEN
-    RETURN QUERY SELECT v_session.evidence_id, 'submitted'::TEXT, FALSE;
+    SELECT * INTO v_evidence
+    FROM public.marketplace_merchant_verification_evidence
+    WHERE id = v_session.evidence_id;
+    RETURN QUERY SELECT v_session.evidence_id, v_evidence.evidence_status, FALSE;
     RETURN;
   END IF;
 
