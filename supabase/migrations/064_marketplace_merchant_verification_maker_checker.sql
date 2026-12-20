@@ -85,8 +85,8 @@ BEGIN
      OR p_idempotency_key IS NULL
      OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
      OR p_verification_case_id IS NULL
-     OR p_proposed_outcome NOT IN ('verified','rejected')
-     OR p_reason_code NOT IN (
+     OR p_proposed_outcome IS NULL OR p_proposed_outcome NOT IN ('verified','rejected')
+     OR p_reason_code IS NULL OR p_reason_code NOT IN (
        'identity_confirmed','documents_satisfactory','legal_identity_mismatch',
        'invalid_documents','business_ineligible','duplicate_merchant',
        'risk_concern','unable_to_verify','other'
@@ -162,7 +162,7 @@ BEGIN
     PERFORM public.record_admin_activity(
       p_admin_user_id, p_admin_role_snapshot,
       jsonb_build_object('scope_type','global','scope_id','*'),
-      'propose', 'merchant_governance', 'merchant_verification_decision_proposal',
+      'create', 'merchant_governance', 'merchant_verification_decision_proposal',
       v_proposal.id::text, TRUE, NULL,
       'Proposed a final merchant verification decision for independent review.',
       NULL,
@@ -211,10 +211,14 @@ DECLARE
   v_next_verification_status TEXT;
   v_submitted_count INTEGER := 0;
   v_accepted_count INTEGER := 0;
+  v_old_case_status TEXT;
+  v_old_verification_status TEXT;
+  v_old_merchant_status TEXT;
+  v_old_agreement_status TEXT;
 BEGIN
   IF p_reviewer_admin_user_id IS NULL OR p_proposal_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
-     OR p_review_action NOT IN ('approve','return')
+     OR p_review_action IS NULL OR p_review_action NOT IN ('approve','return')
      OR (p_reviewer_note IS NOT NULL AND length(p_reviewer_note) > 1000)
      OR (p_review_action = 'return' AND length(trim(COALESCE(p_reviewer_note,''))) < 10) THEN
     RAISE EXCEPTION 'Invalid merchant verification proposal review request.' USING ERRCODE = '22023';
@@ -268,7 +272,7 @@ BEGIN
     PERFORM public.record_admin_activity(
       p_reviewer_admin_user_id, p_admin_role_snapshot,
       jsonb_build_object('scope_type','global','scope_id','*'),
-      'return', 'merchant_governance', 'merchant_verification_decision_proposal',
+      'update', 'merchant_governance', 'merchant_verification_decision_proposal',
       v_proposal.id::text, TRUE, NULL,
       'Returned a merchant verification decision proposal for further review.',
       jsonb_build_object('proposal_status','pending'),
@@ -318,6 +322,11 @@ BEGIN
     v_next_verification_status := 'rejected';
   END IF;
 
+  v_old_case_status := v_case.case_status;
+  v_old_verification_status := v_merchant.verification_status;
+  v_old_merchant_status := v_merchant.merchant_status;
+  v_old_agreement_status := v_merchant.agreement_status;
+
   UPDATE public.marketplace_merchant_verification_decision_proposals
   SET proposal_status = 'approved',
       reviewed_by_admin_user_id = p_reviewer_admin_user_id,
@@ -350,8 +359,10 @@ BEGIN
     v_proposal.id::text, TRUE, NULL,
     'Independently approved a final merchant verification decision.',
     jsonb_build_object(
-      'case_status','under_review',
-      'verification_status',v_merchant.verification_status
+      'case_status',v_old_case_status,
+      'verification_status',v_old_verification_status,
+      'merchant_status',v_old_merchant_status,
+      'agreement_status',v_old_agreement_status
     ),
     jsonb_build_object(
       'case_status',v_case.case_status,
