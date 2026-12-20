@@ -87,3 +87,7 @@ verify_jwt = true
 # Customer-safe physical card catalogue; final prices are resolved only by the trusted quote workflow.
 [functions.list-physical-card-catalogue]
 verify_jwt = false
+
+# Privileged physical-card catalogue administration requires an authenticated user JWT.
+[functions.admin-physical-card-catalogue]
+verify_jwt = true

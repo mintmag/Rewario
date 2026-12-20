@@ -240,3 +240,13 @@ For every feature, track **not started / specified / in progress / implemented /
 - Establish Google Search Console and Bing Webmaster Tools, sitemap validation, privacy-conscious measurement, crawl/indexing monitoring and a continuous content/performance improvement cycle during controlled launch setup.
 - SEO has its own delivery states: specified, audited, implemented, tested, integrated, measured and production-ready. A homepage meta tag, sitemap, manifest or Lighthouse score alone does not complete SEO.
 - Detailed requirements and delivery sequence: docs/STAGE-9.5.77-SEARCH-VISIBILITY-AND-SEO-ARCHITECTURE.md.
+
+
+## Stage 9.5.89 — Physical card catalogue governance
+
+The admin physical-card catalogue manager provides a dedicated super-admin permission, explicit supplier-verified print-specification readiness, design publication controls and customer print-option visibility controls. Catalogue mutations and audit events are atomic. Customer visibility remains gated by active design, active NG/NGN print option and active production-ready specification. No production dimensions, supplier capability, sample art or prices are invented. See [Stage 9.5.89](STAGE-9.5.89-ADMIN-PHYSICAL-CARD-CATALOGUE-MANAGER.md).
+
+
+## Brand identity clarification — signature emblem applications
+
+The approved integrated champagne-gold ribbon-R emblem is part of the premium Rewario signature identity. It is appropriate for the mobile app icon and the envelope seal as well as the primary wordmark and physical-card stationery. The app icon uses the burgundy/gold framed emblem; the envelope seal uses the emblem embossed into a burgundy wax-style seal with gold rings. Do not replace these with plain/unlettered marks unless a future deliberate brand decision approves a specific alternate application.
