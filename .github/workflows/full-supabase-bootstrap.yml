@@ -14,6 +14,8 @@ on:
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
       - "tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql"
+      - "tests/sql/062_marketplace_merchant_onboarding_smoke.sql"
+      - "supabase/migrations/062_marketplace_merchant_onboarding_cases.sql"
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
@@ -125,6 +127,9 @@ jobs:
 
       - name: Verify merchant store catalogue separation and client privilege boundaries
         run: supabase db query --file tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql --output json
+
+      - name: Verify merchant onboarding idempotency, evidence privacy and audit boundaries
+        run: supabase db query --file tests/sql/062_marketplace_merchant_onboarding_smoke.sql --output json
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
