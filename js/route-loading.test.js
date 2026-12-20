@@ -61,3 +61,18 @@ Deno.test("feature pages load route-specific styles rather than unrelated featur
   assertIncludes(admin, 'href="/css/admin-redemptions.css"', "admin styles");
   assertExcludes(admin, 'href="/css/gift-reveal.css"', "reveal styles on admin");
 });
+
+Deno.test("recipient gift reveal presents a book-fold card only after successful reveal and respects reduced motion", async () => {
+  const [html, script, styles] = await Promise.all([
+    read("../recipient/reveal.html"),
+    read("../js/gift-reveal.js"),
+    read("../css/gift-reveal.css"),
+  ]);
+  assertIncludes(html, 'id="bookfold-open-card"', "book-fold gift card presentation");
+  assertIncludes(html, 'id="revealed-message"', "sender message inside the opened card");
+  assertIncludes(html, 'id="revealed-remaining"', "remaining gift value inside the opened card");
+  assertIncludes(script, 'giftPanel.hidden = false;', "revealed content visibility after server verification");
+  assertIncludes(script, 'bookfoldCard.classList.add("is-open")', "book-fold opening after successful reveal");
+  assertIncludes(styles, '@media (prefers-reduced-motion: reduce)', "reduced-motion fallback");
+  assertIncludes(styles, '.bookfold-open-card.is-open .bookfold-cover', "book-fold cover opening transition");
+});
