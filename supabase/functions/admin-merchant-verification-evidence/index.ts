@@ -203,7 +203,7 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("The evidence upload session returned an invalid response.");
     }
     if (session.session_status === "completed" && typeof session.evidence_id === "string") {
-      return successResponse({ evidenceId: session.evidence_id, status: "submitted", replayed: true }, "Previously completed evidence upload returned safely.", { requestId: context.requestId, cacheControl: "no-store" });
+      return successResponse({ evidenceId: session.evidence_id, status: "completed", replayed: true }, "Previously completed evidence upload returned safely.", { requestId: context.requestId, cacheControl: "no-store" });
     }
 
     const storage = service.storage.from(BUCKET);
@@ -229,7 +229,10 @@ const handler = createEdgeHandler(async (request, context) => {
       p_request_id: context.requestId,
     });
     if (complete.error) {
-      if (complete.error.code === "22023") return badRequestResponse("The verification case is no longer accepting this evidence.", { requestId: context.requestId });
+      if (complete.error.code === "22023") {
+        await storage.remove([session.storage_object_path]);
+        return badRequestResponse("The verification case is no longer accepting this evidence.", { requestId: context.requestId });
+      }
       throw new Error("The evidence file was stored but its verification record could not be finalised. Retry the same request with the same Idempotency-Key.");
     }
     const record = firstRecord(complete.data);
