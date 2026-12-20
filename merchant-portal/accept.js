@@ -4,6 +4,7 @@ import { getSupabaseClient } from "../js/supabase.js";
 const config = getRuntimeConfig(), supabase = getSupabaseClient();
 const status = document.querySelector("#accept-auth-status");
 const loginLink = document.querySelector("#accept-login-link");
+const signupLink = document.querySelector("#accept-signup-link");
 const form = document.querySelector("#accept-invitation-form");
 const tokenInput = document.querySelector("#accept-invitation-token");
 const resultText = document.querySelector("#accept-result");
@@ -25,11 +26,13 @@ async function start() {
   if (!token) {
     status.textContent = "Sign in to the Rewario account whose verified email address received this invitation. Keep this page open while you sign in.";
     loginLink.hidden = false;
+    signupLink.hidden = false;
     checkSessionButton.hidden = false;
     return;
   }
   status.textContent = "Your Rewario account is signed in. Confirm the invitation token below.";
   loginLink.hidden = true;
+  signupLink.hidden = true;
   checkSessionButton.hidden = true;
   form.hidden = false;
 }
@@ -59,6 +62,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
   if (session?.access_token) {
     status.textContent = "Your Rewario account is signed in. Confirm the invitation token below.";
     loginLink.hidden = true;
+    signupLink.hidden = true;
     checkSessionButton.hidden = true;
     form.hidden = false;
   }
