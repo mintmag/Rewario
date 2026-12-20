@@ -133,9 +133,9 @@ const handler = createEdgeHandler(async (request, context) => {
     merchant, membership, stores, listings, products, cities,
     capabilities: {
       manageTeam: ["merchant_owner", "merchant_admin"].includes(String(membership.member_role)),
-      editCatalogue: false,
-      manageStores: false,
-      submitChanges: false,
+      editCatalogue: ["merchant_owner", "merchant_admin", "catalog_manager"].includes(String(membership.member_role)),
+      manageStores: ["merchant_owner", "merchant_admin", "store_manager"].includes(String(membership.member_role)),
+      submitChanges: true,
       approveOrPublish: false,
     },
   }, "Merchant portal workspace loaded.", { requestId: context.requestId, cacheControl: "no-store" });
