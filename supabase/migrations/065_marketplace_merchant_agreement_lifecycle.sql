@@ -5,7 +5,8 @@ INSERT INTO public.permissions(permission_key, description)
 VALUES
   ('manage_marketplace_agreements', 'Issue and manage merchant participation agreements and receive signed copies.'),
   ('verify_marketplace_agreements', 'Independently verify merchant-signed agreement documents.'),
-  ('activate_marketplace_merchants', 'Activate merchants only after verification and agreement gates are satisfied.')
+  ('activate_marketplace_merchants', 'Activate merchants only after verification and agreement gates are satisfied.'),
+  ('terminate_marketplace_agreements', 'Terminate merchant participation agreements and disable the related merchant account.')
 ON CONFLICT (permission_key) DO NOTHING;
 
 INSERT INTO public.role_permissions(role_key, permission_key)
@@ -13,7 +14,8 @@ VALUES
   ('marketplace_manager', 'manage_marketplace_agreements'),
   ('super_admin', 'manage_marketplace_agreements'),
   ('super_admin', 'verify_marketplace_agreements'),
-  ('super_admin', 'activate_marketplace_merchants')
+  ('super_admin', 'activate_marketplace_merchants'),
+  ('super_admin', 'terminate_marketplace_agreements')
 ON CONFLICT (role_key, permission_key) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.marketplace_merchant_agreements (
@@ -576,6 +578,7 @@ AS $$
 DECLARE
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_agreement public.marketplace_merchant_agreements%ROWTYPE;
+  v_old_merchant_status TEXT;
 BEGIN
   IF p_admin_user_id IS NULL OR p_merchant_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0 THEN
