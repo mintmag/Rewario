@@ -110,6 +110,9 @@ jobs:
       - name: Verify public default privileges and trigger-helper execution boundaries
         run: supabase db query --file tests/sql/public_default_privileges_smoke.sql --output json
 
+      - name: Verify physical card catalogue schema and customer access boundaries
+        run: supabase db query --file tests/sql/057_physical_card_catalogue_contract_smoke.sql --output json
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
