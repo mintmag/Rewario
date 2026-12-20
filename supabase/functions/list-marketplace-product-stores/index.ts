@@ -74,7 +74,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .in("id", merchantIds).eq("merchant_status", "active").eq("verification_status", "verified").eq("agreement_status", "signed"),
       service.from("marketplace_merchant_product_listings")
         .select("id,store_id,retail_price_minor,currency_code,availability_status,fulfilment_modes,gift_order_supported,price_checked_at,availability_checked_at,valid_until")
-        .eq("product_id", productId).in("store_id", storeIds).eq("listing_status", "published")
+        .eq("product_id", productId).in("store_id", storeIds).eq("currency_code", "NGN").eq("listing_status", "published")
         .in("availability_status", ["available", "limited", "preorder", "made_to_order"]).limit(500),
     ]);
     if (merchantResult.error || listingResult.error) throw new Error("Merchant listings could not be loaded.");
