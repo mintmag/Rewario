@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 61 THEN
+  IF v_migration_count <> 62 THEN
     RAISE EXCEPTION
-      'Expected all 61 ordered migrations to be recorded; found %.',
+      'Expected all 62 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -34,7 +34,10 @@ BEGIN
       ('gift_redemption_orders'),
       ('marketplace_merchants'),
       ('marketplace_merchant_stores'),
-      ('marketplace_merchant_product_listings')
+      ('marketplace_merchant_product_listings'),
+      ('marketplace_merchant_onboarding_requests'),
+      ('marketplace_merchant_verification_cases'),
+      ('marketplace_merchant_verification_evidence')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 
@@ -204,6 +207,6 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 61 migrations, required gift/payment/audit and merchant tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 62 migrations, required gift/payment/audit and merchant tables, NGN, RLS, and fenced checkout initialization.';
 END;
 $bootstrap$;
