@@ -386,8 +386,7 @@ BEGIN
   IF p_admin_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
      OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
      OR p_store_id IS NULL OR p_product_id IS NULL
-     OR p_retail_price_minor IS NULL OR p_retail_price_minor <= 0
-     OR p_availability_status IS NULL OR p_retail_price_minor > 9007199254740991
+     OR p_retail_price_minor IS NULL OR p_retail_price_minor <= 0 OR p_retail_price_minor > 9007199254740991
      OR p_availability_status IS NULL OR p_availability_status NOT IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')
      OR p_fulfilment_modes IS NULL OR cardinality(p_fulfilment_modes) = 0
      OR NOT (p_fulfilment_modes <@ ARRAY['delivery','collection']::TEXT[])
@@ -490,7 +489,7 @@ BEGIN
   IF p_admin_user_id IS NULL OR p_listing_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
      OR p_retail_price_minor IS NULL OR p_retail_price_minor <= 0 OR p_retail_price_minor > 9007199254740991
-     OR p_availability_status IS NULL OR p_availability_status IS NULL OR p_availability_status NOT IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')
+     OR p_availability_status IS NULL OR p_availability_status NOT IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')
      OR p_fulfilment_modes IS NULL OR cardinality(p_fulfilment_modes) = 0
      OR NOT (p_fulfilment_modes <@ ARRAY['delivery','collection']::TEXT[])
      OR p_gift_order_supported IS NULL THEN
