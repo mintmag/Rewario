@@ -111,3 +111,8 @@ verify_jwt = true
 # Authenticated customer replies to support cases.
 [functions.support-ticket-messages]
 verify_jwt = true
+
+# Staff-only support queue. JWT is verified, then Rewario roles, permissions
+# and active team assignments are checked server-side for every request.
+[functions.admin-support-queue]
+verify_jwt = true
