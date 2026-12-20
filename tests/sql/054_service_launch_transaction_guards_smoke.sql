@@ -195,10 +195,6 @@ BEGIN
        SET launch_state = 'disabled'
      WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
 
-    DELETE FROM private.payment_checkout_initializations WHERE payment_id = v_payment;
-    DELETE FROM public.payment_transactions WHERE id = v_payment;
-    DELETE FROM public.surprise_orders WHERE id = v_order;
-    DELETE FROM public.digital_gifts WHERE id = v_gift;
-    DELETE FROM auth.users WHERE id = v_user;
+    -- Fixture rows remain isolated in the disposable CI database.
 END;
 $test$;
