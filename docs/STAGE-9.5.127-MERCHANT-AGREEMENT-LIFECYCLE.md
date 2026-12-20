@@ -26,4 +26,4 @@
 
 ## Verification
 
-The 65-migration clean Supabase bootstrap, agreement lifecycle SQL smoke test, Edge Function type checks, browser JavaScript syntax checks, CORS tests, database/storage tests, notification controls and SEO safeguards are registered in CI. Stage 9.5.127 is not considered verified until the current CI run passes. No production database, provider, or deployment was changed.
+The 65-migration clean Supabase bootstrap and Stage 9.5.127 agreement lifecycle SQL smoke test passed in CI run 50664086598. Shared Edge Function type checks, browser JavaScript syntax checks, CORS tests, database/storage tests, recipient notification controls and SEO safeguards also passed. No production database, provider, or deployment was changed.
