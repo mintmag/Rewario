@@ -172,6 +172,23 @@ BEGIN
     RAISE EXCEPTION 'Proposal and checker approval must each create an audit event';
   END IF;
 
+  -- Idempotent retries after final approval must return the completed result,
+  -- even though the case is no longer open for new proposals.
+  SELECT proposal_id, proposal_status, created
+  INTO v_proposal_retry, v_status, v_created_retry
+  FROM public.create_marketplace_merchant_verification_decision_proposal(
+    v_maker, 'super_admin',
+    (SELECT idempotency_key FROM public.marketplace_merchant_verification_decision_proposals WHERE id=v_proposal),
+    v_proposal_hash, v_case, 'verified', 'documents_satisfactory',
+    'Legal identity and business registration evidence were reviewed and found satisfactory.',
+    'merchant-decision-smoke-final-retry'
+  );
+  IF v_proposal_retry IS DISTINCT FROM v_proposal
+     OR v_status <> 'approved'
+     OR v_created_retry IS DISTINCT FROM FALSE THEN
+    RAISE EXCEPTION 'Completed decision proposal retries must return the final stored result';
+  END IF;
+
   -- A returned rejection proposal must leave the merchant unchanged and permit a new proposal.
   SELECT merchant_id, verification_case_id INTO v_merchant_two, v_case_two
   FROM public.create_marketplace_merchant_onboarding_atomic(
