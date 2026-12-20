@@ -140,3 +140,10 @@ verify_jwt = true
 # manage_marketplace and the database transaction records an immutable audit event.
 [functions.admin-merchant-onboarding]
 verify_jwt = true
+
+ 
+# Authenticated merchant verification evidence upload, retrieval and review.
+# All files are uploaded through the server to a private Storage bucket;
+# direct anon/authenticated Storage access is intentionally not granted.
+[functions.admin-merchant-verification-evidence]
+verify_jwt = true
