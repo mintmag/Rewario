@@ -3,6 +3,7 @@ import { getSupabaseClient } from "../../js/supabase.js";
 import { signOut } from "../../js/auth.js";
 const config = getRuntimeConfig(), supabase = getSupabaseClient();
 const status = document.querySelector("#merchant-status"), content = document.querySelector("#merchant-content");
+const onboardingPanel = document.querySelector("#merchant-onboarding-panel");
 const identity = document.querySelector("#merchant-identity"), rows = document.querySelector("#merchant-rows");
 const filter = document.querySelector("#merchant-filter"), search = document.querySelector("#merchant-search");
 const more = document.querySelector("#merchant-more"), pageLabel = document.querySelector("#merchant-page");
@@ -31,9 +32,10 @@ async function load(append = false) {
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true; more.hidden = !hasMore;
+    onboardingPanel.hidden = false;
     pageLabel.textContent = offset + " of " + (payload.data.page?.total ?? offset) + " merchant records"; content.hidden = false;
     announce(payload.data.items.length ? "Merchant governance register loaded." : "No merchants match this filter.");
-  } catch (error) { announce(error instanceof Error ? error.message : "Merchant access could not be verified.", "error"); if (error?.status === 401 || error?.status === 403) content.hidden = true; }
+  } catch (error) { announce(error instanceof Error ? error.message : "Merchant access could not be verified.", "error"); if (error?.status === 401 || error?.status === 403) { content.hidden = true; onboardingPanel.hidden = true; } }
   finally { busy = false; more.disabled = false; }
 }
 async function start() { try { const { data, error } = await supabase.auth.getUser(); if (error || !data?.user) { globalThis.location.replace("/auth/login.html"); return; } identity.textContent = data.user.email || "Authorised staff"; await load(); } catch (error) { announce(error instanceof Error ? error.message : "Your access could not be verified.", "error"); } }
