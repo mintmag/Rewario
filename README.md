@@ -3,6 +3,8 @@
 Rewario is a Nigeria-first gifting platform being built as a mobile-first Progressive Web App.
 
 ## Product principles
+- **Everyday value services:** airtime, mobile data, electricity, TV subscriptions and other approved bill/value services remain core Rewario product lines, independently available from gifting.
+- **Corporate gifting:** verified organisations will have a controlled co-branded card studio, company identity/logo/brand colours, reusable campaign templates and governed single/bulk gifting workflows.
 - **Rewario Gifts:** value-first digital gifting. A sender can send Rewario Credit with a personal message; the recipient chooses eligible redemption options independently.
 - **Rewario Surprises:** a separate physical gifting service. A personalized printed card can be the complete gift and can be delivered in Rewario-branded packaging.
 - **Gift Concierge:** optional guidance, never a required part of sending a gift.
