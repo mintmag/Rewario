@@ -83,3 +83,7 @@ verify_jwt = false
 # the Edge Function and database independently enforce the launch permission.
 [functions.admin-service-launch]
 verify_jwt = true
+
+# Customer-safe physical card catalogue; final prices are resolved only by the trusted quote workflow.
+[functions.list-physical-card-catalogue]
+verify_jwt = false
