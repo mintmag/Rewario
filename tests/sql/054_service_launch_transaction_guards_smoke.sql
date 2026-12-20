@@ -189,8 +189,8 @@ BEGIN
         RAISE EXCEPTION 'Pausing Rewario Surprises blocked an existing order lifecycle update.';
     END IF;
 
-    -- Reset disposable CI state. Production launch readiness remains false
-    -- until a later verified migration promotes it.
+    -- Reset disposable CI service state. Readiness is promoted separately by
+    -- migration 055; this smoke test never enables a customer-facing service.
     UPDATE private.service_launch_config
        SET launch_state = 'disabled'
      WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
