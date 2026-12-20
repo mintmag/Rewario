@@ -149,7 +149,8 @@ async function loadSubmissionOptions() {
     fillSelect(document.querySelector("#portal-listing-store"), activeStores, "Select active store", "id", "store_name");
     const listingEdit = document.querySelector("#portal-listing-edit");
     listingEdit.replaceChildren(); option(listingEdit, "", "Create a new listing");
-    for (const listing of currentWorkspace.listings.filter((item) => !["archived", "suspended"].includes(item.listing_status))) {
+    const activeStoreIds = new Set(activeStores.map((item) => item.id));
+    for (const listing of currentWorkspace.listings.filter((item) => activeStoreIds.has(item.store_id) && !["archived", "suspended"].includes(item.listing_status))) {
       const product = currentWorkspace.products.find((item) => item.id === listing.product_id);
       option(listingEdit, listing.id, (product?.product_name || listing.listing_reference) + " · " + listing.listing_status);
     }
@@ -185,6 +186,7 @@ function resetListingEditor() {
   document.querySelector("#portal-listing-store").disabled = false;
   document.querySelector("#portal-listing-product").disabled = false;
   document.querySelector("#portal-listing-result").textContent = "";
+  document.querySelector("#portal-listing-gift").disabled = false;
 }
 function selectListingForEdit(listingId) {
   if (!listingId) { resetListingEditor(); return; }
@@ -197,7 +199,9 @@ function selectListingForEdit(listingId) {
   document.querySelector("#portal-listing-price").value = (Number(listing.retail_price_minor) / 100).toFixed(2);
   document.querySelector("#portal-listing-availability").value = listing.availability_status;
   fillFulfilment(listing.fulfilment_modes || []);
+  const product = (submissionOptions?.products || []).find((item) => item.id === listing.product_id);
   document.querySelector("#portal-listing-gift").checked = listing.gift_order_supported === true;
+  document.querySelector("#portal-listing-gift").disabled = !product?.is_gift_eligible;
   document.querySelector("#portal-listing-result").textContent = "Editing an existing listing. Saving returns it to Rewario review.";
 }
 async function submitMerchantChange(action, payload, idempotent = false, fingerprint = "") {
