@@ -16,6 +16,8 @@ on:
       - "tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql"
       - "tests/sql/062_marketplace_merchant_onboarding_smoke.sql"
       - "supabase/migrations/062_marketplace_merchant_onboarding_cases.sql"
+      - "tests/sql/063_marketplace_merchant_evidence_upload_review_smoke.sql"
+      - "supabase/migrations/063_marketplace_merchant_evidence_upload_review.sql"
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
@@ -130,6 +132,9 @@ jobs:
 
       - name: Verify merchant onboarding idempotency, evidence privacy and audit boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/062_marketplace_merchant_onboarding_smoke.sql
+
+      - name: Verify private merchant evidence upload, review and storage boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/063_marketplace_merchant_evidence_upload_review_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
