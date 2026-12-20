@@ -102,3 +102,8 @@ verify_jwt = true
 # The endpoint signs only active assets from published digital-gift designs.
 [functions.list-digital-envelope-catalogue]
 verify_jwt = true
+
+# Authenticated customer support case creation and history.
+# The Edge Function verifies the JWT and scopes every customer query to it.
+[functions.support-tickets]
+verify_jwt = true
