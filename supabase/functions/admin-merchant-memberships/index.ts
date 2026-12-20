@@ -138,7 +138,7 @@ const handler = createEdgeHandler(async (request, context) => {
     return successResponse({
       invitation: { id: record.invitation_id, reference: record.invitation_reference, email: record.target_email, role: record.member_role, expiresAt: record.expires_at },
       invitationToken: token,
-      delivery: "Copy this token and send it to the invited email address through a verified private channel. The plaintext token is shown only once; Rewario has not sent an email.",
+      delivery: "Copy this token and send it to the invited email address through a verified private channel. The recipient must sign in, visit /merchant-portal/accept.html and enter the token. It is shown only once; Rewario has not sent an email.",
     }, "Merchant invitation created. Copy the token now; it will not be shown again.", { requestId: context.requestId, cacheControl: "no-store", status: 201 });
   }
 
