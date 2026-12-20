@@ -1296,10 +1296,11 @@ RETURNS TABLE(merchant_id UUID, merchant_reference TEXT, merchant_status TEXT, a
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
 DECLARE
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_agreement public.marketplace_merchant_agreements%ROWTYPE;
+  v_old_merchant_status TEXT;
 BEGIN
   IF p_admin_user_id IS NULL OR p_merchant_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0 THEN
