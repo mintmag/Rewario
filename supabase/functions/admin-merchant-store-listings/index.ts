@@ -89,7 +89,7 @@ const handler = createEdgeHandler(async (request, context) => {
     }
 
     let merchantQuery = service.from("marketplace_merchants")
-      .select("id,merchant_reference,public_display_name,legal_business_name,verification_status,agreement_status,merchant_status")
+      .select("id,merchant_reference,public_display_name,verification_status,agreement_status,merchant_status")
       .eq("merchant_status", "active").eq("verification_status", "verified").eq("agreement_status", "signed")
       .order("public_display_name", { ascending: true }).limit(300);
     if (merchantId) merchantQuery = merchantQuery.eq("id", merchantId);
