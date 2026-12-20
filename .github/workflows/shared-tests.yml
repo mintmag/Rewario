@@ -44,6 +44,7 @@ on:
       - "supabase/migrations/067_marketplace_merchant_portal_memberships.sql"
       - "tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql"
       - "admin/merchant-stores/**"
+      - "admin/merchants/**"
       - "admin/index.html"
       - "supabase/migrations/066_marketplace_merchant_store_and_listing_governance.sql"
       - "tests/sql/066_marketplace_merchant_store_and_listing_governance_smoke.sql"
