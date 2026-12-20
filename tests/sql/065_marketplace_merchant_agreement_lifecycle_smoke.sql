@@ -261,7 +261,7 @@ BEGIN
     'merchant-agreement-terminate-smoke'
   );
 
-  IF v_agreement_status <> 'terminated' OR v_merchant_status <> 'inactive'
+  IF v_agreement_status <> 'terminated' OR v_merchant_status <> 'terminated'
      OR (SELECT agreement_status FROM public.marketplace_merchants WHERE id=v_merchant) <> 'terminated' THEN
     RAISE EXCEPTION 'Agreement termination must disable merchant activation';
   END IF;
