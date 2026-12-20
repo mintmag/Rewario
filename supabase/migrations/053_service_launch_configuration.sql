@@ -21,7 +21,7 @@ CREATE TABLE private.service_launch_config (
     CONSTRAINT service_launch_public_message_length
         CHECK (public_message IS NULL OR pg_catalog.length(public_message) <= 300),
     CONSTRAINT service_launch_internal_reason_length
-        CHECK (pg_catalog.length(pg_catalog.trim(internal_reason)) BETWEEN 1 AND 1000)
+        CHECK (pg_catalog.length(pg_catalog.btrim(internal_reason)) BETWEEN 1 AND 1000)
 );
 
 INSERT INTO private.service_launch_config (
@@ -68,7 +68,7 @@ CREATE TABLE private.service_launch_events (
     actor_role_snapshot TEXT NOT NULL
         CHECK (actor_role_snapshot IN ('super_admin', 'delegated_admin')),
     reason TEXT NOT NULL
-        CHECK (pg_catalog.length(pg_catalog.trim(reason)) BETWEEN 1 AND 1000),
+        CHECK (pg_catalog.length(pg_catalog.btrim(reason)) BETWEEN 1 AND 1000),
     configuration_version BIGINT NOT NULL CHECK (configuration_version > 1),
     idempotency_key UUID NOT NULL,
     request_id TEXT,
@@ -321,7 +321,7 @@ BEGIN
             USING ERRCODE = '22023';
     END IF;
 
-    IF p_reason IS NULL OR pg_catalog.length(pg_catalog.trim(p_reason)) NOT BETWEEN 1 AND 1000 THEN
+    IF p_reason IS NULL OR pg_catalog.length(pg_catalog.btrim(p_reason)) NOT BETWEEN 1 AND 1000 THEN
         RAISE EXCEPTION 'A reason between 1 and 1000 characters is required.'
             USING ERRCODE = '22023';
     END IF;
@@ -344,7 +344,7 @@ BEGIN
     )
     VALUES (
         p_actor_user_id, p_idempotency_key, p_service_code,
-        p_requested_state, pg_catalog.trim(p_reason), p_expected_version
+        p_requested_state, pg_catalog.btrim(p_reason), p_expected_version
     )
     ON CONFLICT (actor_user_id, idempotency_key) DO NOTHING;
 
@@ -357,7 +357,7 @@ BEGIN
 
     IF v_idempotency.service_code <> p_service_code
        OR v_idempotency.requested_state <> p_requested_state
-       OR v_idempotency.reason <> pg_catalog.trim(p_reason)
+       OR v_idempotency.reason <> pg_catalog.btrim(p_reason)
        OR v_idempotency.expected_version <> p_expected_version THEN
         RAISE EXCEPTION 'Idempotency key was already used for a different request.'
             USING ERRCODE = '22023';
@@ -420,7 +420,7 @@ BEGIN
         version = v_next_version,
         updated_at = pg_catalog.now(),
         updated_by = p_actor_user_id,
-        internal_reason = pg_catalog.trim(p_reason)
+        internal_reason = pg_catalog.btrim(p_reason)
     WHERE service_code = p_service_code;
 
     v_activity_id := public.record_admin_activity(
@@ -434,7 +434,7 @@ BEGIN
         p_module_name := 'service_launch_configuration',
         p_target_type := 'service',
         p_target_id := p_service_code,
-        p_change_summary := pg_catalog.trim(p_reason),
+        p_change_summary := pg_catalog.btrim(p_reason),
         p_before_snapshot := pg_catalog.jsonb_build_object(
             'service_code', p_service_code,
             'launch_state', v_config.launch_state,
@@ -461,7 +461,7 @@ BEGIN
     )
     VALUES (
         p_service_code, v_config.launch_state, p_requested_state,
-        p_actor_user_id, v_actor_role, pg_catalog.trim(p_reason),
+        p_actor_user_id, v_actor_role, pg_catalog.btrim(p_reason),
         v_next_version, p_idempotency_key, p_request_id,
         v_activity_id
     );
