@@ -129,7 +129,7 @@ jobs:
         run: supabase db query --file tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql --output json
 
       - name: Verify merchant onboarding idempotency, evidence privacy and audit boundaries
-        run: supabase db query --file tests/sql/062_marketplace_merchant_onboarding_smoke.sql --output json
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/062_marketplace_merchant_onboarding_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
