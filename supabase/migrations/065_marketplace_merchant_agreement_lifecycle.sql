@@ -144,7 +144,6 @@ CREATE TABLE IF NOT EXISTS public.marketplace_merchant_agreement_upload_sessions
     (upload_kind = 'issued_document'
       AND agreement_id IS NULL
       AND agreement_version IS NOT NULL
-      AND (agreement_expires_at IS NULL OR agreement_expires_at > now())
       AND length(trim(agreement_version)) BETWEEN 1 AND 40
       AND template_reference IS NOT NULL
       AND length(trim(template_reference)) BETWEEN 1 AND 120
@@ -605,6 +604,12 @@ BEGIN
     RAISE EXCEPTION 'A current independently verified agreement is required for merchant activation.' USING ERRCODE = '22023';
   END IF;
 
+  v_old_merchant_status := v_merchant.merchant_status;
+
+  IF p_admin_user_id IN (v_agreement.issued_by_admin_user_id, v_agreement.signed_copy_uploaded_by_admin_user_id) THEN
+    RAISE EXCEPTION 'Agreement issuer or signed-copy uploader cannot activate the merchant.' USING ERRCODE = '42501';
+  END IF;
+
   UPDATE public.marketplace_merchants
   SET merchant_status = 'active'
   WHERE id = v_merchant.id
@@ -616,7 +621,7 @@ BEGIN
     'approve', 'merchant_governance', 'merchant',
     v_merchant.id::text, TRUE, NULL,
     'Activated a verified merchant with a current independently verified agreement.',
-    jsonb_build_object('merchant_status','pending','verification_status','verified','agreement_status','signed'),
+    jsonb_build_object('merchant_status',v_old_merchant_status,'verification_status','verified','agreement_status','signed'),
     jsonb_build_object('merchant_status',v_merchant.merchant_status,'verification_status',v_merchant.verification_status,'agreement_status',v_merchant.agreement_status),
     p_request_id, NULL,
     jsonb_build_object('agreement_reference',v_agreement.agreement_reference)
@@ -642,16 +647,25 @@ DECLARE
   v_merchant_id UUID;
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_agreement public.marketplace_merchant_agreements%ROWTYPE;
+  v_old_agreement_status TEXT;
+  v_old_merchant_status TEXT;
 BEGIN
+  IF p_admin_user_id IS NULL OR p_agreement_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0 THEN
+    RAISE EXCEPTION 'Invalid agreement expiry request.' USING ERRCODE='22023';
+  END IF;
+
   SELECT merchant_id INTO v_merchant_id FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Agreement was not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
   SELECT * INTO v_agreement FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id FOR UPDATE;
 
-  IF v_agreement.agreement_status NOT IN ('issued','signed_copy_received','signed')
+  IF NOT FOUND OR v_agreement.agreement_status NOT IN ('issued','signed_copy_received','signed')
      OR v_agreement.expires_at IS NULL OR v_agreement.expires_at > now() THEN
     RAISE EXCEPTION 'Agreement is not eligible for expiry.' USING ERRCODE='22023';
   END IF;
+
+  v_old_agreement_status := v_agreement.agreement_status;
+  v_old_merchant_status := v_merchant.merchant_status;
 
   UPDATE public.marketplace_merchant_agreements
   SET agreement_status='expired', expired_by_admin_user_id=p_admin_user_id, expired_at=now()
@@ -668,7 +682,7 @@ BEGIN
     'update', 'merchant_governance', 'merchant_agreement',
     v_agreement.id::text, TRUE, NULL,
     'Expired a merchant participation agreement and blocked merchant activation.',
-    jsonb_build_object('agreement_status','signed'),
+    jsonb_build_object('agreement_status',v_old_agreement_status,'merchant_status',v_old_merchant_status),
     jsonb_build_object('agreement_status',v_agreement.agreement_status,'merchant_status',v_merchant.merchant_status),
     p_request_id, NULL,
     jsonb_build_object('merchant_id',v_merchant.id,'agreement_reference',v_agreement.agreement_reference)
@@ -694,6 +708,8 @@ DECLARE
   v_merchant_id UUID;
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_agreement public.marketplace_merchant_agreements%ROWTYPE;
+  v_old_agreement_status TEXT;
+  v_old_merchant_status TEXT;
 BEGIN
   IF p_admin_user_id IS NULL OR p_agreement_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
@@ -706,9 +722,12 @@ BEGIN
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
   SELECT * INTO v_agreement FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id FOR UPDATE;
 
-  IF v_agreement.agreement_status NOT IN ('issued','signed_copy_received','signed') THEN
+  IF NOT FOUND OR v_agreement.agreement_status NOT IN ('issued','signed_copy_received','signed') THEN
     RAISE EXCEPTION 'Agreement is not eligible for termination.' USING ERRCODE='22023';
   END IF;
+
+  v_old_agreement_status := v_agreement.agreement_status;
+  v_old_merchant_status := v_merchant.merchant_status;
 
   UPDATE public.marketplace_merchant_agreements
   SET agreement_status='terminated',
@@ -728,7 +747,7 @@ BEGIN
     'update', 'merchant_governance', 'merchant_agreement',
     v_agreement.id::text, TRUE, NULL,
     'Terminated a merchant participation agreement and disabled the merchant account.',
-    jsonb_build_object('agreement_status','active'),
+    jsonb_build_object('agreement_status',v_old_agreement_status,'merchant_status',v_old_merchant_status),
     jsonb_build_object('agreement_status',v_agreement.agreement_status,'merchant_status',v_merchant.merchant_status),
     p_request_id, NULL,
     jsonb_build_object('merchant_id',v_merchant.id,'agreement_reference',v_agreement.agreement_reference)
