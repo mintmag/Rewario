@@ -16,6 +16,7 @@ CONFIG_ID=""
 PROVIDER_ID=""
 
 cleanup() {
+  "${PSQL[@]}" -c "UPDATE private.service_launch_config SET launch_state = 'disabled' WHERE service_code = 'digital_gift_cards';" >/dev/null 2>&1 || true
   if [[ -n "$SESSION_A_PID" ]]; then kill "$SESSION_A_PID" 2>/dev/null || true; fi
   if [[ -n "$SESSION_B_PID" ]]; then kill "$SESSION_B_PID" 2>/dev/null || true; fi
   if [[ -n "$GIFT_ID" ]]; then
@@ -37,6 +38,7 @@ cleanup() {
 trap cleanup EXIT
 
 # Create isolated fixture rows using the seeded Nigeria country/currency.
+"${PSQL[@]}" -c "UPDATE private.service_launch_config SET launch_state = 'enabled' WHERE service_code = 'digital_gift_cards';"
 FIXTURE="$("${PSQL[@]}" <<'SQL'
 WITH new_user AS (
   INSERT INTO auth.users (
