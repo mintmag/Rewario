@@ -27,7 +27,7 @@ This stage reuses that schema rather than creating a duplicate ticketing databas
 
 ## Not yet delivered
 
-This is the first backend slice, not a complete support system. Customer replies, staff case workspace, assignment/status/escalation actions, SLA worker, secure attachments, help-centre CMS, regional contact-management API, transaction-owner lookup and live WhatsApp/email/telephone integrations remain subsequent stages.
+This is the first backend slice, not a complete support system. Staff case workspace, assignment/status/escalation actions, SLA worker, secure attachments, help-centre CMS, regional contact-management API, transaction-owner lookup and live WhatsApp/email/telephone integrations remain subsequent stages.
 
 ## Verification boundary
 
