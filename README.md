@@ -30,8 +30,8 @@ The committed runtime config intentionally contains empty values. No live creden
 - Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
 - Separate redemption-secret verification and short-lived redemption authorization.
 - Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface and recipient redemption-status history. Value is debited only after trusted fulfilment confirmation.
-- PWA manifest, plain seal app icon, service worker and offline fallback.
-- Official integrated ribbon-R primary logo and light variant; separate plain envelope seal and unlettered app icon.
+- PWA manifest, premium champagne-gold integrated ribbon-R app icon, signature Rewario envelope seal, service worker and offline fallback.
+- Official integrated ribbon-R primary logo and light variant; matching signature ribbon-R app icon and premium burgundy-and-gold envelope seal.
 - Private customer/admin pages are network-only; authenticated data is not cached.
 
 ## Controlled production release
