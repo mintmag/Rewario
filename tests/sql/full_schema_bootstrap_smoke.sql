@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 53 THEN
+  IF v_migration_count <> 54 THEN
     RAISE EXCEPTION
-      'Expected all 53 ordered migrations to be recorded; found %.',
+      'Expected all 54 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -183,6 +183,6 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 53 migrations, required gift/payment/audit tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 54 migrations, required gift/payment/audit tables, NGN, RLS, and fenced checkout initialization.';
 END;
 $bootstrap$;
