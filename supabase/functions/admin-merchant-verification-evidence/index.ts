@@ -1,6 +1,6 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
-import { getUserAuthorization, requirePermission } from "../_shared/permissions.ts";
+import { getUserAuthorization, requireAnyPermission, requirePermission } from "../_shared/permissions.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
@@ -88,7 +88,6 @@ async function getActor(request: Request) {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
-  await requirePermission(user.id, "manage_marketplace", service, { scopeType: "global", scopeId: "*" });
   await requireRateLimit({
     policy: POLICY,
     identifier: user.id + ":" + getRequestIpIdentifier(request),
@@ -98,14 +97,15 @@ async function getActor(request: Request) {
   const roleSnapshot = authorization.isSuperAdmin
     ? "super_admin"
     : authorization.roles.map((role) => role.roleKey).sort().join(",") || "delegated_marketplace_manager";
-  return { user, service, roleSnapshot };
+  return { user, service, roleSnapshot, authorization };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
-  const { user, service, roleSnapshot } = await getActor(request);
+  const { user, service, roleSnapshot, authorization } = await getActor(request);
   const url = new URL(request.url);
 
   if (request.method === "GET") {
+    await requireAnyPermission(user.id, ["manage_marketplace", "propose_marketplace_verification_decisions", "approve_marketplace_verification_decisions"], service, { scopeType: "global", scopeId: "*" });
     const caseId = url.searchParams.get("caseId") ?? "";
     if (!UUID_PATTERN.test(caseId)) {
       return badRequestResponse("A valid verification case ID is required.", { requestId: context.requestId });
@@ -154,10 +154,16 @@ const handler = createEdgeHandler(async (request, context) => {
       },
       evidence,
       downloadLinkLifetimeSeconds: 60,
-      capabilities: { upload: ["opened", "awaiting_evidence", "under_review"].includes(caseResult.data.case_status), review: true, merchantApproval: false, merchantActivation: false },
+      capabilities: {
+        upload: (authorization.isSuperAdmin || authorization.permissions.includes("manage_marketplace")) && ["opened", "awaiting_evidence", "under_review"].includes(caseResult.data.case_status),
+        review: authorization.isSuperAdmin || authorization.permissions.includes("manage_marketplace"),
+        merchantApproval: false,
+        merchantActivation: false,
+      },
     }, "Merchant verification evidence loaded.", { requestId: context.requestId, cacheControl: "no-store" });
   }
 
+  await requirePermission(user.id, "manage_marketplace", service, { scopeType: "global", scopeId: "*" });
   const action = request.headers.get("X-Rewario-Action") ?? "";
   if (action === "upload") {
     const caseId = request.headers.get("X-Verification-Case-Id") ?? "";
