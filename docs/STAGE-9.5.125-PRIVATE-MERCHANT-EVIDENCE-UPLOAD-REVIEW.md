@@ -9,7 +9,7 @@
   - MIME allowlist is PDF, JPEG, PNG and WebP.
   - No `anon` or `authenticated` Storage object policies are created.
 - Added short-lived, idempotent upload sessions bound to one verification case, one staff uploader, a canonical request hash, a random object path, expected size, MIME type and SHA-256.
-- Added service-role-only atomic database RPCs to create upload sessions, finalize evidence metadata and record evidence review decisions.
+- Added service-role-only atomic database RPCs to create upload sessions, finalize evidence metadata and record evidence review decisions. Direct service-role table writes for onboarding, case, evidence and upload-session records are revoked; the Edge Function reads metadata while mutations pass through the audited RPCs.
 - Added authenticated Edge Function `admin-merchant-verification-evidence`.
   - Requires a valid Rewario user JWT and the existing global `manage_marketplace` permission.
   - Accepts bounded raw file uploads and validates actual file signatures, size, MIME type and SHA-256 before storing.
