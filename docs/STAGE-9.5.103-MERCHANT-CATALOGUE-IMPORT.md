@@ -6,14 +6,15 @@ Add an easy product catalogue centre to Partners & Merchants. Both customer-faci
 ## Participant roles and customer visibility
 
 - **Customer-facing merchants:** verified merchants may have their approved store name, public business address/location and approved products shown to Rewario senders and recipients. Only fields explicitly marked public are exposed; private contact details, staff details, supplier costs and operational notes remain private.
-- **Procurement suppliers / fulfilment partners:** these businesses provide products, quotes and fulfilment for Rewario Surprises. Their business identity, store name, address, contact details and supplier catalogue are internal-only and are never shown to senders or recipients. Their products can be used in procurement workflows without appearing as a public merchant listing.
-- **Service partners:** external providers for services remain internal provider records unless a separate product decision explicitly authorises a customer-facing offer. This does not make their provider profile or address public.
+- **Procurement suppliers / fulfilment partners:** their business identity, store name, address, contact details, supplier offer details, procurement costs and internal catalogue remain private. However, Rewario may select and publish products sourced from them as **Rewario Marketplace items**, with Rewario-controlled customer-facing product content, price, availability and fulfilment terms. The customer sees Rewario as the marketplace seller/curator—not the supplier's identity or store.
+- **Service partners:** partner-supplied products or service offers may also appear as Rewario Marketplace items after Rewario review and publication approval. The partner profile, address, commercial terms and internal operational records remain private unless a distinct public-facing partner relationship is explicitly approved.
+- Product visibility and source-business visibility are separate permissions. A supplier or partner product can be public while its source participant remains private.
 - A business may hold more than one relationship only after separate role approval. Do not infer merchant visibility from supplier or partner status.
 - Public APIs and search queries must use an explicit customer-facing merchant projection/view, never return raw supplier or provider rows. RLS and server-side authorization must enforce the same boundary; hiding a field in the UI is insufficient.
 
 ## Manual listing and import experience
 
-Merchants and approved suppliers/fulfilment partners can add products manually. Manual listing includes product name, category, description, images, variants, SKU, currency, price, stock/availability, lead time and fulfilment notes. The form must adapt to role: merchant-facing price and public listing fields for merchants; confidential procurement cost, supplier offer and internal stock/lead-time fields for suppliers. Supplier-created products remain internal procurement candidates unless separately reviewed and approved as a customer-facing merchant listing.
+Merchants and approved suppliers/fulfilment partners can add products manually. Manual listing includes product name, category, description, images, variants, SKU, currency, price, stock/availability, lead time and fulfilment notes. The form must adapt to role: merchant-facing price and public listing fields for merchants; confidential procurement cost, supplier offer and internal stock/lead-time fields for suppliers. Supplier/partner products may be promoted into the Rewario Marketplace after Rewario product, pricing, availability, content-rights and fulfilment approval. Publication does not expose the source supplier/partner or convert them into a public merchant.
 
 
 1. Choose manual product entry, Shopify, WooCommerce, CSV/XLSX upload, or an existing public shop URL for guided review.
@@ -59,7 +60,7 @@ Added pure shared validation and selection helpers, including manual entry as a 
 - Detects duplicate source product IDs.
 - Supports select-all and individual selection.
 - Manual products enter the same staged review process.
-- Customer-facing merchant storefronts, addresses and products are distinguishable from internal supplier and service-partner records.
+- Merchant storefront/address visibility is separated from supplier/partner identity privacy. Supplier/partner-sourced products may be eligible for Rewario-branded public marketplace publication after Rewario approval, without exposing the source business.
 - Publication eligibility requires item approval, merchant approval, verified fulfilment and known stock.
 - Includes Deno regression tests.
 
