@@ -22,4 +22,4 @@
 
 ## Verification
 
-The 68-migration clean bootstrap, Stage 9.5.130 SQL smoke test, Edge Function type checks and browser JavaScript syntax checks are registered in CI. This stage is not considered verified until the latest CI run passes.
+The 68-migration clean bootstrap, Stage 9.5.130 SQL smoke test and production release smoke contract passed in CI run 50678272797. Shared Edge Function type checks and browser JavaScript syntax checks passed in run 50678277664. Database/storage, recipient notification and SEO checks also passed in runs 50678277586, 50678277569 and 50678277570. No production migration or deployment was performed.
