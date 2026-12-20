@@ -93,6 +93,7 @@ DECLARE
   v_design record;
 BEGIN
   IF p_actor_user_id IS NULL
+    OR p_action_code IS NULL
     OR p_action_code NOT IN (
       'specification_readiness_enabled','specification_readiness_disabled',
       'print_option_visibility_enabled','print_option_visibility_disabled',
