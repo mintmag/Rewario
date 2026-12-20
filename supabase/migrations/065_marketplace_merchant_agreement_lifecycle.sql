@@ -731,7 +731,7 @@ BEGIN
     RAISE EXCEPTION 'A termination reason and valid agreement ID are required.' USING ERRCODE='22023';
   END IF;
 
-  SELECT merchant_id INTO v_merchant_id FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id;
+  SELECT agreement_lookup.merchant_id INTO v_merchant_id FROM public.marketplace_merchant_agreements AS agreement_lookup WHERE agreement_lookup.id=p_agreement_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Agreement was not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
   SELECT * INTO v_agreement FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id FOR UPDATE;
