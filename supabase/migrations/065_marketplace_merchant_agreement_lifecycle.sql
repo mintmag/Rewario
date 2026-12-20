@@ -248,7 +248,9 @@ BEGIN
       WHERE idempotency_key = p_idempotency_key FOR UPDATE;
     IF NOT FOUND OR v_session.uploaded_by_admin_user_id <> p_admin_user_id
        OR v_session.payload_hash <> p_payload_hash
-       OR v_session.merchant_id <> p_merchant_id THEN
+       OR v_session.merchant_id <> p_merchant_id
+       OR v_session.upload_kind <> p_upload_kind
+       OR v_session.agreement_id IS DISTINCT FROM p_agreement_id THEN
       RAISE EXCEPTION 'Agreement upload idempotency key was used for a different request.' USING ERRCODE = '22023';
     END IF;
     RETURN QUERY SELECT v_session.id, v_session.session_status,
