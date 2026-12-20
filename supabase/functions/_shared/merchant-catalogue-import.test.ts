@@ -16,7 +16,7 @@ Deno.test("manual product entry uses the same safe staged catalogue contract", (
   assert(item.source === "manual" && item.status === "staged", "Manual products must enter staging.");
 });
 Deno.test("only customer-facing merchants expose storefronts and addresses", () => {
-  const merchant = getCatalogueParticipantVisibility("customer_facing_merchant");
+  const merchant = getCatalogueParticipantVisibility("customer_facing_merchant", true);
   const supplier = getCatalogueParticipantVisibility("procurement_supplier");
   const servicePartner = getCatalogueParticipantVisibility("service_partner");
   const pendingMerchant = getCatalogueParticipantVisibility("customer_facing_merchant");
