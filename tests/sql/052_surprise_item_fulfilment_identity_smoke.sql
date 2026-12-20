@@ -89,9 +89,17 @@ BEGIN
   END IF;
 
   IF NOT has_column_privilege('authenticated', 'public.surprise_order_items', 'product_name_snapshot', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.surprise_order_items_customer', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.surprise_order_items', 'SELECT')
      OR has_column_privilege('authenticated', 'public.surprise_order_items', 'supplier_id', 'SELECT')
      OR has_column_privilege('authenticated', 'public.surprise_order_items', 'supplier_name_snapshot', 'SELECT')
      OR has_column_privilege('authenticated', 'public.surprise_order_items', 'supplier_offer_id', 'SELECT')
+     OR EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'public'
+         AND table_name = 'surprise_order_items_customer'
+         AND column_name IN ('supplier_id', 'supplier_offer_id', 'supplier_name_snapshot', 'item_fulfilment_notes')
+     )
   THEN
     RAISE EXCEPTION 'Customer column grants expose supplier data or hide public item data';
   END IF;
