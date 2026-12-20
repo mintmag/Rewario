@@ -248,7 +248,7 @@ COMMENT ON FUNCTION public.create_supplier_onboarding_atomic(UUID,TEXT,UUID,TEXT
 
 COMMIT;
 
-     OR v_business_email IS NULL OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+     OR v_business_email IS NULL OR length(v_business_email)>254 OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
      OR (v_business_phone IS NOT NULL AND length(v_business_phone) NOT BETWEEN 7 AND 30)
      OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
      OR (v_address IS NOT NULL AND length(v_address)>500) THEN
