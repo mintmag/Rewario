@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS public.marketplace_merchant_invitations (
   accepted_at TIMESTAMPTZ,
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK ((invitation_status='accepted') = (accepted_at IS NOT NULL AND accepted_by_user_id IS NOT NULL))
+  CHECK ((invitation_status='accepted' AND accepted_at IS NOT NULL AND accepted_by_user_id IS NOT NULL)
+      OR (invitation_status<>'accepted' AND accepted_at IS NULL AND accepted_by_user_id IS NULL))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS marketplace_merchant_pending_invite_email_idx
@@ -124,7 +125,7 @@ BEGIN
   IF p_actor_user_id IS NULL OR p_merchant_id IS NULL
      OR v_target_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
      OR length(v_target_email) > 254
-     OR p_target_role NOT IN ('merchant_owner','merchant_admin','catalog_manager','store_manager','viewer')
+     OR p_target_role IS NULL OR p_target_role NOT IN ('merchant_owner','merchant_admin','catalog_manager','store_manager','viewer')
      OR p_token_hash IS NULL OR p_token_hash !~ '^[a-f0-9]{64}$'
      OR p_expires_at IS NULL OR p_expires_at <= now()+interval '15 minutes'
      OR p_expires_at > now()+interval '7 days'
