@@ -258,3 +258,37 @@ The approved integrated champagne-gold ribbon-R emblem is part of the premium Re
 - The opened interior has two designed panels: left for the sender's dedication/message; right for the gift presentation and secure reveal/redeem guidance. The exterior cover, interior spread, back, centre fold/spine, envelope and seal are separate design surfaces.
 - The same book-fold visual language applies to the digital reveal experience while retaining accessible reduced-motion and non-animated presentation paths.
 - Physical production must use verified print specifications for dimensions, fold/score, bleed, safe margins, stock, finish and compatible envelope/packaging. Concept artwork must never be treated as a production-ready print file or used to invent dimensions/prices.
+
+
+## 19. Everyday value services — core Rewario product line
+
+Airtime, data and bill/value services are core Rewario services, not optional gifting add-ons and not displaced by Gifts or Surprises.
+
+- Preserve the standalone customer journeys for mobile airtime top-up and mobile data bundle purchase across supported Nigerian networks.
+- Preserve operator/network and product catalogue selection, recipient phone number validation, amount/bundle selection, price/fee disclosure, confirmation, payment, fulfilment, receipt and transaction history.
+- Keep supported electricity, television subscription, internet and other approved bill/value categories as independently configurable service categories; do not imply a provider/category is live until its integration and commercial configuration are verified.
+- Maintain a provider abstraction with a primary and approved backup provider where configured. Provider selection, routing, timeouts, retries, reconciliation and failover must be explicit, idempotent and auditable. Never duplicate a successful top-up because a client or provider timed out.
+- Treat provider callbacks and transaction verification as authoritative; do not show success based only on a browser redirect or an unverified provider response.
+- Use an atomic transaction state machine and durable fulfilment/reconciliation records. Distinguish pending, processing, successful, failed, reversed, refunded and unknown/needs-reconciliation states. An uncertain provider outcome must be reconciled before a retry can create another charge or fulfilment.
+- Preserve NGN kobo arithmetic, transparent fees, clear pre-confirmation totals, safe payment handling and customer support references.
+- Rewario Gifts redemption may route eligible value into airtime, data or other configured value services, but must use the gift ledger and redemption authorisation rules; ordinary customer top-ups use the normal VTU purchase flow. Do not conflate Rewario Credit, gift balances, rewards points and ordinary payment balances.
+- Admin operations must support network/product availability, pricing/fees, provider health, limits, transaction lookup, controlled retry/reversal and reconciliation with strict role permissions and audit.
+- These services remain visible in the master product roadmap and must receive their own integration, failure-recovery, security and operational test coverage.
+
+## 20. Corporate card gifting and corporate design studio
+
+Corporate gifting is an approved Rewario capability and must not be reduced to a company logo text field on a personal gift.
+
+- Provide a corporate identity/profile for each verified organisation: legal/display name, approved logo assets, brand colour palette, approved sender identities, billing/contact settings and authorised administrators.
+- Provide a corporate card design studio for both digital inner gift cards and physical book-fold cards. Digital envelope, inner card and physical print card remain separate design families.
+- Let an authorised corporate user select or upload a company logo, company name, approved brand colours, campaign/event identity and message. Support layout-safe logo placement, contrast/accessibility checks, crop/fit preview and brand-preserving templates; uploaded logos must be validated and stored privately until approved.
+- Support organisation-specific reusable templates and campaign variants, including employee appreciation, customer appreciation, milestones, onboarding, celebrations, seasonal campaigns and partner recognition.
+- Preserve Rewario's premium brand identity while allowing controlled corporate co-branding. Corporate artwork must not replace or counterfeit the Rewario ribbon-R signature, payment/security instructions or required service disclosures.
+- Support single-recipient and bulk gifting workflows with recipient import, field validation, duplicate detection, preview/sample send, approval before dispatch and per-recipient status tracking. Do not expose one recipient's details or gift credentials to another recipient.
+- Add corporate budgets, spend limits, cost centres/campaign references, quote/fee summaries, payment authorisation, maker-checker approvals, role-scoped administrators and immutable activity/audit history.
+- Support per-recipient gift values and eligible redemption rules while preserving the same protected reveal PIN, separate redemption secret, gift ledger, expiry/refund and notification rules used by individual Gifts.
+- Provide corporate reporting for sent, delivered, opened, redeemed, remaining value, failed/returned/refunded and campaign-level spend, with privacy-aware export permissions.
+- Corporate users must not receive Super Admin or unrestricted platform access. Organisation membership, roles, approvals, data isolation and access revocation are server-enforced.
+- Corporate physical card production must use the same verified size/print/packaging/quote gates as other Surprises orders; no bulk print or delivery promise is made until capacity and pricing are confirmed.
+- No corporate logo or campaign asset may be publicly displayed without explicit organisation approval and publication controls.
+
