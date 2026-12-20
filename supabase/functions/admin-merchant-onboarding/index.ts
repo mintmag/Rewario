@@ -17,11 +17,12 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const key = request.headers.get("Idempotency-Key")?.trim() ?? "";
   if (!UUID_PATTERN.test(key)) return badRequestResponse("A valid Idempotency-Key UUID is required.", { requestId: context.requestId });
-  const length = Number(request.headers.get("Content-Length") ?? "0");
-  if (Number.isFinite(length) && length > 4096) return badRequestResponse("The onboarding request is too large.", { requestId: context.requestId });
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch { return badRequestResponse("The onboarding request could not be read.", { requestId: context.requestId }); }
+  if (new TextEncoder().encode(rawBody).byteLength > 4096) return badRequestResponse("The onboarding request is too large.", { requestId: context.requestId });
 
   let body: unknown;
-  try { body = await request.json(); } catch { return badRequestResponse("A valid JSON request body is required.", { requestId: context.requestId }); }
+  try { body = JSON.parse(rawBody); } catch { return badRequestResponse("A valid JSON request body is required.", { requestId: context.requestId }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return badRequestResponse("The onboarding request is invalid.", { requestId: context.requestId });
   const value = body as Record<string, unknown>;
   const allowed = new Set(["legalBusinessName", "publicDisplayName", "publicWebsiteUrl"]);
