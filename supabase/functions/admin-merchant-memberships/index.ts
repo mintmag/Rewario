@@ -99,7 +99,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const merchantId = typeof value.merchantId === "string" ? value.merchantId : "";
     const email = typeof value.email === "string" ? value.email.trim().toLowerCase() : "";
     const role = typeof value.role === "string" ? value.role : "";
-    if (!UUID.test(merchantId) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254 || !ROLES.has(role)) {
+    if (!UUID.test(merchantId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !ROLES.has(role)) {
       return badRequestResponse("Enter a valid email, merchant and team role.", { requestId: context.requestId });
     }
     if (isRewarioAdmin && role !== "merchant_owner") {
