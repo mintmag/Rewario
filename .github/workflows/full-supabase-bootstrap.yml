@@ -119,6 +119,9 @@ jobs:
       - name: Verify atomic customer support intake and API privilege boundaries
         run: supabase db query --file tests/sql/059_atomic_customer_support_intake_smoke.sql --output json
 
+      - name: Verify atomic customer support reply ownership and privilege boundaries
+        run: supabase db query --file tests/sql/060_atomic_customer_support_replies_smoke.sql --output json
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
