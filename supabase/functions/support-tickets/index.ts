@@ -20,12 +20,6 @@ const CATEGORIES = new Set([
   "technical","complaint","suggestion","other",
 ]);
 const CHANNELS = new Set(["in_app","whatsapp","phone","email","other"]);
-const ENTITY_TYPES = new Set([
-  "transaction","payment","gift","redemption","surprise_order","delivery",
-  "airtime","data","bill_payment","marketplace_order","corporate_campaign",
-]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 function containsSensitiveSecret(value: string): boolean {
   return /\b(?:password|passcode|one[- ]time password|otp|cvv|cvc|security code|gift reveal pin|redemption secret)\s*[:=]/i.test(value)
     || /\b(?:card number|credit card|debit card)\s*[:=]/i.test(value);
@@ -57,10 +51,12 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,ticket_reference,ticket_category,subject,priority,ticket_status,related_entity_type,related_entity_id,first_response_at,resolved_at,created_at,updated_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+      .range(offset, offset + limit);
 
     if (result.error) throw new Error("Support cases could not be loaded.");
-    const tickets = result.data ?? [];
+    const rows = result.data ?? [];
+    const hasMore = rows.length > limit;
+    const tickets = rows.slice(0, limit);
     const ids = tickets.map((ticket: { id: string }) => ticket.id);
     let messages: Record<string, unknown>[] = [];
     if (ids.length) {
@@ -84,7 +80,7 @@ const handler = createEdgeHandler(async (request, context) => {
         ...ticket,
         messages: byTicket.get(ticket.id) ?? [],
       })),
-      pagination: { limit, offset, returned: tickets.length, has_more: tickets.length === limit },
+      pagination: { limit, offset, returned: tickets.length, has_more: hasMore },
     }, "Support cases loaded.", { requestId: context.requestId, cacheControl: "no-store" });
   }
 
@@ -93,7 +89,7 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("A valid support case is required.", { requestId: context.requestId });
   }
   const body = input as Record<string, unknown>;
-  const allowed = new Set(["category","subject","message","related_entity_type","related_entity_id","preferred_contact_channel"]);
+  const allowed = new Set(["category","subject","message","preferred_contact_channel"]);
   if (Object.keys(body).some((key) => !allowed.has(key))) {
     return badRequestResponse("The request contains unsupported fields.", { requestId: context.requestId });
   }
@@ -101,15 +97,10 @@ const handler = createEdgeHandler(async (request, context) => {
   const subject = typeof body.subject === "string" ? body.subject.trim() : "";
   const message = typeof body.message === "string" ? body.message.trim() : "";
   const channel = body.preferred_contact_channel === undefined ? "in_app" : body.preferred_contact_channel;
-  const entityType = body.related_entity_type ?? null;
-  const entityId = body.related_entity_id ?? null;
 
   if (!CATEGORIES.has(category) || subject.length < 4 || subject.length > 120 ||
       message.length < 10 || message.length > 4000 ||
-      typeof channel !== "string" || !CHANNELS.has(channel) ||
-      (entityType === null) !== (entityId === null) ||
-      (entityType !== null && (typeof entityType !== "string" || !ENTITY_TYPES.has(entityType))) ||
-      (entityId !== null && (typeof entityId !== "string" || !UUID.test(entityId)))) {
+      typeof channel !== "string" || !CHANNELS.has(channel)) {
     return badRequestResponse("Check the category, subject, message and optional transaction reference.", { requestId: context.requestId });
   }
   if (containsSensitiveSecret(message)) {
@@ -121,8 +112,8 @@ const handler = createEdgeHandler(async (request, context) => {
     p_category: category,
     p_subject: subject,
     p_message: message,
-    p_related_entity_type: entityType,
-    p_related_entity_id: entityId,
+    p_related_entity_type: null,
+    p_related_entity_id: null,
     p_preferred_contact_channel: channel,
   });
   if (created.error) {
