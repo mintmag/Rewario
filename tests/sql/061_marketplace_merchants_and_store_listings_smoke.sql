@@ -36,9 +36,3 @@ BEGIN
   END IF;
 END $$;
 
-SELECT
-  true AS merchant_tables_present,
-  true AS rls_enabled,
-  true AS direct_client_access_revoked,
-  true AS service_role_access_available,
-  true AS listing_validity_guard_present;
