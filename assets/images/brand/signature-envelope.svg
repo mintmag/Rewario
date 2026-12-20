@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" role="img" aria-labelledby="title desc">
+<title id="title">Rewario signature ribbon envelope</title>
+<desc id="desc">A premium deep wine-red envelope with champagne-gold ribbon wrapping the envelope, an emerald ribbon accent and a matching wax-style Rewario seal.</desc>
+<defs>
+ <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#741D34"/><stop offset=".5" stop-color="#48121F"/><stop offset="1" stop-color="#2E0915"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF1BD"/><stop offset=".35" stop-color="#D4AF68"/><stop offset=".7" stop-color="#B88635"/><stop offset="1" stop-color="#F6D98B"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#32A56B"/><stop offset="1" stop-color="#034C2C"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="18"/></filter>
+ <radialGradient id="seal" cx="32%" cy="25%" r="80%"><stop stop-color="#A82B42"/><stop offset=".6" stop-color="#720D25"/><stop offset="1" stop-color="#310712"/></radialGradient>
+</defs>
+<ellipse cx="450" cy="535" rx="330" ry="35" fill="#16060B" opacity=".32" filter="url(#shadow)"/>
+<path d="M105 155 Q105 128 135 128 H765 Q795 128 795 158 V480 Q795 510 765 510 H135 Q105 510 105 480Z" fill="url(#wine)" stroke="#D4AF68" stroke-width="5"/>
+<path d="M111 165 L450 392 L789 165" fill="none" stroke="#A96C43" stroke-width="4" opacity=".65"/>
+<path d="M112 480 L355 292 M788 480 L545 292" fill="none" stroke="#8D4A42" stroke-width="3" opacity=".55"/>
+<path d="M110 160 L450 390 L790 160" fill="#571526" stroke="#D4AF68" stroke-width="4"/>
+<path d="M110 160 L450 390 L790 160" fill="none" stroke="#F4DCA0" stroke-opacity=".55" stroke-width="2"/>
+<!-- ribbon bands wrap the envelope body and flap -->
+<path d="M398 133 H502 V510 H398Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+<path d="M412 133 H433 V510 H412Z" fill="#FFF0B5" opacity=".35"/>
+<path d="M105 286 Q450 270 795 286 V365 Q450 350 105 365Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+<path d="M105 301 Q450 285 795 301 V319 Q450 305 105 319Z" fill="#FFF0B5" opacity=".34"/>
+<path d="M398 286 H502 V365 H398Z" fill="url(#green)" stroke="#D4AF68" stroke-width="3"/>
+<g transform="translate(450 325)">
+ <path d="M-7 -8 C-95 -104 -157 -50 -112 -8 C-84 17 -35 13 -7 4Z" fill="url(#gold)" stroke="#A87932" stroke-width="4"/>
+ <path d="M7 -8 C95 -104 157 -50 112 -8 C84 17 35 13 7 4Z" fill="url(#gold)" stroke="#A87932" stroke-width="4"/>
+ <path d="M-19 0 L-58 102 L-10 78 L0 17Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+ <path d="M19 0 L58 102 L10 78 L0 17Z" fill="url(#green)" stroke="#D4AF68" stroke-width="3"/>
+ <circle r="22" fill="url(#gold)" stroke="#A87932" stroke-width="4"/>
+</g>
+<circle cx="450" cy="390" r="62" fill="url(#seal)" stroke="#D4AF68" stroke-width="5"/>
+<circle cx="450" cy="390" r="51" fill="none" stroke="#F6D98B" stroke-opacity=".8" stroke-width="2"/>
+<g transform="translate(414 353) scale(.145)" stroke-linejoin="round">
+ <path d="M247 94 C211 52 146 38 119 65 C91 94 135 145 233 157 C251 148 260 122 247 94Z" fill="url(#gold)"/>
+ <path d="M253 94 C289 52 354 38 381 65 C409 94 365 145 267 157 C249 148 240 122 253 94Z" fill="url(#gold)"/>
+ <path d="M86 165 Q250 145 414 165 L405 219 Q390 239 365 246 C326 260 286 268 250 279 L124 304 Q91 309 79 286 L91 238 Q102 255 133 250 L350 207 L383 186 Q250 175 99 190Z" fill="url(#gold)"/>
+ <path d="M125 226 Q157 232 190 223 L190 403 Q190 425 169 427 L112 427 Q126 407 126 385Z" fill="url(#gold)"/>
+ <path d="M181 222 C250 208 335 192 381 220 C426 250 398 305 344 324 L238 350 L208 302 C254 296 318 286 338 267 C351 254 335 246 310 250 L185 276Z" fill="url(#gold)"/>
+ <path d="M156 326 C217 326 260 365 310 383 C359 401 405 385 445 359 C413 400 371 414 327 407 C272 397 226 357 175 352 L121 411 L151 352Z" fill="url(#green)" stroke="#D4AF68" stroke-width="8"/>
+</g>
+</svg>
