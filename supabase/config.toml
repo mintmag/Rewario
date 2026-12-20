@@ -152,3 +152,8 @@ verify_jwt = true
 # Independent maker-checker merchant verification decision workflow.
 [functions.admin-merchant-verification-decisions]
 verify_jwt = true
+
+
+# Private merchant agreement issuance, signature verification and activation gates.
+[functions.admin-merchant-agreements]
+verify_jwt = true
