@@ -26,12 +26,13 @@ const handler = createEdgeHandler(async (request, context) => {
   if (productResult.error) throw new Error("Product availability could not be checked.");
   if (!productResult.data) return badRequestResponse("This product is not currently available in the Rewario Marketplace.", { requestId: context.requestId });
 
-  const [countryResult, stateResult] = await Promise.all([
-    service.from("countries").select("id,iso2,name").eq("iso2", "NG").eq("is_active", true).maybeSingle(),
-    service.from("states").select("id,code,name").eq("is_active", true).order("name", { ascending: true }),
-  ]);
-  if (countryResult.error || stateResult.error || !countryResult.data) throw new Error("Location options could not be loaded.");
-  const states = (stateResult.data ?? []).filter((row) => true);
+  const countryResult = await service.from("countries").select("id,iso2,name")
+    .eq("iso2", "NG").eq("is_active", true).maybeSingle();
+  if (countryResult.error || !countryResult.data) throw new Error("Location options could not be loaded.");
+  const stateResult = await service.from("states").select("id,code,name")
+    .eq("country_id", countryResult.data.id).eq("is_active", true).order("name", { ascending: true });
+  if (stateResult.error) throw new Error("Location options could not be loaded.");
+  const states = stateResult.data ?? [];
   let cities: { id: string; name: string; slug: string }[] = [];
   let stores: { id: string; merchant_id: string; store_name: string; address_line_1: string; address_line_2: string | null; city_id: string; postal_code: string | null; public_phone: string | null }[] = [];
   if (stateCode) {
@@ -99,7 +100,7 @@ const handler = createEdgeHandler(async (request, context) => {
       availability_checked_at: listing.availability_checked_at,
       valid_until: listing.valid_until,
     }];
-  }).sort((a, b) => Number(BigInt(a.price.amount_minor) - BigInt(b.price.amount_minor)));
+  }).sort((a, b) => { const left = BigInt(a.price.amount_minor); const right = BigInt(b.price.amount_minor); return left < right ? -1 : left > right ? 1 : 0; });
 
   return successResponse({
     product: { id: productResult.data.id, name: productResult.data.product_name },
