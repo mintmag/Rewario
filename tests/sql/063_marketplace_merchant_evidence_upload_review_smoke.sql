@@ -39,9 +39,10 @@ BEGIN
   END IF;
 
   IF NOT has_table_privilege('service_role','public.marketplace_merchant_verification_upload_sessions','SELECT')
-     OR NOT has_table_privilege('service_role','public.marketplace_merchant_verification_upload_sessions','INSERT')
-     OR NOT has_table_privilege('service_role','public.marketplace_merchant_verification_upload_sessions','UPDATE') THEN
-    RAISE EXCEPTION 'Service role is missing evidence upload session privileges';
+     OR has_table_privilege('service_role','public.marketplace_merchant_verification_upload_sessions','INSERT')
+     OR has_table_privilege('service_role','public.marketplace_merchant_verification_upload_sessions','UPDATE')
+     OR has_table_privilege('service_role','public.marketplace_merchant_verification_upload_sessions','DELETE') THEN
+    RAISE EXCEPTION 'Evidence upload session writes must be available only through atomic RPCs';
   END IF;
 
   SELECT public, file_size_limit INTO v_bucket_public, v_bucket_limit
