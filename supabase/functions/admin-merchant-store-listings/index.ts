@@ -92,6 +92,8 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("merchant_status", "active").eq("verification_status", "verified").eq("agreement_status", "signed")
       .order("public_display_name", { ascending: true }).limit(300);
     if (merchantId) merchantQuery = merchantQuery.eq("id", merchantId);
+    const countryResult = await service.from("countries").select("id").eq("iso2", "NG").eq("is_active", true).maybeSingle();
+    if (countryResult.error || !countryResult.data) throw new Error("Nigerian location options could not be loaded.");
     const [merchantResult, productResult, stateResult] = await Promise.all([
       merchantQuery,
       service.from("marketplace_products")
@@ -99,7 +101,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("product_status", "published").eq("is_marketplace_eligible", true)
         .order("product_name", { ascending: true }).limit(500),
       service.from("states").select("id,code,name")
-        .eq("is_active", true).order("name", { ascending: true }).limit(100),
+        .eq("country_id", countryResult.data.id).eq("is_active", true).order("name", { ascending: true }).limit(100),
     ]);
     if (merchantResult.error || productResult.error || stateResult.error) throw new Error("The store and listing workspace could not be loaded.");
     const merchants = merchantResult.data ?? [];
