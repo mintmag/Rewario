@@ -34,7 +34,7 @@ async function load(append = false) {
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true; more.hidden = !hasMore;
-    onboardingPanel.hidden = false;
+    onboardingPanel.hidden = !payload.data.capabilities?.onboarding;
     evidencePanel.hidden = false;
     pageLabel.textContent = offset + " of " + (payload.data.page?.total ?? offset) + " merchant records"; content.hidden = false;
     announce(payload.data.items.length ? "Merchant governance register loaded." : "No merchants match this filter.");
@@ -140,7 +140,7 @@ async function loadEvidence() {
         evidenceCell(item.createdAt ? new Date(item.createdAt).toLocaleString() : "—"),
         evidenceCell(item.reviewedAt ? (item.reviewNote || "Reviewed") : "Not reviewed"));
       const actions = document.createElement("td");
-      if (item.status === "submitted") {
+      if (item.status === "submitted" && payload.data.capabilities?.review) {
         for (const decision of ["accepted", "rejected"]) {
           const button = document.createElement("button");
           button.type = "button"; button.className = "admin-button admin-button--secondary merchant-evidence-action";
@@ -149,7 +149,7 @@ async function loadEvidence() {
           actions.append(button);
         }
       } else {
-        actions.textContent = "No further action";
+        actions.textContent = item.status === "submitted" ? "Awaiting an authorised evidence reviewer" : "No further action";
       }
       tr.append(actions); fragment.append(tr);
     }
