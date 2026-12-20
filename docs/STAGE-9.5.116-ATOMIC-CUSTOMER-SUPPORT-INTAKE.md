@@ -12,8 +12,8 @@ This stage reuses that schema rather than creating a duplicate ticketing databas
 - Added a service-role-only database function that creates the ticket, initial customer message and creation event in one transaction.
 - Added authenticated `support-tickets` Edge Function for customer case creation and paginated case history.
 - The verified JWT supplies the customer ID; request-body user IDs are rejected as unsupported.
-- Case history explicitly filters to the authenticated owner and excludes internal notes.
-- Added persistent per-user/IP rate limiting, strict field allow-lists, bounded input, related-entity type/UUID validation and basic secret-submission blocking.
+- Case history explicitly filters to the authenticated owner and excludes internal notes. Pagination fetches one extra row to determine whether another page exists.
+- Added persistent per-user/IP rate limiting, strict field allow-lists, bounded input and basic secret-submission blocking. Transaction linking is deliberately not exposed yet: a safe owner-verified lookup for every transaction family must be implemented before accepting customer-supplied record IDs.
 - Added the browser support service wrapper and JWT-only GET request.
 - Configured JWT verification and added the function/migration to shared CI path and typecheck declarations.
 
@@ -27,7 +27,7 @@ This stage reuses that schema rather than creating a duplicate ticketing databas
 
 ## Not yet delivered
 
-This is the first backend slice, not a complete support system. Customer-facing support pages, customer reply API, staff case workspace, assignment/status/escalation actions, SLA worker, secure attachments, help-centre CMS, regional contact-management API and live WhatsApp/email/telephone integrations remain subsequent stages.
+This is the first backend slice, not a complete support system. Customer replies, staff case workspace, assignment/status/escalation actions, SLA worker, secure attachments, help-centre CMS, regional contact-management API, transaction-owner lookup and live WhatsApp/email/telephone integrations remain subsequent stages.
 
 ## Verification boundary
 
