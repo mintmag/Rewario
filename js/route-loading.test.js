@@ -10,7 +10,7 @@ async function read(path) {
 
 Deno.test("public homepage stays static-first and does not load authenticated application modules", async () => {
   const html = await read("../index.html");
-  assertIncludes(html, '<h1>Make every gift feel personal.</h1>', "server-readable primary heading");
+  assertIncludes(html, '<h1>A more beautiful way to make someone feel remembered.</h1>', "server-readable primary heading");
   assertIncludes(html, 'type="module" src="/js/pwa.js"', "optional PWA enhancement");
   assertExcludes(html, 'src="/js/app.js"', "customer dashboard bundle");
   assertExcludes(html, 'src="/js/supabase.js"', "Supabase client");
