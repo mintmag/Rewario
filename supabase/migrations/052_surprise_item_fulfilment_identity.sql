@@ -241,7 +241,31 @@ GRANT SELECT (
   currency_code,
   item_personalisation,
   created_at
-) ON public.surprise_order_items TO authenticated;
+ ) ON public.surprise_order_items TO authenticated;
+
+-- A stable customer-safe projection avoids accidental SELECT * attempts over
+-- internal supplier columns while preserving the sender's own-order RLS.
+CREATE OR REPLACE VIEW public.surprise_order_items_customer
+WITH (security_invoker = true)
+AS
+SELECT
+  id,
+  order_id,
+  product_id,
+  variant_id,
+  product_name_snapshot,
+  variant_name_snapshot,
+  product_description_snapshot,
+  quantity,
+  unit_price_minor,
+  line_total_minor,
+  currency_code,
+  item_personalisation,
+  created_at
+FROM public.surprise_order_items;
+
+REVOKE ALL ON public.surprise_order_items_customer FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.surprise_order_items_customer TO authenticated;
 
 ALTER TABLE public.surprise_item_fulfilment_identities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_item_fulfilment_checkpoints ENABLE ROW LEVEL SECURITY;
