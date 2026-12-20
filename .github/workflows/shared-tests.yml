@@ -35,6 +35,8 @@ on:
       - "supabase/functions/support-tickets/**"
       - "supabase/functions/admin-support-queue/**"
       - "supabase/functions/admin-marketplace-catalogue/**"
+      - "supabase/functions/list-marketplace-product-stores/**"
+      - "supabase/migrations/061_marketplace_merchants_and_store_listings.sql"
       - "supabase/migrations/059_atomic_customer_support_intake.sql"
       - "tests/sql/059_atomic_customer_support_intake_smoke.sql"
       - "js/services/support.service.js"
