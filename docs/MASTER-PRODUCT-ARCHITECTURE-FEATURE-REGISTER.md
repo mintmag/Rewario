@@ -83,6 +83,19 @@ The envelope is a real product experience, not merely a decorative icon or a fla
 - Include preview/proof and approval/revision workflow before print production where applicable.
 - Keep print specifications, stock/finish, size, sides, print method, copy count, setup and additional-copy costs as explicit configurable options; do not invent or silently assume prices.
 
+
+### 3.2.1 Physical card collection and selectable sizes
+- The physical card collection must carry the same Rewario gift-card brand identity used across Rewario Gifts; it is not a separate greeting-card brand.
+- Offer a curated, expandable collection of occasion-led designs, including birthday, romantic/anniversary, appreciation, congratulations, wedding, inspirational/heartfelt, corporate and seasonal themes.
+- The sender must be able to choose a physical size tier: **Standard**, **Large**, **Giant** or **Mega-Giant**. These are customer-facing labels; actual dimensions are configured per active print specification and must be confirmed by print operations before publication.
+- A card design and print-size option are separate choices. The catalogue must explicitly declare supported size/finish/stock combinations; do not assume every design can be produced at every size.
+- Show a responsive preview, selected size label and actual configured dimensions before checkout. Device preview is proportional, not a promise of on-screen physical scale.
+- Mega-Giant formats require confirmed print capability, compatible protective packaging and delivery handling/cost configuration before becoming selectable.
+- Preserve immutable design/version, personalisation and print-option snapshots on the order. A later catalogue edit must not alter an existing order.
+- Never silently substitute, reduce, fold, trim or downgrade a selected format. If unavailable, request a new customer choice and re-quote.
+- Physical envelope, seal, protective packaging and outer delivery packaging remain separate production choices. Digital envelope artwork/animation is not a physical print specification.
+- See docs/STAGE-9.5.87-PHYSICAL-CARD-COLLECTION-AND-SIZE-SELECTION.md for the binding sender journey, data boundaries, production requirements and acceptance criteria.
+
 ### 3.3 Physical envelope, packaging and presentation
 - Physical envelope design is a first-class design/fulfilment requirement, distinct from the digital envelope animation.
 - Support physical envelope/presentation choices compatible with the selected card and order type.
