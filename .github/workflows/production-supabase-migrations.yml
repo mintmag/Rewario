@@ -45,7 +45,36 @@ jobs:
           set -euo pipefail
           test -n "${SUPABASE_ACCESS_TOKEN}" || { echo "Missing SUPABASE_ACCESS_TOKEN repository/environment secret." >&2; exit 1; }
           test -n "${SUPABASE_DB_URL}" || { echo "Missing SUPABASE_DB_URL production environment secret. Use the Supabase Session pooler connection string (IPv4-compatible, port 5432)." >&2; exit 1; }
-          [[ "${SUPABASE_DB_URL}" =~ ^postgres(ql)?://postgres\.ujlsnfmraoawtjtgbshl:[^@]+@[^/]+\.pooler\.supabase\.com:5432/postgres(\?.*)?$ ]] || { echo "SUPABASE_DB_URL must be the Session pooler URI for the configured Rewario project, using port 5432." >&2; exit 1; }
+          test "${SUPABASE_PROJECT_REF}" = "ujlsnfmraoawtjtgbshl"
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, unquote
+
+          raw = os.environ["SUPABASE_DB_URL"].strip()
+          try:
+              parsed = urlsplit(raw)
+              username = unquote(parsed.username or "")
+              valid = (
+                  parsed.scheme in ("postgres", "postgresql")
+                  and parsed.hostname is not None
+                  and parsed.hostname.endswith(".pooler.supabase.com")
+                  and parsed.port == 5432
+                  and parsed.path == "/postgres"
+                  and username == "postgres.ujlsnfmraoawtjtgbshl"
+                  and bool(parsed.password)
+                  and not any(ch.isspace() for ch in raw)
+              )
+          except ValueError:
+              valid = False
+
+          if not valid:
+              raise SystemExit(
+                  "SUPABASE_DB_URL is not a valid Rewario Session pooler URI. "
+                  "Use the Session pooler (port 5432), username postgres.<project-ref>, "
+                  "database postgres. The secret value was not printed."
+              )
+          print("Session pooler URL structure and project target validated.")
+          PY
           test "${SUPABASE_PROJECT_REF}" = "ujlsnfmraoawtjtgbshl"
           supabase --version
           supabase config validate --output-format json
