@@ -13,7 +13,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
-  await requireAnyPermission(user.id, ["manage_marketplace", "propose_marketplace_verification_decisions", "approve_marketplace_verification_decisions", "manage_marketplace_agreements", "verify_marketplace_agreements", "activate_marketplace_merchants", "terminate_marketplace_agreements"], service, { scopeType: "global", scopeId: "*" });
+  await requireAnyPermission(user.id, ["manage_marketplace", "propose_marketplace_verification_decisions", "approve_marketplace_verification_decisions", "manage_marketplace_agreements", "verify_marketplace_agreements", "activate_marketplace_merchants", "terminate_marketplace_agreements", "manage_marketplace_memberships"], service, { scopeType: "global", scopeId: "*" });
   await requireRateLimit({ policy: POLICY, identifier: user.id + ":" + getRequestIpIdentifier(request), store: createSupabaseRateLimitStore(service) });
 
   const authorization = await getUserAuthorization(user.id, service, { scopeType: "global", scopeId: "*" });
