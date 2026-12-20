@@ -42,7 +42,7 @@ The production migration release is manual and guarded:
 1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
 2. Open Actions → Rewario Production Supabase Migration Release.
 3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
-4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 57 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 58 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
 
 Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
 
@@ -170,3 +170,8 @@ Confirmed the physical-card brand and catalogue contract: the physical card coll
 ## Stage 9.5.88 — Customer-safe physical card catalogue API
 
 Added migration 057 with explicit Standard, Large, Giant and Mega-Giant physical print size tiers and a customer-publication gate that defaults off. Added a rate-limited customer-safe catalogue endpoint returning published physical-surprise designs, eligible configured print specifications and compatible card-only packaging metadata without exposing internal print/packaging costs. Final retail pricing remains quote-required and no unverified card designs, dimensions or prices are seeded. Clean-bootstrap verification now expects 57 migrations and checks the catalogue access boundary. No hosted Supabase migration or Edge Function deployment is claimed.
+
+
+## Stage 9.5.89 — Admin Physical Card Catalogue Manager
+
+Added the privileged physical-card catalogue manager for design publication, print-specification production readiness and customer-selectable print options. Every change is recorded atomically with its audit event. Customer visibility requires an active published physical-card design and an active NG/NGN print option linked to an explicitly verified production-ready specification. No print dimensions, supplier capabilities, designs or prices are invented. See [Stage 9.5.89](docs/STAGE-9.5.89-ADMIN-PHYSICAL-CARD-CATALOGUE-MANAGER.md). No production Supabase migration or Edge Function deployment is claimed.
