@@ -82,6 +82,16 @@ The envelope is a real product experience, not merely a decorative icon or a fla
 - Preserve the sender's chosen design and content in an immutable order-time snapshot so later catalogue edits do not alter an existing order.
 - Include preview/proof and approval/revision workflow before print production where applicable.
 - Keep print specifications, stock/finish, size, sides, print method, copy count, setup and additional-copy costs as explicit configurable options; do not invent or silently assume prices.
+- Offer sender-selectable Standard, Large, Giant and Mega-Giant tiers, each backed by actual configured millimetre dimensions and an active print specification.
+- A print option must be explicitly customer-selectable before appearing in the catalogue; existing and newly created options default to hidden until production capability is confirmed.
+- The customer-safe catalogue API must not expose internal base costs, setup fees, supplier information or production notes. Final retail price is resolved only by the trusted quote workflow after all selections and destination are known.
+
+### 3.2.1 Customer-safe catalogue delivery
+- Browse published designs that explicitly support the physical_surprise context; digital-only designs must never appear as printable cards.
+- Return only active NG/NGN print options linked to active specifications, and only when the customer-publication gate is enabled.
+- Include actual configured dimensions, orientation, stock, finish, sides, fold, bleed and safe-margin details so senders can compare physical formats accurately.
+- Do not expose internal printing or packaging cost columns through direct table access; the public catalogue is a narrow server-side projection. A quote is still required before checkout.
+- Do not publish fabricated sample cards, prices or production dimensions. An empty catalogue is a valid safe state until approved artwork and production options are configured.
 
 ### 3.3 Physical envelope, packaging and presentation
 - Physical envelope design is a first-class design/fulfilment requirement, distinct from the digital envelope animation.
