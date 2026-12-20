@@ -10,6 +10,7 @@ on:
       - "tests/sql/payment_event_claim_fencing.sh"
       - "tests/sql/payment_event_retry_exhaustion.sh"
       - "tests/sql/payment_checkout_initialization_fencing.sh"
+      - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -88,6 +89,9 @@ jobs:
 
       - name: Prove provider checkout initialization is fenced against duplicate sessions
         run: bash tests/sql/payment_checkout_initialization_fencing.sh
+
+      - name: Verify unique Surprise item identities and ordered fulfilment checkpoints
+        run: supabase db query --file tests/sql/052_surprise_item_fulfilment_identity_smoke.sql --output json
 
       - name: Stop local Supabase stack
         if: always()
