@@ -36,13 +36,20 @@ CREATE TABLE IF NOT EXISTS public.marketplace_merchant_stores (
   UNIQUE (merchant_id, store_reference)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS marketplace_product_variant_id_product_unique_idx
+  ON public.marketplace_product_variants(id, product_id);
+
 CREATE TABLE IF NOT EXISTS public.marketplace_merchant_product_listings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   store_id UUID NOT NULL REFERENCES public.marketplace_merchant_stores(id) ON DELETE RESTRICT,
   product_id UUID NOT NULL REFERENCES public.marketplace_products(id) ON DELETE RESTRICT,
   variant_id UUID REFERENCES public.marketplace_product_variants(id) ON DELETE RESTRICT,
   listing_reference TEXT NOT NULL UNIQUE,
-  retail_price_minor BIGINT NOT NULL CHECK (retail_price_minor >= 0),
+  CONSTRAINT marketplace_merchant_listing_variant_product_fk
+    FOREIGN KEY (variant_id, product_id)
+    REFERENCES public.marketplace_product_variants(id, product_id)
+    ON DELETE RESTRICT,
+  retail_price_minor BIGINT NOT NULL CHECK (retail_price_minor BETWEEN 0 AND 9007199254740991),
   currency_code CHAR(3) NOT NULL REFERENCES public.currencies(currency_code),
   availability_status TEXT NOT NULL DEFAULT 'unknown'
     CHECK (availability_status IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')),
