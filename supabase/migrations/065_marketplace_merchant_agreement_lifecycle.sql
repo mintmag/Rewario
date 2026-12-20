@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS public.marketplace_merchant_agreements (
       AND signed_document_original_file_name IS NOT NULL
       AND signed_document_sha256 ~ '^[a-f0-9]{64}
   CONSTRAINT merchant_agreement_expiry_pair_check CHECK (
-    (agreement_status = 'expired' AND expired_by_admin_user_id IS NOT NULL AND expired_at IS NOT NULL)
+    (agreement_status = 'expired' AND expires_at IS NOT NULL AND expired_by_admin_user_id IS NOT NULL AND expired_at IS NOT NULL)
     OR
     (agreement_status <> 'expired' AND expired_by_admin_user_id IS NULL AND expired_at IS NULL)
   ),
@@ -368,7 +368,8 @@ BEGIN
   IF v_session.upload_kind = 'issued_document' THEN
     IF v_merchant.verification_status <> 'verified'
        OR v_merchant.merchant_status NOT IN ('pending','inactive')
-       OR v_merchant.agreement_status NOT IN ('not_signed','expired') THEN
+       OR v_merchant.agreement_status NOT IN ('not_signed','expired')
+       OR (v_session.agreement_expires_at IS NOT NULL AND v_session.agreement_expires_at <= now()) THEN
       RAISE EXCEPTION 'Merchant state changed before agreement issue.' USING ERRCODE = '22023';
     END IF;
 
@@ -417,6 +418,8 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND OR v_agreement.agreement_status <> 'issued'
+       OR v_merchant.verification_status <> 'verified'
+       OR v_merchant.merchant_status NOT IN ('pending','inactive')
        OR v_merchant.agreement_status <> 'pending' THEN
       RAISE EXCEPTION 'Agreement is no longer awaiting a signed copy.' USING ERRCODE = '22023';
     END IF;
@@ -754,6 +757,11 @@ COMMIT;
       AND signed_on IS NOT NULL
       AND signed_copy_uploaded_by_admin_user_id IS NOT NULL
       AND signed_copy_received_at IS NOT NULL)
+  ),
+  CONSTRAINT merchant_agreement_signed_state_check CHECK (
+    (agreement_status = 'issued' AND signed_document_path IS NULL)
+    OR (agreement_status IN ('signed_copy_received','signed') AND signed_document_path IS NOT NULL)
+    OR agreement_status IN ('expired','terminated')
   ),
   CONSTRAINT merchant_agreement_verification_pair_check CHECK (
     (agreement_status = 'signed' AND verified_by_admin_user_id IS NOT NULL AND verified_at IS NOT NULL)
