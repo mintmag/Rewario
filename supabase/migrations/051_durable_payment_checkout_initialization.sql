@@ -124,8 +124,8 @@ BEGIN
     RAISE EXCEPTION 'Invalid checkout initialization claim parameters';
   END IF;
 
-  SELECT p, pp.provider_code
-    INTO v_payment, v_provider_code
+  SELECT p.*
+    INTO v_payment
     FROM public.payment_transactions AS p
     JOIN public.payment_providers AS pp ON pp.id = p.provider_id
    WHERE p.id = p_payment_id
@@ -137,6 +137,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Payment is not eligible for checkout initialization';
   END IF;
+
+  SELECT pp.provider_code
+    INTO v_provider_code
+    FROM public.payment_providers AS pp
+   WHERE pp.id = v_payment.provider_id;
 
   v_expected_provider_reference :=
     COALESCE(v_payment.provider_reference, v_payment.merchant_reference);
