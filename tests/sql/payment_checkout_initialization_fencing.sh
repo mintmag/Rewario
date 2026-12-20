@@ -7,10 +7,13 @@ USER_ID=""
 PAYMENT_ID=""
 
 cleanup() {
+  "${PSQL[@]}" -c "UPDATE private.service_launch_config SET launch_state = 'disabled' WHERE service_code = 'digital_gift_cards';" >/dev/null 2>&1 || true
   if [[ -n "$PAYMENT_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM private.payment_checkout_initializations WHERE payment_id = '$PAYMENT_ID'; DELETE FROM public.payment_transactions WHERE id = '$PAYMENT_ID';" >/dev/null 2>&1 || true; fi
   if [[ -n "$USER_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM public.credit_ledger_entries WHERE user_id = '$USER_ID'; DELETE FROM public.credit_accounts WHERE user_id = '$USER_ID'; DELETE FROM auth.users WHERE id = '$USER_ID';" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
+
+"${PSQL[@]}" -c "UPDATE private.service_launch_config SET launch_state = 'enabled' WHERE service_code = 'digital_gift_cards';"
 
 FIXTURE="$("${PSQL[@]}" <<'SQL'
 WITH u AS (
