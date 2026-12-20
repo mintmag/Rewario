@@ -128,7 +128,10 @@ function renderTeam() {
     const state = invitation.invitation_status === "pending" && Date.parse(invitation.expires_at) <= Date.now() ? "expired" : invitation.invitation_status;
     name.textContent = invitation.target_email; small.textContent = invitation.member_role.replaceAll("_", " ") + " · " + state + " · Expires " + new Date(invitation.expires_at).toLocaleString();
     details.append(name, small); row.append(details);
-    if (state === "pending" && teamData.capabilities?.revoke) {
+    const canRevokeInvitation = teamData.capabilities?.revoke &&
+      (currentMembership.member_role === "merchant_owner" ||
+        (currentMembership.member_role === "merchant_admin" && !["merchant_owner", "merchant_admin"].includes(invitation.member_role)));
+    if (state === "pending" && canRevokeInvitation) {
       const revoke = document.createElement("button"); revoke.type = "button"; revoke.textContent = "Revoke";
       revoke.addEventListener("click", async () => {
         if (!confirm("Revoke this pending invitation?")) return;
