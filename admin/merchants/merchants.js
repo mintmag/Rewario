@@ -4,6 +4,7 @@ import { signOut } from "../../js/auth.js";
 const config = getRuntimeConfig(), supabase = getSupabaseClient();
 const status = document.querySelector("#merchant-status"), content = document.querySelector("#merchant-content");
 const onboardingPanel = document.querySelector("#merchant-onboarding-panel");
+const evidencePanel = document.querySelector("#merchant-evidence-panel");
 const identity = document.querySelector("#merchant-identity"), rows = document.querySelector("#merchant-rows");
 const filter = document.querySelector("#merchant-filter"), search = document.querySelector("#merchant-search");
 const more = document.querySelector("#merchant-more"), pageLabel = document.querySelector("#merchant-page");
@@ -33,6 +34,7 @@ async function load(append = false) {
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true; more.hidden = !hasMore;
     onboardingPanel.hidden = false;
+    evidencePanel.hidden = false;
     pageLabel.textContent = offset + " of " + (payload.data.page?.total ?? offset) + " merchant records"; content.hidden = false;
     announce(payload.data.items.length ? "Merchant governance register loaded." : "No merchants match this filter.");
   } catch (error) { announce(error instanceof Error ? error.message : "Merchant access could not be verified.", "error"); if (error?.status === 401 || error?.status === 403) { content.hidden = true; onboardingPanel.hidden = true; } }
@@ -70,10 +72,157 @@ onboardingForm.addEventListener("submit", async (event) => {
     });
     let result; try { result = await response.json(); } catch { throw new Error("The onboarding service returned an unreadable response."); }
     if (!response.ok || result?.success !== true || !result?.data?.merchant?.reference || !result?.data?.verificationCase?.reference) throw new Error(result?.message || "The merchant case could not be created.");
-    createResult.textContent = "Created " + result.data.merchant.reference + " · case " + result.data.verificationCase.reference + ". Status: pending verification.";
+    createResult.textContent = "Created " + result.data.merchant.reference + " · case " + result.data.verificationCase.reference + " · Case ID: " + result.data.verificationCase.id + ". Status: pending verification. Copy the Case ID into the evidence workspace below.";
     onboardingForm.reset(); onboardingRequestKey = null; onboardingPayloadFingerprint = ""; offset = 0; await load();
   } catch (error) { createResult.textContent = error instanceof Error ? error.message : "Merchant onboarding failed."; }
   finally { createButton.disabled = false; }
 });
 
 start();
+
+
+const evidenceCaseInput = document.querySelector("#evidence-case-id");
+const evidenceLoadButton = document.querySelector("#evidence-load");
+const evidenceCaseSummary = document.querySelector("#evidence-case-summary");
+const evidenceForm = document.querySelector("#merchant-evidence-form");
+const evidenceRows = document.querySelector("#evidence-rows");
+const evidenceUploadButton = document.querySelector("#evidence-upload");
+const evidenceUploadResult = document.querySelector("#evidence-upload-result");
+const evidenceFileInput = document.querySelector("#evidence-file");
+const evidenceTypeInput = document.querySelector("#evidence-type");
+const evidenceReviewNote = document.querySelector("#evidence-review-note");
+let evidenceUploadKey = null, evidenceUploadFingerprint = "";
+
+function evidenceCell(value) {
+  const td = document.createElement("td");
+  td.textContent = value ?? "—";
+  return td;
+}
+
+async function loadEvidence() {
+  const caseId = evidenceCaseInput.value.trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(caseId)) {
+    evidenceCaseSummary.textContent = "Enter a valid verification case ID.";
+    return;
+  }
+  evidenceLoadButton.disabled = true;
+  evidenceCaseSummary.textContent = "Loading private evidence…";
+  evidenceRows.replaceChildren();
+  try {
+    const url = new URL("/functions/v1/admin-merchant-verification-evidence", config.supabaseUrl);
+    url.searchParams.set("caseId", caseId);
+    const response = await fetch(url.href, {
+      headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The evidence service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.data?.evidence)) throw new Error(payload?.message || "Evidence could not be loaded.");
+    const record = payload.data.verificationCase;
+    evidenceCaseSummary.textContent = record.reference + " · " + record.status.replaceAll("_", " ") + " · " + payload.data.evidence.length + " document(s)";
+    evidenceForm.hidden = !payload.data.capabilities?.upload;
+    const fragment = document.createDocumentFragment();
+    if (!payload.data.evidence.length) {
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 6; td.textContent = "No evidence has been submitted for this case yet."; tr.append(td); fragment.append(tr);
+    }
+    for (const item of payload.data.evidence) {
+      const tr = document.createElement("tr");
+      const documentCell = document.createElement("td");
+      const name = document.createElement("strong"); name.textContent = item.fileName;
+      const size = document.createElement("small"); size.textContent = (item.fileSizeBytes / 1024).toFixed(0) + " KB · " + item.mimeType;
+      documentCell.append(name, size);
+      if (item.downloadUrl) {
+        const link = document.createElement("a"); link.href = item.downloadUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open (60 sec link)";
+        documentCell.append(link);
+      }
+      tr.append(documentCell, evidenceCell(String(item.evidenceType).replaceAll("_", " ")), statusPill(item.status),
+        evidenceCell(item.createdAt ? new Date(item.createdAt).toLocaleString() : "—"),
+        evidenceCell(item.reviewedAt ? (item.reviewNote || "Reviewed") : "Not reviewed"));
+      const actions = document.createElement("td");
+      if (item.status === "submitted") {
+        for (const decision of ["accepted", "rejected"]) {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "admin-button admin-button--secondary merchant-evidence-action";
+          button.textContent = decision === "accepted" ? "Accept" : "Reject";
+          button.addEventListener("click", () => reviewEvidence(item.id, decision, button));
+          actions.append(button);
+        }
+      } else {
+        actions.textContent = "No further action";
+      }
+      tr.append(actions); fragment.append(tr);
+    }
+    evidenceRows.replaceChildren(fragment);
+  } catch (error) {
+    evidenceCaseSummary.textContent = error instanceof Error ? error.message : "Evidence could not be loaded.";
+  } finally { evidenceLoadButton.disabled = false; }
+}
+
+async function reviewEvidence(evidenceId, decision, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-merchant-verification-evidence", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(),
+        "Content-Type": "application/json",
+        "X-Rewario-Action": "review",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ evidenceId, decision, reviewNote: evidenceReviewNote.value.trim() || null }),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The review service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true) throw new Error(payload?.message || "The evidence review failed.");
+    evidenceReviewNote.value = "";
+    evidenceCaseSummary.textContent = payload.data.status + " · review recorded in the audit log.";
+    await loadEvidence();
+  } catch (error) {
+    evidenceCaseSummary.textContent = error instanceof Error ? error.message : "The evidence review failed.";
+    button.disabled = false;
+  }
+}
+
+evidenceLoadButton.addEventListener("click", loadEvidence);
+evidenceCaseInput.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); loadEvidence(); } });
+evidenceForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (evidenceUploadButton.disabled) return;
+  const file = evidenceFileInput.files?.[0];
+  const caseId = evidenceCaseInput.value.trim();
+  if (!file || file.size < 1 || file.size > 10 * 1024 * 1024) {
+    evidenceUploadResult.textContent = "Choose a non-empty PDF or image no larger than 10 MB.";
+    return;
+  }
+  const fingerprint = [caseId, evidenceTypeInput.value, file.name, file.size, file.lastModified, file.type].join("|");
+  if (!evidenceUploadKey || evidenceUploadFingerprint !== fingerprint) {
+    evidenceUploadKey = globalThis.crypto.randomUUID();
+    evidenceUploadFingerprint = fingerprint;
+  }
+  evidenceUploadButton.disabled = true;
+  evidenceUploadResult.textContent = "Validating and securely storing the document…";
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-merchant-verification-evidence", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(),
+        "Content-Type": file.type,
+        "X-Rewario-Action": "upload",
+        "X-Verification-Case-Id": caseId,
+        "X-Evidence-Type": evidenceTypeInput.value,
+        "X-File-Name": encodeURIComponent(file.name),
+        "Idempotency-Key": evidenceUploadKey,
+        Accept: "application/json",
+      },
+      body: await file.arrayBuffer(),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The upload service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !payload?.data?.evidenceId) throw new Error(payload?.message || "The evidence upload failed.");
+    evidenceUploadResult.textContent = "Evidence recorded: " + payload.data.evidenceId;
+    evidenceUploadKey = null; evidenceUploadFingerprint = ""; evidenceFileInput.value = "";
+    await loadEvidence();
+  } catch (error) {
+    evidenceUploadResult.textContent = error instanceof Error ? error.message : "The evidence upload failed. Retry without changing the file.";
+  } finally { evidenceUploadButton.disabled = false; }
+});
