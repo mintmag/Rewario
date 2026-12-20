@@ -150,7 +150,8 @@ async function loadSubmissionOptions() {
     const listingEdit = document.querySelector("#portal-listing-edit");
     listingEdit.replaceChildren(); option(listingEdit, "", "Create a new listing");
     const activeStoreIds = new Set(activeStores.map((item) => item.id));
-    for (const listing of currentWorkspace.listings.filter((item) => activeStoreIds.has(item.store_id) && !["archived", "suspended"].includes(item.listing_status))) {
+    const eligibleProductIds = new Set((result.products || []).map((item) => item.id));
+    for (const listing of currentWorkspace.listings.filter((item) => activeStoreIds.has(item.store_id) && eligibleProductIds.has(item.product_id) && !["archived", "suspended"].includes(item.listing_status))) {
       const product = currentWorkspace.products.find((item) => item.id === listing.product_id);
       option(listingEdit, listing.id, (product?.product_name || listing.listing_reference) + " · " + listing.listing_status);
     }
