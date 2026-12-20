@@ -83,7 +83,8 @@ const handler = createEdgeHandler(async (request, context) => {
     const params = new URL(request.url).searchParams;
     const merchantId = params.get("merchantId") ?? "";
     const storeId = params.get("storeId") ?? "";
-    if ((merchantId && !UUID.test(merchantId)) || (storeId && !UUID.test(storeId))) {
+    const stateId = params.get("stateId") ?? "";
+    if ((merchantId && !UUID.test(merchantId)) || (storeId && !UUID.test(storeId)) || (stateId && !UUID.test(stateId))) {
       return badRequestResponse("The merchant or store filter is invalid.", { requestId: context.requestId });
     }
 
@@ -126,13 +127,18 @@ const handler = createEdgeHandler(async (request, context) => {
       listings = result.data ?? [];
     }
     const cityIds = [...new Set(stores.map((item) => item.city_id as string))];
+    const states = stateResult.data ?? [];
     let cities: Record<string, unknown>[] = [];
-    if (cityIds.length) {
+    if (stateId) {
+      if (!states.some((item) => item.id === stateId)) return badRequestResponse("Choose an active Nigerian state.", { requestId: context.requestId });
+      const result = await service.from("cities").select("id,name,state_id").eq("state_id", stateId).eq("is_active", true).order("name", { ascending: true }).limit(1200);
+      if (result.error) throw new Error("Nigerian city options could not be loaded.");
+      cities = result.data ?? [];
+    } else if (cityIds.length) {
       const result = await service.from("cities").select("id,name,state_id").in("id", cityIds).limit(500);
       if (result.error) throw new Error("Merchant store city details could not be loaded.");
       cities = result.data ?? [];
     }
-    const states = stateResult.data ?? [];
     return successResponse({
       merchants, stores, listings, products: productResult.data ?? [], states, cities,
       capabilities: {
