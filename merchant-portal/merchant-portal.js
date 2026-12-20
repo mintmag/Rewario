@@ -201,7 +201,7 @@ function selectListingForEdit(listingId) {
   document.querySelector("#portal-listing-availability").value = listing.availability_status;
   fillFulfilment(listing.fulfilment_modes || []);
   const product = (submissionOptions?.products || []).find((item) => item.id === listing.product_id);
-  document.querySelector("#portal-listing-gift").checked = listing.gift_order_supported === true;
+  document.querySelector("#portal-listing-gift").checked = listing.gift_order_supported === true && product?.is_gift_eligible === true;
   document.querySelector("#portal-listing-gift").disabled = !product?.is_gift_eligible;
   document.querySelector("#portal-listing-result").textContent = "Editing an existing listing. Saving returns it to Rewario review.";
 }
