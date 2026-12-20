@@ -19,6 +19,8 @@
   - Lists evidence metadata and issues 60-second signed download URLs only to authorised staff.
   - Records evidence acceptance/rejection with an immutable administrative audit event.
 - Added a merchant evidence workspace to `/admin/merchants/` for loading a case by UUID, uploading documents, opening short-lived private download links and accepting/rejecting submitted evidence.
+- Added explicit CORS preflight allowlisting for the evidence request headers and regression tests for allowed/denied headers.
+- Finalisation locks the verification case before the upload session, matching session creation lock order and avoiding retry deadlocks.
 - Added CI checks for bucket privacy, MIME/size constraints, upload-session idempotency, RPC execution boundaries, uploader/reviewer separation and audit events.
 
 ## Security and state boundaries
