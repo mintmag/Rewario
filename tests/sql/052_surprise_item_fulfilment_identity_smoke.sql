@@ -15,6 +15,8 @@ DECLARE
   v_staff UUID := gen_random_uuid();
   v_ref_a TEXT;
   v_ref_b TEXT;
+  v_scan_a UUID;
+  v_scan_b UUID;
   v_category UUID;
   v_product UUID;
 BEGIN
@@ -71,19 +73,40 @@ BEGIN
   VALUES (v_order_b, v_product, 'Test item B', 1, 200000, 200000, 'NGN')
   RETURNING id INTO v_item_b;
 
-  SELECT id, item_reference INTO v_identity_a, v_ref_a
+  SELECT id, item_reference, scan_identifier INTO v_identity_a, v_ref_a, v_scan_a
   FROM public.surprise_item_fulfilment_identities
   WHERE surprise_order_item_id = v_item_a;
 
-  SELECT id, item_reference INTO v_identity_b, v_ref_b
+  SELECT id, item_reference, scan_identifier INTO v_identity_b, v_ref_b, v_scan_b
   FROM public.surprise_item_fulfilment_identities
   WHERE surprise_order_item_id = v_item_b;
 
   IF v_identity_a IS NULL OR v_identity_b IS NULL
      OR v_identity_a = v_identity_b OR v_ref_a = v_ref_b
+     OR v_scan_a = v_scan_b
   THEN
     RAISE EXCEPTION 'Each Surprise item must have a distinct permanent identity';
   END IF;
+
+  IF NOT has_column_privilege('authenticated', 'public.surprise_order_items', 'product_name_snapshot', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.surprise_order_items', 'supplier_id', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.surprise_order_items', 'supplier_name_snapshot', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.surprise_order_items', 'supplier_offer_id', 'SELECT')
+  THEN
+    RAISE EXCEPTION 'Customer column grants expose supplier data or hide public item data';
+  END IF;
+
+  -- Permanent labels cannot be rewritten after assignment.
+  BEGIN
+    UPDATE public.surprise_item_fulfilment_identities
+       SET item_reference = 'RWSI-000000-AAAAAAAA'
+     WHERE id = v_identity_a;
+    RAISE EXCEPTION 'Fulfilment identity unexpectedly changed';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'Fulfilment identity unexpectedly changed' THEN
+      RAISE;
+    END IF;
+  END;
 
   -- A valid first checkpoint and its next step are accepted.
   INSERT INTO public.surprise_item_fulfilment_checkpoints (
