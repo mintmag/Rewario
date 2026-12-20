@@ -23,4 +23,4 @@
 
 ## Verification
 
-The 66-migration clean bootstrap and Stage 9.5.128 SQL smoke test are registered in CI. This stage is not considered verified until the latest CI run passes.
+The 66-migration clean bootstrap and Stage 9.5.128 SQL smoke test passed in CI run 50674325258. A subsequent validation-hardening correction ensures null listing availability is rejected; the corrected migration is being revalidated in CI run 50674524275 before this stage is marked fully verified.
