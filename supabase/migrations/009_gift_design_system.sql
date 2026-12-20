@@ -133,7 +133,7 @@ VALUES
     (
         'valentines-day',
         'Valentine''s Day',
-        'Designs for Valentine's Day gifting.',
+        'Designs for Valentine''s Day gifting.',
         50
     ),
 

@@ -1,1 +1,56 @@
+.container{width:min(1160px,calc(100% - 40px));margin-inline:auto}
+.site-header{position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(232,222,213,.8);background:rgba(255,252,248,.94);backdrop-filter:blur(14px)}
+.header-inner{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand-logo{display:inline-flex;align-items:center;flex:0 0 auto;text-decoration:none}
+.brand-logo img{display:block;width:min(248px,32vw);height:auto;max-height:58px}
+@media(max-width:480px){.brand-logo img{width:190px;max-height:48px}}
+.main-nav{display:flex;align-items:center;gap:1.5rem}
+.main-nav a{text-decoration:none;color:var(--rw-muted);font-size:.9rem;font-weight:650}
+.main-nav a:hover{color:var(--rw-burgundy)}
+.header-actions{display:flex;align-items:center;gap:.65rem}
+.hero{position:relative;overflow:hidden;padding:clamp(4.5rem,10vw,8.5rem) 0 5.5rem;background:radial-gradient(ellipse at 80% 10%,rgba(212,175,104,.19),transparent 34%),linear-gradient(135deg,#fffaf3 0%,#f8ecdf 100%)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);align-items:center;gap:3rem}
+.hero-copy{max-width:690px}
+.hero-copy h1{max-width:690px;color:var(--rw-burgundy);margin:.8rem 0 1.2rem}
+.hero-copy p{max-width:590px;color:#5e5356;font-size:1.1rem}
+.hero-actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2rem}
+.hero-note{margin-top:1.4rem;color:var(--rw-muted);font-size:.82rem}
+.hero-art{position:relative;min-height:360px;display:grid;place-items:center}
+.gift-orbit{width:min(100%,390px);aspect-ratio:1;border:1px solid rgba(114,13,37,.14);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff 0 37%,rgba(212,175,104,.13) 38% 62%,transparent 63%)}
+.gift-envelope{width:66%;aspect-ratio:1.25;border-radius:15px;background:linear-gradient(145deg,#8b1a34,#5d0a1d);box-shadow:0 30px 55px rgba(75,8,24,.23);position:relative;display:grid;place-items:center;color:var(--rw-gold)}
+.gift-envelope:before,.gift-envelope:after{content:"";position:absolute;inset:0;border-radius:15px;clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(0,0,0,.08))}
+.envelope-seal{z-index:1;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--rw-ivory);color:var(--rw-burgundy);font-family:Georgia,serif;font-size:1.7rem;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.section{padding:5.5rem 0}
+.section-heading{max-width:680px;margin-bottom:2.4rem}
+.section-heading p{color:var(--rw-muted)}
+.service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+.service-card{padding:2rem;border:1px solid var(--rw-line);border-radius:var(--rw-radius);background:var(--rw-white);box-shadow:var(--rw-shadow)}
+.service-mark{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#f8edf0;color:var(--rw-burgundy);font-size:1.35rem}
+.service-card h3{margin:1.25rem 0 .65rem;font-size:1.45rem}
+.service-card p{color:var(--rw-muted)}
+.service-card a{display:inline-flex;margin-top:.7rem;color:var(--rw-burgundy);font-weight:750;text-decoration:none}
+.concierge{background:var(--rw-burgundy);color:#fff;padding:4rem;border-radius:26px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2rem}
+.concierge p{max-width:650px;color:rgba(255,255,255,.78);margin-bottom:0}
+.concierge .eyebrow{color:var(--rw-gold)}
+.site-footer{padding:2.5rem 0;border-top:1px solid var(--rw-line);color:var(--rw-muted);font-size:.85rem}
+.footer-inner{display:flex;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+
+/* Motion is decorative only: the page remains fully visible and usable without it. */
+.hero-copy {
+  animation: rw-enter 420ms cubic-bezier(.2,.7,.25,1) both;
+}
+.hero-art {
+  animation: rw-enter 520ms cubic-bezier(.2,.7,.25,1) 40ms both;
+}
+.gift-envelope {
+  animation: rw-envelope-float 7s ease-in-out 600ms infinite;
+}
+@keyframes rw-enter {
+  from { opacity: .82; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rw-envelope-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
 

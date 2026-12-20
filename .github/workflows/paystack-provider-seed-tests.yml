@@ -1,0 +1,73 @@
+name: Rewario Paystack Provider Seed Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/031_paystack_nigeria_provider_seed.sql"
+      - "tests/sql/031_paystack_provider_seed_*.sql"
+      - ".github/workflows/paystack-provider-seed-tests.yml"
+  push:
+    branches:
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/migrations/031_paystack_nigeria_provider_seed.sql"
+      - "tests/sql/031_paystack_provider_seed_*.sql"
+      - ".github/workflows/paystack-provider-seed-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-paystack-provider-seed:
+    name: PostgreSQL Paystack provider seed integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: rewario_ci_only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rewario_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Prepare isolated database contract fixture
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/031_paystack_provider_seed_fixture.sql
+
+      - name: Apply migration 031
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/031_paystack_nigeria_provider_seed.sql
+
+      - name: Verify provider capabilities and disabled routing defaults
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/031_paystack_provider_seed_smoke.sql
+
+      - name: Verify migration idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/031_paystack_nigeria_provider_seed.sql

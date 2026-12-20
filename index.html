@@ -1,1 +1,106 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="description" content="Rewario makes digital gifting and thoughtful physical surprises more personal. Send value, let recipients choose, and make every moment count.">
+  <title>Rewario — Make Every Gift Personal</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <!-- Load independent stylesheets directly so the browser can fetch them in parallel. -->
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/typography.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/forms.css">
+  <link rel="stylesheet" href="/css/cards.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="stylesheet" href="/css/accessibility.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-logo" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="248" height="64"></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#gifting">Gifting</a>
+        <a href="/recipient/reveal.html">Reveal a gift</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#concierge">Gift Concierge</a>
+      </nav>
+      <div class="header-actions">
+        <a class="button button-secondary" href="/auth/login.html">Sign in</a>
+        <a class="button button-primary" href="/auth/signup.html">Get started</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">A MORE THOUGHTFUL WAY TO GIVE</p>
+          <h1>Make every gift feel personal.</h1>
+          <p>Send the value of a gift, not an assumption. Rewario gives people the freedom to choose what matters to them, while keeping your thought and message at the heart of the moment.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/auth/signup.html">Create your account</a>
+            <a class="button button-secondary" href="#gifting">Explore Rewario</a>
+            <a class="button button-secondary" href="/recipient/reveal.html">I received a gift</a>
+          </div>
+          <p class="hero-note">Digital value gifts and physical card surprises, designed around the recipient.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="gift-orbit"><div class="gift-envelope"><div class="envelope-seal">✦</div></div></div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="gifting">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">TWO WAYS TO MAKE SOMEONE'S DAY</p>
+          <h2>Give with meaning. Let them choose.</h2>
+          <p>Whether you want to send flexible digital value or a tangible message delivered to someone's door, Rewario keeps the experience personal.</p>
+        </div>
+        <div class="service-grid">
+          <article class="service-card">
+            <div class="service-mark" aria-hidden="true">✧</div>
+            <h3>Rewario Gifts</h3>
+            <p>Send Rewario Credit with a personal message. The recipient decides how to use the available value across eligible redemption choices. You choose the thought; they choose what suits them.</p>
+            <a href="/auth/signup.html">Get started <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="service-card">
+            <div class="service-mark" aria-hidden="true">✉</div>
+            <h3>Rewario Surprises</h3>
+            <p>Send a personalized physical card in Rewario-branded packaging, delivered to the recipient. A thoughtful card can be the whole gift; adding a product can come later.</p>
+            <a href="/auth/signup.html">Get started <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">THE REWARIO DIFFERENCE</p>
+          <h2>Your thought stays at the centre.</h2>
+          <p>Every Rewario gifting experience is built to protect the personal meaning behind the gift while giving recipients room to make their own choice.</p>
+        </div>
+        <div class="service-grid">
+          <article class="service-card"><h3>Send value, not pressure</h3><p>Digital gifts are designed around recipient choice rather than forcing a sender to pick a product in advance.</p></article>
+          <article class="service-card"><h3>Make the message matter</h3><p>Thoughtful words, voice and video greetings are part of the broader Rewario gifting experience.</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="concierge">
+      <div class="container">
+        <div class="concierge">
+          <div><p class="eyebrow">A LITTLE HELP WHEN YOU NEED IT</p><h2>Not sure what to send?</h2><p>Gift Concierge is planned as an optional guide to help you think through a meaningful gift. The choice always stays with you and the recipient.</p></div>
+          <a class="button button-light" href="/auth/signup.html">Join Rewario</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner"><span>© <span id="year">2026</span> Rewario. All rights reserved.</span><span>Thoughtfully given. Freely chosen.</span></div>
+  </footer>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

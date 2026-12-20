@@ -16,6 +16,8 @@
  * credentials, access tokens or private gift secrets.
  */
 
+import { normalizeError } from "./errors.ts";
+
 export interface ApiSuccessResponse<T> {
   success: true;
   message: string;
@@ -468,33 +470,12 @@ export function handleApiError(
   error: unknown,
   options: ResponseOptions = {},
 ): Response {
-  const candidate = error as {
-    message?: unknown;
-    status?: unknown;
-    code?: unknown;
-  };
+  const normalized = normalizeError(error);
 
-  const status =
-    typeof candidate?.status === "number" &&
-    VALID_HTTP_STATUSES.has(candidate.status)
-      ? candidate.status
-      : 500;
-
-  const code =
-    typeof candidate?.code === "string"
-      ? candidate.code
-      : "REQUEST_FAILED";
-
-  const message =
-    typeof candidate?.message === "string"
-      ? candidate.message
-      : "An unexpected error occurred.";
-
-  return errorResponse(message, {
+  return errorResponse(normalized.message, {
     ...options,
-    status,
-    code,
-    exposeMessage: status < 500,
+    status: normalized.status,
+    code: normalized.code,
   });
 }
 

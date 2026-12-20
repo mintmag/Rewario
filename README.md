@@ -1,1 +1,141 @@
 # Rewario
+
+Rewario is a Nigeria-first gifting platform being built as a mobile-first Progressive Web App.
+
+## Product principles
+- **Rewario Gifts:** value-first digital gifting. A sender can send Rewario Credit with a personal message; the recipient chooses eligible redemption options independently.
+- **Rewario Surprises:** a separate physical gifting service. A personalized printed card can be the complete gift and can be delivered in Rewario-branded packaging.
+- **Gift Concierge:** optional guidance, never a required part of sending a gift.
+- **Security:** gift reveal credentials and redemption secrets are separate; private customer data is never cached offline.
+- **Payments:** Paystack primary in Nigeria, Flutterwave secondary. No silent provider failover.
+- No cryptocurrency or token functionality is included.
+
+## Frontend configuration
+1. Edit `js/runtime-config.js`.
+2. Set `supabaseUrl` to the Supabase Project URL.
+3. Set `supabasePublishableKey` to the Supabase Publishable key (legacy anon key temporarily accepted).
+4. Never put a Supabase secret/service-role key, payment secret, webhook secret or provider credential in browser files.
+5. In Supabase Auth URL Configuration, set the deployed website as Site URL and allow:
+   - `/auth/callback.html`
+   - `/auth/reset-password.html`
+
+The committed runtime config intentionally contains empty values. No live credentials are stored here.
+
+## Current implementation
+- Public landing page and mobile-first design system.
+- Customer sign-up, sign-in, email confirmation callback, password reset and password update screens.
+- Authenticated customer dashboard with sender gift history, delivery/opening/redemption lifecycle milestones and notification inbox.
+- Authenticated customer profile screen with own-row profile reads and updates.
+- Profile service authenticates using the injected Supabase client, scopes operations to the verified user, and forwards only an explicit profile-field allow-list.
+- Account-free recipient gift reveal using a separate reveal PIN, HMAC verification, rate limiting and short-lived reveal sessions.
+- Separate redemption-secret verification and short-lived redemption authorization.
+- Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface and recipient redemption-status history. Value is debited only after trusted fulfilment confirmation.
+- PWA manifest, plain seal app icon, service worker and offline fallback.
+- Official integrated ribbon-R primary logo and light variant; separate plain envelope seal and unlettered app icon.
+- Private customer/admin pages are network-only; authenticated data is not cached.
+
+## Backend and deployment
+Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.
+
+Sender gift history includes a manual status refresh so customers can retrieve the latest server-confirmed gift lifecycle and remaining-value information without relying on a page reload.
+
+Sender gift lifecycle history also displays the available activation, refund and cancellation timestamps, alongside scheduling, delivery, opening and full-redemption milestones.
+
+Sender gift cards provide a copy-reference action for support conversations. The reference is not a gift credential; reveal PINs and redemption secrets must never be shared with support or other people.
+
+Sender gift history refresh is resilient to temporary network failures and keeps the last successfully loaded records visible when a manual refresh cannot complete.
+
+Sender gift history refresh now has regression tests for failed-refresh recovery, pagination restoration, successful page replacement and status-filter isolation.
+
+The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the full migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The latest full bootstrap completed successfully on the customer-profile foundation commit.
+
+The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
+
+Customer authentication screens use allow-listed, user-safe error messages rather than displaying raw provider diagnostics (Stage 9.5.65).
+
+The customer account profile foundation was implemented in Stage 9.5.66. Stage 9.5.67 hardens the profile service by verifying identity through the same injected Supabase client used for profile queries, rejecting whitespace-only optional names, and adding dedicated regression tests for identity scoping, field allow-listing and invalid input.
+
+- **Stage 9.5.69 — Gift checkout session protection:** gift creation form gated on verified authentication, explicit sign-out handling, and payment-return verification gated on an authenticated session. See `docs/STAGE-9.5.69-GIFT-CHECKOUT-SESSION-PROTECTION.md`.
+- **Stage 9.5.68 — Customer session lifecycle hardening:** verified session checks on customer profile pages, explicit sign-out handling on dashboard/profile, and Deno regression coverage for session restoration and sign-out events. See `docs/STAGE-9.5.68-CUSTOMER-SESSION-LIFECYCLE.md`.
+
+## Stage 9.5.70 — Recipient Redemption Retry Recovery
+
+Fixed a recipient-side recovery error when the server rejects an idempotency key already bound to different order details. The client now clears the stale per-gift retry record through the existing idempotency helper, allowing the next attempt to obtain a fresh key. See `docs/STAGE-9.5.70-RECIPIENT-REDEMPTION-RETRY-RECOVERY.md`.
+
+## Stage 9.5.71 — Rewario Surprises Card-Only Order Contract
+
+Added a strict server-side request contract and Deno regression tests for sending a personalized printed card without requiring a physical product. The contract enforces recipient delivery details, privacy defaults and explicit consent for pre-delivery calls; product procurement order types remain unavailable until their pricing and fulfilment workflows are implemented. See `docs/STAGE-9.5.71-SURPRISE-CARD-ORDER-CONTRACT.md`.
+
+
+## Stage 9.5.72 — Rewario Surprises card-only order draft API
+
+- Added the authenticated `create-surprise-order` Edge Function for the currently supported `card_only` order type.
+- Uses the shared strict request parser, verified Supabase user identity, persistent per-user rate limiting, persistent idempotency, deterministic order references, and audit recording.
+- Stores recipient delivery details and physical-card personalisation in the existing `surprise_orders` schema. The database's order-created event trigger records the initial draft event.
+- The endpoint creates an unpaid `draft` only. Pricing is explicitly marked `not_yet_calculated`; it does not quote a fee, create a payment, initiate printing/packaging/delivery, or contact the recipient.
+- Product-only and product-plus-card requests remain rejected. No database migration was applied to the connected Supabase project and the Edge Function was not deployed.
+
+
+## Stage 9.5.73 — Rewario Surprises trusted card pricing engine
+
+- Added a pure server-side calculator for explicit card, printing, packaging, delivery, service, other, tax and discount components.
+- Uses integer NGN kobo throughout; rejects malformed/fractional amounts, missing or duplicate components, invalid quote windows and discounts above the gross amount.
+- Produces an auditable, versioned line-item pricing snapshot with pricing-rule provenance.
+- This is the calculation core only. Active rule selection, delivery-zone validation, quote persistence and checkout remain subsequent stages; no fees are invented or seeded.
+
+
+## Stage 9.5.74 — Rewario Surprises trusted pricing source audit
+
+- Verified the existing print, packaging, delivery-zone and generic quote schemas against the card-only order intake.
+- Recorded the missing customer option selections, unconfigured Surprises pricing-rule catalogue, unresolved fee allocation and atomic quote-persistence requirements.
+- Established fail-closed requirements for location matching, active rules, explicit zero-value components, NGN kobo, quote ownership, idempotency and expiry.
+- No commercial prices were invented, no quote endpoint was exposed, and no live Supabase changes were made. See `docs/STAGE-9.5.74-SURPRISE-PRICING-SOURCE-AUDIT.md`.
+
+## Master product architecture and feature preservation
+
+The complete approved product boundaries, digital and physical envelope/card experiences, gifting journeys, shared capabilities, admin architecture, security rules, deferred features and delivery sequencing are recorded in [`docs/MASTER-PRODUCT-ARCHITECTURE-FEATURE-REGISTER.md`](docs/MASTER-PRODUCT-ARCHITECTURE-FEATURE-REGISTER.md). This register is the preservation checklist for future implementation stages; deferred capabilities remain on the roadmap and must not be treated as removed.
+
+## Stage 9.5.75 — Master feature preservation and design audit
+
+Established the binding Rewario feature register and audited digital envelope/card and physical card/envelope/packaging journeys. The audit records the current implementation gaps and next dependencies; it does not misrepresent design schemas or placeholders as completed customer experiences. See [`docs/STAGE-9.5.75-MASTER-FEATURE-PRESERVATION-AUDIT.md`](docs/STAGE-9.5.75-MASTER-FEATURE-PRESERVATION-AUDIT.md).
+
+
+## Stage 9.5.76 — Digital envelope catalogue and renderer contract
+
+Defined the separate digital-envelope catalogue and renderer boundary alongside the existing inner gift-card catalogue. The contract specifies independent design versions and immutable snapshots, exterior/flap/seal/interior asset roles, safe structured renderer configuration, sender-side selection and preview, post-PIN recipient opening, reduced-motion/accessibility behavior and security acceptance tests. This is a specification stage only: no migration, catalogue API, UI, animation or live Supabase change is claimed. See [`docs/STAGE-9.5.76-DIGITAL-ENVELOPE-CATALOGUE-AND-RENDERER-CONTRACT.md`](docs/STAGE-9.5.76-DIGITAL-ENVELOPE-CATALOGUE-AND-RENDERER-CONTRACT.md).
+
+
+Stage 9.5.76 also adds a pure server-side envelope contract validator and regression suite. It rejects unsupported renderer configuration, missing required envelope layers, unsafe storage paths and unsupported MIME types, and designs that are not published/active or that cross into physical Surprises. The validator is not yet connected to a database catalogue or customer journey; see the stage document for the implementation boundary.
+
+The Stage 9.5.76 envelope helper now also constructs a validated versioned snapshot from trusted catalogue data, including allow-listed personalisation and private storage object references. The catalogue schema and live gift-draft integration remain pending; no live Supabase schema has been changed.
+
+
+## Stage 9.5.77 — Search visibility and SEO architecture
+
+Added a foundational SEO architecture for Rewario's public website and PWA entry points. It covers crawlable public pages, rendering, metadata, canonical URLs, sitemaps, robots/indexing controls, structured data, Nigeria-first content, mobile performance/Core Web Vitals, webmaster measurement and strict exclusion of private gift/account/admin content. SEO is a quality and continuous-improvement discipline; no search ranking is guaranteed. This is a specification stage, not a claim that SEO implementation or production webmaster setup is complete. See [the SEO architecture](docs/STAGE-9.5.77-SEARCH-VISIBILITY-AND-SEO-ARCHITECTURE.md).
+
+
+## Stage 9.5.78 — SEO baseline audit
+
+Audited the existing homepage, robots policy, manifest, service worker, reveal/auth/customer pages and sitemap placeholder. Confirmed the current site has a useful static homepage and PWA foundation, but no valid XML sitemap, no established canonical domain, no social/structured metadata, and no explicit noindex treatment on the guest gift-reveal page. SEO remediation and public content expansion remain outstanding; no production domain or webmaster account was assumed. See [the SEO baseline audit](docs/STAGE-9.5.78-SEO-BASELINE-AUDIT.md).
+
+
+Initial SEO indexing safeguards have also been applied: the guest gift-reveal page and all current authentication pages carry noindex/nofollow metadata, and robots.txt no longer blocks crawlers from observing the authentication-page directive. Customer/admin crawl policy remains a separate audited item; robots.txt is not access control. Canonical and sitemap URLs await confirmation of Rewario's production domain.
+
+
+## Stage 9.5.79 — Digital envelope catalogue integration contract
+
+Added a trusted server-side adapter for the proposed digital-envelope catalogue row shape. It resolves only published, active, available digital-Gifts designs and creates the existing validated immutable-at-capture snapshot. Regression tests cover invalid design states, cross-service catalogue use, malformed assets, missing required layers, invalid renderer configuration and availability/version checks. The adapter is not yet connected to a database query or sender UI because the catalogue schema migration has not been generated. See [the integration contract](docs/STAGE-9.5.79-DIGITAL-ENVELOPE-CATALOGUE-INTEGRATION.md).
+
+## Stage 9.5.80 — Security-first architecture and release gates
+
+Established a binding security threat model and release-gate specification for Rewario. It covers payment-card data minimisation and provider-hosted checkout, authentication/MFA, object-level authorization, database grants and RLS, secrets, financial-ledger integrity, webhook replay protection, private storage, PWA caching, admin/merchant boundaries, abuse controls, monitoring, incident response, backups and independent penetration testing. It explicitly prohibits collecting/storing card numbers, CVVs or card PINs and requires separate approval for production operations. This is an architecture and implementation baseline, not a claim that the application has already passed a security audit. See `docs/STAGE-9.5.80-SECURITY-FIRST-ARCHITECTURE-AND-RELEASE-GATES.md`.
+
+## Stage 9.5.81 — Connected Supabase security baseline audit
+
+Performed a read-only inspection of the connected REWARIO Supabase project. It currently has no Rewario migration history and no application tables in the inspected `public`/`private` schemas. Security and Performance Advisors returned zero lints, but this is not an application security clearance because the application schema is not deployed. The audit identified broad default privileges for `anon` and `authenticated` on future public tables, sequences and functions under the inspected object owners. This must be corrected through a tracked migration and tested before deploying the application schema. No live database settings, grants, tables, migrations, secrets or data were changed. See `docs/STAGE-9.5.81-CONNECTED-SUPABASE-SECURITY-BASELINE-AUDIT.md`.
+
+
+## Stage 9.5.82 — Public-schema default privilege hardening plan
+
+Prepared the controlled migration and verification requirements for removing broad future-object defaults from `postgres`-created `public` objects. Supabase documents that `supabase_admin` defaults are platform-managed and cannot be changed by customers, so Rewario must keep application object creation under the controlled `postgres` migration owner, verify Data API auto-exposure settings, and monitor ownership. The migration must be generated with the Supabase CLI and validated against the complete clean local migration chain before any live deployment. This stage is a plan only; no live database privileges or schema were changed. See [the hardening plan](docs/STAGE-9.5.82-PUBLIC-DEFAULT-PRIVILEGE-HARDENING-PLAN.md).

@@ -1,0 +1,79 @@
+name: Rewario Gift Notification Consent Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/037_gift_notification_consent_and_queue.sql"
+      - "tests/sql/037_gift_notification_consent_*.sql"
+      - ".github/workflows/gift-notification-consent-tests.yml"
+      - "supabase/functions/_shared/gift-creation.ts"
+      - "supabase/functions/create-gift/index.ts"
+      - "supabase/functions/_shared/gift-activation.ts"
+  push:
+    branches:
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/migrations/037_gift_notification_consent_and_queue.sql"
+      - "tests/sql/037_gift_notification_consent_*.sql"
+      - ".github/workflows/gift-notification-consent-tests.yml"
+      - "supabase/functions/_shared/gift-creation.ts"
+      - "supabase/functions/create-gift/index.ts"
+      - "supabase/functions/_shared/gift-activation.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-gift-notification-consent:
+    name: PostgreSQL gift notification consent and queue integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: rewario_ci_only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rewario_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Prepare isolated notification schema
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/037_gift_notification_consent_fixture.sql
+
+      - name: Apply migration 037
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/037_gift_notification_consent_and_queue.sql
+
+      - name: Verify migration idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/037_gift_notification_consent_and_queue.sql
+
+      - name: Test explicit consent and per-channel notification queue
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/037_gift_notification_consent_smoke.sql

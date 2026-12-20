@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#720D25">
+  <title>Create account | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <script type="module" src="/js/auth-ui.js"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a>
+    <p class="eyebrow">JOIN REWARIO</p>
+    <h1>Make every gift personal.</h1>
+    <p class="auth-lead">Create an account to manage your gifting activity and future rewards.</p>
+    <form data-auth-form="signup">
+      <label for="displayName">Your name</label>
+      <input id="displayName" name="displayName" type="text" autocomplete="name" maxlength="80">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <label for="password">Create password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="button button-primary button-full" type="submit">Create account</button>
+      <p class="auth-message" data-auth-message role="status" aria-live="polite" hidden></p>
+    </form>
+    <p class="auth-legal">By creating an account, you agree to use Rewario responsibly and provide accurate account information.</p>
+    <div class="auth-links"><span>Already have an account? <a href="/auth/login.html">Sign in</a></span></div>
+    <a class="back-home" href="/">← Back to home</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4D0818">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>Rewario Admin — Service Controls</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#admin-main">Skip to administration content</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/" aria-label="Rewario home">
+      <img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52">
+      <span>ADMINISTRATION</span>
+    </a>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">WORKSPACE</p>
+      <a class="admin-nav-link admin-nav-link--active" href="/admin/" aria-current="page"><span aria-hidden="true">◈</span> Service controls</a>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">▦</span> Overview <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">◇</span> Digital gifts <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">✉</span> Rewario Surprises <small>Planned</small></span>
+    </div>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">OPERATIONS</p>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">▤</span> Marketplace <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">⌁</span> Suppliers & procurement <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">⌖</span> Delivery operations <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">♧</span> Staff & permissions <small>Planned</small></span>
+    </div>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">GOVERNANCE</p>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">▧</span> Reports & audit <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted"><span aria-hidden="true">⚙</span> Settings <small>Planned</small></span>
+    </div>
+    <div class="admin-sidebar__footer">
+      <span class="admin-secure-dot" aria-hidden="true"></span>
+      <span>Protected administration</span>
+    </div>
+  </aside>
+
+  <div class="admin-workspace">
+    <header class="admin-topbar">
+      <div>
+        <p class="admin-breadcrumb">REWARIO / ADMINISTRATION</p>
+        <h1>Service controls</h1>
+      </div>
+      <div class="admin-account">
+        <span id="admin-identity" class="admin-account__identity">Checking secure session…</span>
+        <button id="admin-sign-out" class="admin-button admin-button--quiet" type="button" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <main id="admin-main" class="admin-main">
+      <section class="admin-intro">
+        <div>
+          <p class="admin-eyebrow">PLATFORM GOVERNANCE</p>
+          <h2>Control each Rewario service independently.</h2>
+          <p>Change whether customers can start new Digital Gift Card or Rewario Surprises transactions. Existing paid gifts, orders, fulfilment, tracking and support remain accessible when a service is paused.</p>
+        </div>
+        <div class="admin-intro__seal" aria-hidden="true">✦</div>
+      </section>
+
+      <div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+
+      <section id="admin-access-panel" class="admin-panel admin-access" aria-labelledby="access-title">
+        <div class="admin-access__mark" aria-hidden="true">◈</div>
+        <h2 id="access-title">Verifying administrator access</h2>
+        <p id="admin-access-message">Rewario is checking your authenticated session and server-side permissions.</p>
+        <a id="admin-login-link" class="admin-button admin-button--primary" href="/auth/login.html" hidden>Sign in to Rewario</a>
+      </section>
+
+      <section id="admin-services" class="admin-services" aria-label="Service launch settings" hidden>
+        <div class="admin-section-heading">
+          <div>
+            <p class="admin-eyebrow">INDEPENDENT SERVICE STATES</p>
+            <h2>Launch configuration</h2>
+          </div>
+          <button id="admin-refresh" class="admin-button admin-button--secondary" type="button">Refresh status</button>
+        </div>
+        <div id="admin-service-grid" class="admin-service-grid"></div>
+        <p class="admin-footnote">Every change is checked by the server against your current global permissions, the latest configuration version and a unique request key. The browser cannot grant itself administrator access.</p>
+      </section>
+
+      <section class="admin-security-note">
+        <span aria-hidden="true">⛨</span>
+        <div><strong>Security boundary</strong><p>These controls use authenticated server endpoints. No service-role key or privileged database credential is present in this page.</p></div>
+      </section>
+    </main>
+    <footer class="admin-footer">
+      <span>© 2026 Rewario</span>
+      <span>Administration actions are audited.</span>
+    </footer>
+  </div>
+
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

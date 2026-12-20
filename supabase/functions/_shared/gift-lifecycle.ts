@@ -373,6 +373,18 @@ export function hasGiftBeenRedeemed(status: GiftStatus): boolean {
 export function validateGiftRedemption(
   amounts: GiftRedemptionAmounts,
 ): Money {
+  if (
+    amounts.originalValue.currency !==
+      amounts.previouslyRedeemed.currency ||
+    amounts.originalValue.currency !==
+      amounts.requestedRedemption.currency
+  ) {
+    throw new GiftLifecycleError(
+      "Gift redemption currencies do not match.",
+      "GIFT_CURRENCY_MISMATCH",
+    );
+  }
+
   if (!isPositiveMoney(amounts.originalValue)) {
     throw new GiftLifecycleError(
       "Original gift value must be positive.",
@@ -400,23 +412,12 @@ export function validateGiftRedemption(
   }
 
   const remainingMinorUnits =
-    amounts.originalValue.minorUnits -
-    amounts.previouslyRedeemed.minorUnits;
+    amounts.originalValue.amountMinor -
+    amounts.previouslyRedeemed.amountMinor;
 
   const requested = amounts.requestedRedemption;
 
-  if (
-    amounts.originalValue.currency !==
-      amounts.previouslyRedeemed.currency ||
-    amounts.originalValue.currency !== requested.currency
-  ) {
-    throw new GiftLifecycleError(
-      "Gift redemption currencies do not match.",
-      "GIFT_CURRENCY_MISMATCH",
-    );
-  }
-
-  if (requested.minorUnits > remainingMinorUnits) {
+  if (requested.amountMinor > remainingMinorUnits) {
     throw new GiftLifecycleError(
       "Redemption amount exceeds the remaining gift value.",
       "INSUFFICIENT_GIFT_BALANCE",
@@ -425,7 +426,7 @@ export function validateGiftRedemption(
 
   return {
     currency: requested.currency,
-    minorUnits: requested.minorUnits,
+    amountMinor: requested.amountMinor,
   };
 }
 
@@ -454,9 +455,9 @@ export function calculateGiftRemainingValue(
 
   return {
     currency: originalValue.currency,
-    minorUnits:
-      originalValue.minorUnits -
-      previouslyRedeemed.minorUnits,
+    amountMinor:
+      originalValue.amountMinor -
+      previouslyRedeemed.amountMinor,
   };
 }
 
@@ -475,10 +476,10 @@ export function getGiftStatusAfterRedemption(
   });
 
   const totalRedeemed =
-    previouslyRedeemed.minorUnits +
-    currentRedemption.minorUnits;
+    previouslyRedeemed.amountMinor +
+    currentRedemption.amountMinor;
 
-  return totalRedeemed === originalValue.minorUnits
+  return totalRedeemed === originalValue.amountMinor
     ? "redeemed"
     : "partially_redeemed";
 }

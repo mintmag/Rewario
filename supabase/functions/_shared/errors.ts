@@ -510,6 +510,85 @@ function identifyKnownError(
 
   const name = readString(error, "name");
   const code = readString(error, "code");
+  const status = isRecord(error) ? error.status : undefined;
+
+  if (
+    code === "IDEMPOTENCY_CONFLICT" ||
+    code === "IDEMPOTENCY_IN_PROGRESS"
+  ) {
+    return code;
+  }
+
+  if (code === "IDEMPOTENCY_KEY_CONFLICT") {
+    return "IDEMPOTENCY_CONFLICT";
+  }
+
+  if (
+    name === "OrderLifecycleError" &&
+    code === "ORDER_NOT_FOUND"
+  ) {
+    return "RESOURCE_NOT_FOUND";
+  }
+
+  if (
+    name === "OrderLifecycleError" &&
+    code === "ORDER_ALREADY_TERMINAL"
+  ) {
+    return "CONFLICT";
+  }
+
+  if (
+    name === "PartnerError" &&
+    code === "PARTNER_NOT_FOUND"
+  ) {
+    return "RESOURCE_NOT_FOUND";
+  }
+
+  const statusAwareErrorNames = new Set([
+    "NotificationError",
+    "MediaError",
+    "RegionalError",
+    "SecurityError",
+    "GiftLifecycleError",
+    "IdempotencyError",
+    "AiError",
+  ]);
+
+  if (
+    name &&
+    statusAwareErrorNames.has(name) &&
+    typeof status === "number" &&
+    Number.isInteger(status) &&
+    SAFE_HTTP_STATUSES.has(status)
+  ) {
+    switch (status) {
+      case 400:
+      case 413:
+      case 415:
+        return "VALIDATION_ERROR";
+      case 401:
+        return "AUTHENTICATION_REQUIRED";
+      case 403:
+        return "PERMISSION_DENIED";
+      case 404:
+      case 410:
+        return "RESOURCE_NOT_FOUND";
+      case 405:
+        return "METHOD_NOT_ALLOWED";
+      case 409:
+        return "CONFLICT";
+      case 422:
+        return "BUSINESS_RULE_VIOLATION";
+      case 429:
+        return "RATE_LIMIT_EXCEEDED";
+      case 500:
+        return undefined;
+      case 502:
+      case 503:
+      case 504:
+        return "SERVICE_UNAVAILABLE";
+    }
+  }
 
   switch (name) {
     case "AuthenticationError":
@@ -519,14 +598,13 @@ function identifyKnownError(
       return "PERMISSION_DENIED";
 
     case "PermissionDatabaseError":
+    case "SupabaseConfigurationError":
       return "DEPENDENCY_FAILURE";
 
     case "RateLimitError":
       return "RATE_LIMIT_EXCEEDED";
 
     case "RateLimitStoreError":
-      return "SERVICE_UNAVAILABLE";
-
     case "IdempotencyStoreError":
       return "SERVICE_UNAVAILABLE";
 
@@ -536,6 +614,13 @@ function identifyKnownError(
 
     case "MoneyError":
       return "INVALID_MONEY";
+
+    case "GiftLifecycleError":
+      return "CONFLICT";
+
+    case "OrderLifecycleError":
+      return "BUSINESS_RULE_VIOLATION";
+
   }
 
   if (code) {
@@ -551,6 +636,35 @@ function identifyKnownError(
     if (normalized === "INVALID_MONEY") {
       return "INVALID_MONEY";
     }
+
+    if (normalized.startsWith("INVALID_") ||
+        normalized.endsWith("_INVALID") ||
+        normalized.includes("VALIDATION")) {
+      return "VALIDATION_ERROR";
+    }
+
+    if (normalized.includes("UNAVAILABLE") ||
+        normalized.includes("PROVIDER_FAILURE") ||
+        normalized.includes("DEPENDENCY")) {
+      return "SERVICE_UNAVAILABLE";
+    }
+  }
+
+  switch (name) {
+    case "NotificationError":
+    case "MediaError":
+    case "RegionalError":
+    case "SecurityError":
+    case "AiError":
+      return "VALIDATION_ERROR";
+
+    case "AuditError":
+      return code === "AUDIT_RECORD_CREATION_FAILED"
+        ? undefined
+        : "VALIDATION_ERROR";
+
+    case "PartnerError":
+      return "BUSINESS_RULE_VIOLATION";
   }
 
   return undefined;
@@ -593,9 +707,31 @@ export function getErrorStatus(
 
   const code = identifyKnownError(error);
 
-  return code
-    ? ERROR_DEFINITIONS[code].status
-    : 500;
+  if (!code) return 500;
+
+  const name = readString(error, "name");
+  const status = isRecord(error) ? error.status : undefined;
+  const statusAwareErrors = new Set([
+    "NotificationError",
+    "MediaError",
+    "RegionalError",
+    "SecurityError",
+    "GiftLifecycleError",
+    "IdempotencyError",
+    "AiError",
+  ]);
+
+  if (
+    name &&
+    statusAwareErrors.has(name) &&
+    typeof status === "number" &&
+    Number.isInteger(status) &&
+    SAFE_HTTP_STATUSES.has(status)
+  ) {
+    return status;
+  }
+
+  return ERROR_DEFINITIONS[code].status;
 }
 
 /**
@@ -632,7 +768,7 @@ export function normalizeError(
   return {
     code: definition.code,
     message: definition.defaultMessage,
-    status: definition.status,
+    status: getErrorStatus(error),
     classification: definition.classification,
     retryable: definition.retryable,
   };

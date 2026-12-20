@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#720D25">
+  <title>Confirming your account | Rewario</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <script type="module">
+    import { getVerifiedUser } from "/js/auth.js";
+    const status = document.querySelector("[data-callback-status]");
+    try {
+      const user = await getVerifiedUser();
+      if (!user) throw new Error("Your sign-in link could not be confirmed. Please sign in again.");
+      globalThis.location.replace("/customer/dashboard.html");
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : "Your link could not be confirmed.";
+      document.querySelector("[data-callback-link]").hidden = false;
+    }
+  </script>
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <p class="eyebrow">ACCOUNT CONFIRMATION</p>
+    <h1>Confirming your account</h1>
+    <p class="auth-lead" data-callback-status role="status" aria-live="polite">Please wait while Rewario verifies your secure sign-in link.</p>
+    <a data-callback-link href="/auth/login.html" hidden>Continue to sign in</a>
+  </main>
+</body>
+</html>

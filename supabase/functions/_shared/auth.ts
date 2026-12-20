@@ -87,7 +87,7 @@ export function getBearerToken(
   }
 
   const match = authorization.match(
-    /^Bearer\s+([^\s]+)$/i,
+    /^Bearer ([^\s]+)$/i,
   );
 
   if (!match || !match[1]) {

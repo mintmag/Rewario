@@ -1,0 +1,219 @@
+# Rewario Master Product Architecture & Feature Preservation Register
+
+**Status:** Binding product/architecture register for continued development  
+**Scope:** Rewario only  
+**Product posture:** Nigeria-first, mobile-first PWA, with a future native-app path  
+**Purpose:** Preserve every approved product, feature, user journey, design requirement, separation of concerns, security rule and deferred capability across staged implementation.
+
+This register is additive to the existing migrations, Edge Functions, UI and stage documents. It is not permission to activate production services. A feature listed as planned or deferred remains part of the product roadmap; it must not be treated as cancelled merely because it is not in the current release.
+
+## 1. Non-negotiable product boundaries
+
+1. **Rewario Gifts and Rewario Surprises are separate services.** Neither replaces, absorbs or silently changes the other.
+2. **Rewario Gifts is value-first.** A sender may send Rewario Credit without selecting a product or redemption item. The recipient independently chooses eligible redemptions.
+3. **Rewario Surprises is physical fulfilment.** A printed physical greeting card may be the complete gift, without a product. Product-plus-card and product-only options remain separate order types for later enablement.
+4. **Gift Concierge is optional advice.** It may compare digital Gifts with physical Surprises and suggest suitable choices, but the sender decides. It must never become a mandatory gate.
+5. Shared capabilities (message creation, media, identity, notifications, support, rewards, admin and audit) must be reusable without collapsing the distinct service workflows.
+6. No cryptocurrency, coin, token, wallet tokenisation or token-based rewards in the current Rewario product. Rewario Credit, Rewario Points and any future separately approved financial product must never be conflated.
+
+## 2. Rewario Gifts — complete digital value-gifting journey
+
+### 2.1 Sender journey
+- Authenticated sender creates a digital gift and chooses its value in NGN.
+- Sender can send value only; no item/product selection is required.
+- Sender personalises the gift with a heartfelt message, with optional AI-assisted composition and editing.
+- Sender selects the digital envelope appearance and the inner gift-card design independently where the design system offers separate choices.
+- Sender may optionally address the gift to a recipient name.
+- Sender identity presentation supports sender name, company name/logo, or anonymous gifting; these are presentation choices, not identity/security overrides.
+- Sender can schedule a gift for a future delivery/reveal date where scheduling is enabled.
+- Sender can review gift value, fees, recipient details, design, message, schedule and payment summary before checkout.
+- Sender can view gift history, status milestones, remaining value, lifecycle timeline and support reference.
+- Sender can refresh server-confirmed status; failed refreshes must not erase the last successfully loaded records.
+
+### 2.2 Digital envelope — required design and interaction
+The envelope is a real product experience, not merely a decorative icon or a flat card image.
+- Provide a dedicated digital-envelope design catalogue, with distinct themes/occasions and responsive presentation.
+- The envelope exterior, flap, seal and inner card are distinct visual layers/assets.
+- Opening experience should support a polished envelope-opening animation: invitation/open affordance, flap opening, card reveal and transition to the inner card.
+- Respect reduced-motion preferences and provide an accessible non-animated path.
+- Envelope appearance must remain distinct from the app icon, primary logo and physical packaging artwork.
+- The recipient must enter the sender-shared reveal PIN before the protected card/message/value is unveiled. Do not expose the protected content through page source, preloaded client state, image URLs, metadata or unauthorised API responses.
+- The PIN is a reveal credential only; it is not the redemption secret.
+- Do not put reveal PINs or redemption secrets in QR codes, notification URLs, analytics, logs, support references or ordinary browser storage.
+
+### 2.3 Inner digital gift card and reveal
+- Support an independently selectable inner card design catalogue, including personal, birthday, romantic, anniversary, seasonal/holiday, congratulations/achievement, appreciation, corporate and other configurable occasions.
+- Card content supports recipient display name (optional), sender display name (optional), company identity/logo (optional), anonymous sender presentation and the sender's heartfelt message.
+- Reveal view displays the actual gift card and message, then the available gift value after successful PIN verification.
+- The digital envelope design and inner card design are separate choices; neither should be hard-coded as the other.
+- The card should render well on small Android screens and desktop, and be shareable only through safe recipient invitation links that do not contain secrets.
+
+### 2.4 Redemption and Rewario Credit
+- After reveal, recipient uses a separate redemption secret to authorise redemption.
+- Recipient can redeem without creating a Rewario account. Guest redemption does not earn loyalty points.
+- Signed-in recipients may receive points for eligible activities according to configured reward rules.
+- Recipient independently selects from eligible redemption options: vouchers, airtime, data and other supported value redemptions/partner offers.
+- Support split redemption: one gift balance can be divided across multiple choices/transactions, with remaining balance visible and correctly maintained.
+- Never force the sender to preselect the redemption item.
+- Server-side ledger and eligibility checks are authoritative. No client-supplied balance, amount, merchant approval or fulfilment claim is trusted.
+- Redemption is idempotent and atomic; value is debited only after trusted fulfilment confirmation, with retry/recovery paths and a complete audit trail.
+- Partner redemption supports merchant reference/manual input and verification, recipient call verification where authorised, and QR-assisted merchant verification. QR must not encode reveal PIN or redemption secret.
+- Merchant/partner validation, redemption status, partial/full redemption, expiry/refund/cancellation policy and support history must be auditable.
+
+### 2.5 Recipient notifications and lifecycle
+- Notification channels include SMS, WhatsApp and email, with phone number for SMS distinct from WhatsApp contact.
+- Messages must never contain reveal PINs or redemption secrets.
+- Track sent/delivered/opened/revealed/redeemed and relevant failure/expiry/refund/cancellation milestones where supported.
+- Sender and recipient notification preferences, consent, delivery status and retry handling must be explicit.
+- Voice-call escalation is a separately controlled future capability: only with consent/authorisation, local calling-hour restrictions, attempt limits, opt-out/DND handling and budget controls.
+
+## 3. Rewario Surprises — physical gifting service
+
+### 3.1 Supported order types and product boundary
+- **Card-only:** a personalised physical card is the complete gift. This is the first supported order type and must not require a physical product.
+- **Product-plus-card:** future order type, enabled only after sourcing, pricing, procurement, packaging and fulfilment are complete.
+- **Product-only/custom surprise:** future order type, enabled only after its own complete rules and fulfilment are implemented.
+- Physical Surprises must remain separate from digital Rewario Gifts and Rewario Credit.
+
+### 3.2 Physical card design studio
+- Provide a physical-card design catalogue separate from digital envelope and digital gift-card catalogues.
+- Support occasion/theme designs, front/inside/back layout, typography, colour, personalisation and print-ready composition.
+- Support sender message and optional sender/recipient display names and company identity where selected.
+- Preserve the sender's chosen design and content in an immutable order-time snapshot so later catalogue edits do not alter an existing order.
+- Include preview/proof and approval/revision workflow before print production where applicable.
+- Keep print specifications, stock/finish, size, sides, print method, copy count, setup and additional-copy costs as explicit configurable options; do not invent or silently assume prices.
+
+### 3.3 Physical envelope, packaging and presentation
+- Physical envelope design is a first-class design/fulfilment requirement, distinct from the digital envelope animation.
+- Support physical envelope/presentation choices compatible with the selected card and order type.
+- Rewario-branded envelope and packaging/presentation must be supported; any plain, partner or custom packaging choices must follow configured catalogue and brand rules.
+- Card, envelope, seal, protective packaging and outer delivery packaging are distinct components; do not treat a decorative digital envelope asset as physical packaging.
+- Packaging options must explicitly declare whether they support card-only orders, product orders, fragile products and premium presentation.
+- Persist exact selected option IDs and immutable design/packaging snapshots on the order.
+- Printing, assembly, quality checks, packaging and dispatch must have traceable jobs, statuses, revisions and audit events.
+- Optional future audio/voice-chip card capability remains a distinct production feature and must not be implied as currently available.
+
+### 3.4 Recipient details, delivery and privacy
+- Collect recipient name, international phone number, delivery state/city/address and required delivery details; optional email/WhatsApp, area, landmark, instructions and preferred delivery date as contractually defined.
+- SMS phone and WhatsApp contact remain distinct fields.
+- Preserve-surprise and sender-identity reveal choices must be explicit.
+- Default to no advance recipient call. Discreet availability or delivery-coordination calls require explicit authorisation and must not reveal the surprise prematurely.
+- Delivery coverage must resolve against configured active zones and options; never infer coverage from a state/city string alone.
+- Quote and persist configured delivery/service charges in NGN kobo, with line-item provenance and validity.
+- Support dispatch, tracking, delivery attempts, recipient confirmation where configured, proof of delivery, exception handling, rescheduling and support history.
+- Service/delivery fees must be visible before payment. No production contact, printing, dispatch or delivery may begin from an unpaid draft.
+
+## 4. Shared gifting capabilities
+
+### 4.1 AI Message Studio
+A shared capability available across Rewario Gifts, Rewario Surprises and other approved gifting journeys.
+- Generate romantic, heartfelt, emotional, powerful, celebratory, appreciative, corporate and occasion-appropriate messages.
+- Let the user edit, regenerate and personalise the generated message.
+- Always allow a fully user-written message without AI.
+- AI assistance is optional; never overwrite user text without consent.
+
+### 4.2 Media Studio
+- Support voice greeting/recording and video greeting/recording as planned media capabilities.
+- Keep media consent, privacy, storage, playback, retention and access controls explicit.
+- Voice/video are separate from the optional physical audio-chip production feature.
+
+### 4.3 Gift Concierge
+- Optional advisory experience that uses sender-provided context to suggest suitable gift approaches.
+- May explain whether digital value gifting (Gifts) or a physical delivered card/surprise (Surprises) better matches the sender's stated intent.
+- The sender makes the final decision. Concierge must not select, purchase or send without explicit user action.
+
+## 5. Additional product lines and growth capabilities
+
+These remain part of the architecture roadmap and must retain separate bounded contexts:
+- **Gift This:** contextual gifting from a product/purchase or eligible marketplace context; sender chooses whether and how to gift.
+- **Gift Circles:** collaborative contributions and group gifting, including defined contribution, ownership, target and payout/redemption rules.
+- **Corporate gifting:** company identity, bulk workflows, recipient lists, approval controls, budgets, reporting and corporate administration.
+- **Marketplace:** catalogue and supplier/merchant offers. Suppliers/shops and merchant partners are distinct relationship types and workflows.
+- **Merchant Portal:** merchant onboarding, offer/configuration, reference verification, QR/manual redemption, transaction history, settlement/reconciliation and scoped access.
+- **Partner Services:** reserve separate integration boundaries for airline-ticket gifting and Bolt/inDrive transport-fare gifting. These are not marketplace products or physical Surprises by default.
+- **Rewards:** Rewario Points and configured loyalty rules are separate from monetary Rewario Credit and gift-value ledgers. Points do not erode gift value and are not cryptocurrency.
+- **Future expansion:** new cities, states and countries must use location-aware configuration and scoped operations rather than hard-coded assumptions.
+
+## 6. Admin, operations and support architecture
+
+- One initial Super Admin.
+- Super Admin may delegate limited, scoped administrative permissions; e.g. city/state administration without granting global authority.
+- No staff self-promotion to Super Admin and no second Super Admin by ordinary delegated action.
+- State/country-level configuration includes customer-service WhatsApp number and other support channels.
+- Admin surfaces are separate from customer-facing pages and have server-enforced RBAC, audit logs and least-privilege access.
+- Admin can manage catalogue/design assets, announcements, marketplace items, pricing configuration, delivery zones, service availability, customer support and operational records according to permission.
+- Admin pricing/configuration changes are versioned and must not mutate already-issued quote/order snapshots.
+- Customer service references must never be treated as credentials. Staff must never request reveal PINs or redemption secrets.
+- Operational dashboards should distinguish pending payment, paid, print, packaging, dispatch, delivery, redemption, exception, refund and cancellation states.
+
+## 7. Platform, security, payments and engineering constraints
+
+- Nigeria-first, NGN currency and integer kobo for all monetary calculations.
+- Mobile-first PWA now, architecture should preserve a future native mobile-app path.
+- Supabase Auth, Postgres, RLS and Edge Functions are the backend foundation.
+- Verify user identity server-side; client-supplied user IDs, roles, prices, balances, statuses and provider callbacks are not authoritative.
+- Separate customer, merchant, partner, staff and admin access boundaries.
+- Apply idempotency, rate limiting, audit logging, atomic ledger/order operations, immutable financial snapshots and safe retry/recovery.
+- Keep private customer/admin data network-only; do not cache sensitive records offline.
+- Payment provider plan: Paystack primary in Nigeria, Flutterwave secondary. Never silently fail over between providers; provider choice and transaction state must be explicit and auditable.
+- Provider webhook signature verification and server-side payment verification are authoritative. Browser redirects are not proof of payment.
+- Notification provider activation, payment credentials, webhook registration, scheduled production jobs and outbound contact require controlled production setup.
+- No secrets in browser code, repository files, logs or customer-facing URLs.
+- No crypto/token/coin functionality in current scope.
+
+## 8. Brand and visual system — preserve asset roles
+
+- Official primary logo: integrated champagne-gold ribbon forming the letter **R**, paired with REWARIO wordmark. Not a generic R and not a separate bow beside a letter.
+- Primary palette: Royal Burgundy `#720D25`; Champagne Gold `#D4AF68`; Emerald Green `#087A43`; Warm Ivory `#F6E8CF`; Midnight `#171114`.
+- The primary logo and light logo are for brand-identifying contexts.
+- App icon is a separate plain app tile and must not contain the ribbon-R.
+- Signature envelope seal is a separate plain mark and must not contain the R/ribbon.
+- Digital envelope artwork/animation, digital inner gift-card artwork, physical card artwork, physical envelope artwork, physical packaging and app icon are separate asset families with distinct purposes.
+- Keep typography, spacing, animation, accessibility and responsive behavior consistent across customer, merchant and admin experiences without flattening the different service identities.
+
+## 9. Explicitly deferred or excluded items
+
+Deferred does not mean forgotten:
+- Product-plus-card and product-only Surprises until sourcing, pricing, procurement and fulfilment are fully implemented.
+- Voice-chip physical cards until production workflow and hardware capability exist.
+- Airline-ticket, Bolt and inDrive gifting until their separate partner integrations are designed and approved.
+- Gift Circles, Gift This, corporate gifting, full marketplace/merchant operations and expanded country support according to staged roadmap.
+- Voice-call escalation until consent, DND, calling-hour, attempt, budget and provider controls exist.
+- Native mobile apps after the PWA foundation.
+- Any cryptocurrency, token or coin is excluded from the current product scope, not a pending implementation task.
+
+## 10. Delivery sequencing and acceptance discipline
+
+The architecture is delivered in dependency order, not by deleting future capabilities:
+1. Foundation: auth, roles, shared UI/design system, database/RLS, audit, runtime configuration and PWA.
+2. Digital Gifts core: gift draft/payment integrity, envelope and card catalogues/rendering, protected reveal, recipient redemption, sender lifecycle/history.
+3. Surprises core: card-only contract/draft, physical card and envelope design selections, print/packaging selections, delivery zone/option validation, trusted pricing, quote persistence/acceptance, payment and fulfilment stages.
+4. Shared capabilities: Message Studio, media, Concierge, notification orchestration and support controls.
+5. Marketplace, merchant portal, rewards, Gift This, Gift Circles, corporate gifting and partner services in their own bounded contexts.
+6. Native-app and geographic expansion after the PWA/service foundations are stable.
+
+For every feature, track **not started / specified / in progress / implemented / tested / integrated / production-ready** separately. A database table, placeholder screen or isolated helper does not mean the user-facing feature is complete. Every stage must identify dependencies, tests, security controls, migration status, integration status and any production-only activation still outstanding.
+
+## 11. Current implementation notes at register creation
+
+- Existing repository stages include customer auth/profile/session, sender gift history/lifecycle, recipient PIN reveal and redemption flows, Surprises card-only order contract/draft API and a pure trusted pricing calculator.
+- The Surprises pricing calculator exists, but active option selection, delivery-zone resolution, trusted rule configuration and quote persistence are subsequent work.
+- The current card-only draft API does not yet implement physical envelope/card design selection, printing, packaging, delivery, payment or recipient contact.
+- Digital envelope and physical envelope design experiences must be explicitly audited against the UI/assets before they are marked implemented. Do not infer completion from database columns or a static placeholder asset.
+- The connected Supabase project has not been migrated/deployed as part of repository development. Do not apply live migrations, deploy, configure production secrets, activate providers, register webhooks, schedule production jobs or contact customers without separate explicit approval.
+
+
+## 12. Search visibility, SEO and public discovery — foundational requirement
+
+- Rewario must be engineered for strong organic discoverability across major search engines. Ranking positions cannot be guaranteed; implementation must maximise technical quality, relevance, usefulness, trust, authority, performance and measurable improvement.
+- Maintain a distinct public, crawlable website surface for Rewario brand information, Gifts, Surprises, Concierge, verified public partner offers, help and original gifting guides.
+- Public pages must return meaningful indexable HTML through server rendering, static generation or reliable pre-rendering appropriate to the existing stack. Core content and metadata must not depend entirely on client-side JavaScript execution.
+- Provide unique titles/descriptions, canonical URLs, stable readable slugs, Open Graph metadata, semantic headings/links, valid status codes, redirect governance, XML sitemaps and a correct robots policy.
+- Use accurate JSON-LD structured data only for visible and verifiable content. Never fabricate ratings, reviews, prices, availability, coverage, partnerships, awards or licences.
+- Build Nigeria-first content from genuine customer search intent and useful answers. Location pages require verified service coverage and unique value; no doorway pages, keyword stuffing, thin duplicate pages, fabricated reviews or purchased/fabricated backlinks.
+- Optimise mobile performance and Core Web Vitals (LCP, INP, CLS), responsive images, accessibility, semantic HTML and low-bandwidth Android experience. PWA installability is valuable but does not itself guarantee search ranking.
+- Keep account, dashboard, admin, checkout, payment-session, private gift history, recipient reveal and other credential-protected pages out of public indexing. Authentication/RLS/private storage remain the actual security controls; robots.txt/noindex are not access controls.
+- Never expose recipient details, secret-bearing references, reveal PINs, redemption secrets, payment/auth tokens or private content in page metadata, sitemaps, structured data, analytics or social previews.
+- Establish Google Search Console and Bing Webmaster Tools, sitemap validation, privacy-conscious measurement, crawl/indexing monitoring and a continuous content/performance improvement cycle during controlled launch setup.
+- SEO has its own delivery states: specified, audited, implemented, tested, integrated, measured and production-ready. A homepage meta tag, sitemap, manifest or Lighthouse score alone does not complete SEO.
+- Detailed requirements and delivery sequence: docs/STAGE-9.5.77-SEARCH-VISIBILITY-AND-SEO-ARCHITECTURE.md.

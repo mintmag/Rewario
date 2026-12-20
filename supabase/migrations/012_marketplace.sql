@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS public.suppliers (
     agreement_signed_at TIMESTAMPTZ,
 
     default_currency_code CHAR(3)
-        REFERENCES public.currencies(code),
+        REFERENCES public.currencies(currency_code),
 
     commission_model TEXT NOT NULL DEFAULT 'negotiated'
         CHECK (
@@ -429,7 +429,7 @@ CREATE TABLE IF NOT EXISTS public.supplier_product_offers (
     supplier_description TEXT,
 
     currency_code CHAR(3) NOT NULL
-        REFERENCES public.currencies(code),
+        REFERENCES public.currencies(currency_code),
 
     supplier_price_minor BIGINT NOT NULL
         CHECK (supplier_price_minor >= 0),
@@ -574,7 +574,7 @@ CREATE TABLE IF NOT EXISTS public.supplier_product_submissions (
     proposed_barcode TEXT,
 
     proposed_currency_code CHAR(3)
-        REFERENCES public.currencies(code),
+        REFERENCES public.currencies(currency_code),
 
     proposed_supplier_price_minor BIGINT
         CHECK (
@@ -820,7 +820,7 @@ CREATE TABLE IF NOT EXISTS public.supplier_product_price_history (
         CHECK (new_price_minor >= 0),
 
     currency_code CHAR(3) NOT NULL
-        REFERENCES public.currencies(code),
+        REFERENCES public.currencies(currency_code),
 
     change_reason TEXT,
 

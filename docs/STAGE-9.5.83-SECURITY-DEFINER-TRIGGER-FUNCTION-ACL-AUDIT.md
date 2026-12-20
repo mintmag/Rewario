@@ -67,11 +67,35 @@ This conclusion is limited to source-level function ACL statements in the review
 - Kept the migration 047 trigger-function omission as the only confirmed source-level gap found in this pass.
 - No SQL was run against the hosted database, no migration was created or applied, and no CI result is claimed for this expanded static review.
 
-## Trigger-execution regression added
+## Administrative redemption actor-provenance review
 
-The SQL regression probe at `tests/sql/public_default_privileges_smoke.sql` now checks both sides of the intended boundary:
+A follow-up review traced the actor ID passed to migration 047's actor-aware fulfilment and release functions through the administrative Edge Function:
 
-1. Direct function EXECUTE is absent for `PUBLIC` (grantee OID 0), `anon`, `authenticated` and `service_role`.
-2. A temporary probe table attaches the same trigger function and inserts an option row using the seeded `airtime_ng` option. The test expects the trigger to overwrite a deliberately incorrect country value with the option's `NG` country.
+- `admin-gift-redemption-orders` first requires an authenticated Supabase user.
+- It checks `manage_gift_redemptions` permission for the `country:NG` scope before allowing list or state-changing actions.
+- The RPC arguments `p_actor_user_id` are populated from the verified `user.id` returned by authentication; the request parser does not accept an actor ID.
+- The parser uses an allow-list of request keys and has a regression test proving that a client-supplied `actor_user_id` is rejected.
+- The administrative handler rate-limits by authenticated user and request IP before performing the action.
+- The SQL functions are granted to `service_role` rather than directly to customer roles; the Edge Function is the intended authorization boundary for this workflow.
 
-The probe uses a temporary table and does not create a real redemption order, reserve gift value, or alter the seeded option. It must be run only after the corrective migration has been applied to the disposable local database. This test has been committed but has not yet been executed; it is not evidence of runtime success until the clean bootstrap workflow passes.
+This source trace supports the intended actor-provenance path, but it is not a runtime authorization test. The full local bootstrap should additionally exercise: unauthenticated denial, authenticated user without the permission denied, authorised Nigeria-scope administrator success, and rejection of any attempt to spoof the actor identity. The current handler is explicitly Nigeria-scoped; adding another country must use a verified country scope rather than trusting a client-supplied country.
+
+No application code or migration was changed in this follow-up review. No live database or deployed Edge Function was modified.
+
+
+## Follow-up: shared administrative permission regression coverage
+
+The shared Edge Function permission resolver now has a dedicated Deno regression suite at `supabase/functions/_shared/permissions.test.ts`. The suite exercises the resolver and its enforcement helpers with a deterministic in-memory Supabase query mock.
+
+Coverage added:
+- A `fulfilment_manager` role with `manage_gift_redemptions` is effective only in the exact assigned country scope.
+- A Nigeria assignment does not authorise Ghana or a state scope.
+- A global `super_admin` assignment is recognised as platform-wide authority.
+- Non-expiring delegated permissions remain active; expired delegated permissions do not authorise.
+- `requirePermission`, `requireRole`, and `requireAnyPermission` reject a user lacking the requested authority.
+- `canAccessScope` requires a matching role or global Super Admin.
+- Invalid global-scope identifiers are rejected.
+
+The test suite is included in `.github/workflows/shared-tests.yml`. These are unit-level authorization-logic tests using mocked query results. They do not prove live database grants, RLS policy behaviour, role-assignment write controls, Supabase Auth verification, or the complete Edge Function request path. Those require isolated database and Edge Function integration tests after the migration chain is available locally.
+
+The current migration design also constrains the Super Admin assignment to global scope and enforces at most one Super Admin row with a partial unique index in migration 003. Migration 047 adds `manage_gift_redemptions` to the Super Admin and fulfilment-manager role mappings; no user is assigned either role by that migration.

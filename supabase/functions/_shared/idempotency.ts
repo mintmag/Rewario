@@ -34,6 +34,8 @@ export interface IdempotencyRecord {
   createdAt: number;
   updatedAt: number;
   expiresAt: number;
+  claimToken: string;
+  leaseExpiresAt: number;
 }
 
 export interface IdempotencyClaim {
@@ -65,7 +67,7 @@ export interface IdempotencyStore {
     requestHash: string,
     responseStatus: number,
     responseBody: unknown,
-    now: number,
+    claimToken: string,
   ): Promise<void>;
 
   /**
@@ -76,7 +78,7 @@ export interface IdempotencyStore {
   fail(
     keyHash: string,
     requestHash: string,
-    now: number,
+    claimToken: string,
   ): Promise<void>;
 }
 
@@ -140,6 +142,7 @@ const MAX_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_KEY_LENGTH = 200;
 const MAX_OPERATION_LENGTH = 120;
 const MAX_USER_ID_LENGTH = 200;
+const PROCESSING_LEASE_SECONDS = 300;
 
 function validateText(
   value: string,
@@ -396,6 +399,8 @@ export async function beginIdempotentOperation<T = unknown>(
     createdAt: now,
     updatedAt: now,
     expiresAt: now + ttlSeconds * 1000,
+    claimToken: crypto.randomUUID(),
+    leaseExpiresAt: now + PROCESSING_LEASE_SECONDS * 1000,
   };
 
   let claim: IdempotencyClaim;
@@ -541,7 +546,7 @@ export async function completeIdempotentOperation(
       execution.requestHash,
       responseStatus,
       responseBody,
-      now,
+      execution.record.claimToken,
     );
   } catch {
     throw new IdempotencyStoreError(
@@ -584,7 +589,7 @@ export async function failIdempotentOperation(
     await store.fail(
       execution.keyHash,
       execution.requestHash,
-      now,
+      execution.record.claimToken,
     );
   } catch {
     throw new IdempotencyStoreError(

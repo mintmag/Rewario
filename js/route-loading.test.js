@@ -1,0 +1,63 @@
+function assertIncludes(source, value, label) {
+  if (!source.includes(value)) throw new Error(label + ": expected " + value);
+}
+function assertExcludes(source, value, label) {
+  if (source.includes(value)) throw new Error(label + ": must not include " + value);
+}
+async function read(path) {
+  return await Deno.readTextFile(new URL(path, import.meta.url));
+}
+
+Deno.test("public homepage stays static-first and does not load authenticated application modules", async () => {
+  const html = await read("../index.html");
+  assertIncludes(html, '<h1>Make every gift feel personal.</h1>', "server-readable primary heading");
+  assertIncludes(html, 'type="module" src="/js/pwa.js"', "optional PWA enhancement");
+  assertExcludes(html, 'src="/js/app.js"', "customer dashboard bundle");
+  assertExcludes(html, 'src="/js/supabase.js"', "Supabase client");
+  assertExcludes(html, 'src="/js/auth.js"', "authentication client");
+  assertExcludes(html, 'src="/js/admin-redemptions.js"', "admin operations bundle");
+  assertExcludes(html, 'src="/js/gift-create.js"', "gift creation bundle");
+  assertExcludes(html, 'src="/js/gift-reveal.js"', "recipient reveal bundle");
+});
+
+Deno.test("customer dashboard loads its own feature entry point only", async () => {
+  const html = await read("../customer/dashboard.html");
+  assertIncludes(html, 'src="/js/app.js"', "dashboard entry point");
+  assertExcludes(html, 'src="/js/admin-redemptions.js"', "admin bundle");
+  assertExcludes(html, 'src="/js/gift-create.js"', "gift creation bundle");
+  assertExcludes(html, 'src="/js/gift-reveal.js"', "recipient reveal bundle");
+});
+
+Deno.test("gift creation, recipient reveal and admin each have isolated entry points", async () => {
+  const [create, reveal, admin] = await Promise.all([
+    read("../customer/gifts/create.html"),
+    read("../recipient/reveal.html"),
+    read("../admin/redemptions/index.html"),
+  ]);
+  assertIncludes(create, 'src="/js/gift-create.js"', "gift creation entry point");
+  assertExcludes(create, 'src="/js/admin-redemptions.js"', "admin bundle on gift creation");
+  assertExcludes(create, 'src="/js/gift-reveal.js"', "reveal bundle on gift creation");
+  assertIncludes(reveal, 'src="/js/gift-reveal.js"', "recipient reveal entry point");
+  assertExcludes(reveal, 'src="/js/app.js"', "dashboard bundle on recipient reveal");
+  assertExcludes(reveal, 'src="/js/admin-redemptions.js"', "admin bundle on recipient reveal");
+  assertIncludes(admin, 'src="/js/admin-redemptions.js"', "admin entry point");
+  assertExcludes(admin, 'src="/js/app.js"', "dashboard bundle on admin");
+  assertExcludes(admin, 'src="/js/gift-create.js"', "gift creation bundle on admin");
+});
+
+Deno.test("feature pages load route-specific styles rather than unrelated feature styles", async () => {
+  const [dashboard, create, reveal, admin] = await Promise.all([
+    read("../customer/dashboard.html"),
+    read("../customer/gifts/create.html"),
+    read("../recipient/reveal.html"),
+    read("../admin/redemptions/index.html"),
+  ]);
+  assertIncludes(dashboard, 'href="/css/dashboard.css"', "dashboard styles");
+  assertExcludes(dashboard, 'href="/css/gift-reveal.css"', "reveal styles on dashboard");
+  assertIncludes(create, 'href="/css/gifts.css"', "gift creation styles");
+  assertExcludes(create, 'href="/css/admin-redemptions.css"', "admin styles on gift creation");
+  assertIncludes(reveal, 'href="/css/gift-reveal.css"', "recipient reveal styles");
+  assertExcludes(reveal, 'href="/css/dashboard.css"', "dashboard styles on recipient reveal");
+  assertIncludes(admin, 'href="/css/admin-redemptions.css"', "admin styles");
+  assertExcludes(admin, 'href="/css/gift-reveal.css"', "reveal styles on admin");
+});

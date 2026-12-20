@@ -1,0 +1,109 @@
+name: Rewario Full Supabase Migration Bootstrap
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
+      - "tests/sql/payment_event_claim_fencing.sh"
+      - "tests/sql/payment_event_retry_exhaustion.sh"
+      - "tests/sql/payment_checkout_initialization_fencing.sh"
+      - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
+      - "tests/sql/053_service_launch_configuration_smoke.sql"
+      - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - ".github/workflows/full-supabase-bootstrap.yml"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
+      - "tests/sql/payment_event_claim_fencing.sh"
+      - "tests/sql/payment_event_retry_exhaustion.sh"
+      - "tests/sql/payment_checkout_initialization_fencing.sh"
+      - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
+      - "tests/sql/053_service_launch_configuration_smoke.sql"
+      - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - ".github/workflows/full-supabase-bootstrap.yml"
+
+# Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
+# Concurrency prevents overlapping boots of the same local stack.
+concurrency:
+  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  full-schema-bootstrap:
+    name: Apply all Rewario migrations to a clean local Supabase stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Validate Supabase project configuration
+        run: |
+          supabase --version
+          supabase config validate --output-format json
+
+      - name: Start isolated local Supabase stack
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start; then
+              exit 0
+            fi
+            supabase stop || true
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "Supabase local stack failed to start after three attempts." >&2
+          exit 1
+
+      - name: Apply the complete migration chain to a clean local database
+        run: supabase db reset --no-seed
+
+      - name: Verify migration history, critical tables, NGN and RLS
+        run: supabase db query --file tests/sql/full_schema_bootstrap_smoke.sql --output json
+
+      - name: Install PostgreSQL client for multi-session concurrency test
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Prove concurrent gift reservations converge on one payment
+        run: bash tests/sql/atomic_gift_payment_reservation_concurrency.sh
+
+      - name: Prove payment event lease recovery fences stale workers
+        run: bash tests/sql/payment_event_claim_fencing.sh
+
+      - name: Prove retry exhaustion and audited manual recovery
+        run: bash tests/sql/payment_event_retry_exhaustion.sh
+
+      - name: Prove provider checkout initialization is fenced against duplicate sessions
+        run: bash tests/sql/payment_checkout_initialization_fencing.sh
+
+      - name: Verify unique Surprise item identities and ordered fulfilment checkpoints
+        run: supabase db query --file tests/sql/052_surprise_item_fulfilment_identity_smoke.sql --output json
+
+      - name: Verify independent service launch controls, authorization and audit integrity
+        run: supabase db query --file tests/sql/053_service_launch_configuration_smoke.sql --output json
+
+      - name: Verify service launch transaction-boundary enforcement
+        run: supabase db query --file tests/sql/054_service_launch_transaction_guards_smoke.sql --output json
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop
