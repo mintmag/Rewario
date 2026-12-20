@@ -209,5 +209,5 @@ listingForm.addEventListener("submit", async (event) => {
 });
 stateSelect.addEventListener("change", () => loadCities(stateSelect.value).catch((error) => announce(error.message)));
 document.querySelector("#store-listing-refresh").addEventListener("click", load);
-document.querySelector("#admin-signout")?.addEventListener("click", async () => { await signOut(); window.location.href = "/login.html"; });
+document.querySelector("#admin-sign-out")?.addEventListener("click", async () => { await signOut(); window.location.href = "/login.html"; });
 await load();
