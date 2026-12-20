@@ -3,7 +3,9 @@ DECLARE
   v_admin UUID := gen_random_uuid();
   v_reviewer UUID := gen_random_uuid();
   v_key UUID := gen_random_uuid();
+  v_upload_key UUID := gen_random_uuid();
   v_path TEXT;
+  v_path_retry TEXT;
   v_hash TEXT := repeat('a', 64);
   v_file_hash TEXT := repeat('b', 64);
   v_payload_hash TEXT := repeat('c', 64);
@@ -59,7 +61,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='storage' AND tablename='objects'
-      AND (roles @> ARRAY['anon'::regrole::oid] OR roles @> ARRAY['authenticated'::regrole::oid] OR roles @> ARRAY[0::oid])
+      AND (roles @> ARRAY['anon'::name] OR roles @> ARRAY['authenticated'::name] OR roles @> ARRAY['public'::name])
   ) THEN
     RAISE EXCEPTION 'Storage object policies must not grant direct client access to private merchant evidence';
   END IF;
@@ -94,14 +96,21 @@ BEGIN
 
   SELECT upload_session_id, created INTO v_session, v_created
   FROM public.create_marketplace_merchant_evidence_upload_session(
-    v_admin, gen_random_uuid(), v_payload_hash, v_case, 'cac_certificate',
+    v_admin, v_upload_key, v_payload_hash, v_case, 'cac_certificate',
     'cac-certificate.pdf', 'application/pdf', 1024, v_file_hash, v_path
   );
-
-  -- A retry uses the same idempotency key and payload, and returns the same session.
-  -- The test's first key is captured separately below to exercise exact replay.
   IF v_created IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'A new evidence upload session must be marked created';
+  END IF;
+
+  v_path_retry := 'merchant-verification/' || v_case::text || '/' || gen_random_uuid()::text;
+  SELECT upload_session_id, created INTO v_session_again, v_created_again
+  FROM public.create_marketplace_merchant_evidence_upload_session(
+    v_admin, v_upload_key, v_payload_hash, v_case, 'cac_certificate',
+    'cac-certificate.pdf', 'application/pdf', 1024, v_file_hash, v_path_retry
+  );
+  IF v_created_again IS DISTINCT FROM FALSE OR v_session_again IS DISTINCT FROM v_session THEN
+    RAISE EXCEPTION 'Evidence upload retries must return the original session exactly once';
   END IF;
 
   -- Complete the session using the trusted database RPC. The HTTP Edge Function
