@@ -1,4 +1,4 @@
-/** Customer-safe product availability at verified Rewario merchant stores. */
+/** Customer-safe product availability at verified Rewario merchant stores. Only fresh, confirmed retail checks are returned. */
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
