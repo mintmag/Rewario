@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4D0818"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+<title>Supplier Governance | Rewario Administration</title>
+<link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/admin/suppliers/suppliers.css">
+<script type="module" src="/admin/suppliers/suppliers.js"></script>
+</head>
+<body class="admin-shell">
+<a class="skip-link" href="#supplier-main">Skip to supplier governance</a>
+<aside class="admin-sidebar" aria-label="Administration navigation">
+<a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/marketplace/">Marketplace catalogue</a><a class="admin-nav-link" href="/admin/merchants/">Merchant governance</a><a class="admin-nav-link" href="/admin/merchant-stores/">Merchant stores & listings</a><a class="admin-nav-link admin-nav-link--active" href="/admin/suppliers/" aria-current="page">Suppliers & procurement</a><a class="admin-nav-link" href="/admin/support/">Customer support</a></div>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+</aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS / PROCUREMENT</p><h1>Supplier governance</h1></div><div class="admin-account"><span id="supplier-identity" class="admin-account__identity">Verifying access…</span><button id="supplier-signout" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+<main id="supplier-main" class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">PRIVATE PROCUREMENT NETWORK</p><h2>Govern supplier relationships.</h2><p>Register prospective suppliers and track their verification and agreement readiness. Supplier identity, source locations, commercial terms and procurement costs remain internal to Rewario and are never exposed in the customer marketplace.</p></div><div class="admin-intro__seal" aria-hidden="true">✦</div></section>
+<div id="supplier-status" class="admin-alert" role="status" aria-live="polite">Checking supplier governance permissions…</div>
+<section id="supplier-onboarding-panel" class="admin-panel supplier-onboarding" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">NEW PROCUREMENT PARTNER</p><h2>Open a supplier onboarding case</h2></div></div>
+<p class="admin-footnote">This creates a pending supplier and a private verification case. It does not verify the supplier, sign an agreement, activate supplier access or approve any product offer.</p>
+<form id="supplier-onboarding-form" class="supplier-onboarding-form">
+<label>Legal business name<input id="supplier-legal-name" maxlength="200" autocomplete="organization" required></label>
+<label>Trading name <span>(optional)</span><input id="supplier-trading-name" maxlength="200"></label>
+<label>Business type<select id="supplier-business-type" required><option value="manufacturer">Manufacturer</option><option value="distributor">Distributor</option><option value="wholesaler">Wholesaler</option><option value="retailer">Retailer</option><option value="brand_owner">Brand owner</option><option value="individual_vendor">Individual vendor</option><option value="other">Other</option></select></label>
+<label>Country code<input id="supplier-country-code" maxlength="2" minlength="2" value="NG" autocomplete="country" required></label>
+<label>Business email<input id="supplier-business-email" type="email" maxlength="254" autocomplete="email" required></label>
+<label>Business phone <span>(optional)</span><input id="supplier-business-phone" type="tel" maxlength="30" inputmode="tel"></label>
+<label>Website <span>(optional, HTTPS only)</span><input id="supplier-website" type="url" maxlength="2048" placeholder="https://example.com"></label>
+<label class="supplier-address-field">Business address <span>(optional)</span><textarea id="supplier-business-address" rows="2" maxlength="500"></textarea></label>
+<div class="supplier-form-actions"><button id="supplier-create" class="admin-button admin-button--primary" type="submit">Create pending supplier case</button><span id="supplier-create-result" role="status" aria-live="polite"></span></div>
+</form>
+</section>
+<section id="supplier-register" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE SUPPLIER REGISTER</p><h2>Supplier records</h2></div><button id="supplier-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+<div class="supplier-filters"><label>Verification status<select id="supplier-filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="verified">Verified</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select></label><label>Search supplier<input id="supplier-search" type="search" maxlength="80" placeholder="Legal name, trading name or reference"></label></div>
+<div class="supplier-table-wrap"><table class="supplier-table"><thead><tr><th>Supplier</th><th>Type / country</th><th>Verification</th><th>Agreement</th><th>Supplier status</th><th>Verification case</th></tr></thead><tbody id="supplier-rows"><tr><td colspan="6">Loading supplier records…</td></tr></tbody></table></div>
+<div class="supplier-pagination"><span id="supplier-page">0 supplier records</span><button id="supplier-more" class="admin-button admin-button--secondary" type="button" hidden>Load more</button></div>
+</section>
+<section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Supplier/customer separation</strong><p>Supplier profiles and procurement offers are private. Customer-facing products may be published under Rewario's marketplace identity only after separate product, pricing and fulfilment approval.</p></div></section>
+</main>
+<footer class="admin-footer"><span>© 2026 Rewario</span><span>Supplier governance actions are audited.</span></footer>
+</div>
+</body></html>
