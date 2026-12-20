@@ -221,9 +221,9 @@ BEGIN
       store_status='pending',updated_at=now()
   WHERE id=v_store.id RETURNING * INTO v_store;
 
-  UPDATE public.marketplace_merchant_product_listings
+  UPDATE public.marketplace_merchant_product_listings AS listing
   SET listing_status='under_review',updated_at=now()
-  WHERE store_id=v_store.id AND listing_status='published';
+  WHERE listing.store_id=v_store.id AND listing.listing_status='published';
 
   INSERT INTO public.marketplace_merchant_activity_events(
     merchant_id,actor_user_id,actor_membership_id,event_type,target_type,target_id,details
