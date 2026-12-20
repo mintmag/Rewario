@@ -60,3 +60,208 @@
 .redemption-history-amount{margin:.6rem 0 0;color:var(--rw-burgundy);font-weight:800;font-size:1.05rem}
 .redemption-history-item .reveal-note{margin:.35rem 0 0}
 @media(max-width:440px){.redemption-history-heading{align-items:flex-start}.redemption-history-item-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Premium book-fold gift card reveal: the cover opens from the centre fold. */
+.bookfold-scene {
+  width: 100%;
+  margin: 1.5rem auto 1rem;
+  perspective: 1800px;
+}
+.bookfold-open-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.15 / 1;
+  min-height: 245px;
+  border-radius: 16px;
+  transform-style: preserve-3d;
+  box-shadow: 0 24px 55px rgba(45, 12, 22, .2);
+  isolation: isolate;
+}
+.bookfold-interior {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid rgba(168, 121, 50, .8);
+  border-radius: 16px;
+  background: #f6e8cf;
+}
+.bookfold-panel {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(.8rem, 2.8vw, 1.65rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+}
+.bookfold-message-panel {
+  background: linear-gradient(145deg, #fffdf7, #f2e5d1);
+  border-right: 1px solid rgba(184, 134, 53, .5);
+}
+.bookfold-gift-panel {
+  background: linear-gradient(145deg, #fbf4e8, #efe0c8);
+}
+.bookfold-kicker {
+  margin: 0;
+  color: #8b6a3c;
+  font-size: clamp(.48rem, 1.15vw, .68rem);
+  font-weight: 800;
+  letter-spacing: .2em;
+  line-height: 1.4;
+}
+.bookfold-rule {
+  width: 42%;
+  height: 2px;
+  margin: .55rem auto .8rem;
+  background: linear-gradient(90deg, transparent, #d4af68, transparent);
+}
+.bookfold-message-panel .revealed-sender-label {
+  margin: .2rem 0 .25rem;
+  font-size: clamp(.52rem, 1.1vw, .72rem);
+}
+.bookfold-message-panel h2 {
+  margin: 0 0 .35rem;
+  color: #48121f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(.85rem, 2.2vw, 1.45rem);
+  overflow-wrap: anywhere;
+}
+.bookfold-message-panel .revealed-message {
+  width: 100%;
+  max-height: 58%;
+  margin: .35rem 0 0;
+  padding: .45rem .25rem;
+  border: 0;
+  background: transparent;
+  color: #3a2929;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(.58rem, 1.5vw, .95rem);
+  line-height: 1.55;
+  overflow: auto;
+}
+.bookfold-gift-emblem {
+  position: relative;
+  width: clamp(26px, 5vw, 48px);
+  aspect-ratio: 1;
+  margin: .6rem 0;
+  border: 1px solid #c59a54;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #fff1bd, #d4af68 68%, #a87932);
+  box-shadow: 0 4px 12px rgba(72, 18, 31, .12);
+}
+.bookfold-gift-emblem::before,
+.bookfold-gift-emblem::after {
+  content: "";
+  position: absolute;
+  top: 18%;
+  width: 34%;
+  height: 29%;
+  border: 1px solid #9e7138;
+  border-radius: 80% 80% 20% 80%;
+}
+.bookfold-gift-emblem::before { left: 16%; transform: rotate(28deg); }
+.bookfold-gift-emblem::after { right: 16%; transform: scaleX(-1) rotate(28deg); }
+.bookfold-gift-panel .revealed-values {
+  width: 100%;
+  grid-template-columns: 1fr;
+  gap: .35rem;
+  margin: .35rem 0;
+}
+.bookfold-gift-panel .revealed-values > div {
+  padding: .38rem .5rem;
+  border-color: rgba(184, 134, 53, .32);
+  border-radius: 8px;
+  background: rgba(255, 253, 247, .72);
+}
+.bookfold-gift-panel .revealed-values span {
+  margin-bottom: .1rem;
+  font-size: clamp(.48rem, 1vw, .65rem);
+}
+.bookfold-gift-panel .revealed-values strong {
+  font-size: clamp(.72rem, 1.8vw, 1.12rem);
+}
+.bookfold-gift-panel .reveal-note {
+  margin: .25rem 0 0;
+  font-size: clamp(.45rem, .95vw, .62rem);
+  overflow-wrap: anywhere;
+}
+.bookfold-gift-panel .revealed-state {
+  width: 100%;
+  margin: .3rem 0 0;
+  padding: .35rem;
+  border-radius: 7px;
+  font-size: clamp(.48rem, .95vw, .64rem);
+}
+.bookfold-cover {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.35rem, 1.4vw, .85rem);
+  overflow: hidden;
+  border: 2px solid #d4af68;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(212, 175, 104, .12), transparent 45%),
+    linear-gradient(145deg, #64182b, #48121f 55%, #300b16);
+  transform-origin: left center;
+  transform: rotateY(0deg);
+  backface-visibility: hidden;
+  transition: transform 1250ms cubic-bezier(.2, .72, .2, 1);
+}
+.bookfold-cover::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(246, 217, 139, .45);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.bookfold-cover img {
+  position: relative;
+  display: block;
+  width: min(68%, 304px);
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(16, 4, 8, .18);
+}
+.bookfold-cover-caption {
+  position: relative;
+  color: #f6e8cf;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(.65rem, 1.7vw, 1.1rem);
+  letter-spacing: .2em;
+}
+.bookfold-cover-rule {
+  width: 28%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d4af68, transparent);
+}
+.bookfold-cover-subtitle {
+  position: relative;
+  color: #e6d8c9;
+  font-size: clamp(.45rem, 1vw, .65rem);
+  letter-spacing: .12em;
+}
+.bookfold-open-card.is-open .bookfold-cover {
+  transform: rotateY(-178deg);
+}
+@media (max-width: 520px) {
+  .bookfold-open-card { min-height: 225px; aspect-ratio: 1.45 / 1; }
+  .bookfold-panel { padding: .7rem .5rem; }
+  .bookfold-message-panel .revealed-message { line-height: 1.42; }
+  .bookfold-cover img { width: 76%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bookfold-cover { display: none; transition: none; transform: none; }
+  .bookfold-open-card { transform: none; }
+}
