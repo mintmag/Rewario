@@ -15,11 +15,25 @@ DECLARE
   v_staff UUID := gen_random_uuid();
   v_ref_a TEXT;
   v_ref_b TEXT;
+  v_category UUID;
+  v_product UUID;
 BEGIN
   INSERT INTO auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
   VALUES
     (v_sender, 'authenticated', 'authenticated', 'surprise-identity-sender-' || v_sender || '@example.test', '', now(), now()),
     (v_staff, 'authenticated', 'authenticated', 'surprise-identity-staff-' || v_staff || '@example.test', '', now(), now());
+
+  INSERT INTO public.marketplace_categories (category_name, category_slug)
+  VALUES ('CI Surprise Test Category', 'ci-surprise-' || replace(v_sender::text, '-', ''))
+  RETURNING id INTO v_category;
+
+  INSERT INTO public.marketplace_products (
+    product_reference, category_id, product_name, product_slug, product_type
+  ) VALUES (
+    'CI-SURPRISE-' || replace(v_sender::text, '-', ''),
+    v_category, 'CI Surprise Test Product',
+    'ci-surprise-' || replace(v_sender::text, '-', ''), 'physical'
+  ) RETURNING id INTO v_product;
 
   INSERT INTO public.surprise_orders (
     order_reference, sender_user_id, order_type, order_status, payment_status,
@@ -47,23 +61,15 @@ BEGIN
     order_id, product_id, product_name_snapshot, quantity,
     unit_price_minor, line_total_minor, currency_code
   )
-  SELECT v_order_a, p.id, 'Test item A', 1, 100000, 100000, 'NGN'
-  FROM public.marketplace_products p
-  LIMIT 1
+  VALUES (v_order_a, v_product, 'Test item A', 1, 100000, 100000, 'NGN')
   RETURNING id INTO v_item_a;
 
   INSERT INTO public.surprise_order_items (
     order_id, product_id, product_name_snapshot, quantity,
     unit_price_minor, line_total_minor, currency_code
   )
-  SELECT v_order_b, p.id, 'Test item B', 1, 200000, 200000, 'NGN'
-  FROM public.marketplace_products p
-  LIMIT 1
+  VALUES (v_order_b, v_product, 'Test item B', 1, 200000, 200000, 'NGN')
   RETURNING id INTO v_item_b;
-
-  IF v_item_a IS NULL OR v_item_b IS NULL THEN
-    RAISE EXCEPTION 'Fixture requires at least one canonical marketplace product';
-  END IF;
 
   SELECT id, item_reference INTO v_identity_a, v_ref_a
   FROM public.surprise_item_fulfilment_identities
