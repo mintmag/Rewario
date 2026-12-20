@@ -54,7 +54,7 @@ const handler = createEdgeHandler(async (request, context) => {
     } catch { return badRequestResponse("Supplier websites must use a valid HTTPS URL.", { requestId: context.requestId }); }
   }
   if (!legal || (hasTrading && !trading) || !BUSINESS_TYPES.has(businessType) ||
-    !/^[A-Z]{2}$/.test(countryCode) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !/^[A-Z]{2}$/.test(countryCode) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     (hasPhone && !phone) || (hasAddress && !address)) {
     return badRequestResponse("Enter valid supplier legal identity, business type, country and business email details.", { requestId: context.requestId });
   }
