@@ -1,6 +1,6 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
-import { requirePermission } from "../_shared/permissions.ts";
+import { getUserAuthorization, requireAnyPermission } from "../_shared/permissions.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
@@ -13,8 +13,13 @@ const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
-  await requirePermission(user.id, "manage_marketplace", service, { scopeType: "global", scopeId: "*" });
+  await requireAnyPermission(user.id, ["manage_marketplace", "propose_marketplace_verification_decisions", "approve_marketplace_verification_decisions"], service, { scopeType: "global", scopeId: "*" });
   await requireRateLimit({ policy: POLICY, identifier: user.id + ":" + getRequestIpIdentifier(request), store: createSupabaseRateLimitStore(service) });
+
+  const authorization = await getUserAuthorization(user.id, service, { scopeType: "global", scopeId: "*" });
+  const canManageMarketplace = authorization.isSuperAdmin || authorization.permissions.includes("manage_marketplace");
+  const canPropose = authorization.isSuperAdmin || authorization.permissions.includes("propose_marketplace_verification_decisions");
+  const canApprove = authorization.isSuperAdmin || authorization.permissions.includes("approve_marketplace_verification_decisions");
 
   const params = new URL(request.url).searchParams;
   const rawLimit = params.get("limit") ?? "25";
@@ -73,7 +78,7 @@ const handler = createEdgeHandler(async (request, context) => {
   return successResponse({
     items, page: { limit, offset, total: merchantResult.count ?? 0, has_more: offset + items.length < (merchantResult.count ?? 0) },
     filters: { verification, search },
-    capabilities: { onboarding: false, verification_actions: false, agreement_actions: false, store_mutations: false, listing_decisions: false },
+    capabilities: { onboarding: canManageMarketplace, evidence_upload_and_review: canManageMarketplace, decision_proposal: canPropose, decision_checker: canApprove, agreement_actions: false, store_mutations: false, listing_decisions: false },
   }, "Merchant governance register loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "admin-merchant-governance", allowedMethods: ["GET"] });
 
