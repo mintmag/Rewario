@@ -1,0 +1,32 @@
+.support-nav{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.support-main{max-width:1180px}
+.support-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+.support-panel{background:#fff;border:1px solid var(--rw-line);border-radius:20px;padding:clamp(1.1rem,3vw,2rem);box-shadow:0 14px 38px rgba(42,16,24,.045)}
+.support-panel h2{margin:.35rem 0 1.35rem;color:var(--rw-burgundy);font-size:1.45rem}
+.support-panel form{display:grid;gap:.65rem}
+.support-panel label{font-weight:650;color:var(--rw-ink);margin-top:.45rem}
+.support-panel input,.support-panel select,.support-panel textarea{width:100%;border:1px solid var(--rw-line);border-radius:11px;padding:.85rem .95rem;background:#fff;color:var(--rw-ink);font:inherit}
+.support-panel textarea{resize:vertical;min-height:145px}
+.support-panel input:focus,.support-panel select:focus,.support-panel textarea:focus{outline:2px solid rgba(183,145,78,.35);border-color:#b7914e}
+.support-safety{font-size:.84rem;color:#795c2e;background:#fbf7ef;border-radius:10px;padding:.75rem;margin:0}
+.support-related{border-top:1px solid var(--rw-line);padding-top:.85rem;margin-top:.35rem}
+.support-related summary{cursor:pointer;font-weight:650;color:var(--rw-burgundy)}
+.support-related label{display:block}
+.support-submit{margin-top:.65rem;justify-self:start}
+.support-feedback{margin:0 0 1.25rem;padding:.9rem 1rem;border-radius:12px;background:#f6f2e9;color:#513d20}
+.support-feedback[data-kind="error"]{background:#fff0f0;color:#8d1728}
+.support-feedback[data-kind="success"]{background:#eef7f0;color:#205c36}
+.support-history-heading,.support-ticket-top{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.support-history-heading h2{margin-bottom:0}
+.support-ticket-list{display:grid;gap:.85rem;margin-top:1.2rem}
+.support-ticket{border:1px solid var(--rw-line);border-radius:14px;padding:1rem;background:#fff}
+.support-ticket-top{font-size:.8rem}
+.support-ticket-reference{font-weight:750;color:var(--rw-burgundy);letter-spacing:.035em}
+.support-ticket-state{border-radius:99px;background:#f5f0e9;color:#5f4b37;padding:.25rem .6rem;text-transform:capitalize}
+.support-ticket h3{font-size:1rem;margin:.7rem 0 .35rem;color:var(--rw-ink)}
+.support-ticket-meta{font-size:.82rem;color:var(--rw-muted);margin:.25rem 0}
+.support-ticket-message{white-space:pre-wrap;color:var(--rw-ink);font-size:.9rem;line-height:1.55;margin:.7rem 0 0}
+.support-empty{color:var(--rw-muted);padding:1.1rem 0}
+.support-error{color:#8d1728}
+@media(max-width:800px){.support-layout{grid-template-columns:1fr}}
+@media(max-width:520px){.support-nav{gap:.4rem}.support-nav .button{font-size:.8rem;padding:.65rem .75rem}.support-panel{border-radius:15px}.support-history-heading{align-items:flex-start}}
