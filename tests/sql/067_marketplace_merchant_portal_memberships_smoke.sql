@@ -61,6 +61,10 @@ BEGIN
     SELECT 1 FROM pg_indexes WHERE schemaname='public'
       AND indexname='marketplace_merchant_single_active_owner_idx'
   ) THEN RAISE EXCEPTION 'Single active merchant owner constraint is missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes WHERE schemaname='public'
+      AND indexname='marketplace_merchant_single_pending_owner_invite_idx'
+  ) THEN RAISE EXCEPTION 'Single pending initial owner invitation constraint is missing'; END IF;
 
   INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at)
   VALUES
