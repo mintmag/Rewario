@@ -1,4 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
-<title id="title">Rewario envelope seal</title>
-<circle cx="64" cy="64" r="59" fill="#F6E8CF"/><circle cx="64" cy="64" r="52" fill="none" stroke="#D4AF68" stroke-width="2"/><circle cx="64" cy="64" r="46" fill="none" stroke="#D4AF68" stroke-width="1" opacity=".55"/><path d="M64 31c5 12 10 18 22 23-12 5-17 10-22 22-5-12-10-17-22-22 12-5 17-11 22-23Z" fill="#D4AF68"/><circle cx="64" cy="64" r="5" fill="#720D25"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="title desc">
+<title id="title">Rewario signature seal</title>
+<desc id="desc">A round champagne-gold embossed seal with a fine geometric rosette, without lettering or a monogram.</desc>
+<defs><radialGradient id="wax" cx="35%" cy="25%"><stop stop-color="#F8E8C2"/><stop offset=".5" stop-color="#D9B878"/><stop offset="1" stop-color="#A5793B"/></radialGradient></defs>
+<circle cx="120" cy="120" r="108" fill="url(#wax)" stroke="#F8EACB" stroke-width="4"/>
+<circle cx="120" cy="120" r="94" fill="none" stroke="#8C642F" stroke-width="2" opacity=".7"/>
+<circle cx="120" cy="120" r="84" fill="none" stroke="#FFF0CB" stroke-width="2"/>
+<g transform="translate(120 120)" fill="none" stroke="#8C642F" stroke-width="3" stroke-linecap="round">
+<circle r="43"/><circle r="24"/>
+<path d="M0-63V63M-63 0H63M-44.5-44.5L44.5 44.5M44.5-44.5L-44.5 44.5"/>
+<path d="M0-43c9 12 9 22 0 31-9-9-9-19 0-31Zm43 43c-12 9-22 9-31 0 9-9 19-9 31 0ZM0 43c-9-12-9-22 0-31 9 9 9 19 0 31Zm-43-43c12-9 22-9 31 0-9 9-19 9-31 0Z"/>
+</g>
+<circle cx="120" cy="120" r="7" fill="#FFF0CB"/>
 </svg>
