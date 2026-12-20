@@ -73,3 +73,13 @@ verify_jwt = false
 # Customer card-only order intake requires a verified Rewario user JWT.
 [functions.create-surprise-order]
 verify_jwt = true
+
+# Customer-safe service availability projection. The function exposes only
+# the two public service states and no internal administrative metadata.
+[functions.get-service-launch-status]
+verify_jwt = false
+
+# Administrative launch controls require a verified Rewario user JWT;
+# the Edge Function and database independently enforce the launch permission.
+[functions.admin-service-launch]
+verify_jwt = true
