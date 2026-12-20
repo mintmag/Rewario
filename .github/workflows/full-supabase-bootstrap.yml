@@ -25,6 +25,7 @@ on:
       - "tests/sql/payment_event_retry_exhaustion.sh"
       - "tests/sql/payment_checkout_initialization_fencing.sh"
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
+      - "tests/sql/053_service_launch_configuration_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
