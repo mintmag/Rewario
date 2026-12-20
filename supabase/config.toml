@@ -97,3 +97,8 @@ verify_jwt = true
 # are configured; no AI credential belongs in browser configuration.
 [functions.generate-message]
 verify_jwt = true
+
+# Authenticated sender access to published digital envelope designs.
+# The endpoint signs only active assets from published digital-gift designs.
+[functions.list-digital-envelope-catalogue]
+verify_jwt = true
