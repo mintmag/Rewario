@@ -61,6 +61,21 @@ REVOKE ALL ON TABLE public.marketplace_merchant_verification_upload_sessions
 GRANT SELECT, INSERT, UPDATE ON TABLE public.marketplace_merchant_verification_upload_sessions
   TO service_role;
 
+-- The Edge Function reads evidence metadata, but all writes must pass through
+-- the atomic SECURITY DEFINER RPCs below. Keep direct service-role writes closed.
+REVOKE INSERT, UPDATE, DELETE ON TABLE
+  public.marketplace_merchant_onboarding_requests,
+  public.marketplace_merchant_verification_cases,
+  public.marketplace_merchant_verification_evidence,
+  public.marketplace_merchant_verification_upload_sessions
+FROM service_role;
+GRANT SELECT ON TABLE
+  public.marketplace_merchant_onboarding_requests,
+  public.marketplace_merchant_verification_cases,
+  public.marketplace_merchant_verification_evidence,
+  public.marketplace_merchant_verification_upload_sessions
+TO service_role;
+
 CREATE OR REPLACE FUNCTION public.create_marketplace_merchant_evidence_upload_session(
   p_admin_user_id UUID,
   p_idempotency_key UUID,
