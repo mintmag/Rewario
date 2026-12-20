@@ -187,10 +187,8 @@ These remain part of the architecture roadmap and must retain separate bounded c
 ## 8. Brand and visual system — preserve asset roles
 
 - Official primary logo: integrated champagne-gold ribbon forming the letter **R**, paired with REWARIO wordmark. Not a generic R and not a separate bow beside a letter.
-- Primary palette: Royal Burgundy `#720D25`; Champagne Gold `#D4AF68`; Emerald Green `#087A43`; Warm Ivory `#F6E8CF`; Midnight `#171114`.
-- The primary logo and light logo are for brand-identifying contexts.
-- App icon is a separate plain app tile and must not contain the ribbon-R.
-- Signature envelope seal is a separate plain mark and must not contain the R/ribbon.
+- Primary palette: Deep Wine Red `#48121F` with shadow burgundy `#300B16`; Champagne Gold `#D4AF68`; Emerald Green `#087A43`; Warm Ivory `#F6E8CF`; Midnight `#171114`.
+- The primary logo, transparent/light logo variants, app icon and signature envelope seal all retain the integrated champagne-gold ribbon-R with emerald detail. Their compositions differ by use case; do not strip the emblem from the app icon or seal.
 - Digital envelope artwork/animation, digital inner gift-card artwork, physical card artwork, physical envelope artwork, physical packaging and app icon are separate asset families with distinct purposes.
 - Keep typography, spacing, animation, accessibility and responsive behavior consistent across customer, merchant and admin experiences without flattening the different service identities.
 
