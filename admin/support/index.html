@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#48121F">
+<title>Support Operations | Rewario</title>
+<link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/css/premium-experience.css"><link rel="stylesheet" href="/admin/support/support.css">
+</head>
+<body class="admin-shell">
+<a class="skip-link" href="#support-main">Skip to support queue</a>
+<aside class="admin-sidebar" aria-label="Administration navigation">
+<a class="admin-brand" href="/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190"><span>OPERATIONS</span></a>
+<nav class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p>
+<a class="admin-nav-link" href="/admin/"><span>⌂</span>Admin overview</a>
+<a class="admin-nav-link admin-nav-link--active" href="/admin/support/"><span>✉</span>Customer support</a>
+<a class="admin-nav-link" href="/admin/physical-cards.html"><span>▤</span>Physical cards</a>
+</nav><div class="admin-sidebar__footer"><span class="admin-secure-dot"></span>Restricted staff workspace</div>
+</aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">OPERATIONS / CUSTOMER CARE</p><h1>Support desk</h1></div>
+<div class="admin-account"><span id="staff-identity" class="admin-account__identity">Verifying staff access…</span><button id="sign-out" class="admin-button admin-button--secondary" type="button" hidden>Sign out</button></div></header>
+<main id="support-main" class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">REWARIO CUSTOMER EXPERIENCE</p><h2>Every conversation deserves care.</h2><p>Review authorised customer cases, understand their history and keep service issues moving. Financial adjustments and fulfilment actions remain outside this read-only workspace.</p></div><div class="admin-intro__seal" aria-hidden="true">R</div></section>
+<div id="support-alert" class="admin-alert" role="status" aria-live="polite">Verifying your support permissions with Rewario.</div>
+<section id="queue-panel" hidden>
+<div class="support-toolbar"><div><p class="admin-eyebrow">CASE MANAGEMENT</p><h2>Assigned support queue</h2><p class="support-subtitle">Only cases within your authorised access scope are returned.</p></div>
+<div class="support-controls"><label for="status-filter">Status</label><select id="status-filter"><option value="all">All statuses</option><option value="open">Open</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="waiting_for_customer">Waiting for customer</option><option value="waiting_for_internal_team">Waiting for internal team</option><option value="escalated">Escalated</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="refresh-queue" class="admin-button admin-button--secondary" type="button">Refresh</button></div></div>
+<div id="queue-summary" class="support-summary"></div>
+<div class="support-layout"><section class="support-list-panel admin-panel" aria-label="Support cases"><div class="support-list-heading"><strong>Cases</strong><span id="case-count">0</span></div><div id="case-list" class="support-case-list"></div></section>
+<section class="support-detail-panel admin-panel" aria-label="Selected case"><div id="case-detail" class="support-empty"><span>✧</span><h3>Select a case</h3><p>Choose a case from the queue to review its conversation and internal notes.</p></div></section></div>
+<p class="admin-footnote">Stage 9.5.118 provides a permission-checked, read-only queue. Assignment, staff replies, internal-note creation, status changes, SLA escalation and regional contact management are separate controlled actions and are not enabled here yet.</p>
+</section>
+</main><footer class="admin-footer"><span>REWARIO • CUSTOMER CARE</span><span>Private operational workspace</span></footer>
+</div>
+<script type="module" src="/admin/support/support.js"></script>
+</body></html>
