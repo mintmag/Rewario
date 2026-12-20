@@ -8,6 +8,7 @@ const form = document.querySelector("#accept-invitation-form");
 const tokenInput = document.querySelector("#accept-invitation-token");
 const resultText = document.querySelector("#accept-result");
 const portalLink = document.querySelector("#accept-portal-link");
+const checkSessionButton = document.querySelector("#accept-check-session");
 
 const queryToken = new URLSearchParams(location.search).get("token") || "";
 if (/^[A-Za-z0-9_-]{40,64}$/.test(queryToken)) {
@@ -24,11 +25,13 @@ async function start() {
   if (!token) {
     status.textContent = "Sign in to the Rewario account whose verified email address received this invitation. Keep this page open while you sign in.";
     loginLink.hidden = false;
+    checkSessionButton.hidden = false;
     return;
   }
   status.textContent = "Your Rewario account is signed in. Confirm the invitation token below.";
   form.hidden = false;
 }
+checkSessionButton.addEventListener("click", () => start());
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const invitationToken = tokenInput.value.trim();
