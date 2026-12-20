@@ -53,9 +53,6 @@ function formatDate(value) {
     ? new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(date)
     : "Not recorded";
 }
-function serviceName(code) {
-  return SERVICE_META[code]?.title ?? "Rewario service";
-}
 async function accessToken() {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data?.session?.access_token) {
@@ -212,12 +209,14 @@ async function loadServices() {
     announce("Authoritative service settings loaded. Changes are recorded by the server.");
   } catch (error) {
     announce(error instanceof Error ? error.message : "Service settings could not be loaded.", "error");
-    if (error?.status === 403) {
+    if (error?.status === 403 || error?.status === 401) {
       accessPanel.hidden = false;
       servicesPanel.hidden = true;
-      accessTitle.textContent = "Administrator permission required";
-      accessMessage.textContent = "Your account is signed in, but the server has not authorised global service-launch management.";
-      loginLink.hidden = true;
+      accessTitle.textContent = error.status === 403 ? "Administrator permission required" : "Your session has expired";
+      accessMessage.textContent = error.status === 403
+        ? "Your account is signed in, but the server has not authorised global service-launch management."
+        : "Sign in again to continue.";
+      loginLink.hidden = error.status === 403;
     } else {
       throw error;
     }
