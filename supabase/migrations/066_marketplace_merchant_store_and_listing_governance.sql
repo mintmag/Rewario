@@ -239,17 +239,17 @@ BEGIN
     'store_status',v_store.store_status
   );
 
-  UPDATE public.marketplace_merchant_stores
+  UPDATE public.marketplace_merchant_stores AS store
   SET store_name=trim(p_store_name),
       address_line_1=trim(p_address_line_1),
       address_line_2=NULLIF(trim(p_address_line_2),''),
       city_id=p_city_id,
       postal_code=NULLIF(trim(p_postal_code),''),
       public_phone=NULLIF(trim(p_public_phone),''),
-      store_status=CASE WHEN store_status='active' THEN 'pending' ELSE store_status END,
+      store_status=CASE WHEN store.store_status='active' THEN 'pending' ELSE store.store_status END,
       updated_at=now()
-  WHERE id=v_store.id
-  RETURNING * INTO v_store;
+  WHERE store.id=v_store.id
+  RETURNING store.* INTO v_store;
 
   UPDATE public.marketplace_merchant_product_listings
   SET listing_status='under_review', updated_at=now()
@@ -292,12 +292,12 @@ DECLARE
 BEGIN
   IF p_admin_user_id IS NULL OR p_store_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
-     OR p_decision NOT IN ('activate','reject','suspend','close')
+     OR p_decision IS NULL OR p_decision NOT IN ('activate','reject','suspend','close')
      OR (p_decision <> 'activate' AND (p_review_note IS NULL OR length(trim(p_review_note)) NOT BETWEEN 10 AND 1000)) THEN
     RAISE EXCEPTION 'Invalid merchant store review decision.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT merchant_id INTO v_merchant_id FROM public.marketplace_merchant_stores WHERE id=p_store_id;
+  SELECT store_lookup.merchant_id INTO v_merchant_id FROM public.marketplace_merchant_stores AS store_lookup WHERE store_lookup.id=p_store_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Store was not found.' USING ERRCODE = '22023'; END IF;
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
   SELECT * INTO v_store FROM public.marketplace_merchant_stores WHERE id=p_store_id FOR UPDATE;
@@ -386,7 +386,8 @@ BEGIN
   IF p_admin_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
      OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
      OR p_store_id IS NULL OR p_product_id IS NULL
-     OR p_retail_price_minor IS NULL OR p_retail_price_minor <= 0 OR p_retail_price_minor > 9007199254740991
+     OR p_retail_price_minor IS NULL OR p_retail_price_minor <= 0
+     OR p_availability_status IS NULL OR p_retail_price_minor > 9007199254740991
      OR p_availability_status NOT IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')
      OR p_fulfilment_modes IS NULL OR cardinality(p_fulfilment_modes) = 0
      OR NOT (p_fulfilment_modes <@ ARRAY['delivery','collection']::TEXT[])
@@ -489,14 +490,14 @@ BEGIN
   IF p_admin_user_id IS NULL OR p_listing_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
      OR p_retail_price_minor IS NULL OR p_retail_price_minor <= 0 OR p_retail_price_minor > 9007199254740991
-     OR p_availability_status NOT IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')
+     OR p_availability_status IS NULL OR p_availability_status NOT IN ('available','limited','out_of_stock','preorder','made_to_order','unknown')
      OR p_fulfilment_modes IS NULL OR cardinality(p_fulfilment_modes) = 0
      OR NOT (p_fulfilment_modes <@ ARRAY['delivery','collection']::TEXT[])
      OR p_gift_order_supported IS NULL THEN
     RAISE EXCEPTION 'Invalid merchant listing update.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT store_id INTO v_store.id FROM public.marketplace_merchant_product_listings WHERE id=p_listing_id;
+  SELECT listing_lookup.store_id INTO v_store.id FROM public.marketplace_merchant_product_listings AS listing_lookup WHERE listing_lookup.id=p_listing_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Listing was not found.' USING ERRCODE = '22023'; END IF;
   SELECT merchant_id INTO v_merchant_id FROM public.marketplace_merchant_stores WHERE id=v_store.id;
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
@@ -572,12 +573,12 @@ DECLARE
 BEGIN
   IF p_admin_user_id IS NULL OR p_listing_id IS NULL
      OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot)) = 0
-     OR p_decision NOT IN ('publish','reject','suspend','archive')
+     OR p_decision IS NULL OR p_decision NOT IN ('publish','reject','suspend','archive')
      OR (p_decision <> 'publish' AND (p_review_note IS NULL OR length(trim(p_review_note)) NOT BETWEEN 10 AND 1000)) THEN
     RAISE EXCEPTION 'Invalid merchant listing review decision.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT store_id INTO v_store.id FROM public.marketplace_merchant_product_listings WHERE id=p_listing_id;
+  SELECT listing_lookup.store_id INTO v_store.id FROM public.marketplace_merchant_product_listings AS listing_lookup WHERE listing_lookup.id=p_listing_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Listing was not found.' USING ERRCODE = '22023'; END IF;
   SELECT merchant_id INTO v_merchant_id FROM public.marketplace_merchant_stores WHERE id=v_store.id;
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
@@ -588,13 +589,13 @@ BEGIN
 
   IF p_decision = 'publish' THEN
     SELECT * INTO v_product FROM public.marketplace_products WHERE id=v_listing.product_id FOR SHARE;
-    IF v_merchant.merchant_status <> 'active'
+    IF NOT FOUND OR v_merchant.merchant_status <> 'active'
        OR v_merchant.verification_status <> 'verified' OR v_merchant.agreement_status <> 'signed'
        OR v_store.store_status <> 'active'
        OR v_product.product_status <> 'published' OR v_product.is_marketplace_eligible IS DISTINCT FROM TRUE
        OR v_listing.currency_code <> 'NGN' OR v_listing.retail_price_minor <= 0
-       OR v_listing.price_checked_at < now()-interval '24 hours'
-       OR v_listing.availability_checked_at < now()-interval '24 hours'
+       OR v_listing.price_checked_at IS NULL OR v_listing.price_checked_at < now()-interval '24 hours'
+       OR v_listing.availability_checked_at IS NULL OR v_listing.availability_checked_at < now()-interval '24 hours'
        OR v_listing.valid_until IS NULL OR v_listing.valid_until <= now()
        OR (v_listing.gift_order_supported AND v_product.is_gift_eligible IS DISTINCT FROM TRUE)
        OR v_listing.listing_status NOT IN ('under_review','published') THEN
