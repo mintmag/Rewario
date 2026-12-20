@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 54 THEN
+  IF v_migration_count <> 55 THEN
     RAISE EXCEPTION
-      'Expected all 54 ordered migrations to be recorded; found %.',
+      'Expected all 55 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -62,6 +62,24 @@ BEGIN
     WHERE currency_code = 'NGN'
   ) THEN
     RAISE EXCEPTION 'Nigeria-first bootstrap must include the NGN currency.';
+  END IF;
+
+  IF (
+    SELECT pg_catalog.count(*)
+    FROM private.service_launch_readiness
+    WHERE enforcement_ready = TRUE
+      AND enforcement_version = '054_service_launch_transaction_guards'
+      AND verified_at IS NOT NULL
+  ) <> 2 THEN
+    RAISE EXCEPTION 'Both services must have migration 054 transaction-entry readiness promoted.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM private.service_launch_config
+    WHERE service_code IN ('digital_gift_cards', 'rewario_surprises')
+      AND launch_state = 'enabled'
+  ) THEN
+    RAISE EXCEPTION 'Fresh bootstrap must not enable a customer-facing service.';
   END IF;
 
 
