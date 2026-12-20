@@ -222,6 +222,27 @@ BEFORE UPDATE OR DELETE ON public.surprise_item_fulfilment_identities
 FOR EACH ROW
 EXECUTE FUNCTION private.reject_surprise_fulfilment_checkpoint_mutation();
 
+-- Surprise customers may read their own public product-line details, but
+-- never the supplier relationship, supplier offer, or internal fulfilment notes.
+-- Column-level grants preserve the existing own-order RLS policy while keeping
+-- procurement identity private even on direct PostgREST table access.
+REVOKE SELECT ON public.surprise_order_items FROM PUBLIC, anon, authenticated;
+GRANT SELECT (
+  id,
+  order_id,
+  product_id,
+  variant_id,
+  product_name_snapshot,
+  variant_name_snapshot,
+  product_description_snapshot,
+  quantity,
+  unit_price_minor,
+  line_total_minor,
+  currency_code,
+  item_personalisation,
+  created_at
+) ON public.surprise_order_items TO authenticated;
+
 ALTER TABLE public.surprise_item_fulfilment_identities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_item_fulfilment_checkpoints ENABLE ROW LEVEL SECURITY;
 
