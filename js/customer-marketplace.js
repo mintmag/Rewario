@@ -16,6 +16,7 @@ let loading = false;
 let hasMore = false;
 let categoriesLoaded = false;
 const productsById = new Map();
+let merchantLookupSequence = 0;
 
 function setStatus(message, kind = "info") {
   status.textContent = message;
@@ -148,8 +149,10 @@ function showProduct(product) {
   dialogContent.append(merchantSection);
 
   (async () => {
+    const requestId = ++merchantLookupSequence;
     try {
       const data = await listMarketplaceProductStores({ productId: product.id });
+      if (requestId !== merchantLookupSequence) return;
       for (const state of data.locations.states) {
         const option = new Option(state.name, state.code);
         stateSelect.add(option);
@@ -160,6 +163,7 @@ function showProduct(product) {
     }
   })();
   stateSelect.addEventListener("change", async () => {
+    const requestId = ++merchantLookupSequence;
     citySelect.replaceChildren(new Option("Choose a city", ""));
     citySelect.disabled = true;
     storeResults.replaceChildren();
@@ -170,6 +174,7 @@ function showProduct(product) {
     storeStatus.textContent = "Loading cities…";
     try {
       const data = await listMarketplaceProductStores({ productId: product.id, stateCode: stateSelect.value });
+      if (requestId !== merchantLookupSequence) return;
       for (const city of data.locations.cities) citySelect.add(new Option(city.name, city.id));
       citySelect.disabled = data.locations.cities.length === 0;
       storeStatus.textContent = data.locations.cities.length ? "Select the recipient's city to view merchant stores." : "No active city records are available for this state yet.";
@@ -178,6 +183,7 @@ function showProduct(product) {
     }
   });
   citySelect.addEventListener("change", async () => {
+    const requestId = ++merchantLookupSequence;
     storeResults.replaceChildren();
     if (!citySelect.value) {
       storeStatus.textContent = "Select a city to view merchant stores.";
@@ -186,6 +192,7 @@ function showProduct(product) {
     storeStatus.textContent = "Checking participating merchant listings…";
     try {
       const data = await listMarketplaceProductStores({ productId: product.id, stateCode: stateSelect.value, cityId: citySelect.value });
+      if (requestId !== merchantLookupSequence) return;
       renderMerchantStores(storeResults, data.stores);
       storeStatus.textContent = data.stores.length
         ? `${data.stores.length} participating listing(s) found in the selected city.`
