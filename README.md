@@ -42,7 +42,7 @@ The production migration release is manual and guarded:
 1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
 2. Open Actions → Rewario Production Supabase Migration Release.
 3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
-4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 55 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 56 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
 
 Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
 
@@ -160,3 +160,8 @@ Added migration 056 to remove broad default table, sequence and function grants 
 The clean-bootstrap workflow now runs the dedicated disposable-object regression probe after the full migration chain. The probe verifies future table/sequence/function privileges for `anon`, `authenticated`, `service_role` and `PUBLIC`, checks the trigger helper's direct-execution boundary, and exercises the installed trigger after the revoke. The expected migration count is 56.
 
 This is repository work only. It does not change hosted Supabase privileges or settings, and it does not enable either customer-facing service. The CI clean-stack run must pass before the migration is considered validated.
+
+
+## Stage 9.5.87 — Rewario Physical Card Collection and Size Selection Contract
+
+Confirmed the physical-card brand and catalogue contract: the physical card collection uses the same Rewario gift-card identity, offers multiple occasion-led designs, and gives senders Standard, Large, Giant and Mega-Giant size tiers. Each tier must resolve to a real, active print specification; exact dimensions, materials, availability and prices are not invented. The card design, print-size option, physical envelope and packaging remain distinct selections, with immutable order snapshots and trusted server-side pricing. This is a specification stage; catalogue publication, customer UI, migrations, hosted deployment and production fulfilment are not claimed. See docs/STAGE-9.5.87-PHYSICAL-CARD-COLLECTION-AND-SIZE-SELECTION.md.
