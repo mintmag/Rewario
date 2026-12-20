@@ -24,7 +24,8 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("id,product_name,product_status,is_marketplace_eligible,is_gift_eligible")
     .eq("id", productId).eq("product_status", "published").eq("is_marketplace_eligible", true).maybeSingle();
   if (productResult.error) throw new Error("Product availability could not be checked.");
-  if (!productResult.data) return badRequestResponse("This product is not currently available in the Rewario Marketplace.", { requestId: context.requestId });
+  const product = productResult.data;
+  if (!product) return badRequestResponse("This product is not currently available in the Rewario Marketplace.", { requestId: context.requestId });
 
   const countryResult = await service.from("countries").select("id,iso2,name")
     .eq("iso2", "NG").eq("is_active", true).maybeSingle();
@@ -95,7 +96,7 @@ const handler = createEdgeHandler(async (request, context) => {
       price: { amount_minor: String(listing.retail_price_minor), currency_code: listing.currency_code },
       availability: listing.availability_status,
       fulfilment_modes: listing.fulfilment_modes,
-      gift_order_supported: listing.gift_order_supported && productResult.data.is_gift_eligible,
+      gift_order_supported: listing.gift_order_supported && product.is_gift_eligible,
       price_checked_at: listing.price_checked_at,
       availability_checked_at: listing.availability_checked_at,
       valid_until: listing.valid_until,
@@ -112,7 +113,7 @@ const handler = createEdgeHandler(async (request, context) => {
   });
 
   return successResponse({
-    product: { id: productResult.data.id, name: productResult.data.product_name },
+    product: { id: product.id, name: product.product_name },
     locations: { states, cities },
     selected_location: { state_code: stateCode || null, city_id: cityId || null },
     stores: results,
