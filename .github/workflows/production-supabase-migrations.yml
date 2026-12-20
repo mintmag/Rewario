@@ -26,7 +26,7 @@ jobs:
     env:
       SUPABASE_PROJECT_REF: ujlsnfmraoawtjtgbshl
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       REWARIO_ALLOWED_ORIGINS: ${{ vars.REWARIO_ALLOWED_ORIGINS || 'https://rewario.vercel.app' }}
     steps:
       - name: Check out main
@@ -44,7 +44,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${SUPABASE_ACCESS_TOKEN}" || { echo "Missing SUPABASE_ACCESS_TOKEN repository/environment secret." >&2; exit 1; }
-          test -n "${SUPABASE_DB_PASSWORD}" || { echo "Missing SUPABASE_DB_PASSWORD repository/environment secret." >&2; exit 1; }
+          test -n "${SUPABASE_DB_URL}" || { echo "Missing SUPABASE_DB_URL production environment secret. Use the Supabase Session pooler connection string (IPv4-compatible, port 5432)." >&2; exit 1; }
+          [[ "${SUPABASE_DB_URL}" =~ ^postgres(ql)?://postgres\.ujlsnfmraoawtjtgbshl:[^@]+@[^/]+\.pooler\.supabase\.com:5432/postgres(\?.*)?$ ]] || { echo "SUPABASE_DB_URL must be the Session pooler URI for the configured Rewario project, using port 5432." >&2; exit 1; }
           test "${SUPABASE_PROJECT_REF}" = "ujlsnfmraoawtjtgbshl"
           supabase --version
           supabase config validate --output-format json
@@ -53,19 +54,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --remote="${SUPABASE_PROJECT_REF}" --password "${SUPABASE_DB_PASSWORD}" --dry-run
+          supabase db push --remote="${SUPABASE_DB_URL}" --dry-run
 
       - name: Apply reviewed migration chain to production
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --remote="${SUPABASE_PROJECT_REF}" --password "${SUPABASE_DB_PASSWORD}" --yes
+          supabase db push --remote="${SUPABASE_DB_URL}" --yes
 
       - name: Verify production migration count, RLS, NGN and fail-closed launch state
         shell: bash
         run: |
           set -euo pipefail
-          supabase db query --remote="${SUPABASE_PROJECT_REF}" --read-only --output json --file tests/sql/production_post_deploy_smoke.sql > production-smoke.json
+          supabase db query --remote="${SUPABASE_DB_URL}" --read-only --output json --file tests/sql/production_post_deploy_smoke.sql > production-smoke.json
           cat production-smoke.json
           jq -e '(.result // .)[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true' production-smoke.json
 
