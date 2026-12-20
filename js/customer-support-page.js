@@ -1,7 +1,7 @@
 import { getSupabaseClient } from "./supabase.js";
 import { getVerifiedUser, signOut } from "./auth.js";
 import { watchForSignOut } from "./session-guard.js";
-import { SUPPORT_CATEGORIES, createSupportTicket, listSupportTickets } from "./services/support.service.js";
+import { SUPPORT_CATEGORIES, createSupportTicket, listSupportTickets, replyToSupportTicket } from "./services/support.service.js";
 
 const form = document.querySelector("#support-form");
 const status = document.querySelector("#support-status");
@@ -46,9 +46,37 @@ function renderTickets(tickets) {
     card.append(node("p", "support-ticket-meta", (ticket.ticket_category || "other").replaceAll("_", " ") + " · " + dateLabel(ticket.created_at)));
     const last = Array.isArray(ticket.messages) ? ticket.messages.at(-1) : null;
     if (last?.message_body) card.append(node("p", "support-ticket-message", last.message_body));
-    if (ticket.related_entity_type) {
-      card.append(node("p", "support-ticket-meta", "Linked record: " + ticket.related_entity_type));
+    const replyForm = document.createElement("form");
+    replyForm.className = "support-reply-form";
+    const replyBox = document.createElement("textarea");
+    replyBox.rows = 2;
+    replyBox.maxLength = 4000;
+    replyBox.required = true;
+    replyBox.minLength = 2;
+    replyBox.placeholder = "Write a reply to this case…";
+    replyBox.setAttribute("aria-label", "Reply to support case " + ticket.ticket_reference);
+    const replyButton = node("button", "button button-secondary", "Send reply");
+    replyButton.type = "submit";
+    if (["closed","cancelled"].includes(ticket.ticket_status)) {
+      replyBox.disabled = true;
+      replyButton.disabled = true;
+      replyButton.textContent = "Case closed";
     }
+    replyForm.append(replyBox, replyButton);
+    replyForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (replyButton.disabled) return;
+      replyButton.disabled = true;
+      try {
+        await replyToSupportTicket(ticket.id, replyBox.value);
+        feedback("Your reply was added to " + ticket.ticket_reference + ".", "success");
+        await loadTickets();
+      } catch (error) {
+        feedback(error instanceof Error ? error.message : "Your reply could not be sent.", "error");
+        replyButton.disabled = false;
+      }
+    });
+    card.append(replyForm);
     list.append(card);
   }
 }
