@@ -11,6 +11,7 @@ on:
       - "tests/sql/payment_event_retry_exhaustion.sh"
       - "tests/sql/payment_checkout_initialization_fencing.sh"
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
+      - "tests/sql/053_service_launch_configuration_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -93,6 +94,9 @@ jobs:
 
       - name: Verify unique Surprise item identities and ordered fulfilment checkpoints
         run: supabase db query --file tests/sql/052_surprise_item_fulfilment_identity_smoke.sql --output json
+
+      - name: Verify independent service launch controls, authorization and audit integrity
+        run: supabase db query --file tests/sql/053_service_launch_configuration_smoke.sql --output json
 
       - name: Stop local Supabase stack
         if: always()
