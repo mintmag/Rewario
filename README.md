@@ -151,3 +151,12 @@ Performed a read-only inspection of the connected REWARIO Supabase project. It c
 ## Stage 9.5.82 — Public-schema default privilege hardening plan
 
 Prepared the controlled migration and verification requirements for removing broad future-object defaults from `postgres`-created `public` objects. Supabase documents that `supabase_admin` defaults are platform-managed and cannot be changed by customers, so Rewario must keep application object creation under the controlled `postgres` migration owner, verify Data API auto-exposure settings, and monitor ownership. The migration must be generated with the Supabase CLI and validated against the complete clean local migration chain before any live deployment. This stage is a plan only; no live database privileges or schema were changed. See [the hardening plan](docs/STAGE-9.5.82-PUBLIC-DEFAULT-PRIVILEGE-HARDENING-PLAN.md).
+
+
+## Stage 9.5.83 — Public default-privilege hardening
+
+Added migration 056 to remove broad default table, sequence and function grants from future `postgres`-owned public objects, revoke the global default function EXECUTE grant to `PUBLIC`, and remove direct execution rights from the migration-047 SECURITY DEFINER redemption-country trigger helper. The existing trigger remains the only intended invocation path for that helper.
+
+The clean-bootstrap workflow now runs the dedicated disposable-object regression probe after the full migration chain. The probe verifies future table/sequence/function privileges for `anon`, `authenticated`, `service_role` and `PUBLIC`, checks the trigger helper's direct-execution boundary, and exercises the installed trigger after the revoke. The expected migration count is 56.
+
+This is repository work only. It does not change hosted Supabase privileges or settings, and it does not enable either customer-facing service. The CI clean-stack run must pass before the migration is considered validated.
