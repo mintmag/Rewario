@@ -111,7 +111,7 @@ A later migration may mark digital_gift_cards ready only after:
 - the regression matrix passes;
 - payment callback and existing-gift servicing tests pass.
 
-A later migration may mark rewar​io_surprises ready only after:
+A later migration may mark rewario_surprises ready only after:
 - all Surprise order insert paths are protected;
 - existing paid order fulfilment remains available;
 - the regression matrix passes.
