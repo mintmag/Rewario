@@ -7,6 +7,8 @@ DECLARE
   v_owner_invite UUID;
   v_owner_membership UUID;
   v_manager_invite UUID;
+  v_old_invite UUID;
+  v_new_invite UUID;
   v_manager_membership UUID;
   v_invite_hash TEXT := repeat('a',64);
   v_manager_hash TEXT := repeat('b',64);
@@ -124,10 +126,27 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
   END;
 
+  SELECT invitation_id INTO v_old_invite
+  FROM public.create_marketplace_merchant_invitation_atomic(
+    v_owner,v_merchant,'portal-reinvite-'||v_admin::text||'@example.invalid',
+    'viewer',repeat('d',64),now()+interval '3 days',FALSE,'merchant-portal-smoke-old-invite'
+  );
+  UPDATE public.marketplace_merchant_invitations
+  SET expires_at=now()-interval '1 minute' WHERE id=v_old_invite;
+  SELECT invitation_id INTO v_new_invite
+  FROM public.create_marketplace_merchant_invitation_atomic(
+    v_owner,v_merchant,'portal-reinvite-'||v_admin::text||'@example.invalid',
+    'viewer',repeat('e',64),now()+interval '3 days',FALSE,'merchant-portal-smoke-new-invite'
+  );
+  IF (SELECT invitation_status FROM public.marketplace_merchant_invitations WHERE id=v_old_invite)<>'expired'
+     OR (SELECT invitation_status FROM public.marketplace_merchant_invitations WHERE id=v_new_invite)<>'pending' THEN
+    RAISE EXCEPTION 'Expired invitations must be closed before a replacement invitation is issued';
+  END IF;
+
   SELECT count(*) INTO v_count FROM public.marketplace_merchant_activity_events
   WHERE merchant_id=v_merchant;
-  IF v_count<>4 THEN
-    RAISE EXCEPTION 'Expected four immutable merchant portal lifecycle events, found %',v_count;
+  IF v_count<>7 THEN
+    RAISE EXCEPTION 'Expected seven immutable merchant portal lifecycle events, found %',v_count;
   END IF;
 
   BEGIN
