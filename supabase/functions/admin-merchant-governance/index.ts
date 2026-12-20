@@ -24,6 +24,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const canVerifyAgreements = authorization.isSuperAdmin || authorization.permissions.includes("verify_marketplace_agreements");
   const canActivateMerchants = authorization.isSuperAdmin || authorization.permissions.includes("activate_marketplace_merchants");
   const canTerminateAgreements = authorization.isSuperAdmin || authorization.permissions.includes("terminate_marketplace_agreements");
+  const canManageMemberships = authorization.isSuperAdmin || authorization.permissions.includes("manage_marketplace_memberships");
 
   const params = new URL(request.url).searchParams;
   const rawLimit = params.get("limit") ?? "25";
@@ -82,7 +83,7 @@ const handler = createEdgeHandler(async (request, context) => {
   return successResponse({
     items, page: { limit, offset, total: merchantResult.count ?? 0, has_more: offset + items.length < (merchantResult.count ?? 0) },
     filters: { verification, search },
-    capabilities: { onboarding: canManageMarketplace, verification_access: canManageMarketplace || canPropose || canApprove, evidence_upload_and_review: canManageMarketplace, decision_proposal: canPropose, decision_checker: canApprove, agreement_access: canManageAgreements || canVerifyAgreements || canActivateMerchants || canTerminateAgreements, agreement_management: canManageAgreements, agreement_verification: canVerifyAgreements, merchant_activation: canActivateMerchants, agreement_termination: canTerminateAgreements, store_mutations: false, listing_decisions: false },
+    capabilities: { onboarding: canManageMarketplace, verification_access: canManageMarketplace || canPropose || canApprove, evidence_upload_and_review: canManageMarketplace, decision_proposal: canPropose, decision_checker: canApprove, agreement_access: canManageAgreements || canVerifyAgreements || canActivateMerchants || canTerminateAgreements, agreement_management: canManageAgreements, agreement_verification: canVerifyAgreements, merchant_activation: canActivateMerchants, agreement_termination: canTerminateAgreements, membership_management: canManageMemberships, store_mutations: false, listing_decisions: false },
   }, "Merchant governance register loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "admin-merchant-governance", allowedMethods: ["GET"] });
 
