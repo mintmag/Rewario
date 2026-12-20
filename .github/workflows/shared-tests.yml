@@ -54,6 +54,7 @@ on:
       - "supabase/functions/get-service-launch-status/**"
       - "supabase/functions/admin-service-launch/**"
       - "supabase/functions/admin-overview/**"
+      - "supabase/functions/admin-digital-gifts/**"
       - "supabase/config.toml"
       - "css/gift-reveal.css"
       - "docs/STAGE-9.5.39-NOTIFICATION-INBOX-API.md"
