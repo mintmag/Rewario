@@ -47,7 +47,6 @@ BEGIN
   IF NOT has_table_privilege('service_role','public.marketplace_merchant_agreements','SELECT')
      OR has_table_privilege('service_role','public.marketplace_merchant_agreements','INSERT')
      OR has_table_privilege('service_role','public.marketplace_merchant_agreements','UPDATE')
-     OR has_table_privilege('service_role','public.marketplace_agreement_upload_sessions','INSERT')
      OR NOT has_table_privilege('service_role','public.marketplace_merchant_agreement_upload_sessions','SELECT')
      OR has_table_privilege('service_role','public.marketplace_merchant_agreement_upload_sessions','INSERT')
      OR has_table_privilege('service_role','public.marketplace_merchant_agreement_upload_sessions','UPDATE')
@@ -68,6 +67,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='storage' AND tablename='objects'
+      AND (COALESCE(qual,'') || ' ' || COALESCE(with_check,'')) ILIKE '%rewario-merchant-agreements-private%'
       AND (roles @> ARRAY['anon'::name] OR roles @> ARRAY['authenticated'::name] OR roles @> ARRAY['public'::name])
   ) THEN
     RAISE EXCEPTION 'Private agreement documents must not be exposed through direct client Storage policies';
@@ -161,7 +161,7 @@ BEGIN
       v_checker, 'super_admin', v_merchant, 'merchant-agreement-activation-before-signature'
     );
     RAISE EXCEPTION 'Merchant unexpectedly activated before a signed agreement was verified';
-  EXCEPTION WHEN invalid_parameter_value THEN
+  EXCEPTION WHEN SQLSTATE '22023' THEN
     NULL;
   END;
 
