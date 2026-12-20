@@ -31,6 +31,36 @@
       <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">REWARIO MARKETPLACE</p><h2>Your product listings</h2></div></div>
       <div class="merchant-portal-table-wrap"><table class="merchant-portal-table"><thead><tr><th>Product</th><th>Store</th><th>Retail price</th><th>Availability</th><th>Approval status</th></tr></thead><tbody id="portal-listings"></tbody></table></div>
     </section>
+    <section id="portal-store-management" class="merchant-portal-panel" hidden>
+      <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">STORE PROFILE SUBMISSIONS</p><h2>Manage store locations</h2></div></div>
+      <form id="portal-store-form" class="merchant-portal-editor-form">
+        <label>Existing store<select id="portal-store-edit"><option value="">Register a new store</option></select></label>
+        <label>Store reference<input id="portal-store-reference" maxlength="32" required></label>
+        <label>Public store name<input id="portal-store-name" maxlength="160" required></label>
+        <label>Address line 1<input id="portal-store-address1" maxlength="250" required></label>
+        <label>Address line 2<input id="portal-store-address2" maxlength="250"></label>
+        <label>State<select id="portal-store-state" required></select></label>
+        <label>City<select id="portal-store-city" required disabled></select></label>
+        <label>Postal code<input id="portal-store-postal" maxlength="20"></label>
+        <label>Public phone<input id="portal-store-phone" maxlength="30" inputmode="tel"></label>
+        <button class="merchant-portal-button" type="submit">Submit store for Rewario review</button>
+        <p id="portal-store-result" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section id="portal-listing-management" class="merchant-portal-panel" hidden>
+      <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">RETAIL OFFER SUBMISSIONS</p><h2>Manage product listings</h2></div></div>
+      <form id="portal-listing-form" class="merchant-portal-editor-form">
+        <label>Existing listing<select id="portal-listing-edit"><option value="">Create a new listing</option></select></label>
+        <label>Store<select id="portal-listing-store" required></select></label>
+        <label>Rewario Marketplace product<select id="portal-listing-product" required></select></label>
+        <label>Retail price (₦)<input id="portal-listing-price" type="number" min="0.01" max="90071992547409.91" step="0.01" required></label>
+        <label>Availability<select id="portal-listing-availability" required><option value="available">Available</option><option value="limited">Limited</option><option value="out_of_stock">Out of stock</option><option value="preorder">Pre-order</option><option value="made_to_order">Made to order</option><option value="unknown">Unknown</option></select></label>
+        <fieldset><legend>Fulfilment options</legend><label class="merchant-portal-check"><input type="checkbox" name="portal-fulfilment" value="delivery" checked> Delivery</label><label class="merchant-portal-check"><input type="checkbox" name="portal-fulfilment" value="collection"> Store collection</label></fieldset>
+        <label class="merchant-portal-check"><input id="portal-listing-gift" type="checkbox"> Eligible for gift redemption</label>
+        <button class="merchant-portal-button" type="submit">Submit listing for Rewario review</button>
+        <p id="portal-listing-result" role="status" aria-live="polite"></p>
+      </form>
+    </section>
     <section id="portal-team-panel" class="merchant-portal-panel" hidden>
       <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">ACCOUNT ACCESS</p><h2>Team members & invitations</h2></div><button id="portal-team-refresh" class="merchant-portal-secondary" type="button">Refresh</button></div>
       <form id="portal-invite-form" class="merchant-portal-invite-form">
