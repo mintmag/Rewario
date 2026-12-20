@@ -154,7 +154,7 @@ BEGIN
 
   IF NEW.checkpoint_code = 'payment_verified' THEN
     IF v_payment_status <> 'paid'
-       OR v_order_status IN ('draft', 'payment_pending', 'payment_failed', 'cancelled', 'refunded')
+       OR v_order_status IN ('draft', 'payment_pending', 'payment_failed', 'cancelled', 'refund_pending', 'refunded')
     THEN
       RAISE EXCEPTION 'Payment must be confirmed before fulfilment verification';
     END IF;
@@ -181,7 +181,7 @@ BEGIN
   END IF;
 
   IF v_payment_status <> 'paid'
-     OR v_order_status IN ('cancelled', 'payment_failed', 'refunded')
+     OR v_order_status IN ('cancelled', 'refund_pending', 'payment_failed', 'refunded')
   THEN
     RAISE EXCEPTION 'Order is not eligible for this fulfilment checkpoint';
   END IF;
