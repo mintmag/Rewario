@@ -116,6 +116,9 @@ jobs:
       - name: Verify physical card catalogue admin governance and audit boundaries
         run: supabase db query --file tests/sql/058_admin_physical_card_catalogue_manager_smoke.sql --output json
 
+      - name: Verify atomic customer support intake and API privilege boundaries
+        run: supabase db query --file tests/sql/059_atomic_customer_support_intake_smoke.sql --output json
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
