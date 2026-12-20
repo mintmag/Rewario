@@ -18,6 +18,8 @@ DECLARE
   v_category UUID;
   v_product UUID;
 BEGIN
+  UPDATE private.service_launch_config SET launch_state = 'enabled' WHERE service_code = 'rewario_surprises';
+
   INSERT INTO auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
   VALUES
     (v_sender, 'authenticated', 'authenticated', 'surprise-identity-sender-' || v_sender || '@example.test', '', now(), now()),
@@ -164,5 +166,7 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     NULL;
   END;
+UPDATE private.service_launch_config SET launch_state = 'disabled' WHERE service_code = 'rewario_surprises';
+
 END;
 $test$;
