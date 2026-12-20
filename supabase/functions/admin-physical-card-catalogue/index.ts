@@ -64,70 +64,31 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("Action, target, enabled state and a reason of at least 20 characters are required.", { requestId: context.requestId });
   }
   const reason = body.reason.trim();
-  const now = new Date().toISOString();
-  let targetType: "specification" | "print_option" | "design";
-  let actionCode: string;
-  let result: { error: { code?: string; message?: string } | null };
+  const actionCode = body.action === "set_specification_readiness"
+    ? (body.enabled ? "specification_readiness_enabled" : "specification_readiness_disabled")
+    : body.action === "set_print_option_visibility"
+    ? (body.enabled ? "print_option_visibility_enabled" : "print_option_visibility_disabled")
+    : (body.enabled ? "design_published" : "design_unpublished");
 
-  if (body.action === "set_specification_readiness") {
-    targetType = "specification";
-    const current = await service.from("surprise_print_specifications").select("id").eq("id", body.target_id).maybeSingle();
-    if (current.error || !current.data) return badRequestResponse("The print specification was not found.", { requestId: context.requestId });
-    result = await service.from("surprise_print_specifications").update({
-      production_ready: body.enabled,
-      production_readiness_note: body.enabled ? reason : null,
-      production_ready_by: body.enabled ? user.id : null,
-      production_ready_at: body.enabled ? now : null,
-    }).eq("id", body.target_id);
-    actionCode = body.enabled ? "specification_readiness_enabled" : "specification_readiness_disabled";
-  } else if (body.action === "set_print_option_visibility") {
-    targetType = "print_option";
-    if (body.enabled) {
-      const option = await service.from("surprise_print_options")
-        .select("id,country_code,currency_code,is_active,is_customer_selectable,available_from,available_until,specification:surprise_print_specifications!inner(id,is_active,production_ready)")
-        .eq("id", body.target_id).maybeSingle();
-      const spec = option.data?.specification as unknown as { is_active: boolean; production_ready: boolean } | { is_active: boolean; production_ready: boolean }[] | null;
-      const linked = Array.isArray(spec) ? spec[0] : spec;
-      const time = Date.now();
-      if (option.error || !option.data || option.data.country_code !== "NG" || option.data.currency_code !== "NGN" ||
-          !option.data.is_active || !linked?.is_active || !linked.production_ready ||
-          (option.data.available_from && new Date(option.data.available_from).getTime() > time) ||
-          (option.data.available_until && new Date(option.data.available_until).getTime() <= time)) {
-        return conflictResponse("This option cannot be made visible until its NG/NGN availability and linked production-ready specification are verified.", { requestId: context.requestId });
-      }
-      const published = await service.from("gift_card_designs").select("id").contains("supported_contexts", ["physical_surprise"]).eq("is_active", true).eq("publication_status", "published").limit(1);
-      if (published.error || !published.data?.length) return conflictResponse("Publish at least one active physical-card design before enabling a customer print option.", { requestId: context.requestId });
-    }
-    result = await service.from("surprise_print_options").update({ is_customer_selectable: body.enabled }).eq("id", body.target_id);
-    actionCode = body.enabled ? "print_option_visibility_enabled" : "print_option_visibility_disabled";
-  } else {
-    targetType = "design";
-    if (body.enabled) {
-      const design = await service.from("gift_card_designs")
-        .select("id,is_active,supported_contexts,preview_bucket,preview_storage_path")
-        .eq("id", body.target_id).maybeSingle();
-      if (design.error || !design.data || !design.data.is_active ||
-          !Array.isArray(design.data.supported_contexts) || !design.data.supported_contexts.includes("physical_surprise") ||
-          !design.data.preview_bucket || !design.data.preview_storage_path) {
-        return conflictResponse("A design must be active, support physical surprises and have a preview asset before publication.", { requestId: context.requestId });
-      }
-    }
-    result = await service.from("gift_card_designs").update({ publication_status: body.enabled ? "published" : "draft" }).eq("id", body.target_id);
-    actionCode = body.enabled ? "design_published" : "design_unpublished";
-  }
-
-  if (result.error) {
-    if (result.error.code === "23514") return badRequestResponse("The requested change violates the catalogue readiness rules.", { requestId: context.requestId });
-    throw new Error("The physical-card catalogue change could not be saved.");
-  }
-  const audit = await service.from("physical_card_catalogue_admin_events").insert({
-    actor_user_id: user.id, action_code: actionCode, target_type: targetType,
-    target_id: body.target_id, reason, request_id: context.requestId,
+  const result = await service.rpc("apply_physical_card_catalogue_admin_action", {
+    p_actor_user_id: user.id,
+    p_action_code: actionCode,
+    p_target_id: body.target_id,
+    p_reason: reason,
+    p_request_id: context.requestId,
   });
-  if (audit.error) throw new Error("The catalogue change could not be confirmed in the audit trail. Refresh before retrying.");
-
-  return successResponse({ action: actionCode, target_type: targetType, target_id: body.target_id, enabled: body.enabled, recorded_at: now },
-    "Physical-card catalogue change recorded.", { requestId: context.requestId, cacheControl: "no-store" });
+  if (result.error) {
+    const code = (result.error as { code?: string }).code;
+    if (code === "42501") return badRequestResponse("You are not authorised to perform this catalogue action.", { requestId: context.requestId });
+    if (code === "22023") return badRequestResponse("The catalogue action details are invalid.", { requestId: context.requestId });
+    if (code === "P0002") return badRequestResponse("The selected catalogue record was not found.", { requestId: context.requestId });
+    if (code === "55000") return conflictResponse("The record does not meet the production and publication requirements for this action.", { requestId: context.requestId });
+    throw new Error("The physical-card catalogue change could not be confirmed.");
+  }
+  return successResponse(result.data, "Physical-card catalogue change recorded atomically with its audit event.", {
+    requestId: context.requestId,
+    cacheControl: "no-store",
+  });
 }, { functionName: "admin-physical-card-catalogue", allowedMethods: ["GET", "POST"] });
 
 Deno.serve(handler);
