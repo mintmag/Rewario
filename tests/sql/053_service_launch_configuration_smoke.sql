@@ -48,6 +48,33 @@ BEGIN
     RAISE EXCEPTION 'Service launch role resolution did not enforce explicit global authority.';
   END IF;
 
+  -- Enabling must fail closed until the server-side transaction entry
+  -- points have been verified and the migration-owned readiness gate is set.
+  BEGIN
+    PERFORM public.change_service_launch_state(
+      'digital_gift_cards', 'enabled', 'Must remain blocked before enforcement.',
+      1, v_gift_key, v_super_admin, 'stage-9-5-108-readiness-block'
+    );
+    RAISE EXCEPTION 'Service was enabled before transaction enforcement readiness.';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    NULL;
+  END;
+
+  IF EXISTS (
+    SELECT 1 FROM private.service_launch_readiness
+    WHERE enforcement_ready = TRUE
+  ) THEN
+    RAISE EXCEPTION 'Service enforcement readiness must default to false.';
+  END IF;
+
+  -- Test-only readiness promotion, performed as the database owner in
+  -- this isolated CI database, allows the remaining state-machine tests.
+  UPDATE private.service_launch_readiness
+  SET enforcement_ready = TRUE,
+      enforcement_version = 'ci-verified-fixture',
+      verified_at = pg_catalog.now()
+  WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
+
   v_result := public.change_service_launch_state(
     'digital_gift_cards', 'enabled', 'Approved for controlled launch test.',
     1, v_gift_key, v_super_admin, 'stage-9-5-108-gift-enable'
@@ -166,6 +193,9 @@ BEGIN
   IF pg_catalog.has_table_privilege('anon', 'private.service_launch_config', 'SELECT')
      OR pg_catalog.has_table_privilege('authenticated', 'private.service_launch_config', 'SELECT')
      OR pg_catalog.has_table_privilege('service_role', 'private.service_launch_config', 'SELECT')
+     OR pg_catalog.has_table_privilege('anon', 'private.service_launch_readiness', 'SELECT')
+     OR pg_catalog.has_table_privilege('authenticated', 'private.service_launch_readiness', 'SELECT')
+     OR pg_catalog.has_table_privilege('service_role', 'private.service_launch_readiness', 'SELECT')
      OR pg_catalog.has_function_privilege('anon', 'public.change_service_launch_state(text,text,text,bigint,uuid,uuid,text)', 'EXECUTE')
      OR pg_catalog.has_function_privilege('authenticated', 'public.change_service_launch_state(text,text,text,bigint,uuid,uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Private launch storage or privileged mutation is directly accessible.';
