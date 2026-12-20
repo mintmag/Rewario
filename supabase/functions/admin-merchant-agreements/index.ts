@@ -242,7 +242,11 @@ async function uploadDocument(
   if (complete.error) {
     if (complete.error.code === "22023") {
       await storage.remove([session.storage_object_path]);
-      return badRequestResponse("The agreement or merchant is no longer eligible to receive this document.", { requestId: context.requestId });
+      return badRequestResponse("The agreement or merchant is no longer eligible to receive this document. Refresh the workspace and start a new upload.", { requestId: context.requestId });
+    }
+    if (complete.error.code === "23505") {
+      await storage.remove([session.storage_object_path]);
+      return conflictResponse("Another agreement operation completed first. Refresh the merchant agreement workspace before retrying.", { requestId: context.requestId });
     }
     throw new Error("The agreement PDF was stored but its record could not be finalised. Retry with the same Idempotency-Key.");
   }
