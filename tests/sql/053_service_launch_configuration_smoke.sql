@@ -133,9 +133,9 @@ BEGIN
   END IF;
 
   v_public := public.get_service_launch_status();
-  IF pg_catalog.position('internal_reason' IN v_public::TEXT) > 0
-     OR pg_catalog.position('updated_by' IN v_public::TEXT) > 0
-     OR pg_catalog.position('53000000-0000-4000-8000-000000000001' IN v_public::TEXT) > 0 THEN
+  IF pg_catalog.strpos(v_public::TEXT, 'internal_reason') > 0
+     OR pg_catalog.strpos(v_public::TEXT, 'updated_by') > 0
+     OR pg_catalog.strpos(v_public::TEXT, '53000000-0000-4000-8000-000000000001') > 0 THEN
     RAISE EXCEPTION 'Public service availability projection leaked administrative metadata.';
   END IF;
 
