@@ -13,6 +13,12 @@ INSERT INTO public.role_permissions(role_key, permission_key)
 VALUES ('marketplace_manager', 'propose_marketplace_verification_decisions')
 ON CONFLICT (role_key, permission_key) DO NOTHING;
 
+INSERT INTO public.role_permissions(role_key, permission_key)
+VALUES
+  ('super_admin', 'propose_marketplace_verification_decisions'),
+  ('super_admin', 'approve_marketplace_verification_decisions')
+ON CONFLICT (role_key, permission_key) DO NOTHING;
+
 -- Approval is deliberately not assigned to marketplace_manager by default.
 -- Super Admin can delegate this permission to a separate checker.
 
