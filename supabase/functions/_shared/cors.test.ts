@@ -13,7 +13,9 @@ Deno.test("merchant evidence upload headers pass the explicit CORS preflight all
         "x-rewario-action",
         "x-verification-case-id",
         "x-evidence-type",
-        "x-file-name",
+        "x-file-name", "x-merchant-id", "x-agreement-id", "x-agreement-version",
+        "x-template-reference", "x-agreement-expires-at", "x-signer-name",
+        "x-signer-title", "x-signer-email", "x-signed-on", "x-signer-authority-confirmed",
       ].join(", "),
     },
   });
@@ -23,6 +25,9 @@ Deno.test("merchant evidence upload headers pass the explicit CORS preflight all
     allowedHeaders: [
       "authorization", "content-type", "idempotency-key",
       "x-rewario-action", "x-verification-case-id", "x-evidence-type", "x-file-name",
+      "x-merchant-id", "x-agreement-id", "x-agreement-version", "x-template-reference",
+      "x-agreement-expires-at", "x-signer-name", "x-signer-title", "x-signer-email",
+      "x-signed-on", "x-signer-authority-confirmed",
     ],
   });
   if (!response || response.status !== 204) {
