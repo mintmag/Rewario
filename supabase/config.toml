@@ -116,3 +116,7 @@ verify_jwt = true
 # and active team assignments are checked server-side for every request.
 [functions.admin-support-queue]
 verify_jwt = true
+
+# Customer-safe public marketplace catalogue. Only published customer fields are exposed.
+[functions.list-marketplace-catalogue]
+verify_jwt = false
