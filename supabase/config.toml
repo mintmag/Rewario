@@ -91,3 +91,9 @@ verify_jwt = false
 # Privileged physical-card catalogue administration requires an authenticated user JWT.
 [functions.admin-physical-card-catalogue]
 verify_jwt = true
+
+# Optional AI-assisted message composition is authenticated. The feature
+# remains unavailable until a server-side provider endpoint, key and model
+# are configured; no AI credential belongs in browser configuration.
+[functions.generate-message]
+verify_jwt = true
