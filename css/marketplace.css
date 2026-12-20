@@ -56,3 +56,21 @@
 .marketplace-product-action:focus-visible,.marketplace-dialog-close:focus-visible{outline:3px solid #b89a6b;outline-offset:3px}
 @media(max-width:680px){.marketplace-dialog-product{grid-template-columns:1fr}.marketplace-dialog-media{min-height:210px;max-height:300px}.marketplace-product-dialog{max-height:92vh}.marketplace-product-facts{grid-template-columns:1fr;gap:.2rem}.marketplace-product-facts dd{margin-bottom:.55rem}}
 @media(prefers-reduced-motion:reduce){.marketplace-product-dialog::backdrop{backdrop-filter:none}}
+
+
+/* Merchant discovery: public retail partners are distinct from private suppliers. */
+.marketplace-merchant-availability{margin-top:1.5rem;padding-top:1.35rem;border-top:1px solid rgba(114,13,37,.14)}
+.marketplace-location-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.marketplace-location-controls label{display:grid;gap:.45rem;color:#5c4c4b;font-size:.9rem;font-weight:650}
+.marketplace-location-select{width:100%;min-height:46px;padding:.7rem .8rem;border:1px solid rgba(114,13,37,.22);border-radius:10px;background:#fff;color:#35292a;font:inherit}
+.marketplace-store-status{color:#6d5e59;font-size:.9rem;line-height:1.5}
+.marketplace-store-list{display:grid;gap:.75rem}
+.marketplace-store-card{padding:1rem;border:1px solid rgba(151,116,66,.25);border-radius:14px;background:linear-gradient(135deg,#fffdf9,#faf6f0)}
+.marketplace-store-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem}
+.marketplace-store-heading h4{margin:0;color:#4d0818;font:600 1.1rem/1.3 Georgia,serif}
+.marketplace-store-price{white-space:nowrap;color:#735329;font-weight:750;font-variant-numeric:tabular-nums}
+.marketplace-store-name{margin:.45rem 0 .15rem;color:#3f3331;font-weight:650}
+.marketplace-store-address,.marketplace-store-meta,.marketplace-store-timestamp{margin:.25rem 0;color:#71635e;font-size:.88rem;line-height:1.55}
+.marketplace-store-phone{display:inline-flex;margin-top:.4rem;color:#720d25;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.marketplace-no-stores{padding:1rem;border-radius:12px;background:#f8f3ed;color:#655853;line-height:1.6}
+@media(max-width:600px){.marketplace-location-controls{grid-template-columns:1fr}.marketplace-store-heading{flex-direction:column}.marketplace-store-price{white-space:normal}}
