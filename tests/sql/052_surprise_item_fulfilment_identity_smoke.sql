@@ -1,8 +1,6 @@
 -- Stage 9.5.104: item identity and fulfilment checkpoint regression.
 -- Run after the complete clean migration bootstrap in the isolated CI database.
 
-BEGIN;
-
 DO $test$
 DECLARE
   v_sender UUID := gen_random_uuid();
@@ -168,5 +166,3 @@ BEGIN
   END;
 END;
 $test$;
-
-ROLLBACK;
