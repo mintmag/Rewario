@@ -124,3 +124,10 @@ verify_jwt = false
 # Marketplace administration requires an authenticated user and manage_marketplace permission.
 [functions.admin-marketplace-catalogue]
 verify_jwt = true
+
+
+# Customer-safe product-level merchant store discovery. The function returns
+# only verified retail partner names, public store addresses and published
+# retail listings; procurement/supplier records remain private.
+[functions.list-marketplace-product-stores]
+verify_jwt = false
