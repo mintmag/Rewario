@@ -157,3 +157,7 @@ verify_jwt = true
 # Private merchant agreement issuance, signature verification and activation gates.
 [functions.admin-merchant-agreements]
 verify_jwt = true
+
+# Authenticated merchant store registration, retail listing and approval workspace.
+[functions.admin-merchant-store-listings]
+verify_jwt = true
