@@ -40,6 +40,10 @@ const DEFAULT_ALLOWED_HEADERS = [
   "x-client-info",
   "x-request-id",
   "idempotency-key",
+  "x-rewario-action",
+  "x-verification-case-id",
+  "x-evidence-type",
+  "x-file-name",
 ];
 
 const DEFAULT_EXPOSED_HEADERS = [
