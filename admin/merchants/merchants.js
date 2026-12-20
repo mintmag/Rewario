@@ -5,10 +5,11 @@ const config = getRuntimeConfig(), supabase = getSupabaseClient();
 const status = document.querySelector("#merchant-status"), content = document.querySelector("#merchant-content");
 const onboardingPanel = document.querySelector("#merchant-onboarding-panel");
 const evidencePanel = document.querySelector("#merchant-evidence-panel");
+const decisionPanel = document.querySelector("#merchant-decision-panel");
 const identity = document.querySelector("#merchant-identity"), rows = document.querySelector("#merchant-rows");
 const filter = document.querySelector("#merchant-filter"), search = document.querySelector("#merchant-search");
 const more = document.querySelector("#merchant-more"), pageLabel = document.querySelector("#merchant-page");
-let offset = 0, hasMore = false, busy = false, searchTimer, onboardingRequestKey = null, onboardingPayloadFingerprint = "";
+let offset = 0, hasMore = false, busy = false, searchTimer, onboardingRequestKey = null, onboardingPayloadFingerprint = "", currentUserId = null;
 function announce(message, kind = "info") { status.textContent = message; status.dataset.kind = kind; status.hidden = !message; }
 async function getToken() { const { data, error } = await supabase.auth.getSession(); if (error || !data?.session?.access_token) throw new Error("Your secure session has expired. Sign in again."); return data.session.access_token; }
 function cell(value) { const td = document.createElement("td"); td.textContent = value ?? "—"; return td; }
@@ -40,7 +41,7 @@ async function load(append = false) {
   } catch (error) { announce(error instanceof Error ? error.message : "Merchant access could not be verified.", "error"); if (error?.status === 401 || error?.status === 403) { content.hidden = true; onboardingPanel.hidden = true; } }
   finally { busy = false; more.disabled = false; }
 }
-async function start() { try { const { data, error } = await supabase.auth.getUser(); if (error || !data?.user) { globalThis.location.replace("/auth/login.html"); return; } identity.textContent = data.user.email || "Authorised staff"; await load(); } catch (error) { announce(error instanceof Error ? error.message : "Your access could not be verified.", "error"); } }
+async function start() { try { const { data, error } = await supabase.auth.getUser(); if (error || !data?.user) { globalThis.location.replace("/auth/login.html"); return; } currentUserId = data.user.id; identity.textContent = data.user.email || "Authorised staff"; await load(); } catch (error) { announce(error instanceof Error ? error.message : "Your access could not be verified.", "error"); } }
 filter.addEventListener("change", () => { offset = 0; load(); });
 search.addEventListener("input", () => { globalThis.clearTimeout(searchTimer); searchTimer = globalThis.setTimeout(() => { offset = 0; load(); }, 250); });
 document.querySelector("#merchant-refresh").addEventListener("click", () => { offset = 0; load(); });
@@ -153,6 +154,7 @@ async function loadEvidence() {
       tr.append(actions); fragment.append(tr);
     }
     evidenceRows.replaceChildren(fragment);
+    await loadDecision();
   } catch (error) {
     evidenceCaseSummary.textContent = error instanceof Error ? error.message : "Evidence could not be loaded.";
   } finally { evidenceLoadButton.disabled = false; }
@@ -226,3 +228,155 @@ evidenceForm.addEventListener("submit", async (event) => {
     evidenceUploadResult.textContent = error instanceof Error ? error.message : "The evidence upload failed. Retry without changing the file.";
   } finally { evidenceUploadButton.disabled = false; }
 });
+
+
+const decisionForm = document.querySelector("#decision-proposal-form");
+const decisionCaseSummary = document.querySelector("#decision-case-summary");
+const decisionProposalResult = document.querySelector("#decision-proposal-result");
+const decisionPending = document.querySelector("#decision-pending");
+const decisionCheckerControls = document.querySelector("#decision-checker-controls");
+const decisionMakerWarning = document.querySelector("#decision-maker-warning");
+const decisionReviewNote = document.querySelector("#decision-review-note");
+let decisionIdempotencyKey = null, decisionPayloadFingerprint = "";
+
+async function loadDecision() {
+  const caseId = evidenceCaseInput.value.trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(caseId)) {
+    decisionPanel.hidden = true;
+    return;
+  }
+  try {
+    const url = new URL("/functions/v1/admin-merchant-verification-decisions", config.supabaseUrl);
+    url.searchParams.set("caseId", caseId);
+    const response = await fetch(url.href, {
+      headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The decision service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.data?.proposals)) throw new Error(payload?.message || "The decision workflow could not be loaded.");
+    const record = payload.data.verificationCase;
+    const pending = payload.data.proposals.find((item) => item.proposal_status === "pending") || null;
+    decisionPanel.hidden = false;
+    decisionCaseSummary.textContent = record.reference + " · " + record.status.replaceAll("_", " ") +
+      " · " + (record.status === "approved" ? "verification approved; activation still pending" :
+        record.status === "rejected" ? "verification rejected" : "merchant is not yet verified");
+    decisionForm.hidden = !payload.data.capabilities?.canPropose || Boolean(pending) ||
+      !["under_review", "awaiting_evidence"].includes(record.status);
+    decisionPending.hidden = !pending;
+    decisionCheckerControls.hidden = true;
+    decisionMakerWarning.hidden = true;
+    if (pending) {
+      document.querySelector("#decision-reference").textContent = pending.proposal_reference;
+      document.querySelector("#decision-details").textContent =
+        "Proposed outcome: " + pending.proposed_outcome.replaceAll("_", " ") +
+        " · reason: " + pending.reason_code.replaceAll("_", " ") +
+        " · " + pending.decision_summary;
+      document.querySelector("#decision-maker").textContent =
+        "Proposed by staff account " + pending.proposed_by_admin_user_id +
+        " on " + new Date(pending.proposed_at).toLocaleString();
+      const isMaker = pending.proposed_by_admin_user_id === currentUserId ||
+        record.openedBy === currentUserId;
+      if (payload.data.capabilities?.canApprove && !isMaker) {
+        decisionCheckerControls.hidden = false;
+      } else if (isMaker) {
+        decisionMakerWarning.hidden = false;
+      }
+    } else if (payload.data.proposals.length) {
+      const latest = payload.data.proposals[0];
+      decisionCaseSummary.textContent += " · latest proposal: " + latest.proposal_status.replaceAll("_", " ");
+    }
+  } catch (error) {
+    decisionPanel.hidden = false;
+    decisionCaseSummary.textContent = error instanceof Error ? error.message : "The decision workflow could not be loaded.";
+    decisionForm.hidden = true;
+    decisionPending.hidden = true;
+  }
+}
+
+decisionForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.querySelector("#decision-propose");
+  if (button.disabled) return;
+  const payload = {
+    caseId: evidenceCaseInput.value.trim(),
+    outcome: document.querySelector("#decision-outcome").value,
+    reasonCode: document.querySelector("#decision-reason").value,
+    summary: document.querySelector("#decision-summary").value.trim(),
+  };
+  const fingerprint = JSON.stringify(payload);
+  if (!decisionIdempotencyKey || decisionPayloadFingerprint !== fingerprint) {
+    decisionIdempotencyKey = globalThis.crypto.randomUUID();
+    decisionPayloadFingerprint = fingerprint;
+  }
+  button.disabled = true;
+  decisionProposalResult.textContent = "Submitting the decision for independent approval…";
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-merchant-verification-decisions", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(),
+        "Content-Type": "application/json",
+        "X-Rewario-Action": "propose",
+        "Idempotency-Key": decisionIdempotencyKey,
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let result; try { result = await response.json(); } catch { throw new Error("The decision service returned an unreadable response."); }
+    if (!response.ok || result?.success !== true || !result?.data?.proposalId) throw new Error(result?.message || "The decision proposal could not be submitted.");
+    decisionProposalResult.textContent = "Proposal " + result.data.reference + " submitted. A different authorised checker must review it.";
+    decisionIdempotencyKey = null; decisionPayloadFingerprint = "";
+    await loadDecision();
+  } catch (error) {
+    decisionProposalResult.textContent = error instanceof Error ? error.message : "The decision proposal failed. Retry without changing the request.";
+  } finally { button.disabled = false; }
+});
+
+async function reviewDecision(decision, button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const payload = {
+      proposalId: document.querySelector("#decision-reference").textContent,
+      decision,
+      note: decisionReviewNote.value.trim() || null,
+    };
+    // The reference displayed to staff is human-readable; resolve the proposal UUID
+    // from the current case response before sending the review action.
+    const caseUrl = new URL("/functions/v1/admin-merchant-verification-decisions", config.supabaseUrl);
+    caseUrl.searchParams.set("caseId", evidenceCaseInput.value.trim());
+    const current = await fetch(caseUrl.href, {
+      headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    const currentPayload = await current.json();
+    const pending = currentPayload?.data?.proposals?.find((item) => item.proposal_status === "pending");
+    if (!current.ok || currentPayload?.success !== true || !pending?.id) throw new Error("The pending decision proposal could not be resolved.");
+    payload.proposalId = pending.id;
+    const response = await fetch(new URL("/functions/v1/admin-merchant-verification-decisions", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(),
+        "Content-Type": "application/json",
+        "X-Rewario-Action": "review",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let result; try { result = await response.json(); } catch { throw new Error("The checker service returned an unreadable response."); }
+    if (!response.ok || result?.success !== true) throw new Error(result?.message || "The checker decision could not be recorded.");
+    decisionReviewNote.value = "";
+    decisionCaseSummary.textContent = result.data.caseStatus.replaceAll("_", " ") +
+      " · verification " + result.data.verificationStatus +
+      " · merchant account " + result.data.merchantStatus +
+      " · agreement signing and activation remain separate.";
+    await loadEvidence();
+  } catch (error) {
+    decisionCaseSummary.textContent = error instanceof Error ? error.message : "The checker decision failed.";
+  } finally { button.disabled = false; }
+}
+
+document.querySelector("#decision-approve").addEventListener("click", (event) => reviewDecision("approve", event.currentTarget));
+document.querySelector("#decision-return").addEventListener("click", (event) => reviewDecision("return", event.currentTarget));
