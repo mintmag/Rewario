@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS public.marketplace_merchant_activity_events (
   merchant_id UUID NOT NULL REFERENCES public.marketplace_merchants(id) ON DELETE RESTRICT,
   actor_user_id UUID,
   actor_membership_id UUID,
-  event_type TEXT NOT NULL CHECK (event_type IN ('invitation_created','invitation_accepted','invitation_revoked','membership_created')),
+  event_type TEXT NOT NULL CHECK (event_type IN ('invitation_created','invitation_accepted','invitation_revoked','invitation_expired','membership_created')),
   target_type TEXT NOT NULL CHECK (target_type IN ('invitation','membership')),
   target_id UUID NOT NULL,
   details JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(details)='object'),
@@ -169,6 +169,22 @@ BEGIN
       RAISE EXCEPTION 'Merchant administrators may invite catalog, store or viewer roles only.' USING ERRCODE = '22023';
     END IF;
   END IF;
+
+  WITH expired_invitations AS (
+    UPDATE public.marketplace_merchant_invitations AS invitation
+    SET invitation_status='expired'
+    WHERE invitation.merchant_id=p_merchant_id
+      AND invitation.invitation_status='pending'
+      AND invitation.expires_at <= now()
+    RETURNING invitation.id,invitation.target_email,invitation.member_role
+  )
+  INSERT INTO public.marketplace_merchant_activity_events(
+    merchant_id,actor_user_id,actor_membership_id,event_type,target_type,target_id,details
+  )
+  SELECT p_merchant_id,p_actor_user_id,CASE WHEN p_is_rewario_admin THEN NULL ELSE v_actor.id END,
+    'invitation_expired','invitation',expired.id,
+    jsonb_build_object('target_email',expired.target_email,'member_role',expired.member_role,'request_id',p_request_id)
+  FROM expired_invitations AS expired;
 
   INSERT INTO public.marketplace_merchant_invitations(
     invitation_reference,merchant_id,target_email,member_role,token_hash,
