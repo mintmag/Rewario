@@ -1,8 +1,10 @@
-.button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:.78rem 1.25rem;border:1px solid transparent;border-radius:999px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform .18s ease,background .18s ease}
-.button:hover{transform:translateY(-1px)}
-.button-primary{background:var(--rw-burgundy);color:#fff}
+.button{display:inline-flex;min-height:52px;align-items:center;justify-content:center;gap:.45rem;padding:.88rem 1.45rem;border:1px solid transparent;border-radius:8px;font-size:.91rem;font-weight:700;letter-spacing:.015em;text-decoration:none;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.button:hover{transform:translateY(-2px)}
+.button-primary{background:linear-gradient(135deg,#82152f,#650b22);color:#fff;box-shadow:0 8px 20px rgba(103,11,35,.16)}
 .button-primary:hover{background:var(--rw-burgundy-dark)}
-.button-secondary{border-color:rgba(114,13,37,.24);background:transparent;color:var(--rw-burgundy)}
+.button-secondary{border-color:rgba(157,119,61,.55);background:rgba(255,252,248,.35);color:var(--rw-burgundy)}
+.button-secondary:hover{border-color:var(--rw-burgundy);background:#fffaf2}
+.button-text{min-height:44px;padding-inline:.55rem;background:transparent;color:var(--rw-burgundy)}
 .button-light{background:var(--rw-ivory);color:var(--rw-burgundy)}
 .button-full{width:100%}
 button:disabled{opacity:.6;cursor:not-allowed}
