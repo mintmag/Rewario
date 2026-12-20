@@ -135,3 +135,8 @@ verify_jwt = false
 # Restricted merchant governance register; authenticated JWT and server permission required.
 [functions.admin-merchant-governance]
 verify_jwt = true
+
+# Authenticated merchant onboarding creation. The Edge Function verifies
+# manage_marketplace and the database transaction records an immutable audit event.
+[functions.admin-merchant-onboarding]
+verify_jwt = true
