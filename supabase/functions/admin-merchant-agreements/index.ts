@@ -150,8 +150,8 @@ async function uploadDocument(
     agreementVersion = request.headers.get("X-Agreement-Version")?.trim() ?? "";
     templateReference = request.headers.get("X-Template-Reference")?.trim() ?? "";
     const expiryHeader = request.headers.get("X-Agreement-Expires-At");
-    if (!agreementVersion || agreementVersion.length > 40 || /[\\u0000-\\u001f\\u007f]/.test(agreementVersion) ||
-        !templateReference || templateReference.length > 120 || /[\\u0000-\\u001f\\u007f]/.test(templateReference)) {
+    if (!agreementVersion || agreementVersion.length > 40 || /[\u0000-\u001f\u007f]/.test(agreementVersion) ||
+        !templateReference || templateReference.length > 120 || /[\u0000-\u001f\u007f]/.test(templateReference)) {
       return badRequestResponse("Agreement version and approved template reference are required.", { requestId: context.requestId });
     }
     if (expiryHeader) {
@@ -168,8 +168,8 @@ async function uploadDocument(
     signedOn = request.headers.get("X-Signed-On") ?? "";
     signerAuthorityConfirmed = request.headers.get("X-Signer-Authority-Confirmed") === "true";
     const signedDate = new Date(signedOn + "T00:00:00.000Z");
-    if (signerName.length < 2 || signerName.length > 150 || /[\\u0000-\\u001f\\u007f]/.test(signerName) ||
-        signerTitle.length < 2 || signerTitle.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(signerTitle) ||
+    if (signerName.length < 2 || signerName.length > 150 || /[\u0000-\u001f\u007f]/.test(signerName) ||
+        signerTitle.length < 2 || signerTitle.length > 100 || /[\u0000-\u001f\u007f]/.test(signerTitle) ||
         signerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signerEmail) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(signedOn) || !signerAuthorityConfirmed ||
         request.headers.get("X-Agreement-Expires-At")) {
