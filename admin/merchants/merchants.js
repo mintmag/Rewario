@@ -32,18 +32,22 @@ async function load(append = false) {
       tr.append(cell(String(stores.active || 0) + " active / " + String(stores.total || 0) + " total · " + String(stores.pending || 0) + " pending"));
       tr.append(cell(String(listings.published || 0) + " published / " + String(listings.total || 0) + " total · " + String(listings.under_review || 0) + " in review"));
       const agreementCell = document.createElement("td");
-      const agreementButton = document.createElement("button");
-      agreementButton.type = "button";
-      agreementButton.className = "admin-button admin-button--secondary merchant-open-agreements";
-      agreementButton.textContent = "Open agreements";
-      agreementButton.addEventListener("click", () => openAgreementWorkspace(item.id, item.display_name, item.reference));
-      agreementCell.append(agreementButton);
+      if (payload.data.capabilities?.agreement_access) {
+        const agreementButton = document.createElement("button");
+        agreementButton.type = "button";
+        agreementButton.className = "admin-button admin-button--secondary merchant-open-agreements";
+        agreementButton.textContent = "Open agreements";
+        agreementButton.addEventListener("click", () => openAgreementWorkspace(item.id, item.display_name, item.reference));
+        agreementCell.append(agreementButton);
+      } else {
+        agreementCell.textContent = "Restricted";
+      }
       tr.append(agreementCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true; more.hidden = !hasMore;
     onboardingPanel.hidden = !payload.data.capabilities?.onboarding;
-    evidencePanel.hidden = false;
+    evidencePanel.hidden = !payload.data.capabilities?.verification_access;
     pageLabel.textContent = offset + " of " + (payload.data.page?.total ?? offset) + " merchant records"; content.hidden = false;
     announce(payload.data.items.length ? "Merchant governance register loaded." : "No merchants match this filter.");
   } catch (error) { announce(error instanceof Error ? error.message : "Merchant access could not be verified.", "error"); if (error?.status === 401 || error?.status === 403) { content.hidden = true; onboardingPanel.hidden = true; } }
