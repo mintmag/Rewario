@@ -2,6 +2,15 @@ DO $$
 DECLARE
   v_signature TEXT := 'public.create_marketplace_merchant_onboarding_atomic(uuid,text,uuid,text,text,text,text,text)';
   v_name TEXT;
+  v_admin UUID := gen_random_uuid();
+  v_key UUID := gen_random_uuid();
+  v_first_merchant UUID;
+  v_second_merchant UUID;
+  v_first_case UUID;
+  v_second_case UUID;
+  v_first_created BOOLEAN;
+  v_second_created BOOLEAN;
+  v_audit_count INTEGER;
 BEGIN
   IF to_regclass('public.marketplace_merchant_onboarding_requests') IS NULL
      OR to_regclass('public.marketplace_merchant_verification_cases') IS NULL
@@ -71,4 +80,46 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Append-only audit protection must remain installed';
   END IF;
-END $$;
+
+  -- Exercise the real transaction twice with the same actor, key and payload.
+  -- The clean bootstrap database is disposable; this test data is not production data.
+  INSERT INTO auth.users(id, aud, role, email, encrypted_password, email_confirmed_at)
+  VALUES (v_admin, 'authenticated', 'authenticated',
+    'merchant-onboarding-' || v_admin::text || '@example.invalid', 'not-a-login', now());
+
+  SELECT merchant_id, verification_case_id, created
+  INTO v_first_merchant, v_first_case, v_first_created
+  FROM public.create_marketplace_merchant_onboarding_atomic(
+    v_admin, 'super_admin', v_key, repeat('a', 64),
+    'Smoke Test Retail Limited', 'Smoke Test Retail', 'https://example.invalid', 'merchant-onboarding-smoke-1'
+  );
+
+  SELECT merchant_id, verification_case_id, created
+  INTO v_second_merchant, v_second_case, v_second_created
+  FROM public.create_marketplace_merchant_onboarding_atomic(
+    v_admin, 'super_admin', v_key, repeat('a', 64),
+    'Smoke Test Retail Limited', 'Smoke Test Retail', 'https://example.invalid', 'merchant-onboarding-smoke-2'
+  );
+
+  IF v_first_created IS DISTINCT FROM TRUE OR v_second_created IS DISTINCT FROM FALSE
+     OR v_first_merchant IS DISTINCT FROM v_second_merchant
+     OR v_first_case IS DISTINCT FROM v_second_case THEN
+    RAISE EXCEPTION 'Merchant onboarding retries must return the same merchant and case exactly once';
+  END IF;
+
+  IF (SELECT verification_status FROM public.marketplace_merchants WHERE id = v_first_merchant) <> 'pending'
+     OR (SELECT merchant_status FROM public.marketplace_merchants WHERE id = v_first_merchant) <> 'pending'
+     OR (SELECT agreement_status FROM public.marketplace_merchants WHERE id = v_first_merchant) <> 'not_signed'
+     OR (SELECT case_status FROM public.marketplace_merchant_verification_cases WHERE id = v_first_case) <> 'opened' THEN
+    RAISE EXCEPTION 'New merchant and verification case must remain pending and unapproved';
+  END IF;
+
+  SELECT count(*) INTO v_audit_count
+  FROM public.administrative_activity_logs
+  WHERE target_type = 'merchant' AND target_id = v_first_merchant::text
+    AND module_name = 'merchant_governance' AND activity_type = 'create';
+
+  IF v_audit_count <> 1 THEN
+    RAISE EXCEPTION 'Merchant onboarding must create exactly one administrative audit record';
+  END IF;
+END $;
