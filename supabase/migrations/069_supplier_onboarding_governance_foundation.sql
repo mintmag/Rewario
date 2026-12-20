@@ -155,9 +155,100 @@ BEGIN
      OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
      OR v_name IS NULL OR length(v_name) NOT BETWEEN 2 AND 200
      OR (v_trading_name IS NOT NULL AND length(v_trading_name)>200)
-     OR p_business_type NOT IN ('manufacturer','distributor','wholesaler','retailer','brand_owner','individual_vendor','other')
-     OR v_country !~ '^[A-Z]{2}$'
-     OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+     OR p_business_type IS NULL OR p_business_type NOT IN ('manufacturer','distributor','wholesaler','retailer','brand_owner','individual_vendor','other')
+     OR v_country IS NULL OR v_country !~ '^[A-Z]{2} '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+     OR (v_business_phone IS NOT NULL AND length(v_business_phone) NOT BETWEEN 7 AND 30)
+     OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
+     OR (v_address IS NOT NULL AND length(v_address)>500) THEN
+    RAISE EXCEPTION 'Invalid supplier onboarding details.' USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.countries AS country WHERE country.iso2=v_country AND country.is_active=TRUE) THEN
+    RAISE EXCEPTION 'Choose an active country.' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.supplier_onboarding_requests(idempotency_key,payload_hash,actor_admin_user_id)
+  VALUES (p_idempotency_key,p_payload_hash,p_admin_user_id)
+  ON CONFLICT (idempotency_key) DO NOTHING;
+
+  SELECT * INTO v_request FROM public.supplier_onboarding_requests AS request_row
+  WHERE request_row.idempotency_key=p_idempotency_key FOR UPDATE;
+
+  IF NOT FOUND OR v_request.payload_hash<>p_payload_hash
+     OR v_request.actor_admin_user_id<>p_admin_user_id THEN
+    RAISE EXCEPTION 'Supplier onboarding idempotency key was used for a different request.' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_request.supplier_id IS NOT NULL THEN
+    SELECT * INTO v_supplier FROM public.suppliers AS supplier WHERE supplier.id=v_request.supplier_id;
+    SELECT * INTO v_case FROM public.supplier_verification_cases AS verification_case
+    WHERE verification_case.id=v_request.verification_case_id;
+    RETURN QUERY SELECT v_supplier.id,v_supplier.supplier_reference,v_case.id,v_case.case_reference,v_supplier.supplier_status,FALSE;
+    RETURN;
+  END IF;
+
+  INSERT INTO public.suppliers(
+    supplier_reference,legal_business_name,trading_name,business_type,country_code,
+    business_email,business_phone,website_url,business_address,
+    verification_status,supplier_status,agreement_status
+  ) VALUES (
+    'SUP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),
+    v_name,v_trading_name,p_business_type,v_country,
+    v_business_email,v_business_phone,v_website,v_address,
+    'pending','pending','not_signed'
+  ) RETURNING * INTO v_supplier;
+
+  INSERT INTO public.supplier_verification_cases(
+    case_reference,supplier_id,case_status,opened_by
+  ) VALUES (
+    'SVC-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),
+    v_supplier.id,'opened',p_admin_user_id
+  ) RETURNING * INTO v_case;
+
+  UPDATE public.supplier_onboarding_requests
+  SET supplier_id=v_supplier.id,verification_case_id=v_case.id
+  WHERE idempotency_key=p_idempotency_key;
+
+  PERFORM public.record_admin_activity(
+    p_admin_user_id,p_admin_role_snapshot,
+    jsonb_build_object('scope_type','global','scope_id','*'),
+    'create','supplier_governance','supplier',v_supplier.id::text,TRUE,NULL,
+    'Created a pending supplier onboarding record and verification case.',
+    NULL,
+    jsonb_build_object('supplier_reference',v_supplier.supplier_reference,'business_type',v_supplier.business_type,'country_code',v_supplier.country_code,'supplier_status',v_supplier.supplier_status,'verification_status',v_supplier.verification_status),
+    p_request_id,NULL,
+    jsonb_build_object('verification_case_id',v_case.id,'case_reference',v_case.case_reference)
+  );
+
+  INSERT INTO public.supplier_activity_events(
+    supplier_id,actor_user_id,event_type,target_type,target_id,details
+  ) VALUES
+    (v_supplier.id,p_admin_user_id,'supplier_created','supplier',v_supplier.id,
+      jsonb_build_object('supplier_reference',v_supplier.supplier_reference,'supplier_status',v_supplier.supplier_status,'request_id',p_request_id)),
+    (v_supplier.id,p_admin_user_id,'verification_case_opened','verification_case',v_case.id,
+      jsonb_build_object('case_reference',v_case.case_reference,'case_status',v_case.case_status,'request_id',p_request_id));
+
+  RETURN QUERY SELECT v_supplier.id,v_supplier.supplier_reference,v_case.id,v_case.case_reference,v_supplier.supplier_status,TRUE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_onboarding_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_onboarding_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)
+  TO service_role;
+
+COMMENT ON TABLE public.supplier_verification_cases IS
+'Private Rewario-controlled supplier verification cases; a supplier is not activated by onboarding.';
+COMMENT ON TABLE public.supplier_activity_events IS
+'Append-only private supplier governance, membership, offer, product and catalogue activity log.';
+COMMENT ON TABLE public.supplier_onboarding_requests IS
+'Private idempotency records for supplier onboarding creation.';
+COMMENT ON FUNCTION public.create_supplier_onboarding_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) IS
+'Creates a pending supplier and open verification case atomically. It never verifies, contracts or activates the supplier.';
+
+COMMIT;
+
+     OR v_business_email IS NULL OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
      OR (v_business_phone IS NOT NULL AND length(v_business_phone) NOT BETWEEN 7 AND 30)
      OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
      OR (v_address IS NOT NULL AND length(v_address)>500) THEN
