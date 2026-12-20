@@ -29,6 +29,8 @@ async function start() {
     return;
   }
   status.textContent = "Your Rewario account is signed in. Confirm the invitation token below.";
+  loginLink.hidden = true;
+  checkSessionButton.hidden = true;
   form.hidden = false;
 }
 checkSessionButton.addEventListener("click", () => start());
@@ -57,6 +59,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
   if (session?.access_token) {
     status.textContent = "Your Rewario account is signed in. Confirm the invitation token below.";
     loginLink.hidden = true;
+    checkSessionButton.hidden = true;
     form.hidden = false;
   }
 });
