@@ -31,6 +31,14 @@ async function load(append = false) {
       tr.append(merchant, statusPill(item.verification_status), statusPill(item.agreement_status), statusPill(item.merchant_status));
       tr.append(cell(String(stores.active || 0) + " active / " + String(stores.total || 0) + " total · " + String(stores.pending || 0) + " pending"));
       tr.append(cell(String(listings.published || 0) + " published / " + String(listings.total || 0) + " total · " + String(listings.under_review || 0) + " in review"));
+      const agreementCell = document.createElement("td");
+      const agreementButton = document.createElement("button");
+      agreementButton.type = "button";
+      agreementButton.className = "admin-button admin-button--secondary merchant-open-agreements";
+      agreementButton.textContent = "Open agreements";
+      agreementButton.addEventListener("click", () => openAgreementWorkspace(item.id, item.display_name, item.reference));
+      agreementCell.append(agreementButton);
+      tr.append(agreementCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true; more.hidden = !hasMore;
@@ -73,7 +81,7 @@ onboardingForm.addEventListener("submit", async (event) => {
     });
     let result; try { result = await response.json(); } catch { throw new Error("The onboarding service returned an unreadable response."); }
     if (!response.ok || result?.success !== true || !result?.data?.merchant?.reference || !result?.data?.verificationCase?.reference) throw new Error(result?.message || "The merchant case could not be created.");
-    createResult.textContent = "Created " + result.data.merchant.reference + " · case " + result.data.verificationCase.reference + " · Case ID: " + result.data.verificationCase.id + ". Status: pending verification. Copy the Case ID into the evidence workspace below.";
+    createResult.textContent = "Created " + result.data.merchant.reference + " · Merchant ID: " + result.data.merchant.id + " · case " + result.data.verificationCase.reference + " · Case ID: " + result.data.verificationCase.id + ". Status: pending verification. Copy the Case ID into the evidence workspace below.";
     onboardingForm.reset(); onboardingRequestKey = null; onboardingPayloadFingerprint = ""; offset = 0; await load();
   } catch (error) { createResult.textContent = error instanceof Error ? error.message : "Merchant onboarding failed."; }
   finally { createButton.disabled = false; }
