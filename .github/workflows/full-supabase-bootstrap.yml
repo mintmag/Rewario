@@ -20,6 +20,8 @@ on:
       - "supabase/migrations/063_marketplace_merchant_evidence_upload_review.sql"
       - "tests/sql/064_marketplace_merchant_verification_maker_checker_smoke.sql"
       - "supabase/migrations/064_marketplace_merchant_verification_maker_checker.sql"
+      - "tests/sql/065_marketplace_merchant_agreement_lifecycle_smoke.sql"
+      - "supabase/migrations/065_marketplace_merchant_agreement_lifecycle.sql"
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
@@ -140,6 +142,9 @@ jobs:
 
       - name: Verify merchant verification maker-checker decisions and activation separation
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/064_marketplace_merchant_verification_maker_checker_smoke.sql
+
+      - name: Verify merchant agreement lifecycle and activation gates
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/065_marketplace_merchant_agreement_lifecycle_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
