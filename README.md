@@ -196,4 +196,9 @@ Stage 9.5.117 adds authenticated customer replies to existing support cases. Rep
 
 The staff support workspace now has a dedicated `/admin/support/` page and an authenticated read-only queue endpoint. Access is verified against Rewario's server-side role/permission catalogue; non-global staff are restricted to cases assigned directly to them or to their active support teams. The staff queue includes case status, priority, customer-safe identifying information, conversation history and internal notes. The customer API continues to exclude internal notes. This stage deliberately does not enable staff replies, assignment changes, status transitions, refunds, reversals, fulfilment actions, SLA automation, attachment access or external support channels. Those require separate audited, permission-scoped workflows.
 
-The migration bootstrap smoke test now expects all 60 migrations present in this branch. The latest observed failure was a stale test assertion expecting 58 migrations; the database reset itself applied all 60 migrations successfully. The corrected assertion is awaiting CI verification.
+The migration bootstrap smoke test was expanded to verify the complete migration chain and merchant evidence privacy. The latest merchant evidence stage is still awaiting CI verification; production Supabase has not been changed.
+
+
+## Stage 9.5.125 — Private merchant verification evidence
+
+The merchant governance workspace now supports private business-document uploads and staff evidence review. Documents are stored in a dedicated private Storage bucket, limited to PDF/JPEG/PNG/WebP and 10 MB, with server-side file-signature and SHA-256 validation. Upload sessions are idempotent and case-bound; staff-only download links expire after 60 seconds. Evidence acceptance/rejection is audited, and the uploader cannot review their own submission. This stage does not verify or activate merchants, execute agreements, or enable store/listing changes. Antivirus scanning and automated authenticity checks remain future work. The clean migration bootstrap and evidence security smoke test must pass before this stage is considered verified.
