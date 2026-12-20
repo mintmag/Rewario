@@ -22,7 +22,9 @@ function firstRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function safeFileName(value: string | null): string {
-  const normalized = (value ?? "").normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, "")
+  let decoded = value ?? "";
+  try { decoded = decodeURIComponent(decoded); } catch { decoded = ""; }
+  const normalized = decoded.normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/[\/\\]/g, "_").replace(/\s+/g, " ").trim();
   return normalized.slice(0, 180);
 }
