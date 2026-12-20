@@ -149,7 +149,7 @@ async function loadTeam() {
 }
 inviteForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const submit = inviteForm.querySelector("button[type=submit"); submit.disabled = true;
+  const submit = inviteForm.querySelector("button[type=submit]"); submit.disabled = true;
   try {
     const result = await api("/functions/v1/admin-merchant-memberships", {
       method: "POST", headers: { "Content-Type": "application/json" },
