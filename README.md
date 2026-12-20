@@ -187,3 +187,6 @@ Customer service is a platform-wide requirement across airtime/data and bill ser
 ## Customer support implementation status
 
 The database already contains the regional support and ticket foundation from migration 018. Stage 9.5.116 begins wiring it into the application: atomic ticket intake, authenticated customer case history and a browser service wrapper. Customer-facing support pages, customer replies, staff case management, SLA automation, attachments and live WhatsApp/email/telephone channels remain under development. Do not treat the support service as production-ready until the full migration bootstrap, security tests and customer/staff workflows pass.
+
+
+Stage 9.5.117 adds authenticated customer replies to existing support cases. Replies are ownership-checked and written atomically with their case event; resolved cases reopen, while closed/cancelled cases reject new replies. Staff case handling and external support channels remain under development.
