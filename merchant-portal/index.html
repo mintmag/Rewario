@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#4b0a1c">
+  <title>Merchant Partner Portal | Rewario</title>
+  <link rel="stylesheet" href="/css/main.css"><link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/merchant-portal/merchant-portal.css">
+</head>
+<body class="merchant-portal-page">
+<header class="merchant-portal-header"><a class="merchant-portal-brand" href="/">REWARIO<span>®</span></a><div><span>PARTNER PORTAL</span><button id="portal-sign-out" type="button" hidden>Sign out</button></div></header>
+<main class="merchant-portal-main">
+  <p class="merchant-portal-eyebrow">VERIFIED RETAIL PARTNERS</p>
+  <h1>Merchant workspace</h1>
+  <p class="merchant-portal-lead">Manage your Rewario partner access and review the stores and product listings connected to your merchant account.</p>
+  <section id="portal-auth-required" class="merchant-portal-panel" hidden><h2>Sign in to continue</h2><p>Merchant portal access requires a registered Rewario account with a verified email address and an invitation from Rewario or your merchant owner.</p><a class="merchant-portal-button" href="/auth/login.html" target="_blank" rel="noopener">Open secure sign in</a><p>After signing in, return to this tab and refresh the page.</p></section>
+  <p id="portal-status" class="merchant-portal-status" role="status" aria-live="polite">Checking secure account access…</p>
+  <section id="portal-workspace" hidden>
+    <section class="merchant-portal-panel merchant-portal-account">
+      <div><p class="merchant-portal-eyebrow">YOUR MERCHANT ACCOUNT</p><h2 id="portal-merchant-name">—</h2><p id="portal-merchant-reference"></p></div>
+      <label>Merchant account<select id="portal-merchant-select"></select></label>
+      <p id="portal-member-role" class="merchant-portal-role"></p>
+    </section>
+    <section class="merchant-portal-stats" id="portal-stats"></section>
+    <section class="merchant-portal-panel">
+      <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">RETAIL LOCATIONS</p><h2>Your stores</h2></div></div>
+      <div id="portal-stores" class="merchant-portal-cards"></div>
+    </section>
+    <section class="merchant-portal-panel">
+      <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">REWARIO MARKETPLACE</p><h2>Your product listings</h2></div></div>
+      <div class="merchant-portal-table-wrap"><table class="merchant-portal-table"><thead><tr><th>Product</th><th>Store</th><th>Retail price</th><th>Availability</th><th>Approval status</th></tr></thead><tbody id="portal-listings"></tbody></table></div>
+    </section>
+    <section id="portal-team-panel" class="merchant-portal-panel" hidden>
+      <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">ACCOUNT ACCESS</p><h2>Team members & invitations</h2></div><button id="portal-team-refresh" class="merchant-portal-secondary" type="button">Refresh</button></div>
+      <form id="portal-invite-form" class="merchant-portal-invite-form">
+        <label>Team member email<input id="portal-invite-email" type="email" maxlength="254" required></label>
+        <label>Access role<select id="portal-invite-role" required></select></label>
+        <button class="merchant-portal-button" type="submit">Create invitation</button>
+        <p id="portal-invite-status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="portal-invite-token-panel" class="merchant-portal-token-panel" hidden><strong>One-time invitation token</strong><p id="portal-invite-token-note">Copy this token and send it to the intended team member through a verified private channel. It is shown only once.</p><input id="portal-invite-token" readonly autocomplete="off"><button id="portal-invite-copy" class="merchant-portal-secondary" type="button">Copy token</button><button id="portal-invite-token-close" class="merchant-portal-secondary" type="button">Close</button></div>
+      <h3>Current members</h3><div id="portal-members" class="merchant-portal-team-list"></div>
+      <h3>Invitations</h3><div id="portal-invitations" class="merchant-portal-team-list"></div>
+    </section>
+  </section>
+</main>
+<footer class="merchant-portal-footer">Rewario Partner Portal · Protected merchant workspace</footer>
+<script type="module" src="/merchant-portal/merchant-portal.js"></script>
+</body></html>
