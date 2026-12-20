@@ -15,11 +15,11 @@ const MAX_PAGE_SIZE = 24;
 
 type CategoryRow = { id: string; category_slug: string; category_name: string; description: string | null; icon_name: string | null; display_order: number };
 type ProductRow = {
-  id: string; product_reference: string; category_id: string; product_name: string;
+  id: string; category_id: string; product_name: string;
   product_slug: string; brand_name: string | null; short_description: string | null;
   full_description: string | null; product_type: string; condition_type: string;
   product_unit: string; is_gift_eligible: boolean; requires_delivery: boolean;
-  warranty_information: string | null; specifications: Record<string, unknown>;
+  warranty_information: string | null;
   category: CategoryRow | CategoryRow[] | null;
 };
 type MediaRow = { id: string; product_id: string; storage_bucket: string; storage_path: string; mime_type: string; alt_text: string | null; display_order: number; is_primary: boolean };
@@ -30,7 +30,7 @@ function relationOne<T>(value: T | T[] | null): T | null {
 }
 function safeSearch(value: string | null): string {
   if (!value) return "";
-  return value.trim().replace(/[^a-zA-Z0-9 '\-]/g, " ").replace(/\s+/g, " ").slice(0, 80);
+  return value.trim().replace(/[^a-zA-Z0-9 -]/g, " ").replace(/\s+/g, " ").slice(0, 80);
 }
 
 const handler = createEdgeHandler(async (request, context) => {
@@ -73,7 +73,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let productQuery = service.from("marketplace_products")
-    .select("id,product_reference,category_id,product_name,product_slug,brand_name,short_description,full_description,product_type,condition_type,product_unit,is_gift_eligible,requires_delivery,warranty_information,specifications,category:marketplace_categories!inner(id,category_slug,category_name,description,icon_name,display_order,is_active)")
+    .select("id,category_id,product_name,product_slug,brand_name,short_description,full_description,product_type,condition_type,product_unit,is_gift_eligible,requires_delivery,warranty_information,category:marketplace_categories!inner(id,category_slug,category_name,description,icon_name,display_order,is_active)")
     .eq("product_status", "published")
     .eq("is_marketplace_eligible", true)
     .eq("category.is_active", true)
@@ -133,11 +133,11 @@ const handler = createEdgeHandler(async (request, context) => {
       maximum_delivery_days: item.maximum_delivery_days,
     }));
     products.push({
-      id: row.id, reference: row.product_reference, name: row.product_name, slug: row.product_slug,
+      id: row.id, name: row.product_name, slug: row.product_slug,
       brand: row.brand_name, short_description: row.short_description, description: row.full_description,
       type: row.product_type, condition: row.condition_type, unit: row.product_unit,
       gift_eligible: row.is_gift_eligible, delivery_required: row.requires_delivery,
-      warranty: row.warranty_information, specifications: row.specifications,
+      warranty: row.warranty_information,
       category: category ? { slug: category.category_slug, name: category.category_name } : null,
       images: media, availability,
       availability_summary: availability.length ? "location_dependent" : "confirm_at_checkout",
