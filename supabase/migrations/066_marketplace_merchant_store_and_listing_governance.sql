@@ -308,7 +308,7 @@ BEGIN
     IF v_merchant.merchant_status <> 'active'
        OR v_merchant.verification_status <> 'verified'
        OR v_merchant.agreement_status <> 'signed'
-       OR v_store.store_status NOT IN ('pending','inactive') THEN
+       OR v_store.store_status NOT IN ('pending','inactive','suspended') THEN
       RAISE EXCEPTION 'Only a pending/inactive store of an active, verified, contracted merchant may be activated.' USING ERRCODE = '22023';
     END IF;
     v_next_status := 'active';
@@ -507,7 +507,7 @@ BEGIN
   IF NOT FOUND OR v_merchant.merchant_status <> 'active'
      OR v_merchant.verification_status <> 'verified' OR v_merchant.agreement_status <> 'signed'
      OR v_store.store_status <> 'active'
-     OR v_listing.listing_status IN ('archived','suspended') THEN
+     OR v_listing.listing_status = 'archived' THEN
     RAISE EXCEPTION 'This merchant, store or listing is not eligible for updates.' USING ERRCODE = '22023';
   END IF;
 
