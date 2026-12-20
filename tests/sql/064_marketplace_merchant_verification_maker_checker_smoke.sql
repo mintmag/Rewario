@@ -51,6 +51,11 @@ BEGIN
          AND permission_key='propose_marketplace_verification_decisions'
      )
      OR NOT EXISTS (SELECT 1 FROM public.permissions WHERE permission_key='approve_marketplace_verification_decisions')
+     OR NOT EXISTS (
+       SELECT 1 FROM public.role_permissions
+       WHERE role_key='super_admin'
+         AND permission_key='approve_marketplace_verification_decisions'
+     )
      OR EXISTS (
        SELECT 1 FROM public.role_permissions
        WHERE role_key <> 'super_admin'
