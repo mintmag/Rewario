@@ -47,6 +47,7 @@ on:
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
       - "tests/sql/066_marketplace_merchant_store_and_listing_governance_smoke.sql"
       - "tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql"
+      - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
