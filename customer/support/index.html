@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Customer Support | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/css/customer-support.css">
+  <script type="module" src="/js/customer-support-page.js"></script>
+</head>
+<body class="dashboard-page support-page">
+  <header class="dashboard-header">
+    <div class="container dashboard-header-inner">
+      <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+      <nav class="support-nav" aria-label="Account navigation">
+        <a class="button button-secondary" href="/customer/dashboard.html">Dashboard</a>
+        <a class="button button-secondary" href="/customer/account/profile.html">My profile</a>
+        <button class="button button-secondary" id="sign-out" type="button">Sign out</button>
+      </nav>
+    </div>
+  </header>
+  <main class="container dashboard-main support-main">
+    <section class="dashboard-welcome">
+      <p class="eyebrow">REWARIO CARE</p>
+      <h1>How can we help?</h1>
+      <p>Tell us what happened. Your case will receive a unique reference so you can follow its progress.</p>
+    </section>
+    <div id="support-status" class="support-feedback" role="status" aria-live="polite" hidden></div>
+    <div class="support-layout">
+      <section class="support-panel" aria-labelledby="new-case-title">
+        <p class="eyebrow">WE'RE LISTENING</p>
+        <h2 id="new-case-title">Create a support case</h2>
+        <form id="support-form">
+          <label for="support-category">What do you need help with?</label>
+          <select id="support-category" name="category" required></select>
+          <label for="support-subject">Subject</label>
+          <input id="support-subject" name="subject" maxlength="120" minlength="4" required placeholder="Briefly describe the issue">
+          <label for="support-message">Tell us what happened</label>
+          <textarea id="support-message" name="message" rows="6" maxlength="4000" minlength="10" required placeholder="Include relevant details, dates and what you have already tried."></textarea>
+          <p class="support-safety">Never include your password, OTP, card security code, gift reveal PIN or redemption secret.</p>
+          <details class="support-related">
+            <summary>Link a Rewario transaction (optional)</summary>
+            <label for="support-entity-type">Transaction type</label>
+            <select id="support-entity-type" name="related_entity_type">
+              <option value="">Not linked</option>
+              <option value="transaction">Transaction</option>
+              <option value="payment">Payment</option>
+              <option value="gift">Gift</option>
+              <option value="redemption">Gift redemption</option>
+              <option value="surprise_order">Surprise order</option>
+              <option value="delivery">Delivery</option>
+              <option value="airtime">Airtime</option>
+              <option value="data">Data</option>
+              <option value="bill_payment">Bill payment</option>
+              <option value="marketplace_order">Marketplace order</option>
+              <option value="corporate_campaign">Corporate campaign</option>
+            </select>
+            <label for="support-entity-id">Record ID</label>
+            <input id="support-entity-id" name="related_entity_id" placeholder="Paste the record UUID if available">
+          </details>
+          <button class="button button-primary support-submit" id="support-submit" type="submit">Submit support case</button>
+        </form>
+      </section>
+      <section class="support-panel support-history" aria-labelledby="support-history-title">
+        <div class="support-history-heading">
+          <div><p class="eyebrow">YOUR CASES</p><h2 id="support-history-title">Support history</h2></div>
+          <button class="button button-secondary" id="support-refresh" type="button">Refresh</button>
+        </div>
+        <div id="support-ticket-list" class="support-ticket-list">
+          <p class="support-empty">Loading your support history…</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>
