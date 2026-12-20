@@ -64,7 +64,7 @@ jobs:
       - name: Start isolated local Supabase stack
         run: |
           for attempt in 1 2 3; do
-            if supabase start; then
+            if timeout 12m supabase start; then
               exit 0
             fi
             supabase stop || true
