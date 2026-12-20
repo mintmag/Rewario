@@ -43,8 +43,9 @@ Transitions are role- and state-validated; not every transition is valid from ev
 
 ## Current repository audit
 
-- The repository contains a `customer/support/` directory, but the branch directory listing currently shows no customer support page files.
-- A `supabase/functions/regional-support/` directory exists, but its existence alone does not establish a working regional support API.
+- The repository contains only `customer/support/.gitkeep`; there is no customer support page or working ticketing UI yet.
+- `supabase/functions/regional-support/index.ts` is a one-byte placeholder, not a working regional support API.
+- No support-specific migration, ticket lifecycle, staff case workspace or active support-channel integration was found in the inspected branch.
 - This stage therefore records the complete support architecture and release requirements; it does not claim that customer ticketing, staff case management, regional support CRUD or live WhatsApp/email/telephone channels are implemented.
 - The platform's notification infrastructure and existing customer notification inbox may be reused only after their access controls and event contracts are verified.
 
