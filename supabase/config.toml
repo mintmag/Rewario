@@ -161,3 +161,11 @@ verify_jwt = true
 # Authenticated merchant store registration, retail listing and approval workspace.
 [functions.admin-merchant-store-listings]
 verify_jwt = true
+
+# Authenticated Rewario staff and merchant-owner invitation management.
+[functions.admin-merchant-memberships]
+verify_jwt = true
+
+# Tenant-scoped merchant partner portal and invitation acceptance.
+[functions.merchant-portal-access]
+verify_jwt = true
