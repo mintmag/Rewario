@@ -33,6 +33,29 @@ VALUES
     ('rewario_surprises', 'disabled', NULL, pg_catalog.now(), 1, pg_catalog.now(), NULL, 'Initial safe default; production launch requires explicit approval.')
 ON CONFLICT (service_code) DO NOTHING;
 
+-- An administrator must not be able to enable a service until every
+-- relevant transaction entry point has been fenced by the authoritative
+-- server-side state check. Readiness is fail-closed and migration-owned.
+CREATE TABLE private.service_launch_readiness (
+    service_code TEXT PRIMARY KEY
+        REFERENCES private.service_launch_config(service_code) ON DELETE RESTRICT,
+    enforcement_ready BOOLEAN NOT NULL DEFAULT FALSE,
+    enforcement_version TEXT,
+    verified_at TIMESTAMPTZ,
+    internal_notes TEXT,
+    CONSTRAINT service_launch_readiness_consistency
+        CHECK (
+            (enforcement_ready = FALSE AND verified_at IS NULL)
+            OR
+            (enforcement_ready = TRUE AND verified_at IS NOT NULL
+             AND enforcement_version IS NOT NULL)
+        )
+);
+
+INSERT INTO private.service_launch_readiness (service_code)
+VALUES ('digital_gift_cards'), ('rewario_surprises')
+ON CONFLICT (service_code) DO NOTHING;
+
 CREATE TABLE private.service_launch_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     service_code TEXT NOT NULL
@@ -76,6 +99,7 @@ CREATE TABLE private.service_launch_idempotency (
 
 REVOKE ALL ON TABLE
     private.service_launch_config,
+    private.service_launch_readiness,
     private.service_launch_events,
     private.service_launch_idempotency
 FROM PUBLIC, anon, authenticated, service_role;
@@ -242,7 +266,10 @@ BEGIN
                     'version', c.version,
                     'updated_at', c.updated_at,
                     'updated_by', c.updated_by,
-                    'internal_reason', c.internal_reason
+                    'internal_reason', c.internal_reason,
+                    'enforcement_ready', r.enforcement_ready,
+                    'enforcement_version', r.enforcement_version,
+                    'enforcement_verified_at', r.verified_at
                 )
                 ORDER BY c.service_code
             ),
@@ -353,6 +380,18 @@ BEGIN
     IF v_config.version <> p_expected_version THEN
         RAISE EXCEPTION 'The service configuration changed. Refresh and try again.'
             USING ERRCODE = '40001';
+    END IF;
+
+    IF p_requested_state = 'enabled' AND NOT EXISTS (
+        SELECT 1
+        FROM private.service_launch_readiness AS readiness
+        WHERE readiness.service_code = p_service_code
+          AND readiness.enforcement_ready = TRUE
+          AND readiness.enforcement_version IS NOT NULL
+          AND readiness.verified_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'This service cannot be enabled until all transaction entry points enforce the authoritative launch state.'
+            USING ERRCODE = '55000';
     END IF;
 
     IF v_config.launch_state = p_requested_state THEN
