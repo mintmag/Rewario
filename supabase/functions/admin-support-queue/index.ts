@@ -63,10 +63,9 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("Invalid support queue filter.", { requestId: context.requestId });
   }
 
-  const isGlobal = hasGlobalRole || roles.some((r: { role_key: string; scope_type: string; scope_id: string }) =>
-    r.scope_type === "global" && r.scope_id === "*" &&
-    (r.role_key === "support_agent" || r.role_key === "regional_admin")
-  );
+  // Only the single Super Admin receives platform-wide case visibility.
+  // Even a globally assigned support_agent remains limited to explicit assignments.
+  const isGlobal = hasGlobalRole;
   let ticketIds: string[] | null = null;
   if (!isGlobal) {
     const memberships = await service.from("regional_support_team_members")
@@ -76,7 +75,8 @@ const handler = createEdgeHandler(async (request, context) => {
     const assignmentQuery = service.from("support_ticket_assignments")
       .select("ticket_id")
       .eq("assignment_status", "active")
-      .or("assigned_user_id.eq." + user.id + (teamIds.length ? ",assigned_team_id.in.(" + teamIds.join(",") + ")" : ""));
+      .or("assigned_user_id.eq." + user.id + (teamIds.length ? ",assigned_team_id.in.(" + teamIds.join(",") + ")" : ""))
+      .limit(500);
     const assigned = await assignmentQuery;
     if (assigned.error) throw new Error("Your assigned support cases could not be loaded.");
     ticketIds = [...new Set((assigned.data ?? []).map((a: { ticket_id: string }) => a.ticket_id))];
