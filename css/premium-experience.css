@@ -1,0 +1,69 @@
+/* Rewario Signature Experience — premium global visual system */
+:root{
+ --rw-burgundy:#651126;--rw-burgundy-dark:#3E0918;--rw-gold:#C9A45F;
+ --rw-gold-light:#EAD6A7;--rw-emerald:#087A43;--rw-ivory:#F5EFE5;
+ --rw-paper:#FBF8F2;--rw-white:#FFFEFC;--rw-ink:#21191B;--rw-muted:#74696A;
+ --rw-line:#E6DCCF;--rw-radius:13px;--rw-shadow:0 16px 48px rgba(53,22,29,.085);
+ --rw-shadow-hover:0 22px 58px rgba(53,22,29,.14);
+ font-family:Inter,"Aptos",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--rw-paper);color:var(--rw-ink);font-family:Inter,"Aptos",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.002em}
+h1,h2,h3,h4,.display-title{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.035em;line-height:1.12;color:var(--rw-burgundy)}
+h1{font-size:clamp(2.55rem,6vw,5.15rem);line-height:1.04}
+h2{font-size:clamp(1.85rem,3.5vw,3rem)}
+h3{font-size:clamp(1.25rem,2vw,1.65rem)}
+p,li{line-height:1.76}
+.eyebrow,.rw-card__eyebrow{font-size:.66rem;font-weight:750;letter-spacing:.2em;color:#96713C;text-transform:uppercase}
+a{ text-underline-offset:4px}
+.site-header{background:rgba(251,248,242,.96);border-bottom:1px solid rgba(201,164,95,.34);box-shadow:0 4px 22px rgba(45,18,25,.035)}
+.header-inner{min-height:84px}
+.brand-logo img{width:min(260px,34vw);max-height:66px}
+.main-nav{gap:clamp(.8rem,2vw,1.8rem)}
+.main-nav a{font-size:.79rem;letter-spacing:.025em;color:#5D5052;font-weight:650;transition:color .2s ease}
+.main-nav a:hover,.main-nav a[aria-current="page"]{color:var(--rw-burgundy)}
+.button,button,[type=button],[type=submit],[role=button]{font-family:inherit;font-weight:650;letter-spacing:.015em}
+.button{min-height:49px;padding:.82rem 1.4rem;border-radius:9px;gap:.5rem;box-shadow:none;transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease}
+.button-primary{background:linear-gradient(135deg,#75172F,#4B0A1D);color:#FFFDF8;border:1px solid #B78B4C;box-shadow:0 7px 18px rgba(78,10,29,.16)}
+.button-primary:hover{background:linear-gradient(135deg,#541025,#350715);box-shadow:0 11px 24px rgba(78,10,29,.23);transform:translateY(-2px)}
+.button-secondary{background:rgba(255,254,252,.7);border:1px solid rgba(155,119,62,.55);color:var(--rw-burgundy)}
+.button-secondary:hover{background:#F1E7D7;border-color:var(--rw-gold);transform:translateY(-2px)}
+.button-light{background:linear-gradient(135deg,#F2E3C5,#DFC28B);color:#4B0A1D;border:1px solid #D0AD6B}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(8,122,67,.55);outline-offset:3px}
+.hero{background:radial-gradient(ellipse at 82% 22%,rgba(201,164,95,.19),transparent 34%),linear-gradient(115deg,#FBF8F2 0%,#F1E7D8 100%);padding:clamp(4.2rem,9vw,7.8rem) 0 5.2rem}
+.hero-copy h1{max-width:670px;color:#5C1025;margin:.9rem 0 1.35rem}
+.hero-copy>p:not(.eyebrow):not(.hero-note){font-size:1.04rem;line-height:1.85;color:#65595A;max-width:570px}
+.hero-art{min-height:390px}
+.gift-orbit{width:min(100%,410px);border-color:rgba(160,123,65,.3);background:radial-gradient(circle,#FFFEFC 0 36%,rgba(201,164,95,.14) 37% 62%,transparent 63%)}
+.gift-envelope{border-radius:10px;background:linear-gradient(145deg,#7D1B36,#430918);box-shadow:0 30px 65px rgba(62,9,24,.25)}
+.envelope-seal{width:76px;height:76px;background:transparent;box-shadow:none;border:0}
+.envelope-seal img{display:block;width:100%;height:100%;filter:drop-shadow(0 4px 7px rgba(0,0,0,.2))}
+.section{padding:clamp(4rem,7vw,6.2rem) 0}
+.section-heading{max-width:720px}
+.section-heading h2{margin:.45rem 0 .9rem}
+.section-heading>p:not(.eyebrow){color:var(--rw-muted)}
+.service-grid{gap:1.35rem}
+.service-card,.rw-card,.auth-card{border:1px solid rgba(201,164,95,.32);border-radius:14px;background:linear-gradient(150deg,#FFFEFC,#FAF6EF);box-shadow:0 13px 38px rgba(53,22,29,.065)}
+.service-card{padding:clamp(1.5rem,3vw,2.25rem);position:relative;overflow:hidden;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.service-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#9B7339,#E6D2A1,#087A43)}
+.service-card:hover,.rw-card--interactive:hover{transform:translateY(-4px);box-shadow:var(--rw-shadow-hover);border-color:rgba(201,164,95,.7)}
+.service-mark{width:52px;height:52px;border-radius:12px;background:#F3E9D8;color:var(--rw-burgundy);border:1px solid rgba(201,164,95,.4)}
+.service-card h3{color:var(--rw-burgundy);margin:1.2rem 0 .7rem}
+.service-card p,.rw-card__body{color:#706466}
+.service-card a{color:#6A1229;font-size:.88rem;font-weight:700;border-bottom:1px solid rgba(201,164,95,.65);padding-bottom:3px}
+.concierge{background:linear-gradient(125deg,#5D1025,#3E0918);border:1px solid #B99153;border-radius:15px;box-shadow:0 22px 50px rgba(62,9,24,.16)}
+.site-footer{background:#F5EFE5;border-top:1px solid rgba(201,164,95,.35);color:#716568}
+input,select,textarea{font:inherit;border:1px solid #D8CCBC;border-radius:9px;background:#FFFEFC;color:var(--rw-ink);min-height:47px}
+input:focus,select:focus,textarea:focus{border-color:#98733E;outline:3px solid rgba(201,164,95,.2)}
+label{color:#514548;font-size:.84rem;font-weight:650;letter-spacing:.01em}
+.auth-page{background:radial-gradient(ellipse at 80% 10%,rgba(201,164,95,.22),transparent 38%),linear-gradient(145deg,#FBF8F2,#F0E4D2)}
+.auth-card{border-radius:15px;padding:clamp(1.6rem,5vw,2.8rem)}
+.auth-card h1{font-family:Georgia,"Times New Roman",serif;font-weight:500}
+.rw-card{box-shadow:0 12px 34px rgba(53,22,29,.06)}
+.rw-status{border-radius:6px;letter-spacing:.02em}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#786B68;background:#F3EBDD}
+td,th{padding:.85rem 1rem;border-bottom:1px solid #E8DED2;text-align:left}
+@media(max-width:800px){.header-inner{min-height:72px}.brand-logo img{width:min(220px,42vw)}}
+@media(max-width:520px){.brand-logo img{width:min(190px,45vw)}.button{min-height:47px;padding:.75rem 1.1rem}.hero{padding:3.7rem 0 3rem}.hero-art{min-height:250px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
