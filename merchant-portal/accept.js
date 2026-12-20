@@ -50,4 +50,7 @@ form.addEventListener("submit", async (event) => {
   } catch (error) { resultText.textContent = error instanceof Error ? error.message : "The invitation could not be accepted."; }
   finally { submit.disabled = false; }
 });
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session?.access_token) void start();
+});
 await start();
