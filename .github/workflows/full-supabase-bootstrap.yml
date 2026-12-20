@@ -14,6 +14,7 @@ on:
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -29,6 +30,7 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
