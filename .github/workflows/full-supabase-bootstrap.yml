@@ -23,6 +23,7 @@ on:
       - "tests/sql/payment_event_claim_fencing.sh"
       - "tests/sql/payment_event_retry_exhaustion.sh"
       - "tests/sql/payment_checkout_initialization_fencing.sh"
+      - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run migration bootstrap and the Surprise item-identity regression on relevant branch pushes as well as pull requests.
