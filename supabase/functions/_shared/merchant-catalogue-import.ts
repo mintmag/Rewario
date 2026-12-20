@@ -143,10 +143,10 @@ export function selectImportedCatalogueItems(items: readonly ImportedCatalogueIt
   return items.map((item) => item.status === "staged" && (selected === null || selected.has(item.externalId))
     ? { ...item, status: "selected" } : { ...item });
 }
-export function getCatalogueImportPublicationEligibility(item: ImportedCatalogueItem, merchantApproved: boolean, fulfilmentVerified: boolean): { eligible: boolean; reasons: string[] } {
+export function getCatalogueImportPublicationEligibility(item: ImportedCatalogueItem, sourceParticipantApproved: boolean, fulfilmentVerified: boolean): { eligible: boolean; reasons: string[] } {
   const reasons: string[] = [];
   if (item.status !== "approved") reasons.push("Product requires merchant/admin approval.");
-  if (!merchantApproved) reasons.push("Merchant is not approved.");
+  if (!sourceParticipantApproved) reasons.push("The source merchant, supplier or partner is not approved for this relationship.");
   if (!fulfilmentVerified) reasons.push("Fulfilment or redemption capability is not verified.");
   if (item.availableQuantity === null) reasons.push("Stock quantity is unknown and needs review.");
   return { eligible: reasons.length === 0, reasons };
