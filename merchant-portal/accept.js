@@ -51,6 +51,10 @@ form.addEventListener("submit", async (event) => {
   finally { submit.disabled = false; }
 });
 supabase.auth.onAuthStateChange((_event, session) => {
-  if (session?.access_token) void start();
+  if (session?.access_token) {
+    status.textContent = "Your Rewario account is signed in. Confirm the invitation token below.";
+    loginLink.hidden = true;
+    form.hidden = false;
+  }
 });
 await start();
