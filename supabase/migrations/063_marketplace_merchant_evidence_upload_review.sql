@@ -88,6 +88,7 @@ AS $$
 DECLARE
   v_session public.marketplace_merchant_verification_upload_sessions%ROWTYPE;
   v_case_status TEXT;
+  v_inserted INTEGER := 0;
 BEGIN
   IF p_admin_user_id IS NULL OR p_idempotency_key IS NULL
      OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
@@ -127,6 +128,7 @@ BEGIN
     p_admin_user_id
   )
   ON CONFLICT (idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted = ROW_COUNT;
 
   SELECT * INTO v_session
   FROM public.marketplace_merchant_verification_upload_sessions
@@ -140,9 +142,7 @@ BEGIN
 
   RETURN QUERY SELECT
     v_session.id, v_session.private_storage_bucket, v_session.private_storage_object_path,
-    v_session.session_status, v_session.evidence_id,
-    v_session.private_storage_object_path = p_storage_object_path
-      AND v_session.created_at >= now() - interval '2 seconds';
+    v_session.session_status, v_session.evidence_id, v_inserted = 1;
 END;
 $$;
 
