@@ -2,8 +2,8 @@ import { getRuntimeConfig } from "../js/config.js";
 import { getSupabaseClient } from "../js/supabase.js";
 import { signOut } from "../js/auth.js";
 
-const config = getRuntimeConfig();
-const supabase = getSupabaseClient();
+let config;
+let supabase;
 const statusBox = document.querySelector("#admin-status");
 const accessPanel = document.querySelector("#admin-access-panel");
 const accessTitle = document.querySelector("#access-title");
@@ -227,6 +227,16 @@ async function loadServices() {
   }
 }
 async function start() {
+  try {
+    config = getRuntimeConfig();
+    supabase = getSupabaseClient();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Rewario's browser configuration is unavailable.";
+    accessTitle.textContent = "Administration is not configured yet";
+    accessMessage.textContent = message;
+    announce(message, "error");
+    return;
+  }
   try {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data?.user) {
