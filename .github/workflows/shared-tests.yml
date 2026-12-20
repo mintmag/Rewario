@@ -31,6 +31,7 @@ on:
       - "supabase/functions/generate-message/**"
       - "supabase/functions/list-physical-card-catalogue/**"
       - "supabase/functions/list-digital-envelope-catalogue/**"
+      - "docs/STAGE-9.5.112-AUTHENTICATED-DIGITAL-ENVELOPE-CATALOGUE.md"
       - "supabase/functions/admin-physical-card-catalogue/**"
       - "supabase/migrations/058_admin_physical_card_catalogue_manager.sql"
       - "tests/sql/058_admin_physical_card_catalogue_manager_smoke.sql"
