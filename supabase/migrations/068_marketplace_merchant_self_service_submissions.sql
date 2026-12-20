@@ -392,22 +392,24 @@ BEGIN
     RAISE EXCEPTION 'The merchant account is not eligible to update product listings.' USING ERRCODE = '22023';
   END IF;
 
+  SELECT store.* INTO v_store
+  FROM public.marketplace_merchant_stores AS store
+  JOIN public.marketplace_merchant_product_listings AS listing ON listing.store_id=store.id
+  WHERE listing.id=p_listing_id AND store.merchant_id=v_merchant.id
+  FOR UPDATE OF store;
+  IF NOT FOUND OR v_store.store_status<>'active' THEN
+    RAISE EXCEPTION 'The listing store is not active.' USING ERRCODE = '22023';
+  END IF;
+
   SELECT listing.* INTO v_listing
   FROM public.marketplace_merchant_product_listings AS listing
-  JOIN public.marketplace_merchant_stores AS store ON store.id=listing.store_id
-  WHERE listing.id=p_listing_id AND store.merchant_id=v_merchant.id
-  FOR UPDATE OF listing;
+  WHERE listing.id=p_listing_id AND listing.store_id=v_store.id
+  FOR UPDATE;
   IF NOT FOUND OR v_listing.listing_status IN ('archived','suspended') THEN
     RAISE EXCEPTION 'This listing is not available for merchant updates.' USING ERRCODE = '22023';
   END IF;
   IF v_listing.updated_at IS DISTINCT FROM p_expected_updated_at THEN
     RAISE EXCEPTION 'The listing changed since it was loaded. Refresh and retry.' USING ERRCODE = '40001';
-  END IF;
-
-  SELECT * INTO v_store FROM public.marketplace_merchant_stores AS store
-  WHERE store.id=v_listing.store_id FOR UPDATE;
-  IF NOT FOUND OR v_store.store_status<>'active' THEN
-    RAISE EXCEPTION 'The listing store is not active.' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_product FROM public.marketplace_products AS product
