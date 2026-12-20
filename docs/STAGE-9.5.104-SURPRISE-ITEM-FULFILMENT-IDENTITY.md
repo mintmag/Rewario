@@ -27,7 +27,7 @@ Before sealing a parcel, the packer must verify the item label against the inten
 ## Security and integration boundary
 
 - The identity and checkpoint tables have RLS enabled and no anon/authenticated table grants.
-- Customer access to Surprise line items is column-scoped: customers can read their own public product-line details but cannot select supplier IDs, supplier offers, supplier-name snapshots, or internal fulfilment notes. The existing own-order RLS policy remains in force.
+- Customer access to Surprise line items is column-scoped and exposed through the `surprise_order_items_customer` security-invoker view: customers can read their own public product-line details but cannot select supplier IDs, supplier offers, supplier-name snapshots, or internal fulfilment notes. The existing own-order RLS policy remains in force.
 - Service-role access is intended only through trusted Edge Functions.
 - Edge Functions must authenticate the staff user, verify role and assigned fulfilment scope, validate the scan, and pass the verified staff UUID. The database schema alone does not prove staff RBAC.
 - Never put recipient contact details, delivery addresses, sender secrets, supplier identity, procurement prices, or customer payment information in a QR/barcode.
