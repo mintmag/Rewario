@@ -57,8 +57,8 @@ CREATE INDEX IF NOT EXISTS marketplace_merchant_invitations_merchant_idx
 CREATE TABLE IF NOT EXISTS public.marketplace_merchant_activity_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   merchant_id UUID NOT NULL REFERENCES public.marketplace_merchants(id) ON DELETE RESTRICT,
-  actor_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-  actor_membership_id UUID REFERENCES public.marketplace_merchant_memberships(id) ON DELETE SET NULL,
+  actor_user_id UUID,
+  actor_membership_id UUID,
   event_type TEXT NOT NULL CHECK (event_type IN ('invitation_created','invitation_accepted','invitation_revoked','membership_created')),
   target_type TEXT NOT NULL CHECK (target_type IN ('invitation','membership')),
   target_id UUID NOT NULL,
