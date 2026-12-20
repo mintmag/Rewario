@@ -10,7 +10,7 @@ Add an easy product catalogue centre to Partners & Merchants. Both customer-faci
 - **Service partners:** partner-supplied products or service offers may also appear as Rewario Marketplace items after Rewario review and publication approval. The partner profile, address, commercial terms and internal operational records remain private unless a distinct public-facing partner relationship is explicitly approved.
 - Product visibility and source-business visibility are separate permissions. A supplier or partner product can be public while its source participant remains private.
 - A business may hold more than one relationship only after separate role approval. Do not infer merchant visibility from supplier or partner status.
-- Public APIs and search queries must use an explicit customer-facing merchant projection/view, never return raw supplier or provider rows. RLS and server-side authorization must enforce the same boundary; hiding a field in the UI is insufficient.
+- Public APIs and search queries must use an explicit Rewario marketplace product projection, plus a separate customer-facing merchant profile projection. Never join or return raw supplier/provider identity, address, contact, offer-cost or internal catalogue fields in the public product response. RLS and server-side authorization must enforce the same boundary; hiding a field in the UI is insufficient.
 
 ## Manual listing and import experience
 
