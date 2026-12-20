@@ -42,4 +42,31 @@ search.addEventListener("input", () => { globalThis.clearTimeout(searchTimer); s
 document.querySelector("#merchant-refresh").addEventListener("click", () => { offset = 0; load(); });
 more.addEventListener("click", () => { if (hasMore) load(true); });
 document.querySelector("#merchant-signout").addEventListener("click", async (event) => { event.currentTarget.disabled = true; try { const { error } = await signOut(); if (error) throw error; globalThis.location.replace("/auth/login.html"); } catch (error) { announce(error instanceof Error ? error.message : "Sign out failed.", "error"); event.currentTarget.disabled = false; } });
+
+const onboardingForm = document.querySelector("#merchant-onboarding-form");
+const createButton = document.querySelector("#merchant-create");
+const createResult = document.querySelector("#merchant-create-result");
+onboardingForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (createButton.disabled) return;
+  createButton.disabled = true; createResult.textContent = "Creating a pending verification case…";
+  try {
+    const payload = {
+      legalBusinessName: document.querySelector("#merchant-legal-name").value.trim(),
+      publicDisplayName: document.querySelector("#merchant-display-name").value.trim(),
+      publicWebsiteUrl: document.querySelector("#merchant-website").value.trim() || null,
+    };
+    const response = await fetch(new URL("/functions/v1/admin-merchant-onboarding", config.supabaseUrl), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": globalThis.crypto.randomUUID() },
+      body: JSON.stringify(payload), cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let result; try { result = await response.json(); } catch { throw new Error("The onboarding service returned an unreadable response."); }
+    if (!response.ok || result?.success !== true || !result?.data?.merchant?.reference || !result?.data?.verificationCase?.reference) throw new Error(result?.message || "The merchant case could not be created.");
+    createResult.textContent = "Created " + result.data.merchant.reference + " · case " + result.data.verificationCase.reference + ". Status: pending verification.";
+    onboardingForm.reset(); offset = 0; await load();
+  } catch (error) { createResult.textContent = error instanceof Error ? error.message : "Merchant onboarding failed."; }
+  finally { createButton.disabled = false; }
+});
+
 start();
