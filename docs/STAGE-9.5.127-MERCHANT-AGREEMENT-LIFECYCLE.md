@@ -3,7 +3,7 @@
 ## Delivered
 
 - Added migration 065 with private merchant agreement records and idempotent PDF upload sessions.
-- Added a private Storage bucket named rewar​io-merchant-agreements-private, restricted to PDF documents up to 15 MB. No public bucket or direct client Storage policy is created.
+- Added a private Storage bucket named rewario-merchant-agreements-private, restricted to PDF documents up to 15 MB. No public bucket or direct client Storage policy is created.
 - Issued agreement PDFs record the legal-approved template reference, agreement version, original filename, SHA-256 digest, issue operator, issue timestamp and optional expiry.
 - Signed-copy intake records the authorised signatory's name, title, email, signed date and authority confirmation. The signed PDF is separately hashed and retained privately.
 - Uploads are streamed through an authenticated Edge Function, bounded by size, checked for PDF signature, stored under random server-generated object paths and finalised through atomic SQL RPCs. Upload sessions are idempotent and expire after 20 minutes.
