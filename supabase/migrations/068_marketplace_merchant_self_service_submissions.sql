@@ -392,7 +392,7 @@ BEGIN
     RAISE EXCEPTION 'The merchant account is not eligible to update product listings.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO v_listing
+  SELECT listing.* INTO v_listing
   FROM public.marketplace_merchant_product_listings AS listing
   JOIN public.marketplace_merchant_stores AS store ON store.id=listing.store_id
   WHERE listing.id=p_listing_id AND store.merchant_id=v_merchant.id
