@@ -155,11 +155,11 @@ BEGIN
     RAISE EXCEPTION 'Merchant state is not eligible for verification decision.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT count(*) FILTER (WHERE evidence_status = 'submitted'),
-         count(*) FILTER (WHERE evidence_status = 'accepted')
+  SELECT count(*) FILTER (WHERE evidence.evidence_status = 'submitted'),
+         count(*) FILTER (WHERE evidence.evidence_status = 'accepted')
   INTO v_submitted_count, v_accepted_count
-  FROM public.marketplace_merchant_verification_evidence
-  WHERE verification_case_id = v_case.id;
+  FROM public.marketplace_merchant_verification_evidence AS evidence
+  WHERE evidence.verification_case_id = v_case.id;
 
   IF v_submitted_count > 0 THEN
     RAISE EXCEPTION 'All submitted evidence must be reviewed before a final decision proposal.' USING ERRCODE = '22023';
