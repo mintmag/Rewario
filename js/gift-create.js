@@ -4,6 +4,7 @@ import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
 import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { createGiftPayment, newPaymentIdempotencyKey } from "./services/payment.service.js";
+import { generateGiftMessage } from "./services/message-ai.service.js";
 
 const form = document.querySelector("#gift-create-form");
 const formPanel = document.querySelector("#gift-form-panel");
@@ -157,6 +158,66 @@ if (form) {
     }
   });
 }
+
+
+const messageStudio = {
+  occasion: document.querySelector("#message-occasion"),
+  tone: document.querySelector("#message-tone"),
+  relationship: document.querySelector("#message-relationship"),
+  length: document.querySelector("#message-length"),
+  notes: document.querySelector("#message-notes"),
+  message: document.querySelector("#sender_message"),
+  status: document.querySelector("#message-studio-status"),
+  generate: document.querySelector("#message-studio-generate"),
+  refine: document.querySelector("#message-studio-refine"),
+};
+
+function setMessageStudioStatus(message, kind = "info") {
+  if (!messageStudio.status) return;
+  messageStudio.status.textContent = message;
+  messageStudio.status.dataset.kind = kind;
+}
+
+async function runMessageStudio(mode) {
+  const button = mode === "refine" ? messageStudio.refine : messageStudio.generate;
+  if (!button || !messageStudio.message) return;
+  const draft = messageStudio.message.value.trim();
+  if (mode === "refine" && !draft) {
+    setMessageStudioStatus("Write a message first, then ask Rewario to refine it.", "error");
+    return;
+  }
+  const payload = {
+    mode,
+    occasion: messageStudio.occasion?.value || "",
+    tone: messageStudio.tone?.value || "heartfelt",
+    relationship: messageStudio.relationship?.value.trim() || "",
+    length: messageStudio.length?.value || "medium",
+    key_points: messageStudio.notes?.value.trim() || "",
+  };
+  if (mode === "refine") payload.draft = draft;
+  button.disabled = true;
+  if (messageStudio.generate) messageStudio.generate.disabled = true;
+  if (messageStudio.refine) messageStudio.refine.disabled = true;
+  setMessageStudioStatus("Preparing a thoughtful draft…");
+  try {
+    const result = await generateGiftMessage(payload);
+    messageStudio.message.value = result.message;
+    messageStudio.message.dispatchEvent(new Event("input", { bubbles: true }));
+    setMessageStudioStatus("Your draft is ready. Edit it until it sounds like you.", "success");
+    messageStudio.message.focus();
+  } catch (error) {
+    setMessageStudioStatus(
+      error instanceof Error ? error.message : "Message assistance is unavailable. You can still write your message yourself.",
+      "error",
+    );
+  } finally {
+    if (messageStudio.generate) messageStudio.generate.disabled = false;
+    if (messageStudio.refine) messageStudio.refine.disabled = false;
+  }
+}
+
+messageStudio.generate?.addEventListener("click", () => void runMessageStudio("generate"));
+messageStudio.refine?.addEventListener("click", () => void runMessageStudio("refine"));
 
 try {
   const user = await getVerifiedUser();
