@@ -10,6 +10,12 @@ ALTER TABLE public.marketplace_merchant_activity_events
     'membership_created','store_submitted','store_updated','listing_submitted','listing_updated'
   ));
 
+ALTER TABLE public.marketplace_merchant_activity_events
+  DROP CONSTRAINT IF EXISTS marketplace_merchant_activity_events_target_type_check;
+ALTER TABLE public.marketplace_merchant_activity_events
+  ADD CONSTRAINT marketplace_merchant_activity_events_target_type_check
+  CHECK (target_type IN ('invitation','membership','store','listing'));
+
 CREATE TABLE IF NOT EXISTS public.marketplace_merchant_portal_submission_requests (
   idempotency_key UUID PRIMARY KEY,
   payload_hash TEXT NOT NULL CHECK (payload_hash ~ '^[a-f0-9]{64}$'),
