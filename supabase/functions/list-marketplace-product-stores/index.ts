@@ -100,7 +100,16 @@ const handler = createEdgeHandler(async (request, context) => {
       availability_checked_at: listing.availability_checked_at,
       valid_until: listing.valid_until,
     }];
-  }).sort((a, b) => { const left = BigInt(a.price.amount_minor); const right = BigInt(b.price.amount_minor); return left < right ? -1 : left > right ? 1 : 0; });
+  }).filter((item) => {
+    const priceChecked = item.price_checked_at ? Date.parse(item.price_checked_at) : 0;
+    const availabilityChecked = item.availability_checked_at ? Date.parse(item.availability_checked_at) : 0;
+    const freshnessCutoff = Date.now() - 24 * 60 * 60 * 1000;
+    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff;
+  }).sort((a, b) => {
+    const left = BigInt(a.price.amount_minor);
+    const right = BigInt(b.price.amount_minor);
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
 
   return successResponse({
     product: { id: productResult.data.id, name: productResult.data.product_name },
