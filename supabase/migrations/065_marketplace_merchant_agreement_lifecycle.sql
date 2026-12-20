@@ -233,7 +233,7 @@ BEGIN
      OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 15728640
      OR p_sha256_hex IS NULL OR p_sha256_hex !~ '^[a-f0-9]{64}$'
      OR p_storage_object_path IS NULL
-     OR p_storage_object_path !~ ('^merchant-agreements/' || p_merchant_id::text || '/(issued_document|signed_copy)/[0-9a-f-]{36}\.pdf$')
+     OR p_storage_object_path !~ ('^merchant-agreements/' || p_merchant_id::text || '/' || p_upload_kind || '/[0-9a-f-]{36}\.pdf$')
   THEN
     RAISE EXCEPTION 'Invalid merchant agreement upload request.' USING ERRCODE = '22023';
   END IF;
