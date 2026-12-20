@@ -1,10 +1,22 @@
 # Stage 9.5.103 — Merchant catalogue import and stock onboarding
 
 ## Objective
-Add an easy product-import centre to Partners & Merchants so a merchant can reuse products and stock already maintained on an existing store. This is a staged onboarding workflow, not automatic publication or voucher issuance.
+Add an easy product catalogue centre to Partners & Merchants. Both customer-facing merchants and procurement suppliers/fulfilment partners can create product records manually; they can also reuse existing catalogues through store connections and bulk imports. Their visibility and product purposes are strictly different. This is a staged onboarding workflow, not automatic publication or voucher issuance.
 
-## Merchant experience
-1. Choose Shopify, WooCommerce, CSV/XLSX upload, or an existing public shop URL for guided review.
+## Participant roles and customer visibility
+
+- **Customer-facing merchants:** verified merchants may have their approved store name, public business address/location and approved products shown to Rewario senders and recipients. Only fields explicitly marked public are exposed; private contact details, staff details, supplier costs and operational notes remain private.
+- **Procurement suppliers / fulfilment partners:** these businesses provide products, quotes and fulfilment for Rewario Surprises. Their business identity, store name, address, contact details and supplier catalogue are internal-only and are never shown to senders or recipients. Their products can be used in procurement workflows without appearing as a public merchant listing.
+- **Service partners:** external providers for services remain internal provider records unless a separate product decision explicitly authorises a customer-facing offer. This does not make their provider profile or address public.
+- A business may hold more than one relationship only after separate role approval. Do not infer merchant visibility from supplier or partner status.
+- Public APIs and search queries must use an explicit customer-facing merchant projection/view, never return raw supplier or provider rows. RLS and server-side authorization must enforce the same boundary; hiding a field in the UI is insufficient.
+
+## Manual listing and import experience
+
+Merchants and approved suppliers/fulfilment partners can add products manually. Manual listing includes product name, category, description, images, variants, SKU, currency, price, stock/availability, lead time and fulfilment notes. The form must adapt to role: merchant-facing price and public listing fields for merchants; confidential procurement cost, supplier offer and internal stock/lead-time fields for suppliers. Supplier-created products remain internal procurement candidates unless separately reviewed and approved as a customer-facing merchant listing.
+
+
+1. Choose manual product entry, Shopify, WooCommerce, CSV/XLSX upload, or an existing public shop URL for guided review.
 2. Preview detected products, images, descriptions, variants, SKUs, prices, currencies and stock quantities.
 3. Search/filter, select individual products, select categories, or Select all; bulk deselect is available.
 4. Map source fields and fix missing prices, unknown stock, duplicate IDs, invalid images, unsupported variants and category mismatches.
@@ -32,19 +44,22 @@ Never ask merchants for their store passwords or unrestricted admin credentials 
 - Enforce merchant membership and scoped roles on every read/write. Audit imports, edits, approvals, sync events and overrides.
 
 ## Canonical data model proposal
-Build on the existing supplier/product catalogue and inventory structures in migration 012; do not create a competing product catalogue. After exact schema/RLS review, add:
-- merchant_catalogue_connections: owner, platform, external store identity, scopes, secret reference, status, sync and revocation timestamps; no raw credentials.
+Build on the existing supplier/product catalogue and inventory structures in migration 012; do not create a competing product catalogue. Migration 012 already separates suppliers, supplier members, canonical marketplace products, supplier product offers and supplier product submissions. Preserve this distinction. A supplier offer is an internal procurement record, not a public merchant listing. Customer-facing merchant store profiles and addresses must come from a separate merchant relationship and an explicit public projection with RLS enforcement. After exact schema/RLS review, add:
+- merchant_catalogue_connections: owner and participant role, platform, external store identity, scopes, secret reference, status, sync and revocation timestamps; no raw credentials.
+- Manual entry must use the same normalized staging/review pipeline as imported products; record `entry_method=manual` and actor identity.
 - merchant_catalogue_import_batches: source, connection, import lifecycle, counts, warnings, actor, timestamps and idempotency key.
 - merchant_catalogue_import_items: batch, external product/variant IDs, normalized candidate data, validation issues, selection/review status and source version/hash.
 - merchant_catalogue_sync_events: provider event ID, event type, payload hash, processing state and timestamps.
 - Use existing audit infrastructure where transactionally appropriate.
 
 ## Implemented in this stage
-Added pure shared validation and selection helpers:
+Added pure shared validation and selection helpers, including manual entry as a supported source and role-based visibility rules:
 - Normalizes external product records to private staged state.
 - Requires integer minor-unit prices, ISO-style currency codes, non-negative or unknown stock, and HTTPS product/image URLs.
 - Detects duplicate source product IDs.
 - Supports select-all and individual selection.
+- Manual products enter the same staged review process.
+- Customer-facing merchant storefronts, addresses and products are distinguishable from internal supplier and service-partner records.
 - Publication eligibility requires item approval, merchant approval, verified fulfilment and known stock.
 - Includes Deno regression tests.
 
