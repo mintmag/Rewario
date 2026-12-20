@@ -27,6 +27,35 @@ async function hashPayload(value: unknown): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+
+async function readJsonBodyBounded(request: Request, maximumBytes: number): Promise<string> {
+  if (!request.body) throw new Error("A JSON body is required.");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maximumBytes) {
+        await reader.cancel();
+        throw new Error("The decision request is too large.");
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 async function actor(request: Request) {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
@@ -92,12 +121,15 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const action = request.headers.get("X-Rewario-Action") ?? "";
-  let raw: string;
-  try { raw = await request.text(); } catch {
-    return badRequestResponse("The decision request could not be read.", { requestId: context.requestId });
+  if (action !== "propose" && action !== "review") {
+    return badRequestResponse("Choose a supported verification decision action.", { requestId: context.requestId });
   }
-  if (new TextEncoder().encode(raw).byteLength > 8192) {
-    return badRequestResponse("The decision request is too large.", { requestId: context.requestId });
+  if ((request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+    return badRequestResponse("The decision request must use application/json.", { requestId: context.requestId });
+  }
+  let raw: string;
+  try { raw = await readJsonBodyBounded(request, 8192); } catch (error) {
+    return badRequestResponse(error instanceof Error ? error.message : "The decision request could not be read.", { requestId: context.requestId });
   }
   let body: unknown;
   try { body = JSON.parse(raw); } catch {
