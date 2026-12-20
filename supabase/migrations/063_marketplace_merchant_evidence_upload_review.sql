@@ -160,6 +160,7 @@ AS $$
 DECLARE
   v_session public.marketplace_merchant_verification_upload_sessions%ROWTYPE;
   v_case public.marketplace_merchant_verification_cases%ROWTYPE;
+  v_case_id UUID;
   v_evidence public.marketplace_merchant_verification_evidence%ROWTYPE;
 BEGIN
   IF p_admin_user_id IS NULL OR p_upload_session_id IS NULL
@@ -167,12 +168,33 @@ BEGIN
     RAISE EXCEPTION 'Invalid evidence upload completion request.' USING ERRCODE = '22023';
   END IF;
 
+  -- Lock the case before the upload session. Session creation uses the same
+  -- lock order, preventing a case/session deadlock during concurrent retries.
+  SELECT verification_case_id INTO v_case_id
+  FROM public.marketplace_merchant_verification_upload_sessions
+  WHERE id = p_upload_session_id
+    AND uploaded_by_admin_user_id = p_admin_user_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Evidence upload session was not found.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_case
+  FROM public.marketplace_merchant_verification_cases
+  WHERE id = v_case_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Verification case was not found.' USING ERRCODE = '22023';
+  END IF;
+
   SELECT * INTO v_session
   FROM public.marketplace_merchant_verification_upload_sessions
   WHERE id = p_upload_session_id
   FOR UPDATE;
 
-  IF NOT FOUND OR v_session.uploaded_by_admin_user_id <> p_admin_user_id THEN
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id <> p_admin_user_id
+     OR v_session.verification_case_id <> v_case.id THEN
     RAISE EXCEPTION 'Evidence upload session was not found.' USING ERRCODE = '22023';
   END IF;
 
@@ -185,12 +207,7 @@ BEGIN
     RAISE EXCEPTION 'Evidence upload session has expired or is no longer active.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO v_case
-  FROM public.marketplace_merchant_verification_cases
-  WHERE id = v_session.verification_case_id
-  FOR UPDATE;
-
-  IF NOT FOUND OR v_case.case_status NOT IN ('opened','awaiting_evidence','under_review') THEN
+  IF v_case.case_status NOT IN ('opened','awaiting_evidence','under_review') THEN
     RAISE EXCEPTION 'Verification case is not accepting evidence.' USING ERRCODE = '22023';
   END IF;
 
