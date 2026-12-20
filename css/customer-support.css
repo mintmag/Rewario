@@ -30,3 +30,7 @@
 .support-error{color:#8d1728}
 @media(max-width:800px){.support-layout{grid-template-columns:1fr}}
 @media(max-width:520px){.support-nav{gap:.4rem}.support-nav .button{font-size:.8rem;padding:.65rem .75rem}.support-panel{border-radius:15px}.support-history-heading{align-items:flex-start}}
+
+.support-reply-form{display:grid;gap:.55rem;margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--rw-line)}
+.support-reply-form textarea{width:100%;min-height:68px;border:1px solid var(--rw-line);border-radius:10px;padding:.7rem .8rem;font:inherit;resize:vertical}
+.support-reply-form button{justify-self:start}
