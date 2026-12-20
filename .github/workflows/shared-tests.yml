@@ -1,6 +1,7 @@
 name: Shared Infrastructure Tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "supabase/functions/_shared/**"
