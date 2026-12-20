@@ -72,3 +72,16 @@ export async function listSupportTickets({ limit = 20, offset = 0 } = {}) {
   }
   return payload.data;
 }
+
+export async function replyToSupportTicket(ticketId, message) {
+  if (typeof ticketId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ticketId)) {
+    throw new TypeError("A valid support case is required.");
+  }
+  if (typeof message !== "string" || message.trim().length < 2 || message.trim().length > 4000) {
+    throw new TypeError("Enter a reply between 2 and 4,000 characters.");
+  }
+  return invokeAuthenticatedFunction("support-ticket-messages", {
+    ticket_id: ticketId,
+    message: message.trim(),
+  });
+}
