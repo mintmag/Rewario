@@ -237,6 +237,21 @@ const decisionPending = document.querySelector("#decision-pending");
 const decisionCheckerControls = document.querySelector("#decision-checker-controls");
 const decisionMakerWarning = document.querySelector("#decision-maker-warning");
 const decisionReviewNote = document.querySelector("#decision-review-note");
+const decisionOutcomeInput = document.querySelector("#decision-outcome");
+const decisionReasonInput = document.querySelector("#decision-reason");
+function updateDecisionReasonOptions() {
+  const approvedOutcome = decisionOutcomeInput.value === "verified";
+  for (const option of decisionReasonInput.options) {
+    const approvalOnly = ["identity_confirmed", "documents_satisfactory"].includes(option.value);
+    option.disabled = approvedOutcome ? !approvalOnly && option.value !== "other" : approvalOnly;
+  }
+  if (decisionReasonInput.selectedOptions[0]?.disabled) {
+    const available = Array.from(decisionReasonInput.options).find((option) => !option.disabled);
+    if (available) decisionReasonInput.value = available.value;
+  }
+}
+decisionOutcomeInput.addEventListener("change", updateDecisionReasonOptions);
+updateDecisionReasonOptions();
 let decisionIdempotencyKey = null, decisionPayloadFingerprint = "";
 
 async function loadDecision() {
@@ -338,7 +353,7 @@ async function reviewDecision(decision, button) {
   button.disabled = true;
   try {
     const payload = {
-      proposalId: document.querySelector("#decision-reference").textContent,
+      proposalId: "",
       decision,
       note: decisionReviewNote.value.trim() || null,
     };
