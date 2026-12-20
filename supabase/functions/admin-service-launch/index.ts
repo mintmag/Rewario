@@ -116,6 +116,11 @@ const handler = createEdgeHandler(async (request, context) => {
         requestId: context.requestId,
       });
     }
+    if (code === "55000") {
+      return conflictResponse("This service cannot be enabled until its transaction and fulfilment entry points pass the server-side readiness checks.", {
+        requestId: context.requestId,
+      });
+    }
     if (code === "22023") {
       return badRequestResponse("The request is invalid or its idempotency key was used for a different request.", {
         requestId: context.requestId,
