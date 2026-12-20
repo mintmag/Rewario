@@ -471,6 +471,8 @@ BEGIN
     WHERE id = v_agreement.id
     RETURNING * INTO v_agreement;
 
+    v_inserted := 1;
+
     PERFORM public.record_admin_activity(
       p_admin_user_id, p_admin_role_snapshot,
       jsonb_build_object('scope_type','global','scope_id','*'),
@@ -530,14 +532,17 @@ BEGIN
   SELECT * INTO v_agreement FROM public.marketplace_merchant_agreements WHERE id = p_agreement_id FOR UPDATE;
 
   IF NOT FOUND OR v_agreement.agreement_status <> 'signed_copy_received'
-     OR v_agreement.issued_by_admin_user_id = p_checker_admin_user_id
-     OR v_agreement.signed_copy_uploaded_by_admin_user_id = p_checker_admin_user_id
      OR v_merchant.verification_status <> 'verified'
      OR v_merchant.agreement_status <> 'pending'
      OR v_merchant.merchant_status NOT IN ('pending','inactive')
      OR (v_agreement.expires_at IS NOT NULL AND v_agreement.expires_at <= now())
      OR v_agreement.signed_on < v_agreement.issued_at::date THEN
-    RAISE EXCEPTION 'Agreement is not eligible for independent signature verification.' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Agreement is not eligible for independent signature verification.' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_agreement.issued_by_admin_user_id = p_checker_admin_user_id
+     OR v_agreement.signed_copy_uploaded_by_admin_user_id = p_checker_admin_user_id THEN
+    RAISE EXCEPTION 'The issuer or signed-copy uploader cannot verify their own agreement.' USING ERRCODE = '42501';
   END IF;
 
   UPDATE public.marketplace_merchant_agreements
@@ -747,7 +752,7 @@ BEGIN
 
   UPDATE public.marketplace_merchants
   SET agreement_status='terminated',
-      merchant_status=CASE WHEN merchant_status='active' THEN 'inactive' ELSE merchant_status END
+      merchant_status='terminated'
   WHERE id=v_merchant.id RETURNING * INTO v_merchant;
 
   PERFORM public.record_admin_activity(
