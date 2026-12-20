@@ -207,3 +207,8 @@ The merchant governance workspace now supports private business-document uploads
 ## Stage 9.5.126 — Maker-checker merchant verification decisions
 
 Merchant verification now has a separate proposal and independent checker-approval workflow. Marketplace Managers can propose a verified/rejected outcome with a reason code and due-diligence summary; the checker must be a different authorised administrator and cannot be the case opener. Returning a proposal leaves merchant state unchanged. A checker-approved result updates only verification status and case decision; merchant_status remains pending and agreement_status remains not_signed. Checker authority is a separate permission and is not granted to marketplace managers by default. Delegated checkers have read-only access to the merchant governance and evidence workspace. The 64-migration bootstrap and Stage 9.5.126 SQL smoke test passed in CI run 50661966136.
+
+
+## Stage 9.5.127 — Merchant agreement lifecycle and activation gates
+
+Merchant participation agreements now have a private, versioned lifecycle. Staff upload the legal-approved issued PDF and later the merchant-signed copy; the signed document is SHA-256 hashed and held in a private PDF-only bucket. An independent checker, different from the issuer and signed-copy uploader, must verify the signed copy. Verification does not activate the merchant. A separate privileged activation action requires verified merchant status and a current signed agreement. Expiry and termination block activation, and termination disables the merchant account. No e-signature provider or automatic expiry worker is activated. The 65-migration bootstrap and agreement lifecycle smoke test are pending CI verification.
