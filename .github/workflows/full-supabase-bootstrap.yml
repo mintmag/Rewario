@@ -122,6 +122,9 @@ jobs:
       - name: Verify atomic customer support reply ownership and privilege boundaries
         run: supabase db query --file tests/sql/060_atomic_customer_support_replies_smoke.sql --output json
 
+      - name: Verify merchant store catalogue separation and client privilege boundaries
+        run: supabase db query --file tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql --output json
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
