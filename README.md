@@ -190,3 +190,10 @@ The database already contains the regional support and ticket foundation from mi
 
 
 Stage 9.5.117 adds authenticated customer replies to existing support cases. Replies are ownership-checked and written atomically with their case event; resolved cases reopen, while closed/cancelled cases reject new replies. Staff case handling and external support channels remain under development.
+
+
+## Stage 9.5.118 — Staff support queue foundation
+
+The staff support workspace now has a dedicated `/admin/support/` page and an authenticated read-only queue endpoint. Access is verified against Rewario's server-side role/permission catalogue; non-global staff are restricted to cases assigned directly to them or to their active support teams. The staff queue includes case status, priority, customer-safe identifying information, conversation history and internal notes. The customer API continues to exclude internal notes. This stage deliberately does not enable staff replies, assignment changes, status transitions, refunds, reversals, fulfilment actions, SLA automation, attachment access or external support channels. Those require separate audited, permission-scoped workflows.
+
+The migration bootstrap smoke test now expects all 60 migrations present in this branch. The latest observed failure was a stale test assertion expecting 58 migrations; the database reset itself applied all 60 migrations successfully. The corrected assertion is awaiting CI verification.
