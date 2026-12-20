@@ -324,3 +324,13 @@ Customer service is a platform-wide operational capability and a first-class pro
 - Customer marketplace responses may show only approved merchant display name, public store location/contact and fresh published retail listing data. Legal identity, private contact/documentation, supplier identity, procurement cost and internal SKU data remain restricted.
 - Merchant onboarding, verification decisions, store/listing mutations, feed imports, inventory sync, settlement and merchant self-service require separate scoped roles, atomic APIs, audit events, idempotency and operational monitoring.
 - Current delivery status: Stage 9.5.123 provides a restricted read-only admin governance register. It does not yet provide onboarding, verification actions, store CRUD, listing approval or merchant self-service.
+
+
+## 23. Merchant onboarding, due diligence and verification case management
+
+- Rewario staff may create a merchant onboarding record only through a server-authorised workflow. Creation atomically opens a private verification case and writes an append-only administrative audit event.
+- Idempotency keys and canonical payload hashes prevent duplicate merchant records after retries and reject key reuse with changed payloads.
+- Merchant verification evidence is private, typed, integrity-checked metadata linked to a private storage object. Evidence must never be exposed through customer catalogue endpoints or public storage buckets.
+- Merchant states are deliberately independent: verification status, agreement status and merchant account status. A pending onboarding case is not proof of verification, a signed agreement or operational activation.
+- Verification decisions require evidence review, explicit reason codes, authorised reviewers, audit snapshots and maker-checker controls for material approvals. Agreement execution and merchant activation are separate gates.
+- Current delivery status: Stage 9.5.124 creates pending merchant records and verification cases atomically. Evidence upload/review, approval/rejection, maker-checker, agreement lifecycle, store registration and listing approval are not yet enabled.
