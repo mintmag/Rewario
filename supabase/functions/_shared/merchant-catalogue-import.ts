@@ -2,8 +2,19 @@
  * Rewario — Merchant catalogue import contract.
  * Pure validation and selection helpers. No network, persistence or publication.
  */
-export const CATALOGUE_IMPORT_SOURCES = ["shopify", "woocommerce", "csv", "website_review"] as const;
+export const CATALOGUE_IMPORT_SOURCES = ["manual", "shopify", "woocommerce", "csv", "website_review"] as const;
 export type CatalogueImportSource = (typeof CATALOGUE_IMPORT_SOURCES)[number];
+export type CatalogueParticipantKind = "customer_facing_merchant" | "procurement_supplier" | "service_partner";
+export type CatalogueItemAudience = "public_merchant_catalogue" | "internal_procurement_only";
+
+/** Only approved merchants may expose a storefront and address to senders/recipients. */
+export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind): { storefrontVisible: boolean; addressVisible: boolean; productsVisibleToCustomers: boolean; productAudience: CatalogueItemAudience } {
+  if (kind === "customer_facing_merchant") return { storefrontVisible: true, addressVisible: true, productsVisibleToCustomers: true, productAudience: "public_merchant_catalogue" };
+  return { storefrontVisible: false, addressVisible: false, productsVisibleToCustomers: false, productAudience: "internal_procurement_only" };
+}
+
+export type CatalogueItemEntryMethod = "manual" | "store_import" | "bulk_file";
+
 export type CatalogueImportItemStatus = "staged" | "selected" | "skipped" | "needs_review" | "approved" | "published" | "rejected";
 
 export interface ImportedCatalogueItem {
