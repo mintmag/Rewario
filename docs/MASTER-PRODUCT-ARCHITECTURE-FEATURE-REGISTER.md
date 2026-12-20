@@ -323,7 +323,7 @@ Customer service is a platform-wide operational capability and a first-class pro
 - Product listings must map to canonical Rewario products/variants, have validated retail price/currency, freshness timestamps, availability and gift eligibility. Publishing must require a verified merchant, active store, signed agreement and review approval.
 - Customer marketplace responses may show only approved merchant display name, public store location/contact and fresh published retail listing data. Legal identity, private contact/documentation, supplier identity, procurement cost and internal SKU data remain restricted.
 - Merchant onboarding, verification decisions, store/listing mutations, feed imports, inventory sync, settlement and merchant self-service require separate scoped roles, atomic APIs, audit events, idempotency and operational monitoring.
-- Current delivery status: Stage 9.5.123 provides a restricted read-only admin governance register. It does not yet provide onboarding, verification actions, store CRUD, listing approval or merchant self-service.
+- Current delivery status: Stages 9.5.123–9.5.125 provide a restricted admin governance register, idempotent pending merchant onboarding, a private evidence bucket, bounded file-signature-checked uploads, short-lived staff download links and audited evidence acceptance/rejection. Merchant verification approval, maker-checker, agreement lifecycle, store CRUD, listing approval and merchant self-service remain outstanding.
 
 
 ## 23. Merchant onboarding, due diligence and verification case management
@@ -333,4 +333,4 @@ Customer service is a platform-wide operational capability and a first-class pro
 - Merchant verification evidence is private, typed, integrity-checked metadata linked to a private storage object. Evidence must never be exposed through customer catalogue endpoints or public storage buckets.
 - Merchant states are deliberately independent: verification status, agreement status and merchant account status. A pending onboarding case is not proof of verification, a signed agreement or operational activation.
 - Verification decisions require evidence review, explicit reason codes, authorised reviewers, audit snapshots and maker-checker controls for material approvals. Agreement execution and merchant activation are separate gates.
-- Current delivery status: Stage 9.5.124 creates pending merchant records and verification cases atomically. Evidence upload/review, approval/rejection, maker-checker, agreement lifecycle, store registration and listing approval are not yet enabled.
+- Current delivery status: Stage 9.5.124 creates pending merchant records and verification cases atomically. Stage 9.5.125 adds private evidence upload and review. Merchant verification approval/rejection, maker-checker, agreement lifecycle, store registration and listing approval are not yet enabled.
