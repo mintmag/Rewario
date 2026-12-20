@@ -173,11 +173,13 @@ function buildServiceCard(service) {
         reason: changeReason,
         expected_version: Number(service.version),
       }, globalThis.crypto.randomUUID());
-      announce(meta.title + " state change was confirmed by the server.");
       await loadServices();
+      announce(meta.title + " state change was confirmed by the server.");
     } catch (error) {
       announce(error instanceof Error ? error.message : "The service state could not be changed.", "error");
       if (error?.status === 401) {
+        accessPanel.hidden = false;
+        servicesPanel.hidden = true;
         accessTitle.textContent = "Your session has expired";
         accessMessage.textContent = "Sign in again to continue.";
         loginLink.hidden = false;
