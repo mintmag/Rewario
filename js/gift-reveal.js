@@ -92,6 +92,13 @@ function renderGift(payload) {
   currentRemainingValueMinor = gift.remaining_value_minor;
   revealFormPanel.hidden = true;
   giftPanel.hidden = false;
+  const bookfoldCard = document.querySelector("#bookfold-open-card");
+  if (bookfoldCard && typeof globalThis.requestAnimationFrame === "function") {
+    bookfoldCard.classList.remove("is-open");
+    globalThis.requestAnimationFrame(() => {
+      globalThis.requestAnimationFrame(() => bookfoldCard.classList.add("is-open"));
+    });
+  }
 
   const canRedeem = (gift.status === "opened" || gift.status === "partially_redeemed") &&
     BigInt(gift.remaining_value_minor) > 0n;
