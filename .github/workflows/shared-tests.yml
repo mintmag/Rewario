@@ -106,6 +106,7 @@ on:
       - "customer/**"
       - "recipient/**"
       - "css/**"
+      - "admin/**"
       - "docs/STAGE-9.5.52-GIFT-REDEMPTION-ADMIN-UI.md"
       - "supabase/functions/_shared/admin-gift-redemption.test.ts"
       - "supabase/functions/_shared/admin-gift-redemption.ts"
