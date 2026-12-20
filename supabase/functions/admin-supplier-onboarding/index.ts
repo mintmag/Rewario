@@ -35,12 +35,15 @@ const handler = createEdgeHandler(async (request, context) => {
     return result.length >= min && result.length <= max && !/[\u0000-\u001f\u007f]/.test(result) ? result : null;
   };
   const legal = clean(value.legalBusinessName, 2, 200);
-  const trading = value.tradingName ? clean(value.tradingName, 2, 200) : null;
+  const hasTrading = value.tradingName !== undefined && value.tradingName !== null && value.tradingName !== "";
+  const trading = hasTrading ? clean(value.tradingName, 2, 200) : null;
   const businessType = typeof value.businessType === "string" ? value.businessType : "";
   const countryCode = typeof value.countryCode === "string" ? value.countryCode.trim().toUpperCase() : "";
   const email = typeof value.businessEmail === "string" ? value.businessEmail.trim().toLowerCase() : "";
-  const phone = value.businessPhone ? clean(value.businessPhone, 7, 30) : null;
-  const address = value.businessAddress ? clean(value.businessAddress, 4, 500) : null;
+  const hasPhone = value.businessPhone !== undefined && value.businessPhone !== null && value.businessPhone !== "";
+  const hasAddress = value.businessAddress !== undefined && value.businessAddress !== null && value.businessAddress !== "";
+  const phone = hasPhone ? clean(value.businessPhone, 7, 30) : null;
+  const address = hasAddress ? clean(value.businessAddress, 4, 500) : null;
   let website: string | null = null;
   if (value.websiteUrl !== undefined && value.websiteUrl !== null && value.websiteUrl !== "") {
     if (typeof value.websiteUrl !== "string" || value.websiteUrl.length > 2048) return badRequestResponse("The supplier website URL is invalid.", { requestId: context.requestId });
@@ -50,9 +53,9 @@ const handler = createEdgeHandler(async (request, context) => {
       website = parsed.href;
     } catch { return badRequestResponse("Supplier websites must use a valid HTTPS URL.", { requestId: context.requestId }); }
   }
-  if (!legal || (value.tradingName && !trading) || !BUSINESS_TYPES.has(businessType) ||
+  if (!legal || (hasTrading && !trading) || !BUSINESS_TYPES.has(businessType) ||
     !/^[A-Z]{2}$/.test(countryCode) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    (value.businessPhone && !phone) || (value.businessAddress && !address)) {
+    (hasPhone && !phone) || (hasAddress && !address)) {
     return badRequestResponse("Enter valid supplier legal identity, business type, country and business email details.", { requestId: context.requestId });
   }
 
