@@ -1,6 +1,6 @@
 import {
   assertUniqueExternalProductIds, CatalogueImportError,
-  getCatalogueImportPublicationEligibility, normalizeImportedCatalogueItem,
+  getCatalogueImportPublicationEligibility, getCatalogueParticipantVisibility, normalizeImportedCatalogueItem,
   selectImportedCatalogueItems, validateMerchantWebsiteUrl,
 } from "./merchant-catalogue-import.ts";
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -11,6 +11,18 @@ function throwsCode(fn: () => unknown, code: string): void {
   }
   throw new Error("Expected " + code);
 }
+Deno.test("manual product entry uses the same safe staged catalogue contract", () => {
+  const item = normalizeImportedCatalogueItem({ externalId: "manual-1", title: "Handmade card", currencyCode: "NGN", priceMinor: 250000, availableQuantity: 8 }, "manual");
+  assert(item.source === "manual" && item.status === "staged", "Manual products must enter staging.");
+});
+Deno.test("only customer-facing merchants expose storefronts and addresses", () => {
+  const merchant = getCatalogueParticipantVisibility("customer_facing_merchant");
+  const supplier = getCatalogueParticipantVisibility("procurement_supplier");
+  const servicePartner = getCatalogueParticipantVisibility("service_partner");
+  assert(merchant.storefrontVisible && merchant.addressVisible && merchant.productsVisibleToCustomers, "Merchant visibility should be enabled.");
+  assert(!supplier.storefrontVisible && !supplier.addressVisible && !supplier.productsVisibleToCustomers && supplier.productAudience === "internal_procurement_only", "Supplier must remain internal.");
+  assert(!servicePartner.storefrontVisible && !servicePartner.addressVisible && !servicePartner.productsVisibleToCustomers, "Service partner must remain internal.");
+});
 Deno.test("website URL requires public HTTPS and rejects credentials or local targets", () => {
   assert(validateMerchantWebsiteUrl("https://shop.example.ng/products") === "https://shop.example.ng/products", "URL normalization failed.");
   throwsCode(() => validateMerchantWebsiteUrl("http://shop.example.ng"), "INSECURE_URL");
