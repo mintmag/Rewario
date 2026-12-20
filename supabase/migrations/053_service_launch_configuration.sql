@@ -383,17 +383,6 @@ BEGIN
         internal_reason = pg_catalog.trim(p_reason)
     WHERE service_code = p_service_code;
 
-    INSERT INTO private.service_launch_events (
-        service_code, previous_state, new_state,
-        actor_user_id, actor_role_snapshot, reason,
-        configuration_version, idempotency_key, request_id
-    )
-    VALUES (
-        p_service_code, v_config.launch_state, p_requested_state,
-        p_actor_user_id, v_actor_role, pg_catalog.trim(p_reason),
-        v_next_version, p_idempotency_key, p_request_id
-    );
-
     v_activity_id := public.record_admin_activity(
         p_admin_user_id := p_actor_user_id,
         p_admin_role_snapshot := v_actor_role,
@@ -424,10 +413,18 @@ BEGIN
         )
     );
 
-    UPDATE private.service_launch_events
-    SET administrative_activity_id = v_activity_id
-    WHERE service_code = p_service_code
-      AND configuration_version = v_next_version;
+    INSERT INTO private.service_launch_events (
+        service_code, previous_state, new_state,
+        actor_user_id, actor_role_snapshot, reason,
+        configuration_version, idempotency_key, request_id,
+        administrative_activity_id
+    )
+    VALUES (
+        p_service_code, v_config.launch_state, p_requested_state,
+        p_actor_user_id, v_actor_role, pg_catalog.trim(p_reason),
+        v_next_version, p_idempotency_key, p_request_id,
+        v_activity_id
+    );
 
     v_result := pg_catalog.jsonb_build_object(
         'service_code', p_service_code,
