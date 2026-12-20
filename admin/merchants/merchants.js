@@ -403,3 +403,277 @@ async function reviewDecision(decision, button) {
 
 document.querySelector("#decision-approve").addEventListener("click", (event) => reviewDecision("approve", event.currentTarget));
 document.querySelector("#decision-return").addEventListener("click", (event) => reviewDecision("return", event.currentTarget));
+
+
+const agreementPanel = document.querySelector("#merchant-agreement-panel");
+const agreementMerchantId = document.querySelector("#agreement-merchant-id");
+const agreementMerchantSummary = document.querySelector("#agreement-merchant-summary");
+const agreementIssuedForm = document.querySelector("#agreement-issued-form");
+const agreementSignedForm = document.querySelector("#agreement-signed-form");
+const agreementRows = document.querySelector("#agreement-rows");
+const agreementActionNote = document.querySelector("#agreement-action-note");
+const agreementActionResult = document.querySelector("#agreement-action-result");
+const agreementIssueResult = document.querySelector("#agreement-issue-result");
+const agreementSignedResult = document.querySelector("#agreement-signed-result");
+let agreementCapabilities = { canManage: false, canVerify: false, canActivate: false, canTerminate: false };
+let agreementMerchant = null;
+let issuedUploadKey = null, issuedUploadFingerprint = "";
+let signedUploadKey = null, signedUploadFingerprint = "";
+
+function openAgreementWorkspace(merchantId, displayName, reference) {
+  agreementPanel.hidden = false;
+  agreementMerchantId.value = merchantId;
+  agreementMerchantSummary.textContent = (displayName || "Merchant") + " · " + (reference || "") + " · Loading private agreement records…";
+  agreementPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  loadAgreements();
+}
+
+function agreementDate(value) {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
+}
+
+function agreementLink(label, url) {
+  const link = document.createElement("a");
+  link.textContent = label;
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+async function loadAgreements() {
+  const merchantId = agreementMerchantId.value.trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(merchantId)) {
+    agreementActionResult.textContent = "Choose a valid merchant from the register.";
+    return;
+  }
+  agreementActionResult.textContent = "Loading agreement history…";
+  try {
+    const url = new URL("/functions/v1/admin-merchant-agreements", config.supabaseUrl);
+    url.searchParams.set("merchantId", merchantId);
+    const response = await fetch(url.href, {
+      headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The agreement service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.data?.agreements)) {
+      throw new Error(payload?.message || "Merchant agreements could not be loaded.");
+    }
+    agreementMerchant = payload.data.merchant;
+    agreementCapabilities = payload.data.capabilities || agreementCapabilities;
+    agreementMerchantSummary.textContent = agreementMerchant.displayName + " · " + agreementMerchant.reference +
+      " · verification: " + agreementMerchant.verificationStatus.replaceAll("_", " ") +
+      " · agreement: " + agreementMerchant.agreementStatus.replaceAll("_", " ") +
+      " · account: " + agreementMerchant.merchantStatus.replaceAll("_", " ");
+
+    const canIssue = agreementCapabilities.canManage &&
+      agreementMerchant.verificationStatus === "verified" &&
+      ["not_signed", "expired"].includes(agreementMerchant.agreementStatus) &&
+      ["pending", "inactive"].includes(agreementMerchant.merchantStatus);
+    agreementIssuedForm.hidden = !canIssue;
+    const issuedAgreements = payload.data.agreements.filter((item) => item.status === "issued");
+    agreementSignedForm.hidden = !agreementCapabilities.canManage || issuedAgreements.length === 0;
+    const target = document.querySelector("#agreement-signed-target");
+    target.replaceChildren();
+    for (const item of issuedAgreements) {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.reference + " · v" + item.version;
+      target.append(option);
+    }
+
+    agreementRows.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    for (const item of payload.data.agreements) {
+      const tr = document.createElement("tr");
+      const title = document.createElement("td");
+      const strong = document.createElement("strong"), small = document.createElement("small");
+      strong.textContent = item.reference;
+      small.textContent = "Version " + item.version + " · " + item.templateReference;
+      title.append(strong, small);
+      const statusCell = statusPill(item.status);
+      const dates = cell("Issued " + agreementDate(item.issuedAt) + " · Expires " + agreementDate(item.expiresAt));
+      const signer = cell(item.signerName ? item.signerName + " · " + item.signerTitle + " · " + item.signerEmail : "No signed copy received");
+      const documents = document.createElement("td");
+      if (item.issuedDownloadUrl) documents.append(agreementLink("Issued PDF", item.issuedDownloadUrl));
+      if (item.signedDownloadUrl) {
+        if (documents.childNodes.length) documents.append(document.createTextNode(" · "));
+        documents.append(agreementLink("Signed PDF", item.signedDownloadUrl));
+      }
+      if (!documents.childNodes.length) documents.textContent = "Private document link unavailable";
+      const actions = document.createElement("td");
+      let actionCount = 0;
+      const addAction = (label, action) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "admin-button admin-button--secondary merchant-agreement-action";
+        button.textContent = label;
+        button.addEventListener("click", () => runAgreementAction(action, item));
+        actions.append(button);
+        actionCount++;
+      };
+      const isIssuerOrUploader = item.issuedBy === currentUserId || item.signedCopyUploadedBy === currentUserId;
+      if (item.status === "signed_copy_received" && agreementCapabilities.canVerify && !isIssuerOrUploader) {
+        addAction("Verify signed copy", "verify-signed");
+      }
+      if (item.status === "signed" && agreementCapabilities.canActivate &&
+          ["pending", "inactive"].includes(agreementMerchant.merchantStatus) && !isIssuerOrUploader) {
+        addAction("Activate merchant", "activate");
+      }
+      if (["issued", "signed_copy_received", "signed"].includes(item.status) &&
+          agreementCapabilities.canManage && item.expiresAt && new Date(item.expiresAt).getTime() <= Date.now()) {
+        addAction("Mark expired", "expire");
+      }
+      if (["issued", "signed_copy_received", "signed"].includes(item.status) && agreementCapabilities.canTerminate) {
+        addAction("Terminate", "terminate");
+      }
+      if (!actionCount) actions.textContent = "No action available to this account";
+      tr.append(title, statusCell, dates, signer, documents, actions);
+      fragment.append(tr);
+    }
+    agreementRows.append(fragment);
+    if (!payload.data.agreements.length) {
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 6; td.textContent = "No agreement has been issued for this merchant.";
+      tr.append(td); agreementRows.append(tr);
+    }
+    agreementActionResult.textContent = "Private agreement history loaded. Document links expire after " +
+      String(payload.data.privateLinksExpireInSeconds || 60) + " seconds.";
+  } catch (error) {
+    agreementActionResult.textContent = error instanceof Error ? error.message : "Merchant agreement records could not be loaded.";
+    agreementIssuedForm.hidden = true;
+    agreementSignedForm.hidden = true;
+  }
+}
+
+async function submitAgreementPdf(kind, form, button, resultElement) {
+  if (button.disabled) return;
+  const merchantId = agreementMerchantId.value.trim();
+  const fileSelector = kind === "issued_document" ? "#agreement-issued-file" : "#agreement-signed-file";
+  const file = document.querySelector(fileSelector).files?.[0];
+  if (!file || file.size < 1 || file.size > 15 * 1024 * 1024) {
+    resultElement.textContent = "Choose a PDF file no larger than 15 MB.";
+    return;
+  }
+  const issued = kind === "issued_document";
+  const metadata = issued ? {
+    merchantId,
+    version: document.querySelector("#agreement-version").value.trim(),
+    template: document.querySelector("#agreement-template-reference").value.trim(),
+    expiry: document.querySelector("#agreement-expires-at").value,
+    fileName: file.name, size: file.size, modified: file.lastModified,
+  } : {
+    merchantId,
+    agreementId: document.querySelector("#agreement-signed-target").value,
+    signerName: document.querySelector("#agreement-signer-name").value.trim(),
+    signerTitle: document.querySelector("#agreement-signer-title").value.trim(),
+    signerEmail: document.querySelector("#agreement-signer-email").value.trim().toLowerCase(),
+    signedOn: document.querySelector("#agreement-signed-on").value,
+    authority: document.querySelector("#agreement-authority-confirmed").checked,
+    fileName: file.name, size: file.size, modified: file.lastModified,
+  };
+  const fingerprint = JSON.stringify(metadata);
+  let key;
+  if (issued) {
+    if (!issuedUploadKey || issuedUploadFingerprint !== fingerprint) {
+      issuedUploadKey = globalThis.crypto.randomUUID();
+      issuedUploadFingerprint = fingerprint;
+    }
+    key = issuedUploadKey;
+  } else {
+    if (!signedUploadKey || signedUploadFingerprint !== fingerprint) {
+      signedUploadKey = globalThis.crypto.randomUUID();
+      signedUploadFingerprint = fingerprint;
+    }
+    key = signedUploadKey;
+  }
+  button.disabled = true;
+  resultElement.textContent = "Securely uploading and validating the agreement PDF…";
+  try {
+    const headers = {
+      Authorization: "Bearer " + await getToken(),
+      "Content-Type": "application/pdf",
+      "X-Rewario-Action": issued ? "upload-issued" : "upload-signed",
+      "X-Merchant-Id": merchantId,
+      "X-File-Name": encodeURIComponent(file.name),
+      "Idempotency-Key": key,
+      Accept: "application/json",
+    };
+    if (issued) {
+      headers["X-Agreement-Version"] = metadata.version;
+      headers["X-Template-Reference"] = metadata.template;
+      if (metadata.expiry) headers["X-Agreement-Expires-At"] = new Date(metadata.expiry + "T23:59:59.000Z").toISOString();
+    } else {
+      headers["X-Agreement-Id"] = metadata.agreementId;
+      headers["X-Signer-Name"] = metadata.signerName;
+      headers["X-Signer-Title"] = metadata.signerTitle;
+      headers["X-Signer-Email"] = metadata.signerEmail;
+      headers["X-Signed-On"] = metadata.signedOn;
+      headers["X-Signer-Authority-Confirmed"] = metadata.authority ? "true" : "false";
+    }
+    const response = await fetch(new URL("/functions/v1/admin-merchant-agreements", config.supabaseUrl), {
+      method: "POST", headers, body: file,
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The agreement service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !payload?.data?.agreementId) throw new Error(payload?.message || "The agreement document could not be recorded.");
+    resultElement.textContent = payload.data.agreementReference
+      ? "Agreement " + payload.data.agreementReference + " · " + payload.data.status + "."
+      : "Agreement document upload completed.";
+    if (issued) { issuedUploadKey = null; issuedUploadFingerprint = ""; form.reset(); }
+    else { signedUploadKey = null; signedUploadFingerprint = ""; form.reset(); }
+    await loadAgreements();
+  } catch (error) {
+    resultElement.textContent = error instanceof Error ? error.message : "Agreement upload failed. Retry without changing the request.";
+  } finally { button.disabled = false; }
+}
+
+async function runAgreementAction(action, agreement) {
+  agreementActionResult.textContent = "Processing agreement action…";
+  const note = agreementActionNote.value.trim();
+  if ((action === "verify-signed" || action === "terminate") && note.length < 10) {
+    agreementActionResult.textContent = "Enter a reason of at least 10 characters before continuing.";
+    return;
+  }
+  const payload = action === "activate"
+    ? { merchantId: agreementMerchantId.value.trim() }
+    : action === "expire"
+      ? { agreementId: agreement.id }
+      : action === "verify-signed"
+        ? { agreementId: agreement.id, note }
+        : { agreementId: agreement.id, note };
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-merchant-agreements", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(),
+        "Content-Type": "application/json",
+        "X-Rewario-Action": action,
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let result; try { result = await response.json(); } catch { throw new Error("The agreement service returned an unreadable response."); }
+    if (!response.ok || result?.success !== true) throw new Error(result?.message || "The agreement action could not be completed.");
+    agreementActionNote.value = "";
+    agreementActionResult.textContent = result.message || "Agreement action completed.";
+    await loadAgreements();
+    offset = 0; await load();
+  } catch (error) {
+    agreementActionResult.textContent = error instanceof Error ? error.message : "The agreement action failed.";
+  }
+}
+
+agreementIssuedForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAgreementPdf("issued_document", agreementIssuedForm, document.querySelector("#agreement-issue-submit"), agreementIssueResult);
+});
+agreementSignedForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAgreementPdf("signed_copy", agreementSignedForm, document.querySelector("#agreement-signed-submit"), agreementSignedResult);
+});
+document.querySelector("#agreement-refresh").addEventListener("click", loadAgreements);
+document.querySelector("#agreement-close").addEventListener("click", () => { agreementPanel.hidden = true; });
