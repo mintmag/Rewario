@@ -8,7 +8,7 @@ PAYMENT_ID=""
 
 cleanup() {
   if [[ -n "$PAYMENT_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM private.payment_checkout_initializations WHERE payment_id = '$PAYMENT_ID'; DELETE FROM public.payment_transactions WHERE id = '$PAYMENT_ID';" >/dev/null 2>&1 || true; fi
-  if [[ -n "$USER_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM auth.users WHERE id = '$USER_ID';" >/dev/null 2>&1 || true; fi
+  if [[ -n "$USER_ID" ]]; then "${PSQL[@]}" -c "DELETE FROM public.credit_ledger_entries WHERE user_id = '$USER_ID'; DELETE FROM public.credit_accounts WHERE user_id = '$USER_ID'; DELETE FROM auth.users WHERE id = '$USER_ID';" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
 
@@ -179,7 +179,7 @@ SQL
 )"
 [[ "$READY_REPLAY" == "ready|$CHECKOUT_URL" ]] || { echo "Ready checkout did not replay the exact stored URL: $READY_REPLAY" >&2; exit 1; }
 
-"${PSQL[@]}" -c "DELETE FROM private.payment_checkout_initializations WHERE payment_id = '$READY_ID'; DELETE FROM public.payment_transactions WHERE id = '$READY_ID'; DELETE FROM auth.users WHERE id = '$READY_PAYMENT';" >/dev/null
+"${PSQL[@]}" -c "DELETE FROM private.payment_checkout_initializations WHERE payment_id = '$READY_ID'; DELETE FROM public.payment_transactions WHERE id = '$READY_ID'; DELETE FROM public.credit_ledger_entries WHERE user_id = '$READY_PAYMENT'; DELETE FROM public.credit_accounts WHERE user_id = '$READY_PAYMENT'; DELETE FROM auth.users WHERE id = '$READY_PAYMENT';" >/dev/null
 
 echo "PASS: only one worker can claim provider checkout initialization."
 echo "PASS: expired leases become unknown; stale workers cannot persist URLs; unknown never reinitializes."
