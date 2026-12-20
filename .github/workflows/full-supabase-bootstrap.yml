@@ -113,7 +113,7 @@ jobs:
       - name: Verify physical card catalogue schema and customer access boundaries
         run: supabase db query --file tests/sql/057_physical_card_catalogue_contract_smoke.sql --output json
 
-      - name: Verify production release smoke contract on the isolated local database
+      - name: Verify physical card catalogue admin governance and audit boundaries\n        run: supabase db query --file tests/sql/058_admin_physical_card_catalogue_manager_smoke.sql --output json\n\n      - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
