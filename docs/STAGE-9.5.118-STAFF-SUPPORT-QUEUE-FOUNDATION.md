@@ -4,7 +4,7 @@
 - Added a dedicated staff support workspace at `/admin/support/`.
 - Added a JWT-protected `admin-support-queue` Edge Function.
 - The endpoint checks server-side `user_roles`, `role_permissions`, `user_permissions` and active regional support team membership.
-- Global support roles with the relevant permission can view the global queue. Other authorised staff see only tickets with active assignments to their user or active team.
+- Only the single Super Admin receives platform-wide case visibility. Every support agent, including a globally assigned support-agent role, sees only cases actively assigned to that user or one of their active teams.
 - Queue responses are no-store and rate-limited. The browser receives only the queue fields required for support work.
 - Staff conversation view includes internal notes; the customer support API continues to filter internal notes out.
 - Added the page to the admin navigation and included the function in Supabase JWT configuration and CI type-check scope.
