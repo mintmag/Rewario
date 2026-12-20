@@ -32,6 +32,7 @@ The committed runtime config intentionally contains empty values. No live creden
 - Public recipient redemption-options and order-reservation APIs, plus a split-value redemption interface and recipient redemption-status history. Value is debited only after trusted fulfilment confirmation.
 - PWA manifest, premium champagne-gold integrated ribbon-R app icon, signature Rewario envelope seal, service worker and offline fallback.
 - Official integrated ribbon-R primary logo and light variant; matching signature ribbon-R app icon and premium burgundy-and-gold envelope seal.
+- Optional shared AI Message Studio contract and Rewario Gifts create/refine controls. AI generation remains unavailable until a provider endpoint, API key and model are configured as server-side Supabase secrets; manual message writing remains available.
 - Private customer/admin pages are network-only; authenticated data is not cached.
 
 ## Controlled production release
