@@ -70,7 +70,31 @@ CREATE TABLE IF NOT EXISTS public.marketplace_merchant_agreements (
     (signed_document_bucket = 'rewario-merchant-agreements-private'
       AND signed_document_path IS NOT NULL
       AND signed_document_original_file_name IS NOT NULL
-      AND signed_document_sha256 ~ '^[a-f0-9]{64}
+      AND signed_document_sha256 ~ '^[a-f0-9]{64}$'
+      AND signed_document_size_bytes BETWEEN 1 AND 15728640
+      AND signer_full_name IS NOT NULL
+      AND signer_title IS NOT NULL
+      AND signer_email IS NOT NULL
+      AND signer_authority_confirmed = TRUE
+      AND signed_on IS NOT NULL
+      AND signed_copy_uploaded_by_admin_user_id IS NOT NULL
+      AND signed_copy_received_at IS NOT NULL)
+  ),
+  CONSTRAINT merchant_agreement_signed_state_check CHECK (
+    (agreement_status = 'issued' AND signed_document_path IS NULL)
+    OR (agreement_status IN ('signed_copy_received','signed') AND signed_document_path IS NOT NULL)
+    OR agreement_status IN ('expired','terminated')
+  ),
+  CONSTRAINT merchant_agreement_verification_pair_check CHECK (
+    (agreement_status = 'signed' AND verified_by_admin_user_id IS NOT NULL AND verified_at IS NOT NULL)
+    OR
+    (agreement_status IN ('issued','signed_copy_received') AND verified_by_admin_user_id IS NULL AND verified_at IS NULL)
+    OR
+    (agreement_status IN ('expired','terminated') AND (
+      (verified_by_admin_user_id IS NULL AND verified_at IS NULL)
+      OR (verified_by_admin_user_id IS NOT NULL AND verified_at IS NOT NULL)
+    ))
+  ),
   CONSTRAINT merchant_agreement_expiry_pair_check CHECK (
     (agreement_status = 'expired' AND expires_at IS NOT NULL AND expired_by_admin_user_id IS NOT NULL AND expired_at IS NOT NULL)
     OR
