@@ -107,3 +107,7 @@ verify_jwt = true
 # The Edge Function verifies the JWT and scopes every customer query to it.
 [functions.support-tickets]
 verify_jwt = true
+
+# Authenticated customer replies to support cases.
+[functions.support-ticket-messages]
+verify_jwt = true
