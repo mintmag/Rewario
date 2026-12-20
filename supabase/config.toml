@@ -169,3 +169,7 @@ verify_jwt = true
 # Tenant-scoped merchant partner portal and invitation acceptance.
 [functions.merchant-portal-access]
 verify_jwt = true
+
+# Tenant-authorised merchant store and retail listing submissions.
+[functions.merchant-portal-submissions]
+verify_jwt = true
