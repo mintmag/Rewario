@@ -8,12 +8,12 @@ export type CatalogueParticipantKind = "customer_facing_merchant" | "procurement
 export type CatalogueProductListingPolicy = "merchant_storefront" | "rewario_branded_marketplace";
 
 /**
- * Describes which participant identity may be exposed, not whether a product
- * sourced from that participant may be listed. Rewario may publish approved
- * supplier/partner products as Rewario-branded marketplace items while keeping
- * the source business and its procurement records private.
+ * Participant identity visibility and product publication are independent.
+ * A supplier/partner-sourced product may be public under Rewario branding while
+ * the source participant remains private. Merchant storefront fields require
+ * a separately approved public-merchant relationship.
  */
-export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind): {
+export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind, relationshipApproved = false): {
   participantIdentityVisible: boolean;
   storefrontVisible: boolean;
   addressVisible: boolean;
@@ -22,10 +22,10 @@ export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind
   productListingPolicy: CatalogueProductListingPolicy;
 } {
   if (kind === "customer_facing_merchant") return {
-    participantIdentityVisible: true,
-    storefrontVisible: true,
-    addressVisible: true,
-    productsMayAppearInRewarioMarketplace: true,
+    participantIdentityVisible: relationshipApproved,
+    storefrontVisible: relationshipApproved,
+    addressVisible: relationshipApproved,
+    productsMayAppearInRewarioMarketplace: relationshipApproved,
     publicationRequiresRewarioApproval: true,
     productListingPolicy: "merchant_storefront",
   };
@@ -36,6 +36,35 @@ export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind
     productsMayAppearInRewarioMarketplace: true,
     publicationRequiresRewarioApproval: true,
     productListingPolicy: "rewario_branded_marketplace",
+  };
+}
+
+export type CatalogueProductExperience = "digital_gift_merchant_redemption" | "rewario_surprises_internal_sourcing";
+
+/** Defines the permitted public experience for each product channel. */
+export function getCatalogueProductExperience(channel: CatalogueProductExperience): {
+  customerCanBrowseProducts: boolean;
+  customerCanChooseMerchant: boolean;
+  customerCanSeeMerchantStoreAndLocation: boolean;
+  sourceSupplierOrPartnerVisible: boolean;
+  staffCanSeeProcurementSource: boolean;
+  customerFacingBrand: "merchant" | "rewario";
+} {
+  if (channel === "digital_gift_merchant_redemption") return {
+    customerCanBrowseProducts: true,
+    customerCanChooseMerchant: true,
+    customerCanSeeMerchantStoreAndLocation: true,
+    sourceSupplierOrPartnerVisible: false,
+    staffCanSeeProcurementSource: true,
+    customerFacingBrand: "merchant",
+  };
+  return {
+    customerCanBrowseProducts: true,
+    customerCanChooseMerchant: false,
+    customerCanSeeMerchantStoreAndLocation: false,
+    sourceSupplierOrPartnerVisible: false,
+    staffCanSeeProcurementSource: true,
+    customerFacingBrand: "rewario",
   };
 }
 
