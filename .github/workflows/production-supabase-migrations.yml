@@ -27,6 +27,7 @@ jobs:
       SUPABASE_PROJECT_REF: ujlsnfmraoawtjtgbshl
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      REWARIO_ALLOWED_ORIGINS: ${{ vars.REWARIO_ALLOWED_ORIGINS }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -79,5 +80,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ -z "${REWARIO_ALLOWED_ORIGINS}" ]; then
+            echo "Skipping Edge Function deployment until the exact production browser origins are configured as the REWARIO_ALLOWED_ORIGINS environment variable."
+            exit 0
+          fi
+          IFS=',' read -ra origins <<< "${REWARIO_ALLOWED_ORIGINS}"
+          for origin in "${origins[@]}"; do
+            origin="$(printf '%s' "$origin" | xargs)"
+            [[ "$origin" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "Invalid HTTPS origin in REWARIO_ALLOWED_ORIGINS: $origin" >&2; exit 1; }
+          done
+          supabase secrets set "REWARIO_ALLOWED_ORIGINS=${REWARIO_ALLOWED_ORIGINS}" --remote="${SUPABASE_PROJECT_REF}" --yes
           supabase functions deploy get-service-launch-status admin-service-launch --remote="${SUPABASE_PROJECT_REF}" --yes --use-api
           supabase functions list --remote="${SUPABASE_PROJECT_REF}"
