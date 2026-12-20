@@ -277,7 +277,8 @@ BEGIN
         )
     )
     INTO v_result
-    FROM private.service_launch_config AS c;
+    FROM private.service_launch_config AS c
+    JOIN private.service_launch_readiness AS r USING (service_code);
 
     RETURN v_result;
 END;
