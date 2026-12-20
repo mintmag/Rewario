@@ -202,3 +202,8 @@ The migration bootstrap smoke test was expanded to verify the complete migration
 ## Stage 9.5.125 — Private merchant verification evidence
 
 The merchant governance workspace now supports private business-document uploads and staff evidence review. Documents are stored in a dedicated private Storage bucket, limited to PDF/JPEG/PNG/WebP and 10 MB, with server-side file-signature and SHA-256 validation. Upload sessions are idempotent and case-bound; staff-only download links expire after 60 seconds. Evidence acceptance/rejection is audited, and the uploader cannot review their own submission. This stage does not verify or activate merchants, execute agreements, or enable store/listing changes. Antivirus scanning and automated authenticity checks remain future work. The 63-migration clean bootstrap and evidence security smoke test passed in CI run 50660250600 (commit feee45acd40a21503f397ee7ffcaf1db6f4a8066).
+
+
+## Stage 9.5.126 — Maker-checker merchant verification decisions
+
+Merchant verification now has a separate proposal and independent checker-approval workflow. Marketplace Managers can propose a verified/rejected outcome with a reason code and due-diligence summary; the checker must be a different authorised administrator and cannot be the case opener. Returning a proposal leaves merchant state unchanged. A checker-approved result updates only verification status and case decision; merchant_status remains pending and agreement_status remains not_signed. Checker authority is a separate permission and is not granted to marketplace managers by default. Delegated checkers have read-only access to the merchant governance and evidence workspace. The 64-migration bootstrap and Stage 9.5.126 SQL smoke test are awaiting CI verification.
