@@ -24,4 +24,4 @@
 
 ## Verification
 
-The full clean Supabase bootstrap and Stage 9.5.126 SQL smoke test are registered in CI. This stage is not considered verified until the current 64-migration run and Edge Function/browser checks pass. No production database or deployment was changed.
+The full clean Supabase bootstrap and Stage 9.5.126 SQL smoke test passed in CI run 50661966136. All 64 migrations applied successfully; the maker-checker SQL smoke test passed, and shared Deno/type checks, browser JavaScript syntax, CORS regression tests, database/storage tests, recipient notification controls and SEO safeguards passed. No production database or deployment was changed.
