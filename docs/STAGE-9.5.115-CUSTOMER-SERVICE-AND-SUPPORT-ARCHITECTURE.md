@@ -45,15 +45,15 @@ Transitions are role- and state-validated; not every transition is valid from ev
 
 - The repository contains only `customer/support/.gitkeep`; there is no customer support page or working ticketing UI yet.
 - `supabase/functions/regional-support/index.ts` is a one-byte placeholder, not a working regional support API.
-- No support-specific migration, ticket lifecycle, staff case workspace or active support-channel integration was found in the inspected branch.
+- The database already contains the Stage 9.8.18 regional support and ticketing schema (`support_tickets`, assignments, messages, events, escalation rules and regional contacts/hours). The gap is not a missing base schema: the inspected branch has no working customer support Edge Function or customer/staff support UI. The existing `regional-support` Edge Function is a one-byte placeholder.
 - This stage therefore records the complete support architecture and release requirements; it does not claim that customer ticketing, staff case management, regional support CRUD or live WhatsApp/email/telephone channels are implemented.
 - The platform's notification infrastructure and existing customer notification inbox may be reused only after their access controls and event contracts are verified.
 
 ## Delivery sequence
 
-1. Audit existing roles/permissions, notification contracts, customer profile/transaction ownership and regional support placeholders.
-2. Design case schema, append-only events, attachment metadata/storage policy, SLA policy and staff permission matrix.
-3. Implement server-side case creation, customer case listing/reply and transaction-link validation.
+1. Reuse and audit the Stage 9.8.18 ticket, message, event, assignment and regional tables; preserve their existing RLS and role permission model.
+2. Add an atomic case-intake database operation and authenticated customer API, with server-derived identity and transaction-link validation.
+3. Implement customer case history/replies, then staff queues, assignment, internal notes, escalation, SLA and audit.
 4. Implement staff queues, assignment, internal notes, escalation, SLA and audit.
 5. Implement configurable regional support channels and help-centre content management.
 6. Integrate approved external channels one at a time, with provider credentials stored only as server-side secrets.
@@ -62,4 +62,4 @@ Transitions are role- and state-validated; not every transition is valid from ev
 
 ## Release boundary
 
-No live support phone number, WhatsApp endpoint, email sender, ticket database migration, support provider, production secret or customer contact workflow is activated by this architecture stage. No production Supabase project or deployment is modified.
+No live support phone number, WhatsApp endpoint, email sender, support provider, production secret or customer contact workflow is activated by this architecture stage. Stage 9.5.116 adds a new local migration for atomic intake; it is not applied to any production database. No production Supabase project or deployment is modified.
