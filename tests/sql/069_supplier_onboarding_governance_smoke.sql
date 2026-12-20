@@ -109,7 +109,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.administrative_activity_logs
     WHERE target_type='supplier' AND target_id=v_supplier::text
-      AND module='supplier_governance' AND action_type='create'
+      AND module_name='supplier_governance' AND activity_type='create'
   ) THEN
     RAISE EXCEPTION 'Supplier onboarding must append the central admin audit event';
   END IF;
