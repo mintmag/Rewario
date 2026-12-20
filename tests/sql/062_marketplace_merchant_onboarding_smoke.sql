@@ -122,4 +122,4 @@ BEGIN
   IF v_audit_count <> 1 THEN
     RAISE EXCEPTION 'Merchant onboarding must create exactly one administrative audit record';
   END IF;
-END $;
+END $$;
