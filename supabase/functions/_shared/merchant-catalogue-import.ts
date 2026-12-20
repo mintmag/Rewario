@@ -5,12 +5,38 @@
 export const CATALOGUE_IMPORT_SOURCES = ["manual", "shopify", "woocommerce", "csv", "website_review"] as const;
 export type CatalogueImportSource = (typeof CATALOGUE_IMPORT_SOURCES)[number];
 export type CatalogueParticipantKind = "customer_facing_merchant" | "procurement_supplier" | "service_partner";
-export type CatalogueItemAudience = "public_merchant_catalogue" | "internal_procurement_only";
+export type CatalogueProductListingPolicy = "merchant_storefront" | "rewario_branded_marketplace";
 
-/** Only approved merchants may expose a storefront and address to senders/recipients. */
-export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind): { storefrontVisible: boolean; addressVisible: boolean; productsVisibleToCustomers: boolean; productAudience: CatalogueItemAudience } {
-  if (kind === "customer_facing_merchant") return { storefrontVisible: true, addressVisible: true, productsVisibleToCustomers: true, productAudience: "public_merchant_catalogue" };
-  return { storefrontVisible: false, addressVisible: false, productsVisibleToCustomers: false, productAudience: "internal_procurement_only" };
+/**
+ * Describes which participant identity may be exposed, not whether a product
+ * sourced from that participant may be listed. Rewario may publish approved
+ * supplier/partner products as Rewario-branded marketplace items while keeping
+ * the source business and its procurement records private.
+ */
+export function getCatalogueParticipantVisibility(kind: CatalogueParticipantKind): {
+  participantIdentityVisible: boolean;
+  storefrontVisible: boolean;
+  addressVisible: boolean;
+  productsMayAppearInRewarioMarketplace: boolean;
+  publicationRequiresRewarioApproval: boolean;
+  productListingPolicy: CatalogueProductListingPolicy;
+} {
+  if (kind === "customer_facing_merchant") return {
+    participantIdentityVisible: true,
+    storefrontVisible: true,
+    addressVisible: true,
+    productsMayAppearInRewarioMarketplace: true,
+    publicationRequiresRewarioApproval: true,
+    productListingPolicy: "merchant_storefront",
+  };
+  return {
+    participantIdentityVisible: false,
+    storefrontVisible: false,
+    addressVisible: false,
+    productsMayAppearInRewarioMarketplace: true,
+    publicationRequiresRewarioApproval: true,
+    productListingPolicy: "rewario_branded_marketplace",
+  };
 }
 
 export type CatalogueItemEntryMethod = "manual" | "store_import" | "bulk_file";
