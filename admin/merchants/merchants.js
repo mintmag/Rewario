@@ -608,7 +608,10 @@ async function submitAgreementPdf(kind, form, button, resultElement) {
     if (issued) {
       headers["X-Agreement-Version"] = metadata.version;
       headers["X-Template-Reference"] = metadata.template;
-      if (metadata.expiry) headers["X-Agreement-Expires-At"] = new Date(metadata.expiry + "T23:59:59.000Z").toISOString();
+      if (metadata.expiry) {
+        const [year, month, day] = metadata.expiry.split("-").map(Number);
+        headers["X-Agreement-Expires-At"] = new Date(year, month - 1, day, 23, 59, 59).toISOString();
+      }
     } else {
       headers["X-Agreement-Id"] = metadata.agreementId;
       headers["X-Signer-Name"] = metadata.signerName;
