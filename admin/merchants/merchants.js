@@ -43,7 +43,7 @@ async function load(append = false) {
         agreementButton.addEventListener("click", () => openAgreementWorkspace(item.id, item.display_name, item.reference));
         agreementCell.append(agreementButton);
       }
-      if (payload.data.capabilities?.membership_management &&
+      if (payload.data.capabilities?.membership_management && !item.owner_active &&
           item.verification_status === "verified" && item.agreement_status === "signed" && item.merchant_status === "active") {
         const ownerButton = document.createElement("button");
         ownerButton.type = "button";
@@ -68,6 +68,27 @@ async function createInitialOwnerInvitation(merchant) {
   const email = globalThis.prompt("Enter the verified primary contact email for " + merchant.display_name + ":");
   if (!email) return;
   try {
+    announce("Checking the merchant's current owner invitation…");
+    const teamUrl = new URL("/functions/v1/admin-merchant-memberships", config.supabaseUrl);
+    teamUrl.searchParams.set("merchantId", merchant.id);
+    const teamResponse = await fetch(teamUrl.href, {
+      headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let teamPayload; try { teamPayload = await teamResponse.json(); } catch { throw new Error("The merchant team register returned an unreadable response."); }
+    if (!teamResponse.ok || teamPayload?.success !== true) throw new Error(teamPayload?.message || "The merchant team register could not be loaded.");
+    const pendingOwner = (teamPayload.data?.invitations || []).find((item) => item.member_role === "merchant_owner" && item.invitation_status === "pending");
+    if (pendingOwner) {
+      if (!globalThis.confirm("A pending initial owner invitation already exists for " + pendingOwner.target_email + ". Revoke it and create a replacement token?")) return;
+      const revokeResponse = await fetch(new URL("/functions/v1/admin-merchant-memberships", config.supabaseUrl), {
+        method: "POST",
+        headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "revoke_invitation", invitationId: pendingOwner.id }),
+        cache: "no-store", credentials: "omit", redirect: "error",
+      });
+      let revokePayload; try { revokePayload = await revokeResponse.json(); } catch { throw new Error("The previous invitation could not be revoked."); }
+      if (!revokeResponse.ok || revokePayload?.success !== true) throw new Error(revokePayload?.message || "The previous invitation could not be revoked.");
+    }
     announce("Creating the initial merchant owner invitation…");
     const response = await fetch(new URL("/functions/v1/admin-merchant-memberships", config.supabaseUrl), {
       method: "POST",
