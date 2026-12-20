@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#4D0818"><title>Rewario Admin — Digital Gifts</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css">
+  <style>
+    .gift-queue{overflow-x:auto}.gift-queue table{width:100%;border-collapse:collapse;min-width:760px}
+    .gift-queue th,.gift-queue td{padding:13px 12px;text-align:left;border-bottom:1px solid var(--border,#e8e1dc);font-size:.88rem}
+    .gift-queue th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#766b68)}
+    .gift-queue td:first-child{font-weight:650}.gift-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}
+    .gift-toolbar select,.gift-toolbar button{min-height:42px;padding:8px 12px;border:1px solid #d8cbc5;border-radius:8px;background:white;color:#321b20}
+    .gift-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+    .gift-status{display:inline-block;border-radius:20px;padding:4px 9px;background:#f3eee9;font-size:.75rem}
+    @media(max-width:600px){.gift-pagination{align-items:stretch;flex-direction:column}}
+  </style>
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#admin-main">Skip to administration content</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p>
+      <a class="admin-nav-link" href="/admin/overview.html">Overview</a><a class="admin-nav-link" href="/admin/">Service controls</a>
+    </div>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p>
+      <a class="admin-nav-link admin-nav-link--active" href="/admin/digital-gifts.html" aria-current="page">Digital Gifts</a>
+      <span class="admin-nav-link admin-nav-link--muted">Rewario Surprises <small>Next stage</small></span>
+      <span class="admin-nav-link admin-nav-link--muted">Marketplace <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted">Suppliers & procurement <small>Planned</small></span>
+      <span class="admin-nav-link admin-nav-link--muted">Delivery operations <small>Planned</small></span>
+    </div>
+    <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS</p><h1>Digital Gifts</h1></div>
+      <div class="admin-account"><span id="admin-identity">Checking secure session…</span><button id="admin-sign-out" class="admin-button admin-button--quiet" type="button" hidden>Sign out</button></div>
+    </header>
+    <main id="admin-main" class="admin-main">
+      <section class="admin-intro"><div><p class="admin-eyebrow">DIGITAL GIFT OPERATIONS</p><h2>Gift lifecycle queue</h2>
+        <p>Read-only operational view. Gift messages, sender and recipient details, reveal PINs, redemption secrets and payment-provider details are deliberately excluded.</p></div></section>
+      <div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+      <section class="admin-panel" aria-label="Digital Gifts queue">
+        <div class="gift-toolbar"><label for="gift-status-filter">Lifecycle status</label>
+          <select id="gift-status-filter"><option value="all">All statuses</option><option>draft</option><option>payment_pending</option><option>paid</option><option>activated</option><option>delivered</option><option>scheduled</option><option>opened</option><option>partially_redeemed</option><option>redeemed</option><option>expired</option><option>refunded</option><option>cancelled</option></select>
+          <button id="gift-refresh" type="button">Refresh</button>
+        </div>
+        <p id="gift-count" aria-live="polite">Loading gifts…</p>
+        <div class="gift-queue"><table><thead><tr><th>Gift reference</th><th>Status</th><th>Original value</th><th>Remaining value</th><th>Created</th></tr></thead><tbody id="gift-rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+        <div class="gift-pagination"><span id="gift-page-label">Page 1</span><div><button id="gift-prev" type="button" disabled>Previous</button> <button id="gift-next" type="button" disabled>Next</button></div></div>
+        <p class="admin-security-note">This page cannot open a gift, reveal a credential, alter a balance, refund, cancel, or change any lifecycle state.</p>
+      </section>
+    </main>
+    <footer class="admin-footer"><span>© 2026 Rewario</span><span>Administrative access is server-authorised.</span></footer>
+  </div>
+  <script type="module" src="/admin/digital-gifts.js"></script>
+</body></html>
