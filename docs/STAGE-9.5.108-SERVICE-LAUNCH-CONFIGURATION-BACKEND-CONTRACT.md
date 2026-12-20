@@ -11,7 +11,7 @@ This document does not apply a migration, change a live setting, enable either s
 The service catalogue is fixed to these stable service codes:
 
 - digital_gift_cards
-- rewar​io_surprises
+- rewario_surprises
 
 Each service has exactly one current state:
 
