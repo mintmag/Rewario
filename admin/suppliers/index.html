@@ -28,7 +28,7 @@
 <label>Legal business name<input id="supplier-legal-name" maxlength="200" autocomplete="organization" required></label>
 <label>Trading name <span>(optional)</span><input id="supplier-trading-name" maxlength="200"></label>
 <label>Business type<select id="supplier-business-type" required><option value="manufacturer">Manufacturer</option><option value="distributor">Distributor</option><option value="wholesaler">Wholesaler</option><option value="retailer">Retailer</option><option value="brand_owner">Brand owner</option><option value="individual_vendor">Individual vendor</option><option value="other">Other</option></select></label>
-<label>Country code (ISO 3166-1 alpha-2)<input id="supplier-country-code" maxlength="2" minlength="2" value="NG" autocomplete="country" required></label>
+<label>Country code (ISO 3166-1 alpha-2)<input id="supplier-country-code" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" value="NG" autocomplete="off" required></label>
 <label>Business email<input id="supplier-business-email" type="email" maxlength="254" autocomplete="email" required></label>
 <label>Business phone <span>(optional)</span><input id="supplier-business-phone" type="tel" maxlength="30" inputmode="tel"></label>
 <label>Website <span>(optional, HTTPS only)</span><input id="supplier-website" type="url" maxlength="2048" placeholder="https://example.com"></label>
