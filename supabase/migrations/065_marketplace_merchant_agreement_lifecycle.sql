@@ -326,7 +326,9 @@ BEGIN
 
   IF NOT FOUND OR v_session.uploaded_by_admin_user_id <> p_admin_user_id
      OR v_session.payload_hash <> p_payload_hash
-     OR v_session.merchant_id <> p_merchant_id THEN
+     OR v_session.merchant_id <> p_merchant_id
+     OR v_session.upload_kind <> p_upload_kind
+     OR v_session.agreement_id IS DISTINCT FROM p_agreement_id THEN
     RAISE EXCEPTION 'Agreement upload idempotency key was used for a different request.' USING ERRCODE = '22023';
   END IF;
 
@@ -443,6 +445,7 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND OR v_agreement.agreement_status <> 'issued'
+       OR (v_agreement.expires_at IS NOT NULL AND v_agreement.expires_at <= now())
        OR v_merchant.verification_status <> 'verified'
        OR v_merchant.merchant_status NOT IN ('pending','inactive')
        OR v_merchant.agreement_status <> 'pending' THEN
@@ -530,6 +533,7 @@ BEGIN
      OR v_merchant.verification_status <> 'verified'
      OR v_merchant.agreement_status <> 'pending'
      OR v_merchant.merchant_status NOT IN ('pending','inactive')
+     OR (v_agreement.expires_at IS NOT NULL AND v_agreement.expires_at <= now())
      OR v_agreement.signed_on < v_agreement.issued_at::date THEN
     RAISE EXCEPTION 'Agreement is not eligible for independent signature verification.' USING ERRCODE = '42501';
   END IF;
