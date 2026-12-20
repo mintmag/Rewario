@@ -13,7 +13,7 @@ BEGIN
 
   IF v_migration_count <> 66 THEN
     RAISE EXCEPTION
-      'Expected all 65 ordered migrations to be recorded; found %.',
+      'Expected all 66 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
