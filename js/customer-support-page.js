@@ -92,12 +92,6 @@ form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submit.disabled) return;
   const data = new FormData(form);
-  const entityType = String(data.get("related_entity_type") || "").trim();
-  const entityId = String(data.get("related_entity_id") || "").trim();
-  if (Boolean(entityType) !== Boolean(entityId)) {
-    feedback("To link a transaction, provide both its type and record ID.", "error");
-    return;
-  }
   submit.disabled = true;
   feedback("Submitting your support case…");
   try {
@@ -105,7 +99,6 @@ form?.addEventListener("submit", async (event) => {
       category: String(data.get("category")),
       subject: String(data.get("subject")).trim(),
       message: String(data.get("message")).trim(),
-      ...(entityType ? { related_entity_type: entityType, related_entity_id: entityId } : {}),
       preferred_contact_channel: "in_app",
     });
     feedback("Your case " + result.ticket_reference + " has been received. Keep this reference for follow-up.", "success");
