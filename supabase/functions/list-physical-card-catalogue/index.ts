@@ -60,6 +60,7 @@ type SpecificationRow = {
   supports_inside_personalisation: boolean;
   supports_back_personalisation: boolean;
   size_tier: "standard" | "large" | "giant" | "mega_giant";
+  production_ready: boolean;
 };
 
 type PrintOptionRow = {
@@ -128,6 +129,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("is_customer_selectable", true)
       .eq("is_active", true)
       .eq("specification.is_active", true)
+      .eq("specification.production_ready", true)
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`)
       .order("display_order", { ascending: true })
@@ -174,7 +176,7 @@ const handler = createEdgeHandler(async (request, context) => {
     };
   });
 
-  const printOptions = ((printResult.data ?? []) as unknown as PrintOptionRow[])
+  const printOptions = designs.length ? ((printResult.data ?? []) as unknown as PrintOptionRow[])
     .flatMap((row) => {
       const spec = firstRelation(row.specification);
       if (!spec) return [];
@@ -214,7 +216,7 @@ const handler = createEdgeHandler(async (request, context) => {
           supports_back_personalisation: spec.supports_back_personalisation,
         },
       }];
-    });
+    }) : [];
 
   const packagingOptions = ((packagingResult.data ?? []) as unknown as PackagingRow[])
     .map((row) => ({
