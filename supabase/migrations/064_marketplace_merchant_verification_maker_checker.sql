@@ -265,9 +265,9 @@ BEGIN
   END IF;
 
   -- Use the same case-first lock order as proposal creation.
-  SELECT verification_case_id INTO v_case_id
-  FROM public.marketplace_merchant_verification_decision_proposals
-  WHERE id = p_proposal_id;
+  SELECT proposal_lookup.verification_case_id INTO v_case_id
+  FROM public.marketplace_merchant_verification_decision_proposals AS proposal_lookup
+  WHERE proposal_lookup.id = p_proposal_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Verification decision proposal was not found.' USING ERRCODE = '22023';
