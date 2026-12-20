@@ -147,3 +147,8 @@ verify_jwt = true
 # direct anon/authenticated Storage access is intentionally not granted.
 [functions.admin-merchant-verification-evidence]
 verify_jwt = true
+
+
+# Independent maker-checker merchant verification decision workflow.
+[functions.admin-merchant-verification-decisions]
+verify_jwt = true
