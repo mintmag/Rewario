@@ -38,9 +38,10 @@ BEGIN
       RAISE EXCEPTION 'Direct client access to private merchant verification data must remain revoked: %', v_name;
     END IF;
     IF NOT has_table_privilege('service_role', v_name, 'SELECT')
-       OR NOT has_table_privilege('service_role', v_name, 'INSERT')
-       OR NOT has_table_privilege('service_role', v_name, 'UPDATE') THEN
-      RAISE EXCEPTION 'Trusted service role is missing required merchant onboarding access: %', v_name;
+       OR has_table_privilege('service_role', v_name, 'INSERT')
+       OR has_table_privilege('service_role', v_name, 'UPDATE')
+       OR has_table_privilege('service_role', v_name, 'DELETE') THEN
+      RAISE EXCEPTION 'Merchant onboarding writes must be available only through audited atomic RPCs: %', v_name;
     END IF;
   END LOOP;
 
