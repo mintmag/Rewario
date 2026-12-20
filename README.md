@@ -42,7 +42,7 @@ The production migration release is manual and guarded:
 1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
 2. Open Actions → Rewario Production Supabase Migration Release.
 3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
-4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 55 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 57 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
 
 Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
 
@@ -157,6 +157,11 @@ Prepared the controlled migration and verification requirements for removing bro
 
 Added migration 056 to remove broad default table, sequence and function grants from future `postgres`-owned public objects, revoke the global default function EXECUTE grant to `PUBLIC`, and remove direct execution rights from the migration-047 SECURITY DEFINER redemption-country trigger helper. The existing trigger remains the only intended invocation path for that helper.
 
-The clean-bootstrap workflow now runs the dedicated disposable-object regression probe after the full migration chain. The probe verifies future table/sequence/function privileges for `anon`, `authenticated`, `service_role` and `PUBLIC`, checks the trigger helper's direct-execution boundary, and exercises the installed trigger after the revoke. The expected migration count is 56.
+The clean-bootstrap workflow now runs the dedicated disposable-object regression probe after the full migration chain. The probe verifies future table/sequence/function privileges for `anon`, `authenticated`, `service_role` and `PUBLIC`, checks the trigger helper's direct-execution boundary, and exercises the installed trigger after the revoke. The expected migration count is 57.
 
 This is repository work only. It does not change hosted Supabase privileges or settings, and it does not enable either customer-facing service. The CI clean-stack run must pass before the migration is considered validated.
+
+
+## Stage 9.5.88 — Customer-safe physical card catalogue API
+
+Added migration 057 with explicit Standard, Large, Giant and Mega-Giant physical print size tiers and a customer-publication gate that defaults off. Added a rate-limited customer-safe catalogue endpoint returning published physical-surprise designs, eligible configured print specifications and compatible card-only packaging metadata without exposing internal print/packaging costs. Final retail pricing remains quote-required and no unverified card designs, dimensions or prices are seeded. Clean-bootstrap verification now expects 57 migrations and checks the catalogue access boundary. No hosted Supabase migration or Edge Function deployment is claimed.
