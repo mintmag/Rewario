@@ -4,7 +4,7 @@ import { getUserAuthorization, requirePermission } from "../_shared/permissions.
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
-import { badRequestResponse, createdResponse } from "../_shared/response.ts";
+import { badRequestResponse, successResponse } from "../_shared/response.ts";
 
 const POLICY: RateLimitPolicy = { name: "admin-merchant-onboarding-create", limit: 10, windowSeconds: 900 };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -64,7 +64,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (!record || typeof record.merchant_id !== "string" || typeof record.verification_case_id !== "string") {
     throw new Error("The onboarding transaction returned an invalid result.");
   }
-  return createdResponse({
+  return successResponse({
     merchant: { id: record.merchant_id, reference: record.merchant_reference, legalBusinessName: legal, publicDisplayName: display, verificationStatus: "pending", merchantStatus: "pending" },
     verificationCase: { id: record.verification_case_id, reference: record.case_reference, status: "opened" },
     created: record.created === true,
