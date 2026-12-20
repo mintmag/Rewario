@@ -13,6 +13,7 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql"
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
