@@ -1,7 +1,7 @@
 import { handleCorsPreflightRequest } from "./cors.ts";
 
-Deno.test("merchant evidence upload headers pass the explicit CORS preflight allowlist", () => {
-  const request = new Request("https://api.rewario.test/functions/v1/admin-merchant-verification-evidence", {
+Deno.test("merchant evidence and agreement upload headers pass the explicit CORS preflight allowlist", () => {
+  const request = new Request("https://api.rewario.test/functions/v1/admin-merchant-agreements", {
     method: "OPTIONS",
     headers: {
       Origin: "https://rewario.test",
