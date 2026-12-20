@@ -6,7 +6,7 @@ const status = document.querySelector("#merchant-status"), content = document.qu
 const identity = document.querySelector("#merchant-identity"), rows = document.querySelector("#merchant-rows");
 const filter = document.querySelector("#merchant-filter"), search = document.querySelector("#merchant-search");
 const more = document.querySelector("#merchant-more"), pageLabel = document.querySelector("#merchant-page");
-let offset = 0, hasMore = false, busy = false, searchTimer;
+let offset = 0, hasMore = false, busy = false, searchTimer, onboardingRequestKey = null, onboardingPayloadFingerprint = "";
 function announce(message, kind = "info") { status.textContent = message; status.dataset.kind = kind; status.hidden = !message; }
 async function getToken() { const { data, error } = await supabase.auth.getSession(); if (error || !data?.session?.access_token) throw new Error("Your secure session has expired. Sign in again."); return data.session.access_token; }
 function cell(value) { const td = document.createElement("td"); td.textContent = value ?? "—"; return td; }
@@ -56,15 +56,20 @@ onboardingForm.addEventListener("submit", async (event) => {
       publicDisplayName: document.querySelector("#merchant-display-name").value.trim(),
       publicWebsiteUrl: document.querySelector("#merchant-website").value.trim() || null,
     };
+    const fingerprint = JSON.stringify(payload);
+    if (!onboardingRequestKey || onboardingPayloadFingerprint !== fingerprint) {
+      onboardingRequestKey = globalThis.crypto.randomUUID();
+      onboardingPayloadFingerprint = fingerprint;
+    }
     const response = await fetch(new URL("/functions/v1/admin-merchant-onboarding", config.supabaseUrl), {
       method: "POST",
-      headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": globalThis.crypto.randomUUID() },
+      headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": onboardingRequestKey },
       body: JSON.stringify(payload), cache: "no-store", credentials: "omit", redirect: "error",
     });
     let result; try { result = await response.json(); } catch { throw new Error("The onboarding service returned an unreadable response."); }
     if (!response.ok || result?.success !== true || !result?.data?.merchant?.reference || !result?.data?.verificationCase?.reference) throw new Error(result?.message || "The merchant case could not be created.");
     createResult.textContent = "Created " + result.data.merchant.reference + " · case " + result.data.verificationCase.reference + ". Status: pending verification.";
-    onboardingForm.reset(); offset = 0; await load();
+    onboardingForm.reset(); onboardingRequestKey = null; onboardingPayloadFingerprint = ""; offset = 0; await load();
   } catch (error) { createResult.textContent = error instanceof Error ? error.message : "Merchant onboarding failed."; }
   finally { createButton.disabled = false; }
 });
