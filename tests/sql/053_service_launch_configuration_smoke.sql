@@ -48,32 +48,43 @@ BEGIN
     RAISE EXCEPTION 'Service launch role resolution did not enforce explicit global authority.';
   END IF;
 
-  -- Enabling must fail closed until the server-side transaction entry
-  -- points have been verified and the migration-owned readiness gate is set.
+  -- Migration 055 may promote readiness only after migration 054's
+  -- transaction-entry guards are present. Both services must still start
+  -- disabled; readiness does not itself launch a service.
+  IF (
+    SELECT pg_catalog.count(*)
+    FROM private.service_launch_readiness
+    WHERE enforcement_ready = TRUE
+      AND enforcement_version = '054_service_launch_transaction_guards'
+      AND verified_at IS NOT NULL
+  ) <> 2 THEN
+    RAISE EXCEPTION 'Both services must carry the verified migration 054 readiness marker.';
+  END IF;
+
+  -- Prove the administrator RPC remains fail-closed if the migration-owned
+  -- readiness record is absent or withdrawn. This demotion exists only in
+  -- this disposable CI database and is restored immediately after the test.
+  UPDATE private.service_launch_readiness
+  SET enforcement_ready = FALSE,
+      enforcement_version = NULL,
+      verified_at = NULL
+  WHERE service_code = 'digital_gift_cards';
+
   BEGIN
     PERFORM public.change_service_launch_state(
       'digital_gift_cards', 'enabled', 'Must remain blocked before enforcement.',
       1, v_gift_key, v_super_admin, 'stage-9-5-108-readiness-block'
     );
-    RAISE EXCEPTION 'Service was enabled before transaction enforcement readiness.';
+    RAISE EXCEPTION 'Service was enabled while its readiness record was false.';
   EXCEPTION WHEN SQLSTATE '55000' THEN
     NULL;
   END;
 
-  IF EXISTS (
-    SELECT 1 FROM private.service_launch_readiness
-    WHERE enforcement_ready = TRUE
-  ) THEN
-    RAISE EXCEPTION 'Service enforcement readiness must default to false.';
-  END IF;
-
-  -- Test-only readiness promotion, performed as the database owner in
-  -- this isolated CI database, allows the remaining state-machine tests.
   UPDATE private.service_launch_readiness
   SET enforcement_ready = TRUE,
-      enforcement_version = 'ci-verified-fixture',
+      enforcement_version = '054_service_launch_transaction_guards',
       verified_at = pg_catalog.now()
-  WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
+  WHERE service_code = 'digital_gift_cards';
 
   v_result := public.change_service_launch_state(
     'digital_gift_cards', 'enabled', 'Approved for controlled launch test.',
