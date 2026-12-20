@@ -30,7 +30,7 @@ function relationOne<T>(value: T | T[] | null): T | null {
 }
 function safeSearch(value: string | null): string {
   if (!value) return "";
-  return value.trim().replace(/[%,()]/g, " ").replace(/\s+/g, " ").slice(0, 80);
+  return value.trim().replace(/[^a-zA-Z0-9 '\-]/g, " ").replace(/\s+/g, " ").slice(0, 80);
 }
 
 const handler = createEdgeHandler(async (request, context) => {
