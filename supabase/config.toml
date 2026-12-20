@@ -131,3 +131,7 @@ verify_jwt = true
 # retail listings; procurement/supplier records remain private.
 [functions.list-marketplace-product-stores]
 verify_jwt = false
+
+# Restricted merchant governance register; authenticated JWT and server permission required.
+[functions.admin-merchant-governance]
+verify_jwt = true
