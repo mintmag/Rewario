@@ -35,15 +35,35 @@
     <section id="gift-revealed-panel" class="reveal-card revealed-card" hidden>
       <p class="eyebrow">YOUR GIFT HAS BEEN REVEALED</p>
       <p id="revealed-recipient" class="revealed-recipient"></p>
-      <p class="revealed-sender-label">A message from</p>
-      <h2 id="revealed-sender"></h2>
-      <blockquote id="revealed-message" class="revealed-message"></blockquote>
-      <div class="revealed-values">
-        <div><span>Gift value</span><strong id="revealed-value"></strong></div>
-        <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+      <div class="bookfold-scene" aria-label="Your Rewario gift card, opened like a book">
+        <div id="bookfold-open-card" class="bookfold-open-card">
+          <div class="bookfold-interior">
+            <section class="bookfold-panel bookfold-message-panel" aria-labelledby="revealed-sender">
+              <p class="bookfold-kicker">A THOUGHT FOR YOU</p>
+              <div class="bookfold-rule"></div>
+              <p class="revealed-sender-label">A message from</p>
+              <h2 id="revealed-sender"></h2>
+              <blockquote id="revealed-message" class="revealed-message"></blockquote>
+            </section>
+            <section class="bookfold-panel bookfold-gift-panel" aria-label="Gift value and reference">
+              <p class="bookfold-kicker">YOUR GIFT AWAITS</p>
+              <div class="bookfold-gift-emblem" aria-hidden="true"><span></span></div>
+              <div class="revealed-values">
+                <div><span>Gift value</span><strong id="revealed-value"></strong></div>
+                <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+              </div>
+              <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
+              <p id="revealed-state" class="revealed-state"></p>
+            </section>
+          </div>
+          <div class="bookfold-cover" aria-hidden="true">
+            <img src="/assets/images/brand/logo.svg" alt="" width="304" height="76">
+            <span class="bookfold-cover-caption">A GIFT, JUST FOR YOU</span>
+            <span class="bookfold-cover-rule"></span>
+            <span class="bookfold-cover-subtitle">Thoughtfully given. Freely chosen.</span>
+          </div>
+        </div>
       </div>
-      <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
-      <p id="revealed-state" class="revealed-state"></p>
       <p class="reveal-note">You did not need an account to reveal this gift. Keep the separate redemption secret private; it is not shown on this page.</p>
       <a class="button button-secondary button-full" href="/">Return to Rewario</a>
     </section>
