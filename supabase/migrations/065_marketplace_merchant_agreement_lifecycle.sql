@@ -520,9 +520,9 @@ BEGIN
     RAISE EXCEPTION 'A verification note and valid agreement ID are required.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT merchant_id INTO v_merchant_id
-  FROM public.marketplace_merchant_agreements
-  WHERE id = p_agreement_id;
+  SELECT agreement_lookup.merchant_id INTO v_merchant_id
+  FROM public.marketplace_merchant_agreements AS agreement_lookup
+  WHERE agreement_lookup.id = p_agreement_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Merchant agreement was not found.' USING ERRCODE = '22023';
@@ -668,7 +668,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid agreement expiry request.' USING ERRCODE='22023';
   END IF;
 
-  SELECT merchant_id INTO v_merchant_id FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id;
+  SELECT agreement_lookup.merchant_id INTO v_merchant_id FROM public.marketplace_merchant_agreements AS agreement_lookup WHERE agreement_lookup.id=p_agreement_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Agreement was not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_merchant_id FOR UPDATE;
   SELECT * INTO v_agreement FROM public.marketplace_merchant_agreements WHERE id=p_agreement_id FOR UPDATE;
@@ -685,10 +685,10 @@ BEGIN
   SET agreement_status='expired', expired_by_admin_user_id=p_admin_user_id, expired_at=now()
   WHERE id=v_agreement.id RETURNING * INTO v_agreement;
 
-  UPDATE public.marketplace_merchants
+  UPDATE public.marketplace_merchants AS merchant
   SET agreement_status='expired',
-      merchant_status=CASE WHEN merchant_status='active' THEN 'inactive' ELSE merchant_status END
-  WHERE id=v_merchant.id RETURNING * INTO v_merchant;
+      merchant_status=CASE WHEN merchant.merchant_status='active' THEN 'inactive' ELSE merchant.merchant_status END
+  WHERE merchant.id=v_merchant.id RETURNING merchant.* INTO v_merchant;
 
   PERFORM public.record_admin_activity(
     p_admin_user_id, p_admin_role_snapshot,
