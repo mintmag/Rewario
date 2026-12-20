@@ -182,3 +182,8 @@ Added the privileged physical-card catalogue manager for design publication, pri
 ## Customer service and support
 
 Customer service is a platform-wide requirement across airtime/data and bill services, payments, Rewario Gifts, Rewario Surprises, corporate gifting, marketplace and delivery. The intended support system includes a searchable help centre, authenticated transaction-linked support cases, unique case references, customer-visible status and replies, staff queues and assignment, SLA tracking, escalation, privacy-safe notifications, and configurable WhatsApp/email/telephone/in-platform channels. Regional support contacts are scoped by geography and role. Support staff do not automatically receive refund, reversal, fulfilment or unrestricted administrator permissions. Customers must never be asked to submit card security codes, passwords, OTPs, gift reveal PINs or redemption secrets. Full implementation and production channel activation are tracked separately; no unverified contact endpoint is represented as live.
+
+
+## Customer support implementation status
+
+The database already contains the regional support and ticket foundation from migration 018. Stage 9.5.116 begins wiring it into the application: atomic ticket intake, authenticated customer case history and a browser service wrapper. Customer-facing support pages, customer replies, staff case management, SLA automation, attachments and live WhatsApp/email/telephone channels remain under development. Do not treat the support service as production-ready until the full migration bootstrap, security tests and customer/staff workflows pass.
