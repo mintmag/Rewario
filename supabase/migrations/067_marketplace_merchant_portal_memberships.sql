@@ -51,6 +51,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS marketplace_merchant_pending_invite_email_idx
   ON public.marketplace_merchant_invitations(merchant_id,target_email)
   WHERE invitation_status='pending';
 
+CREATE UNIQUE INDEX IF NOT EXISTS marketplace_merchant_single_pending_owner_invite_idx
+  ON public.marketplace_merchant_invitations(merchant_id)
+  WHERE invitation_status='pending' AND member_role='merchant_owner';
+
 CREATE INDEX IF NOT EXISTS marketplace_merchant_invitations_merchant_idx
   ON public.marketplace_merchant_invitations(merchant_id,invitation_status,created_at DESC);
 
