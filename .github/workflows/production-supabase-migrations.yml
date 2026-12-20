@@ -74,3 +74,10 @@ jobs:
           set -euo pipefail
           supabase db advisors --remote="${SUPABASE_PROJECT_REF}" --password "${SUPABASE_DB_PASSWORD}" --type security
           supabase db advisors --remote="${SUPABASE_PROJECT_REF}" --password "${SUPABASE_DB_PASSWORD}" --type performance
+
+      - name: Deploy verified service-launch Edge Functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase functions deploy get-service-launch-status admin-service-launch --remote="${SUPABASE_PROJECT_REF}" --yes --use-api
+          supabase functions list --remote="${SUPABASE_PROJECT_REF}"
