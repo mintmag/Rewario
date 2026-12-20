@@ -173,3 +173,10 @@ verify_jwt = true
 # Tenant-authorised merchant store and retail listing submissions.
 [functions.merchant-portal-submissions]
 verify_jwt = true
+
+# Private supplier governance register and pending supplier onboarding.
+[functions.admin-supplier-governance]
+verify_jwt = true
+
+[functions.admin-supplier-onboarding]
+verify_jwt = true
