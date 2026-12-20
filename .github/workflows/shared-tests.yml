@@ -75,6 +75,8 @@ on:
       - "css/admin-redemptions.css"
       - "js/admin-redemptions.js"
       - "admin/**"
+      - "tests/sql/production_post_deploy_smoke.sql"
+      - ".github/workflows/production-supabase-migrations.yml"
       - "admin/redemptions/**"
       - "docs/STAGE-9.5.52-GIFT-REDEMPTION-ADMIN-UI.md"
       - "supabase/functions/_shared/admin-gift-redemption.test.ts"

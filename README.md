@@ -34,6 +34,18 @@ The committed runtime config intentionally contains empty values. No live creden
 - Official integrated ribbon-R primary logo and light variant; separate plain envelope seal and unlettered app icon.
 - Private customer/admin pages are network-only; authenticated data is not cached.
 
+## Controlled production release
+
+The live Supabase project is connected through the browser-safe publishable key in `js/runtime-config.js`. No service-role key or payment-provider secret is committed.
+
+The production migration release is manual and guarded:
+1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
+2. Open Actions → Rewario Production Supabase Migration Release.
+3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 55 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+
+Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
+
 ## Backend and deployment
 Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.
 

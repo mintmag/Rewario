@@ -13,6 +13,7 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -28,6 +29,7 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
@@ -61,7 +63,7 @@ jobs:
       - name: Start isolated local Supabase stack
         run: |
           for attempt in 1 2 3; do
-            if supabase start; then
+            if timeout 12m supabase start; then
               exit 0
             fi
             supabase stop || true
@@ -103,6 +105,14 @@ jobs:
 
       - name: Verify service launch transaction-boundary enforcement
         run: supabase db query --file tests/sql/054_service_launch_transaction_guards_smoke.sql --output json
+
+      - name: Verify production release smoke contract on the isolated local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
+          cat production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()

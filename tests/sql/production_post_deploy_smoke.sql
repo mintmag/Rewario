@@ -1,0 +1,41 @@
+-- Read-only production verification after the controlled migration push.
+-- This query deliberately returns booleans rather than changing database state.
+SELECT
+  (SELECT count(*) = 55 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  EXISTS (
+    SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
+  ) AS ngn_currency_ok,
+  NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class AS c
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND NOT c.relispartition
+      AND c.relrowsecurity IS DISTINCT FROM TRUE
+  ) AS public_rls_ok,
+  (
+    SELECT count(*) = 2
+    FROM private.service_launch_config
+    WHERE service_code IN ('digital_gift_cards', 'rewario_surprises')
+      AND launch_state = 'disabled'
+  ) AS services_disabled,
+  (
+    SELECT count(*) = 2
+    FROM private.service_launch_readiness
+    WHERE service_code IN ('digital_gift_cards', 'rewario_surprises')
+      AND enforcement_ready = TRUE
+      AND enforcement_version = '054_service_launch_transaction_guards'
+      AND verified_at IS NOT NULL
+  ) AS enforcement_readiness_ok,
+  (
+    SELECT count(*) = 11
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name IN (
+        'app_roles', 'permissions', 'role_permissions', 'currencies',
+        'digital_gifts', 'gift_events', 'gift_value_accounts',
+        'gift_value_ledger_entries', 'payment_transactions',
+        'audit_logs', 'gift_redemption_orders'
+      )
+  ) AS core_tables_count;
