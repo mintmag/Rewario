@@ -35,6 +35,7 @@ on:
       - "tests/sql/074_service_media_recipient_verification_smoke.sql"
       - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
       - "tests/sql/076_pricing_rule_version_history_smoke.sql"
+      - "tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql"
       - "tests/sql/073_supplier_portal_memberships_smoke.sql"
       - "supabase/migrations/074_service_media_recipient_verification.sql"
       - "tests/sql/074_service_media_recipient_verification_smoke.sql"
@@ -54,6 +55,8 @@ on:
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
+      - "tests/sql/076_pricing_rule_version_history_smoke.sql"
+      - "tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql"
       - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
       - "tests/sql/payment_event_claim_fencing.sh"
       - "tests/sql/payment_event_retry_exhaustion.sh"
@@ -205,6 +208,9 @@ jobs:
 
       - name: Verify immutable pricing-rule version history boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/076_pricing_rule_version_history_smoke.sql
+
+      - name: Verify existing pricing-rule revision governance and RPC boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
