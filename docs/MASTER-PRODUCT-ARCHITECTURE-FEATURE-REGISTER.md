@@ -586,3 +586,10 @@ The approved implementation order is now code-first: complete the application fo
 - Added a scalable premium closed-envelope SVG for the digital gift reveal journey, with the wine-red/champagne-gold/emerald brand treatment and a plain geometric wax seal.
 - Added the envelope to the recipient reveal page before PIN entry; the existing secure reveal and book-fold opening remain unchanged.
 - See `docs/STAGE-9.5.162-REWARIO-SIGNATURE-ENVELOPE-ARTWORK.md`.
+
+
+## 50. Admin pricing governance workspace — Stage 9.5.163
+- Added a private, read-only pricing configuration workspace for categories, rules and itemised components.
+- Backend access requires global `manage_pricing` permission and persistent rate limiting.
+- Pricing rule writes and activation remain separate until maker-checker governance is implemented; no prices are fabricated or seeded.
+- See `docs/STAGE-9.5.163-ADMIN-PRICING-GOVERNANCE-WORKSPACE.md`.
