@@ -225,6 +225,6 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 71 migrations, required gift/payment/audit, merchant and supplier tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 72 migrations, required gift/payment/audit, merchant and supplier tables, NGN, RLS, and fenced checkout initialization.';
 END;
 $bootstrap$;
