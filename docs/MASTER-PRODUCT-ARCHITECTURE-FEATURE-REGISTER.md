@@ -420,3 +420,12 @@ The approved implementation order is now code-first: complete the application fo
 - These are distinct future partner services, not ordinary marketplace products or Rewario Credit balances.
 - Pages disclose coming-soon status and planned controls for traveller identity, fare terms, recipient consent, trip limits, provider confirmation, privacy, cancellations, refunds and reconciliation.
 - No airline or mobility provider is connected. No booking, ride request, fare purchase, payment or recipient contact is initiated.
+
+
+## 33. Public-facing copy and customer experience standard
+
+- Stage 9.5.145 introduces a mandatory public-copy standard: customer and recipient pages must describe the service and the customer's next action, not internal planning discussions or implementation details.
+- Customer-visible wording has been revised across Digital Gifts, Physical Surprises, Message Studio, Rewario Credit, Rewards, Marketplace, Airtime & Data, Bill Payments, Travel & Ride Gifts, payment return and gift redemption.
+- Removed customer-facing references to supplier identities and procurement, browser-tab memory, local capture internals, backend/API readiness, provider integration work, technical ledgers and internal service-planning language.
+- Unavailable services are labelled plainly and actions that cannot complete a transaction are disabled. Technical failures should be logged internally and translated into useful customer messages.
+- The editorial rule is documented in `docs/PUBLIC-FACING-COPY-STANDARD.md` and applies to future pages, emails, notifications, receipts and documents.
