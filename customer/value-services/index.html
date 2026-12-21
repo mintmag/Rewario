@@ -28,16 +28,16 @@
     </section>
     <div class="value-notice" role="status"><strong>Airtime and data are coming soon</strong><span>Choose your network, enter the phone number, select an amount or bundle, and review the total before confirming your purchase. These services are not available to purchase just yet.</span></div>
     <section class="value-tabs" aria-label="Choose a service">
-      <button type="button" class="value-tab is-active" data-mode="airtime" aria-pressed="true">Airtime</button>
-      <button type="button" class="value-tab" data-mode="data" aria-pressed="false">Data bundle</button>
+      <button type="button" class="value-tab is-active" data-mode="airtime" aria-pressed="true" disabled>Airtime</button>
+      <button type="button" class="value-tab" data-mode="data" aria-pressed="false" disabled>Data bundle</button>
     </section>
     <form id="value-service-form" class="value-form" novalidate>
-      <div class="value-field"><label for="value-network">Mobile network</label><select id="value-network" name="network" required><option value="">Choose network</option><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="9mobile">9mobile</option></select></div>
-      <div class="value-field"><label for="value-phone">Recipient mobile number</label><input id="value-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="08012345678" required><small>Enter a Nigerian mobile number. You can top up your own number or someone else's.</small></div>
-      <div id="airtime-fields" class="value-field"><label for="value-amount">Airtime amount (NGN)</label><input id="value-amount" name="amount" type="number" inputmode="numeric" min="50" max="500000" step="1" placeholder="e.g. 1000"><small>Minimum ₦50. Maximum ₦500,000.</small></div>
-      <div id="data-fields" class="value-field" hidden><label for="value-bundle">Data bundle</label><select id="value-bundle" name="bundleCode"><option value="">Bundle catalogue will appear after provider approval</option></select><small>Live bundle names, prices and validity will be loaded from the approved VTU provider.</small></div>
+      <div class="value-field"><label for="value-network">Mobile network</label><select id="value-network" name="network" required disabled><option value="">Choose network</option><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="9mobile">9mobile</option></select></div>
+      <div class="value-field"><label for="value-phone">Recipient mobile number</label><input id="value-phone" name="phone" type="tel" disabled inputmode="tel" autocomplete="tel" maxlength="16" placeholder="08012345678" required><small>Enter a Nigerian mobile number. You can top up your own number or someone else's.</small></div>
+      <div id="airtime-fields" class="value-field"><label for="value-amount">Airtime amount (NGN)</label><input id="value-amount" name="amount" type="number" disabled inputmode="numeric" min="50" max="500000" step="1" placeholder="e.g. 1000"><small>Minimum ₦50. Maximum ₦500,000.</small></div>
+      <div id="data-fields" class="value-field" hidden><label for="value-bundle">Data bundle</label><select id="value-bundle" name="bundleCode" disabled><option value="">Choose a data bundle</option></select><small>Available bundles, prices and validity will be shown here.</small></div>
       <div class="value-summary"><span>Service fee</span><strong>To be confirmed</strong><span>Total</span><strong>Shown before payment</strong></div>
-      <button class="button button-primary value-submit" type="submit">Review request</button>
+      <button class="button button-primary value-submit" type="button" disabled>Coming soon</button>
       <p id="value-form-status" class="value-form-status" role="status" aria-live="polite"></p>
     </form>
     <section class="value-assurance"><h2>What happens next?</h2><ol><li>Choose the mobile network.</li><li>Enter the number you want to top up.</li><li>Select an airtime amount or data bundle and review the total.</li><li>Pay securely and receive your transaction confirmation.</li></ol></section>
