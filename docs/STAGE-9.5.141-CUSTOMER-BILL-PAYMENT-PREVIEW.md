@@ -10,3 +10,7 @@
 
 ## Not activated
 - No bill-payment API, provider credentials, payment request, schema migration or production deployment.
+
+- Added a provider-neutral, disabled bill-payment adapter with explicit input validation and a server-only fail-closed boundary.
+- Added Deno tests for electricity, TV and internet request validation, invalid references/amounts and the unavailable-provider response.
+- Expanded the shared JavaScript syntax check to include the customer folder and added the bill adapter test to the shared test suite.
