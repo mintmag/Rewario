@@ -1,5 +1,5 @@
 import { getVerifiedUser } from "/js/auth.js";
-import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrderIdempotencyKey } from "/js/services/surprise.service.js";
+import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrderIdempotencyKey, calculatePhysicalCardPricePreview } from "/js/services/surprise.service.js";
 import { bindMessageStudio } from "/js/message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
 import { uploadServiceMediaRecording } from "/js/services/media.service.js";
@@ -15,7 +15,7 @@ const mediaUploadStatus = document.querySelector("#surprise-media-upload-status"
 const mediaRetryButton = document.querySelector("#surprise-media-retry");
 let catalogue = null;
 let pendingMediaOrderId = null;
-let orderDraftCreated = false;
+let orderDraftCreated = false;\nlet pricePreviewLoaded = false;
 
 bindMessageStudio({
   messageInput: document.querySelector("#surprise-card-message"),
@@ -87,7 +87,43 @@ mediaRetryButton?.addEventListener("click", async () => {
   }
 });
 
-function buildPayload() {
+
+async function showPricePreview(orderId, button, panel) {
+  button.disabled = true;
+  button.textContent = "Calculating…";
+  panel.replaceChildren();
+  try {
+    const quote = await calculatePhysicalCardPricePreview(orderId);
+    const heading = document.createElement("strong");
+    heading.textContent = "Your price preview";
+    const total = document.createElement("p");
+    total.className = "surprise-price-preview-total";
+    total.textContent = new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(quote.totalAmountMinor) / 100);
+    const validity = document.createElement("p");
+    validity.textContent = "This preview is valid until " + new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(quote.validUntil)) + ".";
+    const lines = document.createElement("ul");
+    for (const line of quote.lines || []) {
+      const item = document.createElement("li");
+      item.textContent = line.label + ": " + new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(line.amountMinor) / 100);
+      lines.append(item);
+    }
+    const note = document.createElement("p");
+    note.textContent = "Payment is not available yet. Rewario will confirm the order and payment arrangements before production.";
+    panel.append(heading, total, validity, lines, note);
+    pricePreviewLoaded = true;
+    button.textContent = "Refresh price preview";
+    announce("Your physical card price preview is ready.");
+  } catch (error) {
+    const message = document.createElement("p");
+    message.textContent = error?.message || "A price preview is not available yet. Rewario will confirm the full price before payment.";
+    panel.append(message);
+    button.textContent = "Try price preview again";
+    announce("Your card details are saved. The full price will be confirmed before payment.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+\nfunction buildPayload() {
   const data = new FormData(form);
   const contactPreference = String(data.get("recipientContactPreference") || "no_advance_call");
   const authorised = data.get("recipientContactAuthorised") === "on";
@@ -138,7 +174,7 @@ form.addEventListener("submit", async event => {
     const heading = document.createElement("strong"); heading.textContent = "Your card details are saved";
     const reference = document.createElement("p"); reference.textContent = "Reference: " + String(order.order_reference || "Pending reference");
     const explanation = document.createElement("p"); explanation.textContent = "We will confirm your chosen design, delivery details and full price before you pay.";
-    result.append(heading, reference, explanation);
+    result.append(heading, reference, explanation);\n    const quoteButton = document.createElement("button"); quoteButton.type = "button"; quoteButton.className = "button button-secondary"; quoteButton.textContent = "View price preview";\n    const quotePanel = document.createElement("div"); quotePanel.className = "surprise-price-preview"; quotePanel.setAttribute("aria-live", "polite");\n    quoteButton.addEventListener("click", () => void showPricePreview(order.order_id, quoteButton, quotePanel));\n    result.append(quoteButton, quotePanel);
     if (recording) {
       try {
         await attachSurpriseRecording(order.order_id);
