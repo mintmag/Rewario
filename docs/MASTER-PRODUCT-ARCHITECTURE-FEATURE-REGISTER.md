@@ -600,3 +600,9 @@ The approved implementation order is now code-first: complete the application fo
 - Access requires global `manage_regional_support` permission; endpoint reads are rate-limited and bounded.
 - The page is read-only pending a separate audited regional settings mutation workflow.
 - See `docs/STAGE-9.5.164-REGIONAL-SUPPORT-ADMIN-WORKSPACE.md`.
+
+
+## 52. Corporate gifting customer workspace — Stage 9.5.165
+- Added a private business workspace for owned/member corporate accounts, approved brand profiles and campaign history.
+- Eligible members of active verified accounts can create audited, idempotent campaign drafts; drafts are not approved, funded or sent.
+- See `docs/STAGE-9.5.165-CORPORATE-GIFTING-CUSTOMER-WORKSPACE.md`.
