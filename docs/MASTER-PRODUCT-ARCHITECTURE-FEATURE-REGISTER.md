@@ -429,3 +429,18 @@ The approved implementation order is now code-first: complete the application fo
 - Removed customer-facing references to supplier identities and procurement, browser-tab memory, local capture internals, backend/API readiness, provider integration work, technical ledgers and internal service-planning language.
 - Unavailable services are labelled plainly and actions that cannot complete a transaction are disabled. Technical failures should be logged internally and translated into useful customer messages.
 - The editorial rule is documented in `docs/PUBLIC-FACING-COPY-STANDARD.md` and applies to future pages, emails, notifications, receipts and documents.
+
+
+## 34. Distinct business relationships and The Rewario Network
+
+- Stage 9.5.146 formalises four separate business relationship roles: **suppliers**, **redemption merchants**, **service partners** and **logistics partners**. A legal business may hold multiple approved roles, but each role retains separate due diligence, agreements, permissions, operational records and settlement/fulfilment rules.
+- Suppliers provide products for Rewario's unified Marketplace and physical Surprise procurement. Supplier submissions, quotes, procurement costs, purchase orders, goods receiving, quality checks, disputes and supplier settlements remain private operational workflows.
+- Redemption merchants accept and fulfil eligible digital gift redemptions through approved stores/locations. Merchant offers, locations, eligibility, verification, redemption and settlement remain distinct from supplier procurement.
+- Service partners provide separately approved giftable services such as travel, mobility, accommodation, events and experiences. A coming-soon service page is not evidence of a live provider relationship or bookable service.
+- Logistics partners provide contracted transportation and delivery. Courier-company and rider access is scoped to assigned delivery jobs, parcels, chain-of-custody events and proof of delivery.
+- One company may be both supplier and merchant, or hold another approved combination. Multi-role status must not merge permissions or automatically confer access to another role.
+- The sender's physical Marketplace purchase follows Rewario-controlled review, quote, payment, procurement approval, supplier fulfilment to Rewario/designated receiving point, goods receipt/quality checks, premium packaging and delivery. Direct supplier-to-recipient fulfilment is not the default.
+- Digital gift redemption remains a separate flow: recipient chooses eligible value redemption, merchant verifies fulfilment, and Rewario settles under the merchant agreement.
+- The homepage footer now reserves a **The Rewario Network** logo area with distinct categories for suppliers, redemption merchants, service partners and delivery partners. The area remains hidden while there are no approved public entries. Only active relationships with express permission for logo/name/link publication may appear; no prospect, pending company or unapproved logo is displayed.
+- Detailed boundaries, customer journeys, role separation, public-display consent and acceptance requirements are in `docs/REWARIO-BUSINESS-RELATIONSHIP-MODEL-AND-NETWORK.md`.
+- Implementation status: initial footer structure and permission-gated renderer are in place with an empty approved-logo list. A dynamic authorised directory and admin management controls are subsequent stages. No real company affiliation or provider availability is claimed.
