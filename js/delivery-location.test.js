@@ -106,5 +106,6 @@ Deno.test("physical card price preview uses only server-owned prices and sender-
   if (!pricePreviewEndpoint.includes('order.order_status !== "draft"') || !pricePreviewEndpoint.includes('order.payment_status !== "unpaid"')) throw new Error("Price preview must only apply to unpaid order drafts.");
   if (!pricePreviewEndpoint.includes("calculateSurpriseCardPrice") || !pricePreviewEndpoint.includes("SURPRISE_PRICE_COMPONENTS")) throw new Error("Trusted price calculation engine is not connected.");
   if (pricePreviewEndpoint.includes("body.total_amount_minor") || pricePreviewEndpoint.includes("body.price")) throw new Error("Client-submitted prices must never be trusted.");
-  if (!/\\[functions\\.calculate-order-price\\]\\s+verify_jwt = true/.test(config)) throw new Error("Price preview endpoint must require JWT authentication.");
+  const priceConfigStart = config.indexOf("[functions.calculate-order-price]");
+  if (priceConfigStart < 0 || !config.slice(priceConfigStart, priceConfigStart + 100).includes("verify_jwt = true")) throw new Error("Price preview endpoint must require JWT authentication.");
 });
