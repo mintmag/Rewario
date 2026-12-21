@@ -387,3 +387,11 @@ The approved implementation order is now code-first: complete the application fo
 - The preview is local-only. It does not validate a provider account, contact an external provider, collect money, settle a bill or display a false success state.
 - Provider catalogue, service-area checks, account-name verification, pricing/fees, payment, fulfilment, receipts, reconciliation, reversal and support integration remain awaiting partner approval and later server-side implementation.
 - Bill payments remain separate from airtime/data top-ups, Rewario Credit, gift redemption value and rewards points.
+
+
+## 29. Bill-payment provider boundary and customer-code verification
+
+- Stage 9.5.141 adds a provider-neutral bill-payment request validator for electricity, television and internet services. It validates category-specific reference fields, electricity meter type, package identifiers and bounded NGN amounts.
+- The bill adapter is server-only and fails closed while the bill provider registry remains disabled. No browser-to-biller API call is permitted.
+- Shared CI now syntax-checks JavaScript under the customer folder and runs dedicated bill-adapter tests for valid input, invalid input and the disabled-provider boundary.
+- The bill-payment preview is a user-interface contract, not a live biller integration. Provider selection, account verification, quote/fees, payment, fulfilment and reconciliation remain deferred until partner approval.
