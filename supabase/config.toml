@@ -244,3 +244,7 @@ verify_jwt = true
 # Permission-protected read-only pricing governance workspace.
 [functions.admin-pricing]
 verify_jwt = true
+
+# Permission-protected regional support administration workspace.
+[functions.admin-regional-settings]
+verify_jwt = true
