@@ -8,13 +8,14 @@ import { getUserRateLimitIdentifier, requireRateLimit } from "../_shared/rate-li
 import { createdResponse, successResponse } from "../_shared/response.ts";
 import { assertAllowedKeys, assertObject, parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 
-const POLICY = { name: "admin-pricing-change", limit: 12, windowSeconds: 900 };
+const READ_POLICY = { name: "admin-pricing-change-read", limit: 60, windowSeconds: 900 };
+const WRITE_POLICY = { name: "admin-pricing-change-write", limit: 12, windowSeconds: 900 };
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
   await requirePermission(user.id, "manage_pricing", service, { scopeType: "global", scopeId: "*" });
-  await requireRateLimit({ policy: POLICY, identifier: getUserRateLimitIdentifier(user.id), store: createSupabaseRateLimitStore(service) });
+  await requireRateLimit({ policy: request.method === "GET" ? READ_POLICY : WRITE_POLICY, identifier: getUserRateLimitIdentifier(user.id), store: createSupabaseRateLimitStore(service) });
 
   if (request.method === "GET") {
     const { data, error } = await service.from("pricing_rule_change_requests")
