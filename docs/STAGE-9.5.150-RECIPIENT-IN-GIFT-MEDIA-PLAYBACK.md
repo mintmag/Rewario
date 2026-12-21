@@ -7,7 +7,7 @@
 - The function confirms that the gift reference belongs to that reveal session and that the gift is in a revealed lifecycle state.
 - Only active media attachments for that exact digital gift are considered.
 - Only private media objects in Rewario's gift-media bucket are eligible. Deleted, flagged or rejected media is not returned.
-- The server creates short-lived signed playback URLs (five minutes). It does not return storage paths or public URLs.
+- The server creates short-lived signed playback URLs (ten minutes). It does not return storage paths or public URLs.
 - Each authorised playback URL issuance is recorded in `media_access_events`.
 - Added inline audio and video players to the recipient's revealed gift card. The recipient presses play in the page; no download is required and media does not autoplay.
 - The reveal bearer token remains in page memory only. It is not written to localStorage, sessionStorage, a URL, or analytics.
