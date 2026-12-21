@@ -16,6 +16,14 @@ This register is additive to the existing migrations, Edge Functions, UI and sta
 5. Shared capabilities (message creation, media, identity, notifications, support, rewards, admin and audit) must be reusable without collapsing the distinct service workflows.
 6. No cryptocurrency, coin, token, wallet tokenisation or token-based rewards in the current Rewario product. Rewario Credit, Rewario Points and any future separately approved financial product must never be conflated.
 
+## 1.1 Shared media storage and lifecycle (binding)
+
+- Voice and video are recorded or selected directly on the sender's device and attached without a download-and-reupload step.
+- Actual media binaries are stored in private object storage, never as PostgreSQL blobs. PostgreSQL stores metadata, ownership, consent, attachment and storage references only.
+- Playback is inline in the recipient experience after the appropriate gift reveal authorisation; access URLs are short-lived and private.
+- Incomplete uploads receive an expiry. Cleanup may remove only expired, unattached incomplete uploads; it must not delete active attachments or media still required for a gift obligation.
+- Completed-media retention must be explicitly governed by approved lifecycle, support, dispute and legal-hold rules before automatic deletion is enabled.
+
 ## 2. Rewario Gifts — complete digital value-gifting journey
 
 ### 2.1 Sender journey
