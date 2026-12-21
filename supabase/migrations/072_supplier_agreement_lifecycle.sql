@@ -17,6 +17,90 @@ VALUES
   ('super_admin', 'terminate_supplier_agreements')
 ON CONFLICT (role_key, permission_key) DO NOTHING;
 
+ALTER TABLE public.supplier_activity_events
+  DROP CONSTRAINT IF EXISTS supplier_activity_events_event_type_check;
+ALTER TABLE public.supplier_activity_events
+  ADD CONSTRAINT supplier_activity_events_event_type_check CHECK (event_type IN (
+    'supplier_created','verification_case_opened','verification_submitted','verification_decided',
+    'agreement_issued','agreement_signed','agreement_expired','agreement_terminated',
+    'supplier_activated','supplier_suspended','supplier_terminated',
+    'member_invited','member_joined','member_revoked','offer_submitted','offer_updated','offer_reviewed',
+    'product_submitted','product_reviewed','catalogue_imported','catalogue_sync',
+    'verification_evidence_uploaded','verification_evidence_reviewed'
+  ));
+
+CREATE OR REPLACE FUNCTION private.record_supplier_agreement_activity()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_actor UUID;
+  v_event TEXT;
+BEGIN
+  IF TG_OP='INSERT' THEN
+    v_actor:=NEW.issued_by_admin_user_id;
+    v_event:='agreement_issued';
+  ELSIF NEW.agreement_status IS DISTINCT FROM OLD.agreement_status THEN
+    IF NEW.agreement_status='signed' THEN
+      v_actor:=NEW.verified_by_admin_user_id; v_event:='agreement_signed';
+    ELSIF NEW.agreement_status='expired' THEN
+      v_actor:=NEW.expired_by_admin_user_id; v_event:='agreement_expired';
+    ELSIF NEW.agreement_status='terminated' THEN
+      v_actor:=NEW.terminated_by_admin_user_id; v_event:='agreement_terminated';
+    END IF;
+  END IF;
+  IF v_event IS NOT NULL AND v_actor IS NOT NULL THEN
+    INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+    VALUES(NEW.supplier_id,v_actor,v_event,'agreement',NEW.id,
+      jsonb_build_object('agreement_reference',NEW.agreement_reference,'agreement_status',NEW.agreement_status));
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION private.record_supplier_agreement_activity() FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS supplier_agreement_activity_audit ON public.supplier_agreements;
+CREATE TRIGGER supplier_agreement_activity_audit
+AFTER INSERT OR UPDATE OF agreement_status ON public.supplier_agreements
+FOR EACH ROW EXECUTE FUNCTION private.record_supplier_agreement_activity();
+
+CREATE OR REPLACE FUNCTION private.record_supplier_status_activity()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE v_event TEXT;
+BEGIN
+  IF NEW.supplier_status IS DISTINCT FROM OLD.supplier_status THEN
+    IF NEW.supplier_status='active' THEN v_event:='supplier_activated';
+    ELSIF NEW.supplier_status='suspended' THEN v_event:='supplier_suspended';
+    ELSIF NEW.supplier_status='terminated' THEN v_event:='supplier_terminated';
+    END IF;
+    IF v_event IS NOT NULL THEN
+      INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+      VALUES(NEW.id,COALESCE(
+        (SELECT verified_by_admin_user_id FROM public.supplier_agreements
+         WHERE supplier_id=NEW.id AND agreement_status='signed'
+         ORDER BY issued_at DESC LIMIT 1),
+        (SELECT terminated_by_admin_user_id FROM public.supplier_agreements
+         WHERE supplier_id=NEW.id AND agreement_status='terminated'
+         ORDER BY issued_at DESC LIMIT 1),
+        (SELECT auth.uid())
+      ),v_event,'supplier',NEW.id,
+        jsonb_build_object('supplier_status',NEW.supplier_status));
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION private.record_supplier_status_activity() FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS supplier_status_activity_audit ON public.suppliers;
+CREATE TRIGGER supplier_status_activity_audit
+AFTER UPDATE OF supplier_status ON public.suppliers
+FOR EACH ROW EXECUTE FUNCTION private.record_supplier_status_activity();
+
 CREATE TABLE IF NOT EXISTS public.supplier_agreements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   supplier_id UUID NOT NULL REFERENCES public.suppliers(id) ON DELETE RESTRICT,
