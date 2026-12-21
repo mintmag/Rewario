@@ -26,14 +26,14 @@
     <section class="value-hero">
       <p class="eyebrow">EVERYDAY VALUE, THE REWARIO WAY</p>
       <h1>Bill payments.</h1>
-      <p>Prepare an electricity, television or internet bill request in one place. Provider connections are awaiting approval.</p>
+      <p>Pay electricity, television and internet bills from one convenient place. Bill payments are coming soon.</p>
     </section>
     <div class="value-notice" role="status">
-      <strong>Partner integration pending</strong>
-      <span>This page is a non-transactional preview. It does not verify bill accounts, contact providers, collect payment or settle a bill.</span>
+      <strong>Coming soon</strong>
+      <span>We are preparing bill payments for electricity, TV subscriptions and internet services. You will be able to review your account details and total amount before confirming payment.</span>
     </div>
     <section class="bill-panel" aria-labelledby="bill-form-title">
-      <h2 id="bill-form-title">Prepare a bill request</h2>
+      <h2 id="bill-form-title">Services coming soon</h2>
       <form id="bill-preview-form" novalidate>
         <div class="value-field">
           <label for="bill-category">Bill category</label>
@@ -46,9 +46,9 @@
         <div class="value-field">
           <label for="bill-provider">Provider</label>
           <select id="bill-provider" required>
-            <option value="">Provider catalogue awaiting approval</option>
+            <option value="">Choose a provider</option>
           </select>
-          <small>Verified provider names and supported service areas will appear here after partner onboarding.</small>
+          <small>Supported providers will appear here when bill payments launch.</small>
         </div>
         <div class="value-field" id="meter-type-field">
           <label for="meter-type">Meter type</label>
@@ -61,25 +61,25 @@
         </div>
         <div class="value-field" id="package-field" hidden>
           <label for="bill-package">Subscription package</label>
-          <select id="bill-package" disabled><option value="">Packages awaiting provider catalogue</option></select>
+          <select id="bill-package" disabled><option value="">Choose a package</option></select>
         </div>
         <div class="value-field">
           <label for="bill-amount">Amount (NGN)</label>
           <input id="bill-amount" type="number" inputmode="numeric" min="100" max="5000000" step="1" placeholder="e.g. 5000" required>
-          <small>Final amount, applicable fees and provider limits will be confirmed before any future payment.</small>
+          <small>You will see the full amount and any applicable fees before you pay.</small>
         </div>
-        <button class="button button-primary value-submit" type="submit">Preview request</button>
+        <button class="button button-primary value-submit" type="button" disabled>Coming soon</button>
       </form>
       <div id="bill-preview" class="bill-preview" hidden aria-live="polite"></div>
       <p id="bill-preview-status" class="value-form-status" role="status" aria-live="polite"></p>
     </section>
     <section class="value-assurance">
-      <h2>Rewario bill-payment safeguards</h2>
+      <h2>How bill payment will work</h2>
       <ol>
-        <li>Provider and service-area availability will be checked before checkout.</li>
-        <li>Customer reference validation and any required account-name confirmation will happen before payment.</li>
-        <li>Fees and total payable will be displayed before the customer authorises payment.</li>
-        <li>Provider confirmation, reconciliation and reversal handling will prevent uncertain requests from being treated as successful.</li>
+        <li>Choose your bill type and service provider.</li>
+        <li>Enter your meter, decoder or account number.</li>
+        <li>Review your account details, amount and any fees.</li>
+        <li>Confirm payment and keep your receipt.</li>
       </ol>
     </section>
   </main>
