@@ -106,3 +106,12 @@ The form fields cover supplier price in NGN, minimum order quantity, stock posit
 The controls remain disabled until the tenant-scoped server workflow is complete. The next implementation must provide authenticated membership/capability checks, supplier ownership validation, product/variant validation, idempotent offer submission, append-only activity records, list/detail endpoints, controlled update/withdrawal, Rewario procurement review, maker-checker approval where required and audit. Direct table writes from the browser are prohibited.
 
 Existing catalogue schema includes supplier product offers and supplier product submissions. Before adding any schema change, inspect the full existing constraints, grants, RLS and indexes and reuse those tables rather than creating competing supplier catalogue tables.
+
+
+## 10. Supplier purchase-order visibility
+
+The supplier portal now has a read-only purchase-order view backed by a JWT-protected Edge Function. Each request requires an active membership for the selected supplier and checks the supplier's active, verified and signed-agreement state. Query scope is fixed to that supplier ID on the server.
+
+The returned projection is intentionally limited to the supplier's own purchase order reference/status, relevant lifecycle dates, currency and order lines (product snapshot, supplier SKU, quantities and agreed costs). It excludes internal metadata, customer information, delivery address snapshots, supplier contact snapshots and Rewario internal notes.
+
+This does not permit supplier order acknowledgement, confirmation, dispatch, invoice submission, claims, or direct database writes. Those operations require separate server-side transactional workflows, audit events and idempotency controls.
