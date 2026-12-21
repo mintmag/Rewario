@@ -102,7 +102,7 @@ if (form) {
     event.preventDefault();
     const submit = form.querySelector('button[type="submit"]');
     if (submit) submit.disabled = true;
-    announce("Creating your gift draft…");
+    announce("Saving your gift details…");
     try {
       const payload = buildPayload();
       const key = sessionStorage.getItem(DRAFT_KEY) || newGiftDraftIdempotencyKey();
@@ -124,7 +124,7 @@ if (form) {
           error.status !== 409 && error.status !== 429) {
         sessionStorage.removeItem(DRAFT_KEY);
       }
-      announce(error instanceof Error ? error.message : "Your gift draft could not be created.", "error");
+      announce("We couldn't save your gift details just now. Please try again or contact Rewario Support.", "error");
       if (submit) submit.disabled = false;
     }
   });
