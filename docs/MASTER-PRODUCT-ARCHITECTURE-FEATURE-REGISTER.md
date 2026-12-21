@@ -593,3 +593,10 @@ The approved implementation order is now code-first: complete the application fo
 - Backend access requires global `manage_pricing` permission and persistent rate limiting.
 - Pricing rule writes and activation remain separate until maker-checker governance is implemented; no prices are fabricated or seeded.
 - See `docs/STAGE-9.5.163-ADMIN-PRICING-GOVERNANCE-WORKSPACE.md`.
+
+
+## 51. Regional support administration — Stage 9.5.164
+- Added a private admin workspace and server endpoint for configured regional operating settings and support contacts.
+- Access requires global `manage_regional_support` permission; endpoint reads are rate-limited and bounded.
+- The page is read-only pending a separate audited regional settings mutation workflow.
+- See `docs/STAGE-9.5.164-REGIONAL-SUPPORT-ADMIN-WORKSPACE.md`.
