@@ -583,7 +583,7 @@ The approved implementation order is now code-first: complete the application fo
 
 
 ## 49. Rewario signature envelope artwork — Stage 9.5.162
-- Added a scalable premium closed-envelope SVG for the digital gift reveal journey, with the wine-red/champagne-gold/emerald brand treatment and a plain geometric wax seal.
+- Added premium envelope artwork for the digital gift reveal journey, with the official integrated ribbon-R centred in the champagne-gold and emerald wax seal. The standalone seal and both envelope illustrations reuse the approved logo path geometry; the mobile app icon remains separate.
 - Added the envelope to the recipient reveal page before PIN entry; the existing secure reveal and book-fold opening remain unchanged.
 - See `docs/STAGE-9.5.162-REWARIO-SIGNATURE-ENVELOPE-ARTWORK.md`.
 
