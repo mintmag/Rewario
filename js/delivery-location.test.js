@@ -41,3 +41,42 @@ Deno.test("regional support publishes only active explicitly public contacts", (
   }
   if (!config.includes("[functions.regional-support]\nverify_jwt = false")) throw new Error("Regional support gateway configuration is missing.");
 });
+
+
+import { getTravelGiftServiceStatus, validateTravelGiftRequest } from "./services/travel.service.js";
+import { getMobilityGiftServiceStatus, validateMobilityGiftRequest } from "./services/mobility.service.js";
+import { getGiftCircleServiceStatus } from "./services/gift-circle.service.js";
+import { getGiftThisServiceStatus, validateGiftThisRequest } from "./services/gift-this.service.js";
+import { getProviderStatus } from "./providers/provider-registry.js";
+
+Deno.test("travel requests are validated and remain disabled until an approved provider is configured", () => {
+  if (getTravelGiftServiceStatus().available) throw new Error("Travel gifting must remain closed without provider approval.");
+  const valid = validateTravelGiftRequest({ origin: "Abuja", destination: "Lagos", departureDate: "2027-01-10", passengerName: "Sample Traveller" });
+  if (valid.tripType !== "one_way" || valid.passengers !== 1) throw new Error("Travel defaults are incorrect.");
+  let rejected = false;
+  try { validateTravelGiftRequest({ origin: "Abuja", destination: "Lagos", departureDate: "2026-01-01", passengerName: "Sample Traveller" }); } catch { rejected = true; }
+  if (!rejected) throw new Error("Past travel dates must be rejected.");
+  if (getProviderStatus("travel").enabled) throw new Error("Travel provider must not be enabled by default.");
+});
+
+Deno.test("mobility gift requests validate Nigerian contact and bounded NGN value", () => {
+  if (getMobilityGiftServiceStatus().available) throw new Error("Mobility gifting must remain closed without provider approval.");
+  const valid = validateMobilityGiftRequest({ recipientPhone: "08012345678", pickupCity: "Abuja", destinationCity: "Kano", amountNaira: 5000 });
+  if (valid.recipientPhone !== "+2348012345678") throw new Error("Nigerian recipient number was not normalised.");
+  let rejected = false;
+  try { validateMobilityGiftRequest({ recipientPhone: "123", pickupCity: "Abuja", destinationCity: "Kano", amountNaira: 100 }); } catch { rejected = true; }
+  if (!rejected) throw new Error("Invalid mobility request must be rejected.");
+});
+
+Deno.test("Gift Circle remains explicitly deferred", () => {
+  if (getGiftCircleServiceStatus().available || getGiftCircleServiceStatus().status !== "deferred") throw new Error("Gift Circle must remain deferred.");
+});
+
+Deno.test("product gifting does not proceed without product-restricted redemption support", () => {
+  if (getGiftThisServiceStatus().available) throw new Error("Product gifting cannot be enabled before redemption restrictions exist.");
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  if (validateGiftThisRequest({ productId: id }).productId !== id) throw new Error("Valid product reference was not preserved.");
+  let rejected = false;
+  try { validateGiftThisRequest({ productId: "not-a-uuid" }); } catch { rejected = true; }
+  if (!rejected) throw new Error("Invalid product reference must be rejected.");
+});
