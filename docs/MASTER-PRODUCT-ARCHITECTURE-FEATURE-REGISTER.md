@@ -395,3 +395,11 @@ The approved implementation order is now code-first: complete the application fo
 - The bill adapter is server-only and fails closed while the bill provider registry remains disabled. No browser-to-biller API call is permitted.
 - Shared CI now syntax-checks JavaScript under the customer folder and runs dedicated bill-adapter tests for valid input, invalid input and the disabled-provider boundary.
 - The bill-payment preview is a user-interface contract, not a live biller integration. Provider selection, account verification, quote/fees, payment, fulfilment and reconciliation remain deferred until partner approval.
+
+
+## 30. Shared Rewario Message Studio
+
+- Stage 9.5.142 extracts the AI Message Studio interaction into one reusable browser module used by digital Gifts and physical Surprises. The same module is designed to be reused by Corporate gifting when that portal is implemented.
+- The shared binder supports message generation and refinement through the existing authenticated message service, preserves the sender's ability to edit the result, and always permits user-written messages.
+- A standalone customer Message Studio page provides occasion, tone, relationship, length and key-point controls, a writable message area and a copy action for reuse across gifting journeys.
+- Voice/video capture remains local-only; secure media upload and attachment are not activated. AI generation remains subject to the disabled provider approval/configuration boundary.
