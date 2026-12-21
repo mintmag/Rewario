@@ -76,3 +76,26 @@ Deno.test("recipient gift reveal presents a book-fold card only after successful
   assertIncludes(styles, '@media (prefers-reduced-motion: reduce)', "reduced-motion fallback");
   assertIncludes(styles, '.bookfold-open-card.is-open .bookfold-cover', "book-fold cover opening transition");
 });
+
+
+Deno.test("service-media recipient route verifies access before rendering inline playback", async () => {
+  const [html, script, styles, worker] = await Promise.all([
+    read("../recipient/service-media.html"),
+    read("../js/service-media.js"),
+    read("../css/service-media.css"),
+    read("../service-worker.js"),
+  ]);
+  assertIncludes(html, 'name="robots" content="noindex, nofollow"', "private recipient route indexing");
+  assertIncludes(html, 'id="service-media-request-form"', "recipient reference request form");
+  assertIncludes(html, 'id="service-media-verify-form"', "recipient OTP verification form");
+  assertIncludes(html, 'id="service-media-player-list"', "inline media player container");
+  assertIncludes(script, 'invoke("request-service-media-access"', "recipient code request");
+  assertIncludes(script, 'invoke("verify-service-media-access"', "recipient code verification");
+  assertIncludes(script, 'invoke("recipient-service-media"', "authorised media playback");
+  assertIncludes(script, 'media.controls = true;', "native inline media controls");
+  assertIncludes(script, 'window.addEventListener("pagehide"', "clear access token when leaving");
+  assertExcludes(script, 'localStorage', "persistent browser storage for recipient access");
+  assertExcludes(script, 'sessionStorage', "session browser storage for recipient access");
+  assertIncludes(worker, 'url.pathname.startsWith("/recipient/")', "recipient pages remain network-only");
+  assertIncludes(styles, ".service-media-player-list", "responsive inline media presentation");
+});
