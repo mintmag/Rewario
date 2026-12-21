@@ -1,39 +1,93 @@
-/**
- * Rewario Gift media upload boundary.
- * Local capture is separate from secure upload. Upload stays disabled until
- * private storage, consent, retention and media-safety controls are ready.
- */
-const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
+import { getSupabaseClient } from "../supabase.js";
+import { invokeAuthenticatedFunction } from "./edge-functions.js";
+
+const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
+const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
 const ALLOWED_MEDIA_TYPES = new Set([
-  "audio/webm", "audio/ogg", "audio/mp4", "video/webm", "video/mp4"
+  "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg",
+  "video/webm", "video/mp4", "video/quicktime"
 ]);
 
 export function getGiftMediaUploadStatus() {
   return Object.freeze({
-    status: "awaiting_secure_storage",
-    enabled: false,
-    maxBytes: MAX_RECORDING_BYTES,
+    status: "private_storage_upload",
+    enabled: true,
+    maxAudioBytes: AUDIO_MAX_BYTES,
+    maxVideoBytes: VIDEO_MAX_BYTES,
     allowedMediaTypes: [...ALLOWED_MEDIA_TYPES]
   });
 }
 
 export function validateGiftMediaRecording(blob) {
-  if (!(blob instanceof Blob) || blob.size <= 0 || blob.size > MAX_RECORDING_BYTES) {
-    throw new TypeError("The recording must be non-empty and no larger than 25 MB.");
+  if (!(blob instanceof Blob) || blob.size <= 0) {
+    throw new TypeError("Choose a non-empty voice or video recording.");
   }
   const type = String(blob.type || "").split(";")[0].toLowerCase();
   if (!ALLOWED_MEDIA_TYPES.has(type)) {
-    throw new TypeError("This recording format is not supported for Rewario Gifts.");
+    throw new TypeError("This recording format is not supported by Rewario.");
   }
-  return Object.freeze({ size: blob.size, mediaType: type });
+  const maxBytes = type.startsWith("audio/") ? AUDIO_MAX_BYTES : VIDEO_MAX_BYTES;
+  if (blob.size > maxBytes) {
+    throw new TypeError(type.startsWith("audio/")
+      ? "Voice messages must be no larger than 25 MB."
+      : "Video messages must be no larger than 100 MB.");
+  }
+  return Object.freeze({
+    size: blob.size,
+    mediaType: type.startsWith("audio/") ? "audio" : "video",
+    mimeType: type
+  });
 }
 
-export async function uploadGiftMediaRecording(blob) {
-  validateGiftMediaRecording(blob);
-  const error = new Error(
-    "Secure gift-media upload is not available yet. Your recording has not been uploaded or attached to the gift."
+export async function uploadGiftMediaRecording(blob, giftId, options = {}) {
+  const file = validateGiftMediaRecording(blob);
+  if (typeof giftId !== "string" || !/^[0-9a-f-]{36}$/i.test(giftId)) {
+    throw new TypeError("A valid gift reference is required.");
+  }
+  if (options.sharingConsent !== true) {
+    throw new TypeError("Please confirm that you have permission to share this recording.");
+  }
+
+  const client = getSupabaseClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  if (sessionError || !accessToken) {
+    throw new Error("Please sign in again before adding your recording.");
+  }
+
+  const extension = file.mimeType.includes("mp4")
+    ? (file.mediaType === "audio" ? "m4a" : "mp4")
+    : file.mimeType.includes("ogg") ? "ogg"
+    : file.mimeType.includes("quicktime") ? "mov" : "webm";
+  const fileName = `rewario-${file.mediaType}-message.${extension}`;
+
+  const upload = await invokeAuthenticatedFunction("upload-gift-media", {
+    action: "create",
+    gift_id: giftId,
+    mime_type: file.mimeType,
+    size_bytes: file.size,
+    file_name: fileName,
+    sharing_consent: true
+  });
+  if (!upload?.bucket || !upload?.path || !upload?.upload_token ||
+      !upload?.confirmation_token || !upload?.media_id) {
+    throw new Error("Your recording could not be prepared for upload.");
+  }
+
+  const stored = await client.storage.from(upload.bucket).uploadToSignedUrl(
+    upload.path,
+    upload.upload_token,
+    blob,
+    { contentType: file.mimeType, upsert: false }
   );
-  error.code = "GIFT_MEDIA_STORAGE_NOT_CONFIGURED";
-  error.status = "unavailable";
-  throw error;
+  if (stored.error) {
+    throw new Error("Your recording could not be uploaded. Please try again.");
+  }
+
+  const completed = await invokeAuthenticatedFunction("upload-gift-media", {
+    action: "complete",
+    media_id: upload.media_id,
+    confirmation_token: upload.confirmation_token
+  });
+  return completed;
 }
