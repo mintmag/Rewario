@@ -189,3 +189,7 @@ verify_jwt = true
 # Independent maker-checker supplier verification decisions.
 [functions.admin-supplier-verification-decisions]
 verify_jwt = true
+
+# Private supplier agreement issuance, signature verification and activation gates.
+[functions.admin-supplier-agreements]
+verify_jwt = true
