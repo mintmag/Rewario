@@ -58,6 +58,7 @@ async function load(append = false) {
         const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";
         decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);
       }
+      const agreementButton = document.createElement("button"); agreementButton.type = "button"; agreementButton.className = "admin-button admin-button--secondary"; agreementButton.textContent = "Agreement"; agreementButton.addEventListener("click", () => openSupplierAgreement(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), agreementButton);
       tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
@@ -332,3 +333,88 @@ decisionForm.addEventListener("submit",async event=>{
   finally { submit.disabled=false; }
 });
 document.querySelector("#supplier-decision-close").addEventListener("click",()=>{decisionPanel.hidden=true;activeDecisionCaseId="";decisionProposals.replaceChildren();});
+
+
+const supplierAgreementPanel = document.querySelector("#supplier-agreement-panel");
+const supplierAgreementStatus = document.querySelector("#supplier-agreement-status");
+const supplierAgreementIssueForm = document.querySelector("#supplier-agreement-issue-form");
+const supplierAgreementSignedForm = document.querySelector("#supplier-agreement-signed-form");
+const supplierAgreementList = document.querySelector("#supplier-agreement-list");
+let activeAgreementSupplierId = "", issuedAgreementKey = "", issuedAgreementFingerprint = "", signedAgreementKey = "", signedAgreementFingerprint = "";
+function announceSupplierAgreement(message, kind="info") {
+  supplierAgreementStatus.textContent=message; supplierAgreementStatus.dataset.kind=kind; supplierAgreementStatus.hidden=!message;
+}
+async function supplierAgreementRequest(action, body) {
+  const response=await fetch(new URL("/functions/v1/admin-supplier-agreements",config.supabaseUrl),{
+    method:"POST",headers:{Authorization:"Bearer "+await getToken(),"Content-Type":"application/json","X-Rewario-Action":action,Accept:"application/json"},
+    body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  const result=await response.json();
+  if(!response.ok||result?.success!==true) throw new Error(result?.message||"Supplier agreement action failed.");
+  return result;
+}
+async function openSupplierAgreement(supplierId,label) {
+  activeAgreementSupplierId=supplierId;
+  document.querySelector("#supplier-agreement-summary").textContent=label+" · "+supplierId;
+  supplierAgreementPanel.hidden=false; supplierAgreementPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  await loadSupplierAgreements();
+}
+async function loadSupplierAgreements() {
+  if(!activeAgreementSupplierId)return;
+  announceSupplierAgreement("Loading private supplier agreement records…");
+  try {
+    const url=new URL("/functions/v1/admin-supplier-agreements",config.supabaseUrl);url.searchParams.set("supplierId",activeAgreementSupplierId);
+    const response=await fetch(url.href,{headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
+    const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Agreement register unavailable.");
+    const data=payload.data, caps=data.capabilities||{};
+    supplierAgreementIssueForm.hidden=!caps.canManage||data.supplier.verificationStatus!=="verified"||!["pending","inactive"].includes(data.supplier.supplierStatus)||!["not_signed","expired"].includes(data.supplier.agreementStatus);
+    supplierAgreementSignedForm.hidden=!caps.canManage;
+    const select=document.querySelector("#supplier-agreement-signed-target");select.replaceChildren();
+    for(const a of data.agreements.filter(x=>x.status==="issued")){const option=document.createElement("option");option.value=a.id;option.textContent=a.reference+" · "+a.version;select.append(option);}
+    supplierAgreementSignedForm.hidden=supplierAgreementSignedForm.hidden||select.options.length===0;
+    supplierAgreementList.replaceChildren();
+    if(!data.agreements.length){const p=document.createElement("p");p.textContent="No supplier agreements recorded.";supplierAgreementList.append(p);}
+    for(const a of data.agreements){
+      const card=document.createElement("article");card.className="supplier-evidence-item";
+      const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
+      const title=document.createElement("strong");title.textContent=a.reference+" · "+a.version;
+      const state=document.createElement("span");state.className="supplier-state";state.dataset.state=a.status;state.textContent=a.status.replaceAll("_"," ");
+      heading.append(title,state);
+      const meta=document.createElement("p");meta.textContent="Issued "+new Date(a.issuedAt).toLocaleDateString()+" · Expiry "+(a.expiresAt?new Date(a.expiresAt).toLocaleDateString():"Not specified")+(a.signerName?" · Signatory "+a.signerName:"");
+      card.append(heading,meta);
+      if(a.issuedDownloadUrl){const link=document.createElement("a");link.href=a.issuedDownloadUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Download issued PDF (60-second link)";card.append(link);}
+      if(a.signedDownloadUrl){const link=document.createElement("a");link.href=a.signedDownloadUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Download signed PDF (60-second link)";card.append(link);}
+      const actions=document.createElement("div");actions.className="supplier-form-actions";
+      const addAction=(label,action,body,allowed)=>{if(!allowed)return;const b=document.createElement("button");b.type="button";b.className="admin-button admin-button--secondary";b.textContent=label;b.addEventListener("click",async()=>{try{const note=document.querySelector("#supplier-agreement-note").value.trim();if(["verify-signed","terminate"].includes(action)&&note.length<10){announceSupplierAgreement("Enter a reason of at least 10 characters first.","error");return;}await supplierAgreementRequest(action,body(note));announceSupplierAgreement("Supplier agreement action recorded. Refreshing the register.");await loadSupplierAgreements();offset=0;await load(false);}catch(e){announceSupplierAgreement(e instanceof Error?e.message:"Agreement action failed.","error");}});actions.append(b);};
+      addAction("Verify signed copy","verify-signed",note=>({agreementId:a.id,note}),caps.canVerify&&a.status==="signed_copy_received");
+      addAction("Activate supplier","activate",()=>({supplierId:activeAgreementSupplierId}),caps.canActivate&&a.status==="signed"&&data.supplier.supplierStatus!=="active");
+      addAction("Expire agreement","expire",()=>({agreementId:a.id}),caps.canManage&&a.status!=="expired"&&a.expiresAt&&Date.parse(a.expiresAt)<=Date.now());
+      addAction("Terminate agreement","terminate",note=>({agreementId:a.id,note}),caps.canTerminate&&["issued","signed_copy_received","signed"].includes(a.status));
+      card.append(actions);supplierAgreementList.append(card);
+    }
+    announceSupplierAgreement("Private agreement history loaded. Supplier activation remains separately controlled.");
+  }catch(e){announceSupplierAgreement(e instanceof Error?e.message:"Supplier agreement history unavailable.","error");}
+}
+async function uploadSupplierAgreement(kind,form) {
+  const issued=kind==="issued_document",file=document.querySelector(issued?"#supplier-agreement-issued-file":"#supplier-agreement-signed-file").files?.[0];
+  if(!file||file.size<1||file.size>15*1024*1024){announceSupplierAgreement("Choose a PDF no larger than 15 MB.","error");return;}
+  const meta=issued?{supplierId:activeAgreementSupplierId,version:document.querySelector("#supplier-agreement-version").value.trim(),template:document.querySelector("#supplier-agreement-template").value.trim(),expiry:document.querySelector("#supplier-agreement-expiry").value,fileName:file.name,size:file.size,modified:file.lastModified}:{supplierId:activeAgreementSupplierId,agreementId:document.querySelector("#supplier-agreement-signed-target").value,signerName:document.querySelector("#supplier-agreement-signer-name").value.trim(),signerTitle:document.querySelector("#supplier-agreement-signer-title").value.trim(),signerEmail:document.querySelector("#supplier-agreement-signer-email").value.trim().toLowerCase(),signedOn:document.querySelector("#supplier-agreement-signed-on").value,authority:document.querySelector("#supplier-agreement-authority").checked,fileName:file.name,size:file.size,modified:file.lastModified};
+  const fingerprint=JSON.stringify(meta);let key;
+  if(issued){if(!issuedAgreementKey||issuedAgreementFingerprint!==fingerprint){issuedAgreementKey=crypto.randomUUID();issuedAgreementFingerprint=fingerprint;}key=issuedAgreementKey;}
+  else{if(!signedAgreementKey||signedAgreementFingerprint!==fingerprint){signedAgreementKey=crypto.randomUUID();signedAgreementFingerprint=fingerprint;}key=signedAgreementKey;}
+  const button=form.querySelector('button[type="submit"]');button.disabled=true;announceSupplierAgreement("Validating and securely uploading agreement PDF…");
+  try{
+    const headers={Authorization:"Bearer "+await getToken(),"Content-Type":"application/pdf","X-Rewario-Action":issued?"upload-issued":"upload-signed","X-Supplier-Id":activeAgreementSupplierId,"X-File-Name":encodeURIComponent(file.name),"Idempotency-Key":key,Accept:"application/json"};
+    if(issued){headers["X-Agreement-Version"]=meta.version;headers["X-Template-Reference"]=meta.template;if(meta.expiry){const [y,m,d]=meta.expiry.split("-").map(Number);headers["X-Agreement-Expires-At"]=new Date(y,m-1,d,23,59,59).toISOString();}}
+    else{headers["X-Agreement-Id"]=meta.agreementId;headers["X-Signer-Name"]=meta.signerName;headers["X-Signer-Title"]=meta.signerTitle;headers["X-Signer-Email"]=meta.signerEmail;headers["X-Signed-On"]=meta.signedOn;headers["X-Signer-Authority-Confirmed"]=meta.authority?"true":"false";}
+    const response=await fetch(new URL("/functions/v1/admin-supplier-agreements",config.supabaseUrl),{method:"POST",headers,body:file,cache:"no-store",credentials:"omit",redirect:"error"});
+    const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Agreement upload failed.");
+    if(issued){issuedAgreementKey="";issuedAgreementFingerprint="";}else{signedAgreementKey="";signedAgreementFingerprint="";}
+    form.reset();announceSupplierAgreement(payload.message||"Agreement document recorded.");await loadSupplierAgreements();
+  }catch(e){announceSupplierAgreement(e instanceof Error?e.message:"Agreement upload failed. Retry with the same file and details.","error");}
+  finally{button.disabled=false;}
+}
+supplierAgreementIssueForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("issued_document",supplierAgreementIssueForm);});
+supplierAgreementSignedForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("signed_copy",supplierAgreementSignedForm);});
+document.querySelector("#supplier-agreement-refresh").addEventListener("click",loadSupplierAgreements);
+document.querySelector("#supplier-agreement-close").addEventListener("click",()=>{supplierAgreementPanel.hidden=true;activeAgreementSupplierId="";supplierAgreementList.replaceChildren();});
