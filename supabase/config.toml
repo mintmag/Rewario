@@ -214,3 +214,8 @@ verify_jwt = true
 # issued after the sender-shared reveal PIN has been verified.
 [functions.recipient-gift-media]
 verify_jwt = false
+
+# Internal cleanup of expired, incomplete gift-media uploads. The worker requires
+# MEDIA_CLEANUP_SECRET and is intentionally not scheduled by this configuration.
+[functions.cleanup-expired-gift-media]
+verify_jwt = false
