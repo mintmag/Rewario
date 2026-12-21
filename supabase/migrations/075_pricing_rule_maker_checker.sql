@@ -47,7 +47,7 @@ DECLARE
   v_component_id UUID;
   v_count INTEGER := 0;
 BEGIN
-  IF p_requested_by IS NULL OR jsonb_typeof(p_proposed_rule) <> 'object' THEN
+  IF p_requested_by IS NULL OR p_proposed_rule IS NULL OR jsonb_typeof(p_proposed_rule) <> 'object' THEN
     RAISE EXCEPTION 'INVALID_PRICING_PROPOSAL';
   END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(p_proposed_rule)) <> 2
@@ -79,6 +79,16 @@ BEGIN
   END;
   IF NOT EXISTS (SELECT 1 FROM public.pricing_categories WHERE id = v_category_id AND is_active) THEN
     RAISE EXCEPTION 'PRICING_CATEGORY_UNAVAILABLE';
+  END IF;
+  IF (SELECT service_type FROM public.pricing_categories WHERE id = v_category_id) = 'physical_surprises' THEN
+    IF (
+      SELECT count(*)
+      FROM jsonb_array_elements(v_components) AS proposed(value)
+      JOIN public.pricing_components pc ON pc.id = (proposed.value->>'component_id')::UUID
+      WHERE pc.component_code IN ('card','printing','packaging','delivery','service','other','tax','discount')
+    ) <> 8 THEN
+      RAISE EXCEPTION 'PHYSICAL_CARD_PRICING_REQUIRES_ALL_COMPONENTS';
+    END IF;
   END IF;
   IF EXISTS (SELECT 1 FROM public.pricing_rules WHERE rule_code = v_rule->>'rule_code') THEN
     RAISE EXCEPTION 'PRICING_RULE_CODE_EXISTS';
