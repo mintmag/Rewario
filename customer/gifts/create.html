@@ -75,21 +75,19 @@
           <input id="scheduled_delivery_at" name="scheduled_delivery_at" type="datetime-local">
           <p class="field-note">Leave blank to continue with the standard gift process. Scheduled delivery must be in the future.</p>
         </div>
-        <div class="form-section"><h2>Payment</h2>
-          <label for="payment_method">Payment method</label>
-          <select id="payment_method" name="payment_method"><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="bank_account">Bank account</option><option value="ussd">USSD</option></select>
-          <p class="field-note">Paystack is Rewario's primary payment route. The Flutterwave backup is not enabled in this environment; no automatic provider switching occurs.</p>
+        <div class="form-section"><h2>Payment and activation</h2>
+          <p class="field-note">Your gift can be prepared as an unfunded draft. Rewario's payment gateway connection is awaiting partner approval and configuration. No payment will be requested or collected at this stage.</p>
         </div>
-        <button class="button button-primary button-full" type="submit">Create gift and continue to payment</button>
+        <button class="button button-primary button-full" type="submit">Save gift draft</button>
       </form>
     </section>
     <section id="gift-pending-panel" class="gift-form-card pending-card" hidden>
       <p class="eyebrow">GIFT DRAFT CREATED</p><h2>Your gift is ready for payment.</h2>
       <p>Gift reference: <strong id="pending-gift-reference"></strong></p>
       <p>Gift value: <strong id="pending-gift-amount"></strong></p>
-      <p>Your gift is not funded or redeemable until the payment provider confirms the payment.</p>
-      <button id="resume-payment" class="button button-primary button-full" type="button">Continue to secure Paystack checkout</button>
-      <a class="back-home" href="/customer/dashboard.html">Return to dashboard</a>
+      <p>Your gift is safely recorded as an unfunded draft. It is not yet paid, delivered, activated or redeemable.</p>
+      <p class="field-note">Payment checkout will become available only after Rewario completes partner approval, secure provider configuration and operational testing. You do not need to submit this gift again.</p>
+      <a class="button button-secondary button-full" href="/customer/dashboard.html">Return to dashboard</a>
     </section>
   </main>
   <script type="module" src="/js/pwa.js"></script>\n</body>
