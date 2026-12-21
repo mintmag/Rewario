@@ -62,7 +62,7 @@ const handler = createEdgeHandler(async (request, context) => {
   });
   return successResponse({
     items, page: { limit, offset, total: result.count ?? items.length, has_more: offset + items.length < (result.count ?? items.length) },
-    capabilities: { onboarding: canOnboard, verification_access: canReview },
+    capabilities: { onboarding: canOnboard, verification_access: canReview || canOnboard },
   }, "Supplier governance register loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "admin-supplier-governance", allowedMethods: ["GET"] });
 
