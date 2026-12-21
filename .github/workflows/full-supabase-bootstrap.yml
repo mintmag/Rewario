@@ -176,6 +176,9 @@ jobs:
       - name: Verify private supplier evidence upload, independent review and storage boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/070_supplier_verification_evidence_upload_review_smoke.sql
 
+      - name: Verify supplier maker-checker decisions and activation separation
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/071_supplier_verification_maker_checker_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
