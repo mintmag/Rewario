@@ -573,3 +573,10 @@ The approved implementation order is now code-first: complete the application fo
 - Gift Circle/Ajo remains explicitly deferred.
 - Product-specific gifting remains closed until recipient redemption can be technically restricted to the sender-selected product or merchant.
 - See `docs/STAGE-9.5.160-DEFERRED-GIFTING-AND-PARTNER-SERVICE-CONTRACTS.md`.
+
+
+## 48. Customer Surprise delivery tracking — Stage 9.5.161
+- Added a private authenticated tracking page for sender-owned physical card orders, fulfilment state, parcels, carrier links and delivery timeline.
+- Uses existing sender-scoped RLS and excludes internal procurement, recipient and delivery-agent information.
+- Linked from the customer dashboard and Surprises page.
+- See `docs/STAGE-9.5.161-CUSTOMER-SURPRISE-DELIVERY-TRACKING.md`.
