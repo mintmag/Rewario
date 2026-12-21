@@ -199,3 +199,30 @@ Deno.test("delivery operations route loads its isolated private administration e
   if (!html.includes('src="/admin/delivery/delivery.js"')) throw new Error("Delivery operations entry point is missing.");
   if (!script.includes("admin-delivery-operations")) throw new Error("Delivery operations server endpoint is missing.");
 });
+
+Deno.test("envelope and wax-seal marks use the exact official Rewario ribbon-R path geometry", async () => {
+  const [logo, signatureEnvelope, standaloneSeal, closedEnvelope] = await Promise.all([
+    read("../assets/images/brand/logo.svg"),
+    read("../assets/images/brand/signature-envelope.svg"),
+    read("../assets/images/brand/envelope-seal.svg"),
+    read("../assets/images/brand/signature-envelope-closed.svg"),
+  ]);
+  const symbolPaths = (svg, label) => {
+    const group = svg.match(/<g transform="translate\\([^"]+\\) scale\\([^"]+\\)" stroke-linejoin="round">([\\s\\S]*?)<\\/g>/);
+    if (!group) throw new Error(label + ": official ribbon-R group is missing.");
+    return [...group[1].matchAll(/<path\\b[^>]*\\bd="([^"]+)"/g)].map((match) => match[1]);
+  };
+  const official = symbolPaths(logo, "official logo");
+  if (official.length !== 9) throw new Error("Official ribbon-R path count changed unexpectedly.");
+  for (const [svg, label] of [
+    [signatureEnvelope, "signature envelope"],
+    [standaloneSeal, "standalone wax seal"],
+    [closedEnvelope, "closed recipient envelope"],
+  ]) {
+    const artwork = symbolPaths(svg, label);
+    if (artwork.length !== official.length || artwork.some((path, index) => path !== official[index])) {
+      throw new Error(label + " must reuse the exact official Rewario ribbon-R paths.");
+    }
+    assertIncludes(svg, 'url(#green)', label + " emerald ribbon accent");
+  }
+});
