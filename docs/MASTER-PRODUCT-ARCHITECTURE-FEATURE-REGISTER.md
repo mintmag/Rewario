@@ -559,3 +559,10 @@ The approved implementation order is now code-first: complete the application fo
 - Regional support endpoint returns only explicitly public, active contacts under an active regional operating setting, with persistent rate limiting.
 - Corporate workspace read service is account-owner/member scoped; campaign writes remain closed until maker-checker and budget controls are implemented.
 - See `docs/STAGE-9.5.158-CUSTOMER-DELIVERY-LOCATION-AND-REGIONAL-SUPPORT.md`.
+
+
+## 46. Corporate campaign draft creation — Stage 9.5.159
+- Verified corporate account owners, business administrators and campaign managers can create idempotent campaign drafts through an authenticated Edge Function.
+- Draft creation enforces verified account status, server-derived role, approved account-owned brand profiles, validated schedule and recipient count, persistent rate limits and audit logging.
+- Drafts cannot be approved, funded, budget-reserved or sent through this endpoint. Bulk gifting remains a separate maker-checker and budget-controlled workflow.
+- See `docs/STAGE-9.5.159-CORPORATE-CAMPAIGN-DRAFT-WORKFLOW.md`.
