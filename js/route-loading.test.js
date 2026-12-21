@@ -137,3 +137,16 @@ Deno.test("customer Surprise tracking page is private and uses its isolated auth
   assertIncludes(script, "watchForSignOut", "sign-out session guard");
   assertIncludes(styles, ".tracking-timeline", "delivery timeline presentation");
 });
+
+
+Deno.test("recipient gift reveal begins with the Rewario signature envelope artwork", async () => {
+  const [html, svg, styles] = await Promise.all([
+    read("../recipient/reveal.html"),
+    read("../assets/images/brand/signature-envelope-closed.svg"),
+    read("../css/gift-reveal.css"),
+  ]);
+  assertIncludes(html, 'src="/assets/images/brand/signature-envelope-closed.svg"', "signature envelope artwork");
+  assertIncludes(svg, "plain wax seal", "seal without a logo emblem");
+  assertIncludes(svg, "REWARIO", "Rewario envelope wordmark");
+  assertIncludes(styles, ".reveal-envelope-art", "responsive envelope styling");
+});
