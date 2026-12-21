@@ -66,19 +66,32 @@ Deno.serve(async (request) => {
       continue;
     }
 
+    // Expire the upload session first. If this update fails, leave the asset
+    // pending so a later run can safely retry the complete cleanup operation.
+    const sessionUpdate = await service.from("media_upload_sessions")
+      .update({ status: "expired", failure_reason: "upload_expired" })
+      .eq("media_id", asset.id)
+      .eq("status", "created");
+    if (sessionUpdate.error) {
+      skipped++;
+      continue;
+    }
+
+    // Storage removal is idempotent for an already-absent object. If the
+    // metadata update fails, the pending asset remains eligible for retry.
     const updated = await service.from("media_assets")
-      .update({ processing_status: "deleted", privacy_status: "deleted", deleted_at: now, deletion_reason: "expired_incomplete_upload" })
+      .update({
+        processing_status: "deleted",
+        privacy_status: "deleted",
+        deleted_at: now,
+        deletion_reason: "expired_incomplete_upload",
+      })
       .eq("id", asset.id)
       .eq("processing_status", "upload_pending");
     if (updated.error) {
       skipped++;
       continue;
     }
-
-    await service.from("media_upload_sessions")
-      .update({ status: "expired", failure_reason: "upload_expired" })
-      .eq("media_id", asset.id)
-      .eq("status", "created");
     deleted++;
   }
 
