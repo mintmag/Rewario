@@ -180,3 +180,8 @@ verify_jwt = true
 
 [functions.admin-supplier-onboarding]
 verify_jwt = true
+
+# Authenticated supplier evidence upload, retrieval and independent review.
+# Files are validated server-side and stored only in a private Storage bucket.
+[functions.admin-supplier-verification-evidence]
+verify_jwt = true
