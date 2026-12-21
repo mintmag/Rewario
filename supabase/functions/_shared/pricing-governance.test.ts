@@ -10,6 +10,8 @@ Deno.test("pricing proposals require an independent maker-checker decision", asy
   if (!migration.includes("reviewed_by <> requested_by")) throw new Error("Database must enforce maker-checker separation.");
   if (!migration.includes("FOR UPDATE")) throw new Error("Pricing decisions must lock the pending request.");
   if (!migration.includes("request_status = 'pending_approval'")) throw new Error("Only pending pricing requests may be decided.");
+  if (!migration.includes("PHYSICAL_CARD_PRICING_REQUIRES_ALL_COMPONENTS")) throw new Error("Physical Surprise rules must require all eight approved pricing components.");
+  if (!migration.includes("v_rule IS NULL") || !migration.includes("v_components IS NULL")) throw new Error("Null proposal payloads must be rejected.");
   if (!migration.includes("REVOKE ALL ON FUNCTION public.decide_pricing_rule_change")) throw new Error("Decision RPC must not be callable by clients.");
   if (!submit.includes('"manage_pricing"') || !decide.includes('"manage_pricing"')) throw new Error("Both pricing endpoints must enforce the pricing permission.");
   if (!submit.includes('"submit_pricing_rule_change"') || !decide.includes('"decide_pricing_rule_change"')) throw new Error("Pricing endpoints must use the transactional database RPCs.");
