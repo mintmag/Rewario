@@ -110,11 +110,13 @@ const handler = createEdgeHandler(async (request, context) => {
         campaign_type: input.type, gifting_service: input.service, brand_profile_id: input.brandId,
         currency_code: account.default_currency_code || "NGN", starts_at: input.startsAt, ends_at: input.endsAt,
         planned_recipient_count: input.plannedRecipientCount, campaign_status: "draft", created_by: user.id,
-      }).select("id,campaign_reference,campaign_name,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at").single();
+      }).select("id,campaign_reference,campaign_name,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id").single();
       if (error || !data) throw new Error("The campaign draft could not be created.");
       campaign = data;
       campaignMayHaveCommitted = true;
     }
+
+    if (!campaign) throw new Error("The campaign draft could not be confirmed.");
 
     await createAuditService(service).record({
       category: "customer", action: "created", outcome: "success",
