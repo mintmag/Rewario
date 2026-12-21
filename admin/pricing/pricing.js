@@ -16,6 +16,7 @@ const changeQueue = document.querySelector("#pricing-change-queue");
 const revisionQueue = document.querySelector("#pricing-revision-queue");
 let editingRuleId = null;
 let editingRuleActive = true;
+let editingRuleMeta = null;
 const refresh = document.querySelector("#pricing-refresh");
 const logout = document.querySelector("#pricing-sign-out");
 let config;
@@ -264,6 +265,7 @@ async function decideRevision(id,decision,note,approve,reject){
 function beginRuleRevision(rule){
   editingRuleId=rule.id;
   editingRuleActive=!!rule.is_active;
+  editingRuleMeta={minimum_amount_minor:rule.minimum_amount_minor,maximum_amount_minor:rule.maximum_amount_minor,valid_from:rule.valid_from,valid_until:rule.valid_until};
   proposalForm.closest(".admin-panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a change to an existing rule"));
   proposalForm.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a change to an existing rule"));
   document.querySelector("#proposal-code").value=rule.rule_code;
@@ -315,6 +317,7 @@ async function submitPricingProposal(event) {
       base_amount_minor:majorToMinor(document.querySelector("#proposal-base").value),
       priority:Number(document.querySelector("#proposal-priority").value),
       is_active:editingRuleId ? editingRuleActive : true,
+      ...(editingRuleMeta || {}),
     };
     const components = selected.map((checkbox,index) => ({
       component_id:checkbox.dataset.componentId,
@@ -328,6 +331,7 @@ async function submitPricingProposal(event) {
     if (error || !data?.success) throw new Error(data?.message || "The pricing proposal could not be submitted.");
     form.reset();
     editingRuleId=null;
+    editingRuleMeta=null;
     document.querySelector("#proposal-code").readOnly=false;
     form.querySelector("#proposal-submit").textContent="Submit for independent review";
     form.closest(".admin-panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a new pricing rule"));
