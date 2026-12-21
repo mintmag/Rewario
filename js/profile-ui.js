@@ -3,6 +3,7 @@ import { getSupabaseClient } from "./supabase.js";
 import { createProfileService } from "./services/profile.service.js";
 import { watchForSignOut } from "./session-guard.js";
 import { getPublicErrorMessage, showStatusMessage } from "./error-handler.js";
+import { registerPasskey } from "./auth.js";
 
 const form = document.querySelector("[data-profile-form]");
 const status = document.querySelector("[data-profile-status]");
@@ -58,6 +59,27 @@ if (form) {
       showStatusMessage(status, getPublicErrorMessage(error, error instanceof TypeError ? error.message : "Your profile could not be saved. Please try again."), { kind: "error" });
     } finally {
       if (submit) submit.disabled = false;
+    }
+  });
+}
+
+const passkeyButton = document.querySelector("[data-passkey-register]");
+if (passkeyButton) {
+  const supported = globalThis.isSecureContext && !!globalThis.PublicKeyCredential && !!globalThis.navigator?.credentials;
+  passkeyButton.disabled = !supported;
+  if (!supported) passkeyButton.textContent = "Passkeys are not available on this device";
+  passkeyButton.addEventListener("click", async () => {
+    passkeyButton.disabled = true;
+    showStatusMessage(status, "Follow the security prompt on your device…");
+    try {
+      const { data, error } = await registerPasskey();
+      if (error) throw error;
+      showStatusMessage(status, "Your passkey has been added. You can use your device's fingerprint, face recognition or screen lock to sign in.", { kind: "success" });
+      passkeyButton.textContent = data?.friendly_name ? "Passkey added: " + data.friendly_name : "Passkey added";
+    } catch (error) {
+      showStatusMessage(status, getPublicErrorMessage(error, "A passkey could not be added. Please try again."), { kind: "error" });
+    } finally {
+      passkeyButton.disabled = false;
     }
   });
 }
