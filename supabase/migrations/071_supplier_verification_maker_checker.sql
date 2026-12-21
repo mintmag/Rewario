@@ -110,10 +110,11 @@ BEGIN
     RAISE EXCEPTION 'Supplier state is not eligible for verification decision.' USING ERRCODE='22023';
   END IF;
 
-  SELECT count(*) FILTER (WHERE evidence_status='submitted'),
-         count(*) FILTER (WHERE evidence_status='accepted')
+  SELECT count(*) FILTER (WHERE evidence.evidence_status='submitted'),
+         count(*) FILTER (WHERE evidence.evidence_status='accepted')
     INTO v_submitted,v_accepted
-  FROM public.supplier_verification_evidence WHERE verification_case_id=v_case.id;
+  FROM public.supplier_verification_evidence AS evidence
+  WHERE evidence.verification_case_id=v_case.id;
   IF v_submitted>0 THEN
     RAISE EXCEPTION 'All submitted supplier evidence must be reviewed first.' USING ERRCODE='22023';
   END IF;
@@ -229,10 +230,11 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT count(*) FILTER (WHERE evidence_status='submitted'),
-         count(*) FILTER (WHERE evidence_status='accepted')
+  SELECT count(*) FILTER (WHERE evidence.evidence_status='submitted'),
+         count(*) FILTER (WHERE evidence.evidence_status='accepted')
     INTO v_submitted,v_accepted
-  FROM public.supplier_verification_evidence WHERE verification_case_id=v_case.id;
+  FROM public.supplier_verification_evidence AS evidence
+  WHERE evidence.verification_case_id=v_case.id;
   IF v_submitted>0 THEN RAISE EXCEPTION 'Supplier evidence changed; review all submitted items first.' USING ERRCODE='22023'; END IF;
   IF v_proposal.proposed_outcome='verified' AND v_accepted<1 THEN
     RAISE EXCEPTION 'Supplier verification approval no longer meets evidence requirements.' USING ERRCODE='22023';
