@@ -38,7 +38,7 @@ BEGIN
  SELECT invitation_id INTO v_invite FROM public.create_supplier_member_invitation_atomic(
   v_admin,v_supplier,'supplier-team-owner-'||v_owner::text||'@example.invalid','owner',v_token_hash,
   now()+interval '72 hours',TRUE,TRUE,TRUE,TRUE,TRUE,'supplier-team-owner-invite');
- SELECT membership_id INTO v_member FROM public.accept_supplier_member_invitation_atomic(v_owner,encode(digest(v_token,'sha256'),'hex'),'supplier-team-owner-accept');
+ SELECT membership_id INTO v_member FROM public.accept_supplier_member_invitation_atomic(v_owner,v_token_hash,'supplier-team-owner-accept');
  IF NOT EXISTS(SELECT 1 FROM public.supplier_members WHERE id=v_member AND supplier_id=v_supplier AND member_role='owner' AND membership_status='active' AND can_manage_staff AND can_manage_products AND can_manage_inventory AND can_manage_prices) THEN
   RAISE EXCEPTION 'Initial supplier owner membership was not provisioned with the authorised capability snapshot';
  END IF;
@@ -46,7 +46,7 @@ BEGIN
  SELECT invitation_id INTO v_staff_invite FROM public.create_supplier_member_invitation_atomic(
   v_owner,v_supplier,'supplier-team-staff-'||v_staff::text||'@example.invalid','catalogue_manager',encode(digest(v_token,'sha256'),'hex'),
   now()+interval '72 hours',FALSE,TRUE,FALSE,TRUE,FALSE,'supplier-team-staff-invite');
- PERFORM public.accept_supplier_member_invitation_atomic(v_staff,encode(digest(v_token,'sha256'),'hex'),'supplier-team-staff-accept');
+ PERFORM public.accept_supplier_member_invitation_atomic(v_staff,v_token_hash,'supplier-team-staff-accept');
  IF NOT EXISTS(SELECT 1 FROM public.supplier_members WHERE supplier_id=v_supplier AND user_id=v_staff AND member_role='catalogue_manager' AND can_manage_products AND NOT can_manage_staff) THEN
   RAISE EXCEPTION 'Supplier staff invitation did not preserve its scoped capabilities';
  END IF;
