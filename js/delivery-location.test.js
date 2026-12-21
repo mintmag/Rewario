@@ -8,6 +8,7 @@ const pricingEndpoint = await Deno.readTextFile("supabase/functions/admin-pricin
 const pricingPage = await Deno.readTextFile("admin/pricing/index.html");
 const regionalAdminEndpoint = await Deno.readTextFile("supabase/functions/admin-regional-settings/index.ts");
 const regionalAdminPage = await Deno.readTextFile("admin/locations/index.html");
+const pricePreviewEndpoint = await Deno.readTextFile("supabase/functions/calculate-order-price/index.ts");
 
 Deno.test("delivery tracking is restricted to the authenticated sender", () => {
   for (const token of ['auth.getUser()', 'eq("sender_user_id", user.id)', 'from("surprise_fulfilments")', 'from("surprise_delivery_parcels")', 'from("surprise_delivery_tracking_events")']) {
@@ -98,4 +99,12 @@ Deno.test("regional support administration is permission-scoped and uses real sc
   if (!regionalAdminEndpoint.includes('from("regional_operating_settings")') || !regionalAdminEndpoint.includes('from("regional_support_contacts")')) throw new Error("Regional settings and contacts are not loaded.");
   if (regionalAdminEndpoint.includes("customer_service_whatsapp")) throw new Error("Regional endpoint must not query non-existent legacy contact columns.");
   if (!regionalAdminPage.includes('content="noindex,nofollow,noarchive"')) throw new Error("Regional admin page must remain private.");
+});
+
+Deno.test("physical card price preview uses only server-owned prices and sender-owned drafts", () => {
+  if (!pricePreviewEndpoint.includes('eq("sender_user_id", user.id)')) throw new Error("Price preview must be restricted to the order sender.");
+  if (!pricePreviewEndpoint.includes('order.order_status !== "draft"') || !pricePreviewEndpoint.includes('order.payment_status !== "unpaid"')) throw new Error("Price preview must only apply to unpaid order drafts.");
+  if (!pricePreviewEndpoint.includes("calculateSurpriseCardPrice") || !pricePreviewEndpoint.includes("SURPRISE_PRICE_COMPONENTS")) throw new Error("Trusted price calculation engine is not connected.");
+  if (pricePreviewEndpoint.includes("body.total_amount_minor") || pricePreviewEndpoint.includes("body.price")) throw new Error("Client-submitted prices must never be trusted.");
+  if (!config.includes("[functions.calculate-order-price]\\nverify_jwt = true")) throw new Error("Price preview endpoint must require JWT authentication.");
 });
