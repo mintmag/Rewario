@@ -39,6 +39,10 @@ const handler = createEdgeHandler(async (request, context) => {
     return notFoundResponse("This gift media access has expired or is no longer available. Please contact Rewario Support.", { requestId: context.requestId });
   }
 
+  if (grant.context_type === "corporate_gift" && grant.access_purpose !== "recipient_playback") {
+    return notFoundResponse("This gift media access is not available.", { requestId: context.requestId });
+  }
+
   if (grant.context_type === "physical_surprise") {
     const order = await service.from("surprise_orders")
       .select("id,order_type,order_status,payment_status")
