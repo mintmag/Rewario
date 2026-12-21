@@ -155,7 +155,7 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
     read("../assets/images/brand/signature-envelope.svg"),
     read("../assets/images/brand/logo.svg"),
   ]);
-  const officialMark = officialLogo.match(/<g transform="translate\\(2 5\\) scale\\(\\.34\\)"[\\s\\S]*?<\\/g>/)?.[0];
+  const officialMark = officialLogo.match(/<g transform="translate\(2 5\) scale\(\.34\)"[\s\S]*?<\/g>/)?.[0];
   if (!officialMark) throw new Error("Official integrated ribbon-R group is missing from logo.svg.");
   const officialPaths = [...officialMark.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]);
   if (officialPaths.length !== 8) throw new Error("Expected all eight paths of the approved Rewario ribbon-R symbol.");
