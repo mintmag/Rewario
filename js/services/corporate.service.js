@@ -61,7 +61,7 @@ export async function getCorporateWorkspace(accountId) {
       .select("id,brand_name,primary_color,secondary_color,accent_color,approved_sender_name,approved_signature,is_default,is_active,approved_at")
       .eq("corporate_account_id", accountId).eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("corporate_gifting_campaigns")
-      .select("id,campaign_reference,campaign_name,campaign_type,campaign_status,start_at,end_at,budget_limit_minor,currency_code,created_at")
+      .select("id,campaign_reference,campaign_name,campaign_type,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at")
       .eq("corporate_account_id", accountId).order("created_at", { ascending: false }).limit(50)
   ]);
   if (brands.error || campaigns.error) throw new Error("Your corporate workspace could not be loaded.");
