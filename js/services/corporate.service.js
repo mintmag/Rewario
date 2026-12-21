@@ -24,7 +24,7 @@ async function requireCorporateMember(accountId) {
     .eq("member_status", "active").maybeSingle();
   if (error || !membership) {
     const { data: account, error: ownerError } = await supabase.from("corporate_accounts")
-      .select("id,owner_user_id,account_status,verification_status")
+      .select("id,account_reference,legal_business_name,trading_name,owner_user_id,account_status,verification_status,default_currency_code")
       .eq("id", accountId).eq("owner_user_id", auth.user.id).maybeSingle();
     if (ownerError || !account) throw new Error("You do not have access to this business account.");
     return { supabase, user: auth.user, account };
