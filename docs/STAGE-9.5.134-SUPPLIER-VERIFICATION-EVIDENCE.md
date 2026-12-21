@@ -21,7 +21,7 @@
 
 ## Next supplier governance stages
 
-1. Supplier maker-checker verification decisions (separate from evidence review).
+1. Supplier maker-checker verification decisions (separate from evidence review) — implemented in Stage 9.5.135; awaiting CI verification.
 2. Supplier agreement issuance, signature verification, expiry and termination.
 3. Supplier activation and tenant portal access gates.
 4. Supplier offer submission, procurement quotation and Rewario purchase approvals.
