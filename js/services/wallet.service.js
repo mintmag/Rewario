@@ -20,18 +20,18 @@ export function getWalletServiceStatus() {
   });
 }
 export async function loadWalletOverview() {
-  throw unavailable("WALLET_API_NOT_CONFIGURED", "Rewario Credit overview is awaiting its secure customer API. No balance has been loaded.");
+  throw unavailable("WALLET_API_NOT_CONFIGURED", "Your Rewario Credit balance is not available just yet.");
 }
 export async function listWalletTransactions({ limit = 20, offset = 0 } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000) {
     throw new RangeError("Wallet history page parameters are invalid.");
   }
-  throw unavailable("WALLET_LEDGER_API_NOT_CONFIGURED", "Rewario Credit history is not available yet.");
+  throw unavailable("WALLET_LEDGER_API_NOT_CONFIGURED", "Your Rewario Credit activity is not available just yet.");
 }
 export async function createWalletTopUp(amountNaira) {
   if (!Number.isSafeInteger(amountNaira) || amountNaira < 100 || amountNaira > 5000000) {
     throw new TypeError("Enter a top-up amount between ₦100 and ₦5,000,000.");
   }
-  throw unavailable("WALLET_TOPUP_NOT_CONFIGURED", "Rewario Credit top-up is awaiting payment partner approval. No payment has been requested.");
+  throw unavailable("WALLET_TOPUP_NOT_CONFIGURED", "Adding money to Rewario Credit is not available just yet.");
 }
