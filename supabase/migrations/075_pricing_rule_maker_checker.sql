@@ -99,6 +99,13 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.pricing_rules WHERE rule_code = v_rule->>'rule_code') THEN
     RAISE EXCEPTION 'PRICING_RULE_CODE_EXISTS';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.pricing_rule_change_requests pending
+    WHERE pending.request_status = 'pending_approval'
+      AND pending.proposed_rule->'rule'->>'rule_code' = v_rule->>'rule_code'
+  ) THEN
+    RAISE EXCEPTION 'PRICING_RULE_CODE_PENDING';
+  END IF;
   FOR v_component IN SELECT value FROM jsonb_array_elements(v_components) LOOP
     v_count := v_count + 1;
     IF jsonb_typeof(v_component) <> 'object'
@@ -177,6 +184,20 @@ BEGIN
   END IF;
   v_rule := v_request.proposed_rule->'rule';
   v_components := v_request.proposed_rule->'components';
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pricing_categories
+    WHERE id = (v_rule->>'category_id')::UUID AND is_active
+  ) THEN
+    RAISE EXCEPTION 'PRICING_CATEGORY_UNAVAILABLE_AT_APPROVAL';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(v_components) AS proposed(value)
+    LEFT JOIN public.pricing_components pc ON pc.id = (proposed.value->>'component_id')::UUID
+    WHERE pc.id IS NULL OR NOT pc.is_active OR pc.calculation_method NOT IN ('fixed','per_unit')
+  ) THEN
+    RAISE EXCEPTION 'PRICING_COMPONENT_UNAVAILABLE_AT_APPROVAL';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.pricing_rules WHERE rule_code = v_rule->>'rule_code') THEN
     RAISE EXCEPTION 'PRICING_RULE_CODE_EXISTS';
   END IF;
