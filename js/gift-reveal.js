@@ -20,12 +20,17 @@ const redemptionHistoryPanel = document.querySelector("#gift-redemption-history"
 const redemptionHistoryStatus = document.querySelector("#redemption-history-status");
 const redemptionHistoryList = document.querySelector("#redemption-history-list");
 const refreshRedemptionHistoryButton = document.querySelector("#refresh-redemption-history");
+const giftMediaPanel = document.querySelector("#revealed-media-messages");
+const giftMediaStatus = document.querySelector("#revealed-media-status");
+const giftMediaList = document.querySelector("#revealed-media-list");
+const refreshGiftMediaButton = document.querySelector("#refresh-gift-media");
 
 let currentGiftReference = null;
 let currentCurrencyCode = "NGN";
 let currentCurrencyExponent = 2;
 let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
+let revealAccessToken = null;
 let activeRedemptionOptions = [];
 
 function getTabStorage() {
@@ -55,9 +60,62 @@ async function invokeFunction(name, body) {
   return data.data;
 }
 
+
+function renderGiftMedia(items) {
+  giftMediaList?.replaceChildren();
+  if (!giftMediaList) return;
+  for (const item of items) {
+    if (!item || !["audio", "video"].includes(item.media_type) ||
+        typeof item.signed_url !== "string" || typeof item.mime_type !== "string") continue;
+    const card = document.createElement("article");
+    card.className = "revealed-media-item";
+    const heading = document.createElement("h3");
+    heading.textContent = item.media_type === "audio" ? "Voice message" : "Video message";
+    const player = document.createElement(item.media_type === "audio" ? "audio" : "video");
+    player.controls = true;
+    player.preload = "metadata";
+    player.src = item.signed_url;
+    if (item.media_type === "video") player.playsInline = true;
+    player.addEventListener("error", () => {
+      announce(giftMediaStatus, "This message could not be played. Refresh the messages and try again.", "error");
+    });
+    card.append(heading, player);
+    giftMediaList.append(card);
+  }
+}
+
+async function loadGiftMediaMessages() {
+  if (!revealAccessToken || !currentGiftReference || !giftMediaPanel) return;
+  giftMediaPanel.hidden = false;
+  announce(giftMediaStatus, "Loading your voice and video messages…");
+  if (refreshGiftMediaButton) refreshGiftMediaButton.disabled = true;
+  try {
+    const result = await invokeFunction("recipient-gift-media", {
+      gift_reference: currentGiftReference,
+      access_token: revealAccessToken,
+    });
+    const items = Array.isArray(result.media) ? result.media : [];
+    renderGiftMedia(items);
+    if (items.length === 0) {
+      giftMediaPanel.hidden = true;
+      return;
+    }
+    announce(giftMediaStatus, "Your messages are ready. Press play to listen or watch.");
+  } catch (error) {
+    announce(giftMediaStatus,
+      error instanceof Error ? error.message : "Your voice and video messages could not be loaded. Please refresh.",
+      "error");
+  } finally {
+    if (refreshGiftMediaButton) refreshGiftMediaButton.disabled = false;
+  }
+}
+
+refreshGiftMediaButton?.addEventListener("click", () => void loadGiftMediaMessages());
+
 function renderGift(payload) {
   const gift = payload?.gift;
-  if (!gift || typeof gift.sender_message !== "string" ||
+  if (payload?.session_scope !== "reveal" || typeof payload?.access_token !== "string" ||
+      !gift || typeof gift.sender_message !== "string" ||
       typeof gift.gift_reference !== "string" ||
       typeof gift.remaining_value_minor !== "string") {
     throw new Error("The revealed gift details could not be displayed.");
@@ -68,6 +126,7 @@ function renderGift(payload) {
       ? (gift.company_name || "A company")
       : (gift.sender_display_name || "Your sender");
 
+  revealAccessToken = payload.access_token;
   document.querySelector("#revealed-sender").textContent = sender;
   document.querySelector("#revealed-message").textContent = gift.sender_message;
   document.querySelector("#revealed-reference").textContent = gift.gift_reference;
@@ -104,6 +163,7 @@ function renderGift(payload) {
     BigInt(gift.remaining_value_minor) > 0n;
   redemptionPanel.hidden = false;
   void restoreRedemptionSession(canRedeem);
+  void loadGiftMediaMessages();
 }
 
 function createField(labelText, id, inputType = "text") {
