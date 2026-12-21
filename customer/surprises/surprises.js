@@ -1,6 +1,8 @@
 import { getVerifiedUser } from "/js/auth.js";
 import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrderIdempotencyKey } from "/js/services/surprise.service.js";
 import { bindMessageStudio } from "/js/message-studio.js";
+import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
+import { uploadServiceMediaRecording } from "/js/services/media.service.js";
 
 const form = document.querySelector("#surprise-order-form");
 const designsRoot = document.querySelector("#surprise-designs");
@@ -9,7 +11,11 @@ const submit = document.querySelector("#surprise-submit");
 const result = document.querySelector("#surprise-order-result");
 const contactSelect = document.querySelector("#surprise-contact-preference");
 const consentWrap = document.querySelector("#surprise-contact-consent-wrap");
+const mediaUploadStatus = document.querySelector("#surprise-media-upload-status");
+const mediaRetryButton = document.querySelector("#surprise-media-retry");
 let catalogue = null;
+let pendingMediaOrderId = null;
+let orderDraftCreated = false;
 
 bindMessageStudio({
   messageInput: document.querySelector("#surprise-card-message"),
@@ -47,6 +53,40 @@ function renderDesigns(data) {
   addOption("", "Let Rewario recommend a design", "Our team will confirm the available design before production.", true);
   data.designs.forEach(design => addOption(design.id, design.name, design.description || design.category?.name || "Rewario physical card design"));
 }
+async function attachSurpriseRecording(orderId) {
+  const recording = getGiftMediaRecording();
+  if (!recording) return false;
+  if (!recording.sharingConsent) throw new Error("Please confirm that you have permission to share this recording.");
+  if (mediaRetryButton) mediaRetryButton.disabled = true;
+  if (mediaUploadStatus) mediaUploadStatus.textContent = "Adding your voice or video message…";
+  try {
+    await uploadServiceMediaRecording(recording.blob, "physical_surprise", orderId, {
+      sharingConsent: recording.sharingConsent,
+    });
+    clearGiftMediaRecording();
+    if (mediaUploadStatus) mediaUploadStatus.textContent = "Your message has been added to your card order.";
+    if (mediaRetryButton) mediaRetryButton.hidden = true;
+    return true;
+  } finally {
+    if (mediaRetryButton) mediaRetryButton.disabled = false;
+  }
+}
+
+mediaRetryButton?.addEventListener("click", async () => {
+  if (!pendingMediaOrderId || !getGiftMediaRecording()) {
+    if (mediaUploadStatus) mediaUploadStatus.textContent = "Please choose or record your message again before retrying.";
+    mediaRetryButton.hidden = true;
+    return;
+  }
+  try {
+    await attachSurpriseRecording(pendingMediaOrderId);
+    announce("Your card order and personal message are saved.");
+  } catch {
+    if (mediaUploadStatus) mediaUploadStatus.textContent = "Your card order is saved, but the recording could not be added. Please try again.";
+    mediaRetryButton.hidden = false;
+  }
+});
+
 function buildPayload() {
   const data = new FormData(form);
   const contactPreference = String(data.get("recipientContactPreference") || "no_advance_call");
@@ -76,20 +116,39 @@ function buildPayload() {
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });
 form.addEventListener("submit", async event => {
-  event.preventDefault(); submit.disabled = true; result.hidden = true; announce("Saving your card details…");
+  event.preventDefault();
+  if (orderDraftCreated) return;
+  submit.disabled = true; result.hidden = true; announce("Saving your card details…");
   try {
     const user = await getVerifiedUser();
     if (!user) throw new Error("Please sign in to prepare a Rewario Surprises order.");
+    const recording = getGiftMediaRecording();
+    if (recording && !recording.sharingConsent) throw new Error("Please confirm that you have permission to share this recording.");
     const order = await createPhysicalCardOrderDraft(buildPayload(), newSurpriseOrderIdempotencyKey());
+    pendingMediaOrderId = order.order_id;
+    orderDraftCreated = true;
     result.hidden = false; result.replaceChildren();
     const heading = document.createElement("strong"); heading.textContent = "Your card details are saved";
     const reference = document.createElement("p"); reference.textContent = "Reference: " + String(order.order_reference || "Pending reference");
     const explanation = document.createElement("p"); explanation.textContent = "We will confirm your chosen design, delivery details and full price before you pay.";
     result.append(heading, reference, explanation);
-    announce("Your card details have been saved. We will confirm the full price before payment.");
+    if (recording) {
+      try {
+        await attachSurpriseRecording(order.order_id);
+        announce("Your card details and personal message have been saved. We will confirm the full price before payment.");
+      } catch {
+        if (mediaUploadStatus) mediaUploadStatus.textContent = "Your card order is saved, but your recording still needs to be added.";
+        if (mediaRetryButton) mediaRetryButton.hidden = false;
+        announce("Your card details are saved. Please try adding your recording again.", true);
+      }
+    } else {
+      announce("Your card details have been saved. We will confirm the full price before payment.");
+    }
+    submit.disabled = true;
   } catch (error) {
-    announce("We couldn't save your card details. Please try again or contact Rewario Support.", true);
-  } finally { submit.disabled = false; }
+    announce(error?.message || "We couldn't save your card details. Please try again or contact Rewario Support.", true);
+    submit.disabled = false;
+  }
 });
 (async function initialise() {
   try { catalogue = await listPhysicalCardCatalogue(); renderDesigns(catalogue); if (catalogue.designs.length) submit.disabled = false; }
