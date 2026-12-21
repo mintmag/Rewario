@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Rewario Surprises | Send a physical card</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/surprises.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <script type="module" src="/customer/surprises/surprises.js"></script>
+</head>
+<body class="dashboard-page surprises-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="surprises-nav" aria-label="Customer navigation">
+      <a href="/customer/dashboard.html">Dashboard</a><a href="/customer/gifts/create.html">Digital Gifts</a><a href="/customer/support/">Support</a>
+    </nav>
+  </div></header>
+  <main class="container surprises-main">
+    <section class="surprises-hero">
+      <p class="eyebrow">REWARIO SURPRISES</p>
+      <h1>A thoughtful gesture, <em>delivered.</em></h1>
+      <p>Send a beautifully printed, premium book-fold card to someone special. A physical product is not required: the card itself can be your entire surprise.</p>
+    </section>
+    <div class="surprises-notice" role="status"><strong>Physical card service preview</strong><span>Orders remain unpaid drafts until Rewario confirms production availability, final pricing, packaging and delivery. No payment is collected on this page.</span></div>
+    <section class="surprises-layout">
+      <form id="surprise-order-form" class="surprise-form">
+        <section class="surprise-section">
+          <p class="eyebrow">01 · THE CARD</p><h2>Choose a card design</h2>
+          <p class="surprise-help">Rewario's signature physical card is a folded, book-style card that opens to reveal your message.</p>
+          <div id="surprise-designs" class="surprise-designs"><p class="surprise-muted">Loading published designs…</p></div>
+          <label for="surprise-card-message">Your message inside the card</label>
+          <textarea id="surprise-card-message" name="cardMessage" rows="6" maxlength="5000" required placeholder="Write the words you want them to keep."></textarea>
+          <div class="surprise-two-col">
+            <div><label for="surprise-sender-name">Name shown on card <span>(optional)</span></label><input id="surprise-sender-name" name="cardSenderDisplayName" maxlength="120" placeholder="Your name or company"></div>
+            <div><label for="surprise-recipient-display">Recipient name on card <span>(optional)</span></label><input id="surprise-recipient-display" name="cardRecipientDisplayName" maxlength="120" placeholder="Their name"></div>
+          </div>
+        </section>
+        <section class="surprise-section">
+          <p class="eyebrow">02 · THE RECIPIENT</p><h2>Where should we deliver?</h2>
+          <label for="surprise-recipient-name">Recipient's full name</label><input id="surprise-recipient-name" name="recipientName" maxlength="120" autocomplete="name" required>
+          <div class="surprise-two-col">
+            <div><label for="surprise-recipient-phone">Recipient phone number</label><input id="surprise-recipient-phone" name="recipientPhone" type="tel" inputmode="tel" placeholder="+2348012345678" maxlength="16" required></div>
+            <div><label for="surprise-recipient-email">Email address <span>(optional)</span></label><input id="surprise-recipient-email" name="recipientEmail" type="email" maxlength="254"></div>
+          </div>
+          <label for="surprise-whatsapp">WhatsApp number <span>(optional)</span></label><input id="surprise-whatsapp" name="recipientWhatsapp" type="tel" inputmode="tel" placeholder="+2348012345678" maxlength="16">
+          <div class="surprise-two-col">
+            <div><label for="surprise-state">State</label><input id="surprise-state" name="deliveryState" maxlength="100" placeholder="e.g. FCT" required></div>
+            <div><label for="surprise-city">City / town</label><input id="surprise-city" name="deliveryCity" maxlength="100" placeholder="e.g. Abuja" required></div>
+          </div>
+          <label for="surprise-area">Area / district <span>(optional)</span></label><input id="surprise-area" name="deliveryArea" maxlength="120" placeholder="e.g. Wuse 2">
+          <label for="surprise-address">Full delivery address</label><textarea id="surprise-address" name="deliveryAddress" rows="3" maxlength="500" required placeholder="House number, street, estate or building"></textarea>
+          <label for="surprise-landmark">Nearby landmark <span>(optional)</span></label><input id="surprise-landmark" name="deliveryLandmark" maxlength="200">
+          <label for="surprise-instructions">Delivery instructions <span>(optional)</span></label><textarea id="surprise-instructions" name="deliveryInstructions" rows="2" maxlength="1000"></textarea>
+          <label for="surprise-date">Preferred delivery date <span>(optional)</span></label><input id="surprise-date" name="preferredDeliveryDate" type="date">
+        </section>
+        <section class="surprise-section">
+          <p class="eyebrow">03 · THE REVEAL</p><h2>Preserve the surprise</h2>
+          <label class="surprise-check"><input type="checkbox" name="preserveSurprise" checked><span>Keep the contents a surprise until the recipient opens the card.</span></label>
+          <label class="surprise-check"><input type="checkbox" name="revealSenderIdentity" checked><span>Show my name as the sender.</span></label>
+          <label for="surprise-contact-preference">May Rewario contact the recipient before delivery?</label>
+          <select id="surprise-contact-preference" name="recipientContactPreference"><option value="no_advance_call">No advance call — preserve the surprise</option><option value="discreet_availability_call">Discreetly confirm availability</option><option value="delivery_coordination_call">Call to coordinate delivery</option></select>
+          <label class="surprise-check" id="surprise-contact-consent-wrap" hidden><input type="checkbox" name="recipientContactAuthorised"><span>I confirm that the recipient has authorised this contact.</span></label>
+          <p class="surprise-help">Rewario will not call the recipient unless you confirm that they have authorised contact.</p>
+        </section>
+        <div class="surprise-submit-area"><button class="button button-primary" id="surprise-submit" type="submit" disabled>Prepare order draft</button><p id="surprise-form-status" role="status" aria-live="polite"></p></div>
+      </form>
+      <aside class="surprise-aside">
+        <p class="eyebrow">THE REWARIO PROMISE</p><h2>More than a card.</h2>
+        <p>A considered gesture, prepared with care and delivered to the person you have in mind.</p>
+        <ul><li>Premium printed book-fold card</li><li>Personal message inside</li><li>Optional discreet sender identity</li><li>Branded Rewario packaging</li><li>Delivery coordination and tracking after confirmation</li></ul>
+        <div class="surprise-price-note"><strong>Transparent pricing</strong><span>Printing, packaging, service and delivery charges will be shown in a trusted quote before payment is requested.</span></div>
+        <div id="surprise-order-result" class="surprise-order-result" hidden></div>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>
