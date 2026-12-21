@@ -551,3 +551,11 @@ The approved implementation order is now code-first: complete the application fo
 - These counts are an audit starting point only; non-empty files must also be checked for incomplete workflows, disabled controls, missing backend connections and placeholder responses.
 - Active launch capabilities must be completed end-to-end. Gift Circle/Ajo remains deferred; external provider credentials and live routes remain disabled until approved.
 - See `docs/IMPLEMENTATION-COMPLETION-INVENTORY-2026-12-21.md`.
+
+
+## 45. Customer delivery, location and regional support foundations — Stage 9.5.158
+- Customer delivery service reads only the signed-in sender's own Surprise orders, fulfilments, parcels and public tracking events under existing RLS policies.
+- Location service reads active country/state/city records through public read policies.
+- Regional support endpoint returns only explicitly public, active contacts under an active regional operating setting, with persistent rate limiting.
+- Corporate workspace read service is account-owner/member scoped; campaign writes remain closed until maker-checker and budget controls are implemented.
+- See `docs/STAGE-9.5.158-CUSTOMER-DELIVERY-LOCATION-AND-REGIONAL-SUPPORT.md`.
