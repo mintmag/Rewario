@@ -479,3 +479,12 @@ The approved implementation order is now code-first: complete the application fo
 - The supplier portal now renders the latest 50 purchase orders and line items with a manual refresh control.
 - No supplier acknowledgement, confirmation, dispatch, invoice, claim or fulfilment mutation is enabled in this stage. Those require separate idempotent, audited server-side actions and explicit workflow rules.
 - No schema migration, production migration, provider activation or deployment was performed.
+
+## 37. Shared media lifecycle retry safety — Stage 9.5.151
+
+- Hardened expired incomplete-upload cleanup so an upload-session update failure leaves the media asset eligible for a later retry.
+- The worker finalises the upload session before marking the media asset deleted, and only counts an item as deleted after the asset-state update succeeds.
+- Cleanup remains bounded, checks for active attachments, and refuses unexpected storage bucket/path values.
+- The current upload and recipient playback endpoints are still Digital Gift-specific. Physical Surprise and corporate media require their own sender ownership, tenant membership, recipient verification and access-grant checks before accepting voice or video.
+- The cleanup worker remains unscheduled and undeployed. No production media was deleted and no live migration or Edge Function deployment was performed.
+- See `docs/STAGE-9.5.151-MEDIA-CLEANUP-RETRY-SAFETY.md`.
