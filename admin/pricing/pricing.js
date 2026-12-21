@@ -9,6 +9,10 @@ const identity = document.querySelector("#pricing-identity");
 const rulesRoot = document.querySelector("#pricing-rules");
 const categoriesRoot = document.querySelector("#pricing-categories");
 const summaryRoot = document.querySelector("#pricing-summary");
+const proposalForm = document.querySelector("#pricing-proposal-form");
+const proposalCategory = document.querySelector("#proposal-category");
+const proposalComponents = document.querySelector("#proposal-components");
+const changeQueue = document.querySelector("#pricing-change-queue");
 const refresh = document.querySelector("#pricing-refresh");
 const logout = document.querySelector("#pricing-sign-out");
 let config;
@@ -40,7 +44,7 @@ async function request() {
     const response = error.context instanceof Response ? await error.context.clone().json().catch(() => null) : null;
     throw new Error(response?.message || "Pricing configuration could not be loaded.");
   }
-  if (!data?.success || !Array.isArray(data?.data?.rules) || !Array.isArray(data?.data?.categories)) throw new Error("The pricing service returned an invalid response.");
+  if (!data?.success || !Array.isArray(data?.data?.rules) || !Array.isArray(data?.data?.categories) || !Array.isArray(data?.data?.availableComponents)) throw new Error("The pricing service returned an invalid response.");
   return data.data;
 }
 function renderSummary(summary) {
@@ -104,6 +108,149 @@ function renderRules(rules) {
     rulesRoot.append(card);
   }
 }
+
+async function loadChangeRequests() {
+  const { data, error } = await getSupabaseClient().functions.invoke("admin-pricing-changes", { method: "GET" });
+  if (error || !data?.success || !Array.isArray(data?.data?.requests)) throw new Error("Pricing proposals could not be loaded.");
+  return data.data.requests;
+}
+function renderProposalBuilder(data) {
+  proposalCategory.replaceChildren(new Option("Choose a category", ""));
+  for (const category of data.categories.filter((item) => item.is_active)) {
+    proposalCategory.add(new Option(category.category_name + " · " + category.service_type.replaceAll("_"," "), category.id));
+  }
+  proposalComponents.replaceChildren();
+  if (!data.availableComponents.length) {
+    proposalComponents.append(node("p","admin-empty","No active fixed or per-unit components are available."));
+    return;
+  }
+  for (const component of data.availableComponents) {
+    const label = node("label","pricing-component-choice");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.dataset.componentId = component.id;
+    checkbox.required = false;
+    const name = node("span","",component.component_name + " · " + component.component_type.replaceAll("_"," "));
+    const amount = document.createElement("input");
+    amount.type = "number";
+    amount.min = "0";
+    amount.step = "0.01";
+    amount.value = "0";
+    amount.setAttribute("aria-label",component.component_name + " amount");
+    amount.dataset.amountFor = component.id;
+    amount.disabled = true;
+    checkbox.addEventListener("change",() => { amount.disabled = !checkbox.checked; });
+    label.append(checkbox,name,amount);
+    proposalComponents.append(label);
+  }
+}
+function renderChangeQueue(requests) {
+  changeQueue.replaceChildren();
+  const pending = requests.filter((item) => item.status === "pending_approval");
+  if (!pending.length) {
+    changeQueue.append(node("p","admin-empty","There are no pricing proposals awaiting review."));
+    return;
+  }
+  for (const item of pending) {
+    const card = node("article","pricing-change-card");
+    const rule = item.proposal?.rule || {};
+    card.append(node("h3","",rule.rule_name || item.reference));
+    card.append(node("p","pricing-rule-code",item.reference + " · " + (rule.rule_code || "Rule proposal")));
+    card.append(node("p","",[
+      rule.currency_code || "NGN",
+      rule.pricing_method || "—",
+      "Base: " + money(rule.base_amount_minor || 0,rule.currency_code || "NGN"),
+      "Components: " + (item.proposal?.components?.length || 0),
+    ].join(" · ")));
+    card.append(node("small","",item.submittedByCurrentUser ? "Submitted by you · independent review required" : "Submitted by another administrator"));
+    if (item.canReview) {
+      const note = document.createElement("textarea");
+      note.rows = 2;
+      note.maxLength = 1000;
+      note.placeholder = "Optional approval note; required when rejecting.";
+      note.setAttribute("aria-label","Review note");
+      const actions = node("div","pricing-review-actions");
+      const approve = node("button","admin-button admin-button--primary","Approve and activate");
+      approve.type = "button";
+      const reject = node("button","admin-button admin-button--secondary","Reject proposal");
+      reject.type = "button";
+      approve.addEventListener("click",() => void decidePricing(item.id,"approve",note.value,approve,reject));
+      reject.addEventListener("click",() => void decidePricing(item.id,"reject",note.value,approve,reject));
+      actions.append(approve,reject);
+      card.append(note,actions);
+    } else {
+      card.append(node("p","pricing-note","You cannot review a proposal you submitted."));
+    }
+    changeQueue.append(card);
+  }
+}
+async function decidePricing(id,decision,note,approve,reject) {
+  if (decision === "reject" && note.trim().length < 5) {
+    announce("Please provide a rejection reason of at least five characters.","error");
+    return;
+  }
+  approve.disabled = true;
+  reject.disabled = true;
+  try {
+    const {data,error} = await getSupabaseClient().functions.invoke("admin-pricing-decisions",{
+      method:"POST",body:{request_id:id,decision,decision_note:note.trim() || null},
+    });
+    if (error || !data?.success) throw new Error(data?.message || "The pricing decision could not be saved.");
+    announce(data.message || "Pricing decision saved.");
+    await load();
+  } catch(error) {
+    announce(getPublicErrorMessage(error,"The pricing decision could not be saved."),"error");
+    approve.disabled = false;
+    reject.disabled = false;
+  }
+}
+async function submitPricingProposal(event) {
+  event.preventDefault();
+  const selected = [...proposalComponents.querySelectorAll('input[type="checkbox"]:checked')];
+  if (!selected.length) {
+    announce("Select at least one active price component.","error");
+    return;
+  }
+  const majorToMinor = (value) => {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0 || number > 99999999999) throw new Error("Enter valid non-negative prices.");
+    return String(Math.round(number * 100));
+  };
+  const form = event.currentTarget;
+  const submit = form.querySelector("#proposal-submit");
+  const rule = {
+    rule_code:document.querySelector("#proposal-code").value.trim().toUpperCase(),
+    rule_name:document.querySelector("#proposal-name").value.trim(),
+    description:document.querySelector("#proposal-description").value.trim() || null,
+    category_id:proposalCategory.value,
+    country_code:document.querySelector("#proposal-country").value.trim().toUpperCase() || null,
+    state_code:document.querySelector("#proposal-state").value.trim().toUpperCase() || null,
+    city_code:document.querySelector("#proposal-city").value.trim().toUpperCase() || null,
+    currency_code:document.querySelector("#proposal-currency").value.trim().toUpperCase(),
+    pricing_method:document.querySelector("#proposal-method").value,
+    base_amount_minor:majorToMinor(document.querySelector("#proposal-base").value),
+    priority:Number(document.querySelector("#proposal-priority").value),
+  };
+  const components = selected.map((checkbox,index) => ({
+    component_id:checkbox.dataset.componentId,
+    calculation_order:index + 1,
+    amount_minor:majorToMinor(proposalComponents.querySelector('[data-amount-for="' + checkbox.dataset.componentId + '"]').value),
+    is_mandatory:true,
+  }));
+  submit.disabled = true;
+  try {
+    const {data,error} = await getSupabaseClient().functions.invoke("admin-pricing-changes",{
+      method:"POST",body:{proposal:{rule,components}},
+    });
+    if (error || !data?.success) throw new Error(data?.message || "The pricing proposal could not be submitted.");
+    form.reset();
+    announce("Pricing proposal submitted for independent review.");
+    await load();
+  } catch(error) {
+    announce(getPublicErrorMessage(error,"The pricing proposal could not be submitted."),"error");
+  } finally { submit.disabled = false; }
+}
+
 async function load() {
   refresh.disabled = true;
   announce("Loading pricing configuration…");
@@ -112,6 +259,8 @@ async function load() {
     renderSummary(data.summary);
     renderCategories(data.categories);
     renderRules(data.rules);
+    renderProposalBuilder(data);
+    renderChangeQueue(await loadChangeRequests());
     announce("Pricing configuration loaded.");
   } catch (error) {
     announce(getPublicErrorMessage(error,"Pricing configuration could not be loaded."),"error");
@@ -134,6 +283,7 @@ try {
   announce(getPublicErrorMessage(error,"Please sign in with an authorised administrator account."),"error");
 }
 refresh.addEventListener("click",() => void load());
+proposalForm?.addEventListener("submit",(event) => void submitPricingProposal(event));
 logout.addEventListener("click",async()=>{
   logout.disabled=true;
   try { const {error}=await signOut(); if(error) throw error; globalThis.location.replace("/auth/login.html"); }
