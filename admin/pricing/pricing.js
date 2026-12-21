@@ -15,6 +15,7 @@ const proposalComponents = document.querySelector("#proposal-components");
 const changeQueue = document.querySelector("#pricing-change-queue");
 const revisionQueue = document.querySelector("#pricing-revision-queue");
 let editingRuleId = null;
+let editingRuleActive = true;
 const refresh = document.querySelector("#pricing-refresh");
 const logout = document.querySelector("#pricing-sign-out");
 let config;
@@ -262,6 +263,8 @@ async function decideRevision(id,decision,note,approve,reject){
 }
 function beginRuleRevision(rule){
   editingRuleId=rule.id;
+  editingRuleActive=!!rule.is_active;
+  proposalForm.closest(".admin-panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a change to an existing rule"));
   proposalForm.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a change to an existing rule"));
   document.querySelector("#proposal-code").value=rule.rule_code;
   document.querySelector("#proposal-code").readOnly=true;
@@ -311,7 +314,7 @@ async function submitPricingProposal(event) {
       pricing_method:document.querySelector("#proposal-method").value,
       base_amount_minor:majorToMinor(document.querySelector("#proposal-base").value),
       priority:Number(document.querySelector("#proposal-priority").value),
-      is_active:true,
+      is_active:editingRuleId ? editingRuleActive : true,
     };
     const components = selected.map((checkbox,index) => ({
       component_id:checkbox.dataset.componentId,
@@ -327,7 +330,7 @@ async function submitPricingProposal(event) {
     editingRuleId=null;
     document.querySelector("#proposal-code").readOnly=false;
     form.querySelector("#proposal-submit").textContent="Submit for independent review";
-    form.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a new pricing rule"));
+    form.closest(".admin-panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a new pricing rule"));
     announce(data.message || "Pricing proposal submitted for independent review.");
     await load();
   } catch(error) {
