@@ -245,6 +245,13 @@ verify_jwt = true
 [functions.admin-pricing]
 verify_jwt = true
 
+# Authenticated pricing proposal submission and independent approval queue.
+[functions.admin-pricing-changes]
+verify_jwt = true
+
+[functions.admin-pricing-decisions]
+verify_jwt = true
+
 # Permission-protected regional support administration workspace.
 [functions.admin-regional-settings]
 verify_jwt = true
