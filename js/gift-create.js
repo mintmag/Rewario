@@ -4,6 +4,8 @@ import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
 import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
+import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
+import { uploadGiftMediaRecording } from "./services/media.service.js";
 
 const form = document.querySelector("#gift-create-form");
 const formPanel = document.querySelector("#gift-form-panel");
@@ -11,6 +13,9 @@ const pendingPanel = document.querySelector("#gift-pending-panel");
 const status = document.querySelector("#gift-create-status");
 const PENDING_KEY = "rewario.pending-gift-checkout.v1";
 const DRAFT_KEY = "rewario.gift-draft-idempotency.v1";
+const pendingMediaStatus = document.querySelector("#pending-gift-media-status");
+const retryMediaButton = document.querySelector("#pending-gift-media-retry");
+let pendingMediaGiftId = null;
 
 function announce(message, kind = "info") {
   if (!status) return;
@@ -33,11 +38,52 @@ function writePending(value) {
 function showPending(value) {
   formPanel.hidden = true;
   pendingPanel.hidden = false;
+  pendingMediaGiftId = value.giftId;
+  if (retryMediaButton) retryMediaButton.hidden = true;
+  if (pendingMediaStatus) pendingMediaStatus.textContent = "";
   const reference = document.querySelector("#pending-gift-reference");
   const amount = document.querySelector("#pending-gift-amount");
   if (reference) reference.textContent = value.giftReference || "Created";
   if (amount) amount.textContent = "₦" + (value.amount || "");
 }
+
+async function attachCurrentRecording(giftId) {
+  const recording = getGiftMediaRecording();
+  if (!recording) return false;
+  if (!recording.sharingConsent) {
+    throw new Error("Please confirm that you have permission to share this recording.");
+  }
+  if (retryMediaButton) retryMediaButton.disabled = true;
+  if (pendingMediaStatus) pendingMediaStatus.textContent = "Adding your recording to the gift…";
+  try {
+    await uploadGiftMediaRecording(recording.blob, giftId, {
+      sharingConsent: recording.sharingConsent
+    });
+    clearGiftMediaRecording();
+    if (pendingMediaStatus) pendingMediaStatus.textContent = "Your voice or video message has been added to the gift.";
+    if (retryMediaButton) retryMediaButton.hidden = true;
+    return true;
+  } finally {
+    if (retryMediaButton) retryMediaButton.disabled = false;
+  }
+}
+
+retryMediaButton?.addEventListener("click", async () => {
+  if (!pendingMediaGiftId || !getGiftMediaRecording()) {
+    if (pendingMediaStatus) pendingMediaStatus.textContent = "Please return to your gift form and choose your recording again.";
+    retryMediaButton.hidden = true;
+    return;
+  }
+  try {
+    await attachCurrentRecording(pendingMediaGiftId);
+    announce("Your recording has been added to your gift.", "success");
+  } catch {
+    if (pendingMediaStatus) pendingMediaStatus.textContent = "We couldn't add the recording just now. Please try again.";
+    announce("Your gift is saved. Your recording still needs to be added.", "error");
+    retryMediaButton.hidden = false;
+  }
+});
+
 function optional(formData, key, payloadKey = key) {
   const value = String(formData.get(key) || "").trim();
   if (value) return { [payloadKey]: value };
@@ -105,6 +151,10 @@ if (form) {
     announce("Saving your gift details…");
     try {
       const payload = buildPayload();
+      const recording = getGiftMediaRecording();
+      if (recording && !recording.sharingConsent) {
+        throw new Error("Please confirm that you have permission to share this recording.");
+      }
       const key = sessionStorage.getItem(DRAFT_KEY) || newGiftDraftIdempotencyKey();
       sessionStorage.setItem(DRAFT_KEY, key);
       const gift = await createGiftDraft(payload, key);
@@ -118,13 +168,24 @@ if (form) {
       writePending(pending);
       sessionStorage.removeItem(DRAFT_KEY);
       showPending(pending);
-      announce("Your gift draft has been saved. Payment is not available yet; no money has been collected.", "success");
+      if (recording) {
+        try {
+          await attachCurrentRecording(gift.gift_id);
+          announce("Your gift details and recording have been saved. Payment is not available yet; no money has been collected.", "success");
+        } catch {
+          if (pendingMediaStatus) pendingMediaStatus.textContent = "Your gift details are saved, but your recording could not be added. You can try again below.";
+          if (retryMediaButton) retryMediaButton.hidden = false;
+          announce("Your gift details are saved. Your recording still needs to be added.", "error");
+        }
+      } else {
+        announce("Your gift draft has been saved. Payment is not available yet; no money has been collected.", "success");
+      }
     } catch (error) {
       if (error instanceof EdgeFunctionError && error.status >= 400 && error.status < 500 &&
           error.status !== 409 && error.status !== 429) {
         sessionStorage.removeItem(DRAFT_KEY);
       }
-      announce("We couldn't save your gift details just now. Please try again or contact Rewario Support.", "error");
+      announce(error?.message || "We couldn't save your gift details just now. Please try again or contact Rewario Support.", "error");
       if (submit) submit.disabled = false;
     }
   });
