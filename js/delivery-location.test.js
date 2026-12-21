@@ -4,6 +4,8 @@ const corporate = await Deno.readTextFile("js/services/corporate.service.js");
 const regional = await Deno.readTextFile("supabase/functions/regional-support/index.ts");
 const config = await Deno.readTextFile("supabase/config.toml");
 const campaignEndpoint = await Deno.readTextFile("supabase/functions/corporate-campaigns/index.ts");
+const pricingEndpoint = await Deno.readTextFile("supabase/functions/admin-pricing/index.ts");
+const pricingPage = await Deno.readTextFile("admin/pricing/index.html");
 
 Deno.test("delivery tracking is restricted to the authenticated sender", () => {
   for (const token of ['auth.getUser()', 'eq("sender_user_id", user.id)', 'from("surprise_fulfilments")', 'from("surprise_delivery_parcels")', 'from("surprise_delivery_tracking_events")']) {
@@ -80,4 +82,11 @@ Deno.test("product gifting does not proceed without product-restricted redemptio
   let rejected = false;
   try { validateGiftThisRequest({ productId: "not-a-uuid" }); } catch { rejected = true; }
   if (!rejected) throw new Error("Invalid product reference must be rejected.");
+});
+
+Deno.test("admin pricing workspace is protected by the manage_pricing permission", () => {
+  if (!pricingEndpoint.includes('"manage_pricing"')) throw new Error("Pricing endpoint permission check is missing.");
+  if (!pricingEndpoint.includes('from("pricing_rules")') || !pricingEndpoint.includes('from("pricing_rule_components")')) throw new Error("Pricing endpoint does not load configured rules and components.");
+  if (!pricingPage.includes('content="noindex,nofollow,noarchive"')) throw new Error("Admin pricing page must remain private.");
+  if (!pricingPage.includes('src="/admin/pricing/pricing.js"')) throw new Error("Admin pricing page entry point is missing.");
 });
