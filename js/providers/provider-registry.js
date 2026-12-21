@@ -11,7 +11,10 @@ const PROVIDERS = Object.freeze({
   whatsapp: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["WHATSAPP_PROVIDER", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID"] }),
   email: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["EMAIL_PROVIDER", "EMAIL_API_KEY", "EMAIL_FROM_ADDRESS"] }),
   ai: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["AI_PROVIDER", "AI_API_KEY", "AI_MODEL"] }),
-  logistics: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["LOGISTICS_PROVIDER", "LOGISTICS_API_URL", "LOGISTICS_API_KEY"] })
+  logistics: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["LOGISTICS_PROVIDER", "LOGISTICS_API_URL", "LOGISTICS_API_KEY"] }),
+  travel: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["TRAVEL_PROVIDER", "TRAVEL_API_URL", "TRAVEL_API_KEY", "TRAVEL_WEBHOOK_SECRET"] }),
+  mobility: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["MOBILITY_PROVIDER", "MOBILITY_API_URL", "MOBILITY_API_KEY", "MOBILITY_WEBHOOK_SECRET"] }),
+  voice_call: Object.freeze({ status: "awaiting_approval", enabled: false, required: ["VOICE_PROVIDER", "VOICE_API_URL", "VOICE_API_KEY"] })
 });
 
 export function getProviderStatus(name) {
