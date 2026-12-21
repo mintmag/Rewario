@@ -5,24 +5,24 @@ import {
   resolveProviderOutcome,
   transitionValueTransaction,
   validateValueServiceRequest,
-  ValueServiceTransitionError,
-  ValueServiceValidationError,
+  "ValueServiceTransitionError",
+  "ValueServiceValidationError",
 } from "./value-services.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
-function assertThrows(operation: () => unknown, type: new (...args: never[]) => Error, message: string): void {
+function assertThrows(operation: () => unknown, typeName: string, message: string): void {
   let error: unknown;
   try { operation(); } catch (caught) { error = caught; }
-  assert(error instanceof type, message);
+  assert(error instanceof Error && error.name === typeName, message);
 }
 
 Deno.test("normalizes Nigerian mobile numbers without guessing a network", () => {
   assert(normalizeNigerianMobileNumber("0803 123 4567") === "+2348031234567", "Local number was not normalized.");
   assert(normalizeNigerianMobileNumber("+234-803-123-4567") === "+2348031234567", "International number was not normalized.");
-  assertThrows(() => normalizeNigerianMobileNumber("0803123"), ValueServiceValidationError, "Short number must be rejected.");
-  assertThrows(() => normalizeNigerianMobileNumber("08031234567 ext 4"), ValueServiceValidationError, "Extensions must be rejected.");
+  assertThrows(() => normalizeNigerianMobileNumber("0803123"), "ValueServiceValidationError", "Short number must be rejected.");
+  assertThrows(() => normalizeNigerianMobileNumber("08031234567 ext 4"), "ValueServiceValidationError", "Extensions must be rejected.");
 });
 
 Deno.test("validates standalone airtime and data requests independently of gift redemption", () => {
@@ -37,22 +37,22 @@ Deno.test("validates standalone airtime and data requests independently of gift 
   assert(data.productCode === "network-plan-001", "Data product code was not preserved.");
   assertThrows(() => validateValueServiceRequest({
     serviceType: "data", recipient: "08031234567", amountMinor: 1000, currency: "NGN",
-  }), ValueServiceValidationError, "Data without a selected bundle must be rejected.");
+  }), "ValueServiceValidationError", "Data without a selected bundle must be rejected.");
 });
 
 Deno.test("validates category, NGN currency, amount limits and strict allow-list", () => {
   assertThrows(() => validateValueServiceRequest({
     serviceType: "gift_redemption", recipient: "08031234567", amountMinor: 1000, currency: "NGN",
-  }), ValueServiceValidationError, "Gift redemption must not be treated as a standalone service.");
+  }), "ValueServiceValidationError", "Gift redemption must not be treated as a standalone service.");
   assertThrows(() => validateValueServiceRequest({
     serviceType: "airtime", recipient: "08031234567", amountMinor: 1000, currency: "USD",
-  }), ValueServiceValidationError, "Non-NGN currency must be rejected.");
+  }), "ValueServiceValidationError", "Non-NGN currency must be rejected.");
   assertThrows(() => validateValueServiceRequest({
     serviceType: "airtime", recipient: "08031234567", amountMinor: 50, currency: "NGN",
-  }, { minimumMinor: 100 }), ValueServiceValidationError, "Below-minimum amount must be rejected.");
+  }, { minimumMinor: 100 }), "ValueServiceValidationError", "Below-minimum amount must be rejected.");
   assertThrows(() => validateValueServiceRequest({
     serviceType: "airtime", recipient: "08031234567", amountMinor: 1001, currency: "NGN", admin: true,
-  }), ValueServiceValidationError, "Unknown fields must be rejected.");
+  }), "ValueServiceValidationError", "Unknown fields must be rejected.");
 });
 
 Deno.test("enforces explicit transaction transitions and terminal states", () => {
@@ -63,7 +63,7 @@ Deno.test("enforces explicit transaction transitions and terminal states", () =>
   assert(transitionValueTransaction("processing", "unknown") === "unknown", "Unknown outcome was not preserved.");
   assert(isTerminalValueTransactionState("succeeded"), "Success should be terminal.");
   assert(!isTerminalValueTransactionState("unknown"), "Unknown is not terminal; it requires reconciliation.");
-  assertThrows(() => transitionValueTransaction("succeeded", "submitting"), ValueServiceTransitionError, "Illegal transition must throw.");
+  assertThrows(() => transitionValueTransaction("succeeded", "submitting"), "ValueServiceTransitionError", "Illegal transition must throw.");
 });
 
 Deno.test("ambiguous provider outcomes never trigger blind duplicate submissions", () => {
