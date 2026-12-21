@@ -150,3 +150,17 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
   assertIncludes(svg, "REWARIO", "Rewario envelope wordmark");
   assertIncludes(styles, ".reveal-envelope-art", "responsive envelope styling");
 });
+
+
+Deno.test("corporate gifting workspace is private and creates only campaign drafts", async () => {
+  const [html, script, service] = await Promise.all([
+    read("../customer/corporate/index.html"),
+    read("../customer/corporate/corporate.js"),
+    read("../js/services/corporate.service.js"),
+  ]);
+  assertIncludes(html, 'content="noindex,nofollow,noarchive"', "private corporate workspace");
+  assertIncludes(html, 'src="/customer/corporate/corporate.js"', "corporate page entry point");
+  assertIncludes(script, "createCorporateCampaign", "campaign draft submission");
+  assertIncludes(script, "not been approved, funded or sent", "draft-only customer explanation");
+  assertIncludes(service, 'invokeAuthenticatedFunction("corporate-campaigns"', "secure campaign draft endpoint");
+});
