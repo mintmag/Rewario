@@ -208,7 +208,7 @@ jobs:
           set -euo pipefail
           supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
           cat production-smoke.json
-          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true' production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()
