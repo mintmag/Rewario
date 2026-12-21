@@ -519,3 +519,12 @@ The approved implementation order is now code-first: complete the application fo
 - Production activation requires configured server-side secrets and an approved active production SMS route. No provider activation, live migration or deployment has occurred.
 - Customer-facing recipient forms and inline player integration remain outstanding.
 - See `docs/STAGE-9.5.154-RECIPIENT-PHONE-VERIFICATION-AND-MEDIA-GRANTS.md`.
+
+
+## 41. Recipient service-media inline player — Stage 9.5.155
+- Added a private recipient page for physical and corporate gift media. Recipients request a code, verify it and play voice/video inline without downloading the recording.
+- The short-lived playback token is held only in page memory and cleared when the page is left; it is not placed in the URL or browser storage.
+- Recipient routes are network-only in the service worker and the page is noindex/nofollow.
+- The customer journey remains dependent on deployment/configuration of the verification and playback functions, migration, approved production SMS route and delivery of recipient-specific references. Production activation has not occurred.
+- Remaining: include references in physical-card and corporate recipient communications; implement sender-side recording/attachment controls for these services.
+- See `docs/STAGE-9.5.155-RECIPIENT-SERVICE-MEDIA-PLAYER.md`.
