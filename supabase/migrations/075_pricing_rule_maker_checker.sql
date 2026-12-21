@@ -103,11 +103,10 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'PRICING_COMPONENT_UNAVAILABLE';
     END IF;
-    IF EXISTS (
-      SELECT 1 FROM jsonb_array_elements(v_components) x
-      WHERE x->>'component_id' = v_component->>'component_id'
-      GROUP BY x->>'component_id' HAVING count(*) > 1
-    ) THEN
+    IF (
+      SELECT count(DISTINCT item.value->>'component_id')
+      FROM jsonb_array_elements(v_components) AS item(value)
+    ) <> jsonb_array_length(v_components) THEN
       RAISE EXCEPTION 'DUPLICATE_PRICING_COMPONENT';
     END IF;
   END LOOP;
@@ -137,7 +136,7 @@ DECLARE
   v_rule_id UUID;
   v_component JSONB;
 BEGIN
-  IF p_request_id IS NULL OR p_reviewed_by IS NULL OR p_decision NOT IN ('approve','reject') THEN
+  IF p_request_id IS NULL OR p_reviewed_by IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approve','reject') THEN
     RAISE EXCEPTION 'INVALID_PRICING_DECISION';
   END IF;
   IF p_decision_note IS NOT NULL AND length(p_decision_note) > 1000 THEN
