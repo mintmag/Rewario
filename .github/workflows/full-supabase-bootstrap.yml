@@ -31,7 +31,11 @@ on:
       - "supabase/migrations/072_supplier_agreement_lifecycle.sql"
       - "tests/sql/072_supplier_agreement_lifecycle_smoke.sql"
       - "supabase/migrations/073_supplier_portal_memberships.sql"
+      - "supabase/migrations/074_service_media_recipient_verification.sql"
+      - "tests/sql/074_service_media_recipient_verification_smoke.sql"
       - "tests/sql/073_supplier_portal_memberships_smoke.sql"
+      - "supabase/migrations/074_service_media_recipient_verification.sql"
+      - "tests/sql/074_service_media_recipient_verification_smoke.sql"
       - "tests/sql/069_supplier_onboarding_governance_smoke.sql"
       - "tests/sql/071_supplier_verification_maker_checker_smoke.sql"
       - "tests/sql/072_supplier_agreement_lifecycle_smoke.sql"
@@ -189,6 +193,9 @@ jobs:
 
       - name: Verify supplier portal invitation lifecycle and tenant boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/073_supplier_portal_memberships_smoke.sql
+
+      - name: Verify recipient OTP attempt limits, single-use consumption and media grant boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/074_service_media_recipient_verification_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
