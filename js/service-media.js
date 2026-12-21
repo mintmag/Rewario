@@ -9,6 +9,7 @@ const status = document.querySelector("#service-media-status");
 const playerStatus = document.querySelector("#service-media-player-status");
 const playerList = document.querySelector("#service-media-player-list");
 const refreshButton = document.querySelector("#service-media-refresh");
+const resendButton = document.querySelector("#service-media-resend");
 
 let challengeId = null;
 let playbackToken = null;
@@ -94,6 +95,24 @@ async function loadMedia() {
     refreshButton.disabled = false;
   }
 }
+
+resendButton?.addEventListener("click", async () => {
+  if (!currentContext) return;
+  resendButton.disabled = true;
+  announce(status, "Sending a new verification code…");
+  try {
+    const result = await invoke("request-service-media-access", currentContext);
+    challengeId = result.challenge_id;
+    const codeInput = document.querySelector("#service-media-code");
+    if (codeInput) codeInput.value = "";
+    announce(status, "A new verification code has been sent to the phone number provided for this gift.");
+    codeInput?.focus();
+  } catch (error) {
+    announce(status, error instanceof Error ? error.message : "A new code could not be sent.", true);
+  } finally {
+    resendButton.disabled = false;
+  }
+});
 
 verifyForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
