@@ -141,7 +141,7 @@ function showProduct(product) {
   stateLabel.append(stateSelect);
   cityLabel.append(citySelect);
   controls.append(stateLabel, cityLabel);
-  const storeStatus = element("p", "marketplace-store-status", "Loading Nigerian locations…");
+  const storeStatus = element("p", "marketplace-store-status", "Loading locations…");
   storeStatus.setAttribute("role", "status");
   const storeResults = element("div", "marketplace-store-results");
   merchantSection.append(controls, storeStatus, storeResults);
@@ -157,9 +157,9 @@ function showProduct(product) {
         const option = new Option(state.name, state.code);
         stateSelect.add(option);
       }
-      storeStatus.textContent = "Select a state to find participating stores.";
+      storeStatus.textContent = "Choose a state to find available stores.";
     } catch (error) {
-      storeStatus.textContent = error instanceof Error ? error.message : "Nigerian locations could not be loaded.";
+      storeStatus.textContent = "We couldn't load locations just now. Please try again.";
     }
   })();
   stateSelect.addEventListener("change", async () => {
@@ -177,9 +177,9 @@ function showProduct(product) {
       if (requestId !== merchantLookupSequence) return;
       for (const city of data.locations.cities) citySelect.add(new Option(city.name, city.id));
       citySelect.disabled = data.locations.cities.length === 0;
-      storeStatus.textContent = data.locations.cities.length ? "Select the recipient's city to view merchant stores." : "No active city records are available for this state yet.";
+      storeStatus.textContent = data.locations.cities.length ? "Choose the recipient's city to see available stores." : "We don't have participating stores listed in this area yet.";
     } catch (error) {
-      storeStatus.textContent = error instanceof Error ? error.message : "Cities could not be loaded.";
+      storeStatus.textContent = "We couldn't load cities just now. Please try again.";
     }
   });
   citySelect.addEventListener("change", async () => {
@@ -189,7 +189,7 @@ function showProduct(product) {
       storeStatus.textContent = "Select a city to view merchant stores.";
       return;
     }
-    storeStatus.textContent = "Checking participating merchant listings…";
+    storeStatus.textContent = "Checking available stores…";
     try {
       const data = await listMarketplaceProductStores({ productId: product.id, stateCode: stateSelect.value, cityId: citySelect.value });
       if (requestId !== merchantLookupSequence) return;
@@ -198,7 +198,7 @@ function showProduct(product) {
         ? `${data.stores.length} participating listing(s) found in the selected city.`
         : "No participating merchant listing was found in this city yet.";
     } catch (error) {
-      storeStatus.textContent = error instanceof Error ? error.message : "Merchant availability could not be checked.";
+      storeStatus.textContent = "We couldn't check store availability just now. Please try again.";
     }
   });
 
@@ -262,7 +262,7 @@ async function load({ append = false } = {}) {
     if (!data.products.length && !append) setStatus("No products match this selection yet. Try another search or collection.");
     else setStatus(data.products.length ? `${offset} products loaded. Final availability is confirmed for the recipient's location.` : "You have reached the end of this collection.");
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : "The marketplace could not be loaded. Please try again.", "error");
+    setStatus("We couldn't load the collection just now. Please try again.", "error");
     if (!append) grid.replaceChildren();
   } finally {
     loading = false;
