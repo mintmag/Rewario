@@ -121,7 +121,7 @@ DECLARE
  v_version INTEGER;
  v_snapshot JSONB;
 BEGIN
- IF p_request_id IS NULL OR p_reviewed_by IS NULL OR p_decision NOT IN('approve','reject') THEN
+ IF p_request_id IS NULL OR p_reviewed_by IS NULL OR p_decision IS NULL OR p_decision NOT IN('approve','reject') THEN
   RAISE EXCEPTION 'INVALID_PRICING_REVISION_DECISION';
  END IF;
  IF p_decision_note IS NOT NULL AND length(p_decision_note)>1000 THEN RAISE EXCEPTION 'INVALID_PRICING_DECISION_NOTE'; END IF;
