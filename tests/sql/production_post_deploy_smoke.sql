@@ -42,5 +42,9 @@ SELECT
   EXISTS (
     SELECT 1 FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public' AND c.relname = 'pricing_rule_change_requests' AND c.relrowsecurity
+    WHERE n.nspname = 'public' AND c.relname IN ('pricing_rule_change_requests','pricing_rule_versions','pricing_rule_revision_requests') AND c.relrowsecurity
+  ) AND (
+    SELECT count(*) = 3 FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relname IN ('pricing_rule_change_requests','pricing_rule_versions','pricing_rule_revision_requests') AND c.relrowsecurity
   ) AS pricing_governance_rls_ok;
