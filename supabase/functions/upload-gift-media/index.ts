@@ -3,7 +3,7 @@ import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getUserRateLimitIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
-import { buildMediaStoragePath, getMediaExtension, getMediaTypeFromMimeType, validateMediaFile } from "../_shared/media.ts";
+import { buildMediaStoragePath, getMediaTypeFromMimeType, validateMediaFile } from "../_shared/media.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { createdResponse, jsonResponse } from "../_shared/response.ts";
 
@@ -198,7 +198,9 @@ const handler = createEdgeHandler(async (request, context) => {
     if (listed.error) throw new Error("Your recording upload could not be verified.");
     const object = listed.data.find((entry) => entry.name === name);
     const actualSize = Number(object?.metadata?.size ?? object?.metadata?.contentLength ?? 0);
-    if (!object || actualSize !== Number(session.expected_file_size_bytes)) {
+    const actualMimeType = String(object?.metadata?.mimetype ?? object?.metadata?.contentType ?? "").toLowerCase();
+    if (!object || actualSize !== Number(session.expected_file_size_bytes) ||
+        (actualMimeType && actualMimeType !== session.expected_mime_type)) {
       throw new ValidationError("The recording did not upload completely. Please try again.", [{ path: "file", message: "The uploaded file could not be verified." }]);
     }
 
