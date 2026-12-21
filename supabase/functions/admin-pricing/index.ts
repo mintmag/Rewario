@@ -44,7 +44,7 @@ const handler = createEdgeHandler(async (request, context) => {
   for (const item of ruleComponents) {
     const key = String(item.pricing_rule_id);
     const list = componentsByRule.get(key) || [];
-    const component = componentById.get(item.component_id);
+    const component = componentById.get(String(item.component_id));
     if (component) list.push({
       id: item.id,
       code: component.component_code,
