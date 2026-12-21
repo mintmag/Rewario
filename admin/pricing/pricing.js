@@ -117,8 +117,19 @@ async function loadChangeRequests() {
 function renderProposalBuilder(data) {
   proposalCategory.replaceChildren(new Option("Choose a category", ""));
   for (const category of data.categories.filter((item) => item.is_active)) {
-    proposalCategory.add(new Option(category.category_name + " · " + category.service_type.replaceAll("_"," "), category.id));
+    const option = new Option(category.category_name + " · " + category.service_type.replaceAll("_"," "), category.id);
+    option.dataset.serviceType = category.service_type;
+    proposalCategory.add(option);
   }
+  const baseInput = document.querySelector("#proposal-base");
+  const updateBasePolicy = () => {
+    const selectedCategory = proposalCategory.selectedOptions[0];
+    const componentOnly = selectedCategory?.dataset.serviceType === "physical_surprises";
+    baseInput.disabled = componentOnly;
+    if (componentOnly) baseInput.value = "0";
+  };
+  proposalCategory.onchange = updateBasePolicy;
+  updateBasePolicy();
   proposalComponents.replaceChildren();
   if (!data.availableComponents.length) {
     proposalComponents.append(node("p","admin-empty","No active fixed or per-unit components are available."));
