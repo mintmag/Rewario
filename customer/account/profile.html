@@ -24,6 +24,10 @@
     <h1>Profile details</h1>
     <p class="profile-intro">Keep your personal details and regional preferences up to date.</p>
     <p class="profile-status" data-profile-status role="status" aria-live="polite"></p>
+    <section class="profile-security" aria-labelledby="profile-security-title">
+      <div><p class="eyebrow">ACCOUNT SECURITY</p><h2 id="profile-security-title">Sign in with your device</h2><p>Set up a passkey to sign in using your fingerprint, face recognition or device screen lock when your device supports it.</p></div>
+      <button class="button button-secondary" type="button" data-passkey-register>Set up a passkey</button>
+    </section>
     <form class="profile-form" data-profile-form hidden>
       <div class="profile-grid">
         <div class="form-field"><label for="first_name">First name</label><input id="first_name" name="first_name" type="text" maxlength="80" autocomplete="given-name"></div>
