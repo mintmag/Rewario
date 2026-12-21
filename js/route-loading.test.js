@@ -115,6 +115,8 @@ Deno.test("physical Surprise supports direct recording and attaches media to its
   assertIncludes(html, 'id="gift-media-video-preview"', "video preview");
   assertIncludes(html, 'id="gift-media-sharing-consent"', "recording consent");
   assertIncludes(script, 'uploadServiceMediaRecording(recording.blob, "physical_surprise"', "physical order media attachment");
+  assertIncludes(script, "calculatePhysicalCardPricePreview", "trusted physical card price preview");
+  assertIncludes(script, "View price preview", "customer price preview action");
   assertIncludes(script, 'order.order_id', "saved order context");
   assertIncludes(script, 'surprise-media-retry', "retry media attachment");
   assertIncludes(studio, 'navigator.mediaDevices.getUserMedia', "in-page camera and microphone recording");
