@@ -150,10 +150,19 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
   assertIncludes(html, 'src="/assets/images/brand/signature-envelope-closed.svg"', "signature envelope artwork");
   assertIncludes(svg, "exact official integrated ribbon-R logo symbol", "official Rewario logo on the signature seal");
   assertIncludes(svg, "translate(459.3 412.6) scale(.15)", "centred ribbon-R seal artwork");
-  const [standaloneSeal, envelopeArtwork] = await Promise.all([
+  const [standaloneSeal, envelopeArtwork, officialLogo] = await Promise.all([
     read("../assets/images/brand/envelope-seal.svg"),
     read("../assets/images/brand/signature-envelope.svg"),
+    read("../assets/images/brand/logo.svg"),
   ]);
+  const officialMark = officialLogo.match(/<g transform="translate\\(2 5\\) scale\\(\\.34\\)"[\\s\\S]*?<\\/g>/)?.[0];
+  if (!officialMark) throw new Error("Official integrated ribbon-R group is missing from logo.svg.");
+  const officialPaths = [...officialMark.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]);
+  if (officialPaths.length !== 8) throw new Error("Expected all eight paths of the approved Rewario ribbon-R symbol.");
+  for (const path of officialPaths) {
+    assertIncludes(standaloneSeal, path, "standalone seal must reuse official logo geometry");
+    assertIncludes(envelopeArtwork, path, "signature envelope must reuse official logo geometry");
+  }
   assertIncludes(standaloneSeal, "translate(83.8 104.9) scale(.62)", "standalone seal uses the official ribbon-R");
   assertIncludes(envelopeArtwork, "translate(388.4 336.2) scale(.23)", "envelope seal uses the official ribbon-R");
   assertExcludes(standaloneSeal, "rotate(45)", "standalone seal has no flower rosette");
