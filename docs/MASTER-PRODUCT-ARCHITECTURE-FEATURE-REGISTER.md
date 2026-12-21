@@ -378,3 +378,12 @@ The approved implementation order is now code-first: complete the application fo
 - The customer Gifts composer now saves an unfunded gift draft without initiating Paystack, Flutterwave or any payment-provider request. It clearly states that payment, delivery, activation and redemption are unavailable until partner approval, secure configuration and testing are complete.
 - Provider registry entries remain disabled and awaiting approval. This UI change does not alter payment Edge Functions, provider credentials, production services or migration state.
 - CI run 50824778218 successfully applied all 73 migrations and passed the Stage 9.5.137 supplier-membership smoke test, but its final read-only post-deploy smoke assertion failed because the migration count assertion still expected 72. The assertion is corrected to 73 in this stage; a fresh CI run must verify the correction.
+
+
+## 28. Customer bill-payment journey
+
+- Stage 9.5.141 adds a dedicated customer-facing bill-payment preview for electricity, television subscriptions and internet subscriptions.
+- The page provides category-aware meter/account-reference inputs, electricity prepaid/postpaid selection, package placeholders and amount validation.
+- The preview is local-only. It does not validate a provider account, contact an external provider, collect money, settle a bill or display a false success state.
+- Provider catalogue, service-area checks, account-name verification, pricing/fees, payment, fulfilment, receipts, reconciliation, reversal and support integration remain awaiting partner approval and later server-side implementation.
+- Bill payments remain separate from airtime/data top-ups, Rewario Credit, gift redemption value and rewards points.
