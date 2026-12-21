@@ -444,3 +444,14 @@ The approved implementation order is now code-first: complete the application fo
 - The homepage footer now reserves a **The Rewario Network** logo area with distinct categories for suppliers, redemption merchants, service partners and delivery partners. The area remains hidden while there are no approved public entries. Only active relationships with express permission for logo/name/link publication may appear; no prospect, pending company or unapproved logo is displayed.
 - Detailed boundaries, customer journeys, role separation, public-display consent and acceptance requirements are in `docs/REWARIO-BUSINESS-RELATIONSHIP-MODEL-AND-NETWORK.md`.
 - Implementation status: initial footer structure and permission-gated renderer are in place with an empty approved-logo list. A dynamic authorised directory and admin management controls are subsequent stages. No real company affiliation or provider availability is claimed.
+
+
+## 35. Supplier product-offer workspace — initial UI contract
+
+- Stage 9.5.147 adds a supplier-portal workspace section for future product offers to Rewario.
+- The interface distinguishes offering an existing Rewario Marketplace product from suggesting a new product for review.
+- The offer detail contract covers product/reference, variant/model, supplier SKU, NGN supply price, minimum order quantity, stock position, available quantity, expected supply time, offer validity and supply notes.
+- Supplier commercial information remains inside the authenticated supplier workspace and authorised Rewario procurement operations. It is never part of the public Marketplace product projection.
+- The fields are deliberately disabled and clearly marked as not yet open for this account. No offer is stored, submitted, approved or represented as received.
+- Existing supplier product offer and product submission tables are present in the foundational catalogue schema, but the authorised tenant-scoped submission/list/review API and atomic mutation controls are not yet implemented. Those are required before enabling the form.
+- No schema migration, direct browser database write, simulated submission, provider activation or production deployment was performed.
