@@ -24,26 +24,26 @@ function readPending() {
 async function verify() {
   const pending = readPending();
   if (!pending) {
-    announce("This browser session has no pending Rewario payment to verify. Sign in and check your gifts dashboard.", "error");
+    announce("We couldn't find a payment to check. Please sign in and review your gifts.", "error");
     if (button) button.hidden = true;
     return;
   }
   if (button) button.disabled = true;
-  announce("Checking the payment directly with the provider…");
+  announce("Checking your payment…");
   try {
     const result = await verifyGiftPayment(pending.paymentTransactionId);
     if (result?.gift_activation?.status === "activated") {
-      const delivery = result.gift_activation.credential_delivery || "pending";
+      const delivery = result.gift_activation.credential_delivery === "sent" ? "have been sent" : "are being prepared";
       sessionStorage.removeItem(PENDING_KEY);
       sessionStorage.removeItem("rewario.gift-draft-idempotency.v1");
-      announce("Payment confirmed. Your gift is activated. Secure credential delivery to your verified sender email is " + delivery + ". Do not share your redemption secret in a notification or public message.", "success");
+      announce("Payment confirmed. Your gift is activated. Your gift details " + delivery + " for your verified email address. Keep your redemption secret private.", "success");
       if (button) button.hidden = true;
     } else {
-      announce("Rewario has not confirmed successful payment yet. No gift value is released until the provider confirms it. You can check again shortly; do not create a second payment.", "info");
+      announce("Your payment has not been confirmed yet, so your gift has not been activated. Please check again shortly. Do not make a second payment.", "info");
       if (button) button.disabled = false;
     }
   } catch (error) {
-    announce(error instanceof Error ? error.message : "Payment verification could not be completed. Please try again.", "error");
+    announce("We couldn’t confirm your payment just now. Please try again shortly or contact Rewario Support.", "error");
     if (button) button.disabled = false;
   }
 }
