@@ -54,7 +54,11 @@ async function load(append = false) {
         evidenceButton.addEventListener("click", () => openEvidence(item.verification_case.id, item.verification_case.reference));
         evidenceCell.append(evidenceButton);
       } else evidenceCell.textContent = "—";
-      if (item.verification_case && payload.data.capabilities?.verification_access) {\n        const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";\n        decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);\n      }\n      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
+      if (item.verification_case && payload.data.capabilities?.verification_access) {
+        const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";
+        decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);
+      }
+      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true;
@@ -243,3 +247,88 @@ async function start() {
   await load(false);
 }
 await start();
+
+
+const decisionPanel = document.querySelector("#supplier-decision-panel");
+const decisionStatus = document.querySelector("#supplier-decision-status");
+const decisionForm = document.querySelector("#supplier-decision-proposal");
+const decisionProposals = document.querySelector("#supplier-decision-proposals");
+let activeDecisionCaseId = "", decisionCapabilities = { canPropose: false, canApprove: false };
+function announceDecision(message, kind = "info") {
+  decisionStatus.textContent = message; decisionStatus.dataset.kind = kind; decisionStatus.hidden = !message;
+}
+async function openDecision(caseId, reference) {
+  activeDecisionCaseId = caseId;
+  document.querySelector("#supplier-decision-case").textContent = reference + " · Case " + caseId;
+  decisionPanel.hidden = false; decisionPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  await loadDecision();
+}
+async function loadDecision() {
+  if (!activeDecisionCaseId) return;
+  announceDecision("Loading decision history…");
+  try {
+    const url = new URL("/functions/v1/admin-supplier-verification-decisions", config.supabaseUrl);
+    url.searchParams.set("caseId", activeDecisionCaseId);
+    const response = await fetch(url.href, { headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" }, cache: "no-store", credentials: "omit", redirect: "error" });
+    const payload = await response.json();
+    if (!response.ok || payload?.success !== true) throw new Error(payload?.message || "Decision history could not be loaded.");
+    decisionCapabilities = payload.data.capabilities || { canPropose: false, canApprove: false };
+    decisionForm.hidden = !decisionCapabilities.canPropose || payload.data.verificationCase.case_status !== "under_review";
+    decisionProposals.replaceChildren();
+    if (!payload.data.proposals.length) {
+      const empty = document.createElement("p"); empty.className = "admin-footnote"; empty.textContent = "No decision proposals yet. Evidence must be reviewed before a verification recommendation can be submitted."; decisionProposals.append(empty);
+    }
+    for (const proposal of payload.data.proposals) {
+      const card = document.createElement("article"); card.className = "supplier-evidence-item";
+      const heading = document.createElement("div"); heading.className = "supplier-evidence-item__heading";
+      const title = document.createElement("strong"); title.textContent = proposal.proposal_reference + " · " + proposal.proposed_outcome;
+      const state = document.createElement("span"); state.className = "supplier-state"; state.dataset.state = proposal.proposal_status; state.textContent = proposal.proposal_status.replaceAll("_"," ");
+      heading.append(title,state);
+      const summary = document.createElement("p"); summary.textContent = proposal.decision_summary;
+      const meta = document.createElement("p"); meta.className = "admin-footnote"; meta.textContent = "Reason: " + proposal.reason_code.replaceAll("_"," ") + " · Maker: " + proposal.proposed_by_admin_user_id;
+      card.append(heading,summary,meta);
+      if (proposal.proposal_status === "pending" && decisionCapabilities.canApprove) {
+        const note = document.createElement("textarea"); note.rows = 2; note.maxLength = 1000; note.placeholder = "Optional checker note; required when returning";
+        const actions = document.createElement("div"); actions.className = "supplier-form-actions";
+        const approve = document.createElement("button"); approve.type = "button"; approve.className = "admin-button admin-button--primary"; approve.textContent = "Approve decision";
+        const back = document.createElement("button"); back.type = "button"; back.className = "admin-button admin-button--secondary"; back.textContent = "Return for further review";
+        approve.addEventListener("click", () => reviewDecision(proposal.id,"approve",note.value,approve,back));
+        back.addEventListener("click", () => reviewDecision(proposal.id,"return",note.value,approve,back));
+        actions.append(approve,back); card.append(note,actions);
+      }
+      decisionProposals.append(card);
+    }
+    announceDecision("Decision history loaded. Verification approval does not sign an agreement or activate the supplier.");
+  } catch (error) { announceDecision(error instanceof Error ? error.message : "Decision history unavailable.", "error"); }
+}
+async function reviewDecision(proposalId, action, note, approveButton, returnButton) {
+  approveButton.disabled = true; returnButton.disabled = true; announceDecision("Recording independent checker decision…");
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-supplier-verification-decisions",config.supabaseUrl), {
+      method:"POST", headers:{Authorization:"Bearer "+await getToken(),"Content-Type":"application/json","X-Rewario-Action":"review",Accept:"application/json"},
+      body:JSON.stringify({proposalId,action,note}),cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok||payload?.success!==true) throw new Error(payload?.message||"Decision review failed.");
+    announceDecision("Independent verification decision recorded. Agreement and activation remain separate.");
+    await loadDecision(); offset=0; await load(false);
+  } catch(error) { announceDecision(error instanceof Error?error.message:"Decision review failed.","error"); approveButton.disabled=false; returnButton.disabled=false; }
+}
+decisionForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const submit=document.querySelector("#supplier-decision-submit");
+  const body={caseId:activeDecisionCaseId,idempotencyKey:crypto.randomUUID(),outcome:document.querySelector("#supplier-decision-outcome").value,
+    reasonCode:document.querySelector("#supplier-decision-reason").value,summary:document.querySelector("#supplier-decision-summary").value.trim()};
+  submit.disabled=true; announceDecision("Submitting decision proposal for independent checking…");
+  try {
+    const response=await fetch(new URL("/functions/v1/admin-supplier-verification-decisions",config.supabaseUrl),{
+      method:"POST",headers:{Authorization:"Bearer "+await getToken(),"Content-Type":"application/json","X-Rewario-Action":"propose",Accept:"application/json"},
+      body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok||payload?.success!==true) throw new Error(payload?.message||"Decision proposal failed.");
+    decisionForm.reset(); announceDecision("Proposal submitted. A different authorised checker must approve it."); await loadDecision();
+  } catch(error) { announceDecision(error instanceof Error?error.message:"Decision proposal failed.","error"); }
+  finally { submit.disabled=false; }
+});
+document.querySelector("#supplier-decision-close").addEventListener("click",()=>{decisionPanel.hidden=true;activeDecisionCaseId="";decisionProposals.replaceChildren();});
