@@ -316,3 +316,4 @@
   .revealed-media-messages { padding:.9rem; }
   .revealed-media-heading { align-items:flex-start; }
 }
+\n.reveal-envelope-art{display:block;width:min(100%,560px);height:auto;margin:0 auto 1.25rem;filter:drop-shadow(0 14px 22px rgba(38,10,20,.12))}.reveal-card{overflow:hidden}\n@media(max-width:560px){.reveal-envelope-art{width:calc(100% + 1rem);max-width:none;margin:0 -.5rem .9rem}}\n
