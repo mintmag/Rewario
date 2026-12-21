@@ -54,7 +54,7 @@ async function load(append = false) {
         evidenceButton.addEventListener("click", () => openEvidence(item.verification_case.id, item.verification_case.reference));
         evidenceCell.append(evidenceButton);
       } else evidenceCell.textContent = "—";
-      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
+      if (item.verification_case && payload.data.capabilities?.verification_access) {\n        const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";\n        decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);\n      }\n      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true;
