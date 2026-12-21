@@ -74,6 +74,14 @@
 <label>Checker / termination note<textarea id="supplier-agreement-note" rows="3" maxlength="1000" placeholder="A reason is required for verification or termination."></textarea></label>
 <p class="admin-footnote">Verification and a signed agreement do not automatically activate a supplier. Activation is a separate, authorised action. Expiry or termination blocks supplier access.</p>
 </section>
+<section id="supplier-team-panel" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">INITIAL SUPPLIER PORTAL ACCESS</p><h2>Invite supplier owner</h2><p id="supplier-team-summary" class="admin-footnote"></p></div><button id="supplier-team-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-team-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<form id="supplier-owner-invite-form" class="supplier-onboarding-form"><label>Owner's verified Rewario account email<input id="supplier-owner-email" type="email" maxlength="254" required></label><div class="admin-footnote">The supplier must already be active, independently verified and covered by a current signed agreement. The invite grants only the initial supplier-owner role. Rewario does not send email automatically; the one-time token is shown once for secure delivery.</div><button class="admin-button admin-button--primary" type="submit">Create owner invitation</button></form>
+<div id="supplier-team-token-panel" class="supplier-evidence-item" hidden><strong>One-time supplier invitation token</strong><p>Copy this token and send it privately to the invited owner. It will not be shown again.</p><input id="supplier-team-token" readonly autocomplete="off"><button id="supplier-team-copy" class="admin-button admin-button--secondary" type="button">Copy token</button><button id="supplier-team-token-close" class="admin-button admin-button--quiet" type="button">Close token</button></div>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">AUDITABLE ACCESS REGISTER</p><h3>Supplier team</h3></div><button id="supplier-team-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+<div id="supplier-team-members" class="supplier-evidence-list"></div><h3>Invitations</h3><div id="supplier-team-invitations" class="supplier-evidence-list"></div>
+</section>
 <section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Supplier/customer separation</strong><p>Supplier profiles and procurement offers are private. Customer-facing products may be published under Rewario's marketplace identity only after separate product, pricing and fulfilment approval.</p></div></section>
 </main>
 <footer class="admin-footer"><span>© 2026 Rewario</span><span>Supplier governance actions are audited.</span></footer>
