@@ -11,6 +11,7 @@ Deno.test("pricing proposals require an independent maker-checker decision", asy
   if (!migration.includes("FOR UPDATE")) throw new Error("Pricing decisions must lock the pending request.");
   if (!migration.includes("request_status = 'pending_approval'")) throw new Error("Only pending pricing requests may be decided.");
   if (!migration.includes("PHYSICAL_CARD_PRICING_REQUIRES_ALL_COMPONENTS")) throw new Error("Physical Surprise rules must require all eight approved pricing components.");
+  if (!migration.includes("PHYSICAL_CARD_PRICING_USES_COMPONENT_TOTAL_ONLY")) throw new Error("Physical card base amounts must not be silently ignored.");
   if (!migration.includes("idx_pricing_rule_pending_code")) throw new Error("Concurrent duplicate pending rule codes must be fenced.");
   if (!migration.includes("PRICING_COMPONENT_UNAVAILABLE_AT_APPROVAL")) throw new Error("Component availability must be rechecked at approval.");
   if (!migration.includes("v_rule IS NULL") || !migration.includes("v_components IS NULL")) throw new Error("Null proposal payloads must be rejected.");
