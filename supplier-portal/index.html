@@ -36,5 +36,11 @@
 <button type="button" disabled>Submit product offer</button>
 </fieldset>
 </section>
-<section class="supplier-panel"><h2>Procurement workspace</h2><p>Supplier offers, product submissions, purchase orders and inventory workflows will appear here as their controlled modules are completed. Rewario approval is required before any product or offer is published.</p><p class="supplier-footnote">This initial portal release provides verified account access and team membership. It does not approve products, reveal customer data, expose Rewario procurement costs or authorise fulfilment.</p></section></section></main>
+<section class="supplier-panel supplier-purchase-orders" aria-labelledby="supplier-orders-title">
+<div class="supplier-heading"><div><p class="supplier-eyebrow">PURCHASE ORDERS FROM REWARIO</p><h2 id="supplier-orders-title">Your purchase orders</h2></div><button id="supplier-orders-refresh" type="button">Refresh orders</button></div>
+<p>Review orders issued to your supplier account, including quantities, agreed unit prices and delivery expectations. Only orders addressed to this supplier account are shown.</p>
+<p id="supplier-orders-status" class="supplier-orders-status" role="status" aria-live="polite">Purchase orders will load when your supplier account is verified and active.</p>
+<div id="supplier-orders-list" class="supplier-orders-list"></div>
+<p class="supplier-footnote">This view is for reference. Confirmations, dispatch updates, goods receiving and any changes to an order must follow the approved Rewario procurement process.</p>
+</section></section></main>
 <footer class="supplier-footer">Rewario Supplier Portal · Tenant-scoped access</footer><script type="module" src="/supplier-portal/supplier-portal.js"></script></body></html>
