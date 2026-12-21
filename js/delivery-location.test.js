@@ -3,6 +3,7 @@ const locations = await Deno.readTextFile("js/services/location.service.js");
 const corporate = await Deno.readTextFile("js/services/corporate.service.js");
 const regional = await Deno.readTextFile("supabase/functions/regional-support/index.ts");
 const config = await Deno.readTextFile("supabase/config.toml");
+const campaignEndpoint = await Deno.readTextFile("supabase/functions/corporate-campaigns/index.ts");
 
 Deno.test("delivery tracking is restricted to the authenticated sender", () => {
   for (const token of ['auth.getUser()', 'eq("sender_user_id", user.id)', 'from("surprise_fulfilments")', 'from("surprise_delivery_parcels")', 'from("surprise_delivery_tracking_events")']) {
@@ -28,7 +29,10 @@ Deno.test("corporate workspace uses member-scoped read access and keeps writes c
   if (!corporate.includes('eq("user_id", auth.user.id)') || !corporate.includes('eq("member_status", "active")')) {
     throw new Error("Corporate membership reads are not user scoped.");
   }
-  if (!corporate.includes("CORPORATE_CAMPAIGN_WRITES_NOT_ENABLED")) throw new Error("Campaign writes must remain closed until maker-checker controls are ready.");
+  if (!corporate.includes('invokeAuthenticatedFunction("corporate-campaigns"')) throw new Error("Campaign draft service is not connected to its backend.");
+  if (!campaignEndpoint.includes('["owner","business_admin","campaign_manager"]')) throw new Error("Campaign creation role allow-list is missing.");
+  if (!campaignEndpoint.includes('verification_status !== "verified"')) throw new Error("Campaign creation must require a verified business account.");
+  if (!campaignEndpoint.includes('campaign_status: "draft"')) throw new Error("Campaigns must start as unfunded drafts.");
 });
 
 Deno.test("regional support publishes only active explicitly public contacts", () => {
