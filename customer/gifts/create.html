@@ -45,6 +45,27 @@
             <p id="message-studio-status" class="field-note" role="status" aria-live="polite"></p>
           </section>
         </div>
+        <div class="form-section">
+          <section class="message-studio media-recording-studio" aria-labelledby="gift-media-title">
+            <div class="message-studio-heading">
+              <div><p class="eyebrow">A PERSONAL TOUCH</p><h3 id="gift-media-title">Add a voice or video message</h3></div>
+              <span class="message-studio-optional">Optional</span>
+            </div>
+            <p class="field-note">Record a short message and preview or download it on this device. Camera or microphone permission is requested only when you press Start recording. Recordings are not uploaded or attached to the gift yet; secure media storage is awaiting configuration.</p>
+            <label for="gift-media-kind">Recording type</label>
+            <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
+            <div class="media-recording-actions">
+              <button class="button button-secondary" id="gift-media-start" type="button">Start recording</button>
+              <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
+              <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Discard</button>
+            </div>
+            <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording has been made.</p>
+            <audio id="gift-media-audio-preview" controls hidden></audio>
+            <video id="gift-media-video-preview" controls playsinline hidden></video>
+            <a id="gift-media-download" class="button button-secondary media-download" href="#" download hidden>Download recording to this device</a>
+            <p class="media-privacy-note">Privacy: the recording remains in this browser tab's memory until you download it or leave the page. Do not record another person without their permission. A future secure upload step will be added after storage, consent and retention controls are ready.</p>
+          </section>
+        </div>
         <div class="form-section"><h2>Recipient details <span class="optional-label">Optional</span></h2>
           <label for="recipient_name">Recipient's name</label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
