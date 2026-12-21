@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS public.pricing_rule_change_requests (
 CREATE INDEX IF NOT EXISTS idx_pricing_rule_change_queue
 ON public.pricing_rule_change_requests (request_status, created_at DESC);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pricing_rule_pending_code
+ON public.pricing_rule_change_requests ((proposed_rule->'rule'->>'rule_code'))
+WHERE request_status = 'pending_approval';
+
 ALTER TABLE public.pricing_rule_change_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.pricing_rule_change_requests FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.pricing_rule_change_requests TO service_role;
