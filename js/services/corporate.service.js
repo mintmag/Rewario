@@ -68,29 +68,10 @@ export async function getCorporateWorkspace(accountId) {
   return { account, membership: membership || { member_role: "owner" }, brands: brands.data || [], campaigns: campaigns.data || [] };
 }
 
-export async function createCorporateCampaign(accountId, input) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Campaign details are required.");
-  const name = String(input.campaignName || "").trim();
-  if (name.length < 2 || name.length > 140) throw new TypeError("Enter a campaign name between 2 and 140 characters.");
-  const roles = new Set(["owner", "business_admin", "campaign_manager"]);
-  const { membership, account } = await requireCorporateMember(accountId);
-  const role = membership?.member_role || "owner";
-  if (!roles.has(role)) throw new Error("Your business role does not allow campaign creation.");
-  if (account.account_status !== "active" || account.verification_status !== "verified") {
-    throw new Error("Your business account must be verified before campaigns can be created.");
-  }
-  // Campaign writes are deliberately routed through a privileged, audited server action.
-  return invokeAuthenticatedFunction("corporate-campaigns", {
-    action: "create",
-    corporate_account_id: accountId,
-    campaign_name: name,
-    campaign_type: input.campaignType || "one_time",
-    brand_profile_id: input.brandProfileId || null,
-    start_at: input.startAt || null,
-    end_at: input.endAt || null,
-    budget_limit_minor: input.budgetLimitMinor ?? null,
-    currency_code: "NGN",
-  });
+export async function createCorporateCampaign() {
+  const error = new Error("Campaign creation will be available when your business account's approval and budget controls are ready.");
+  error.code = "CORPORATE_CAMPAIGN_WRITES_NOT_ENABLED";
+  throw error;
 }
 
 export async function getCorporateServiceStatus() {
