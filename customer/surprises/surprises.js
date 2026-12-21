@@ -29,7 +29,7 @@ function announce(message, error = false) {
 }
 function renderDesigns(data) {
   if (!data.designs.length) {
-    designsRoot.textContent = "No physical card designs are currently published. You can review this service, but cannot submit an order until a design is available.";
+    designsRoot.textContent = "No physical card designs are currently available. You can review this service, but cannot submit an order until a design is available.";
     submit.disabled = true;
     return;
   }
@@ -71,7 +71,7 @@ function buildPayload() {
   }
   const design = form.querySelector('input[name="cardDesignId"]:checked')?.value;
   if (design) payload.cardDesignId = design;
-  if (payload.cardDesignId && !catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please select a currently published card design.");
+  if (payload.cardDesignId && !catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
   return payload;
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });
