@@ -29,12 +29,15 @@
 </g>
 <circle cx="450" cy="390" r="62" fill="url(#seal)" stroke="#D4AF68" stroke-width="5"/>
 <circle cx="450" cy="390" r="51" fill="none" stroke="#F6D98B" stroke-opacity=".8" stroke-width="2"/>
-<g transform="translate(414 353) scale(.145)" stroke-linejoin="round">
- <path d="M247 94 C211 52 146 38 119 65 C91 94 135 145 233 157 C251 148 260 122 247 94Z" fill="url(#gold)"/>
- <path d="M253 94 C289 52 354 38 381 65 C409 94 365 145 267 157 C249 148 240 122 253 94Z" fill="url(#gold)"/>
- <path d="M86 165 Q250 145 414 165 L405 219 Q390 239 365 246 C326 260 286 268 250 279 L124 304 Q91 309 79 286 L91 238 Q102 255 133 250 L350 207 L383 186 Q250 175 99 190Z" fill="url(#gold)"/>
- <path d="M125 226 Q157 232 190 223 L190 403 Q190 425 169 427 L112 427 Q126 407 126 385Z" fill="url(#gold)"/>
- <path d="M181 222 C250 208 335 192 381 220 C426 250 398 305 344 324 L238 350 L208 302 C254 296 318 286 338 267 C351 254 335 246 310 250 L185 276Z" fill="url(#gold)"/>
- <path d="M156 326 C217 326 260 365 310 383 C359 401 405 385 445 359 C413 400 371 414 327 407 C272 397 226 357 175 352 L121 411 L151 352Z" fill="url(#green)" stroke="#D4AF68" stroke-width="8"/>
+<g transform="translate(450 390)" fill="url(#gold)" stroke="#A87932" stroke-width="2">
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(45)"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(90)"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(135)"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(180)"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(225)"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(270)"/>
+ <path d="M0 -36 C9 -18 9 -9 0 0 C-9 -9 -9 -18 0 -36Z" transform="rotate(315)"/>
+ <circle r="9" fill="#720D25" stroke="url(#gold)" stroke-width="3"/>
 </g>
 </svg>
