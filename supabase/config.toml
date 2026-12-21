@@ -219,3 +219,8 @@ verify_jwt = false
 # MEDIA_CLEANUP_SECRET and is intentionally not scheduled by this configuration.
 [functions.cleanup-expired-gift-media]
 verify_jwt = false
+
+# Recipient playback for physical and corporate gift media requires a short-lived
+# recipient grant created only after the relevant recipient verification flow.
+[functions.recipient-service-media]
+verify_jwt = false
