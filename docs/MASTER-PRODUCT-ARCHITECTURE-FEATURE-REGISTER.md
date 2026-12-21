@@ -508,3 +508,14 @@ The approved implementation order is now code-first: complete the application fo
 - Grant issuance remains a separate trusted responsibility. The endpoint does not create recipient grants; physical-card QR/reveal and corporate recipient-verification flows must issue them only after verifying the intended recipient.
 - Until those grant-issuing journeys are connected, this is a backend access capability, not a claim that recipient playback is live for these services.
 - See `docs/STAGE-9.5.153-RECIPIENT-SERVICE-MEDIA-ACCESS.md`.
+
+
+## 40. Recipient verification and service-media grants — Stage 9.5.154
+- Physical Surprise recipient access is verified against the phone number already recorded on the paid, delivered card-only order. Corporate recipient access is verified against the phone recorded for the exact sent/delivered/completed batch item.
+- Six-digit OTPs are delivered only through the configured active production SMS route; raw OTPs and recipient phone numbers are not stored in the verification table.
+- Challenges expire after five minutes, allow at most five attempts, are single-use, and a new challenge invalidates older outstanding challenges for the same gift.
+- Correct OTP verification is atomic. It rechecks current recipient contact and gift/campaign lifecycle state before issuing a 15-minute hashed playback grant, limited to 30 playback endpoint uses.
+- Private object playback links remain short-lived and are issued only after the grant is checked.
+- Production activation requires configured server-side secrets and an approved active production SMS route. No provider activation, live migration or deployment has occurred.
+- Customer-facing recipient forms and inline player integration remain outstanding.
+- See `docs/STAGE-9.5.154-RECIPIENT-PHONE-VERIFICATION-AND-MEDIA-GRANTS.md`.
