@@ -35,18 +35,20 @@ const handler = createEdgeHandler(async (request, context) => {
   const row = Array.isArray(consumed.data) ? consumed.data[0] : consumed.data;
   if (!row || row.verified !== true ||
       !["physical_surprise", "corporate_gift"].includes(row.context_type) ||
-      typeof row.context_id !== "string") {
+      typeof row.context_id !== "string" || typeof row.recipient_contact_hash !== "string") {
     return notFoundResponse("The verification code is incorrect, expired or already used.", { requestId: context.requestId });
   }
 
   if (row.context_type === "physical_surprise") {
     const order = await service.from("surprise_orders")
-      .select("id,order_type,order_status,payment_status")
+      .select("id,order_type,order_status,payment_status,recipient_phone")
       .eq("id", row.context_id).maybeSingle();
     if (order.error || !order.data || order.data.order_type !== "card_only" ||
         order.data.payment_status !== "paid" || order.data.order_status !== "delivered") {
       return notFoundResponse("This gift is not currently available for media playback.", { requestId: context.requestId });
     }
+    const currentContactHash = await sha256Hex(pepper + ":contact:" + (order.data.recipient_phone ?? "").replace(/[^0-9]/g, "").replace(/^0/, "234"));
+    if (currentContactHash !== row.recipient_contact_hash) return notFoundResponse("Recipient details have changed. Request a new verification code.", { requestId: context.requestId });
   } else {
     const item = await service.from("corporate_gift_batch_items")
       .select("id,batch_id,campaign_recipient_id,item_status")
@@ -56,13 +58,16 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     const [batch, recipient] = await Promise.all([
       service.from("corporate_gift_batches").select("id,campaign_id,batch_status").eq("id", item.data.batch_id).maybeSingle(),
-      service.from("corporate_campaign_recipients").select("id,campaign_id,recipient_status").eq("id", item.data.campaign_recipient_id).maybeSingle(),
+      service.from("corporate_campaign_recipients").select("id,campaign_id,recipient_status,recipient_phone").eq("id", item.data.campaign_recipient_id).maybeSingle(),
     ]);
     if (batch.error || !batch.data || ["cancelled", "failed"].includes(batch.data.batch_status) ||
         recipient.error || !recipient.data ||
         !["sent", "delivered", "opened", "redeemed", "completed"].includes(recipient.data.recipient_status)) {
       return notFoundResponse("This gift is not currently available for media playback.", { requestId: context.requestId });
     }
+    const currentPhone = (recipient.data.recipient_phone ?? "").replace(/[^0-9]/g, "").replace(/^0/, "234");
+    const currentContactHash = await sha256Hex(pepper + ":contact:" + currentPhone);
+    if (currentContactHash !== row.recipient_contact_hash) return notFoundResponse("Recipient details have changed. Request a new verification code.", { requestId: context.requestId });
     if (recipient.data.campaign_id !== batch.data.campaign_id) {
       return notFoundResponse("This gift is not currently available for media playback.", { requestId: context.requestId });
     }
