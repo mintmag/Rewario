@@ -403,3 +403,12 @@ The approved implementation order is now code-first: complete the application fo
 - The shared binder supports message generation and refinement through the existing authenticated message service, preserves the sender's ability to edit the result, and always permits user-written messages.
 - A standalone customer Message Studio page provides occasion, tone, relationship, length and key-point controls, a writable message area and a copy action for reuse across gifting journeys.
 - Voice/video capture remains local-only; secure media upload and attachment are not activated. AI generation remains subject to the disabled provider approval/configuration boundary.
+
+
+## 31. Rewario Credit and Rewards customer account surfaces
+
+- Added customer account pages for Rewario Credit and Rewario Rewards, with authenticated session guards and private-page indexing protections.
+- Rewario Credit is presented separately from individual digital gift value. Rewards points are presented separately from both monetary credit and gift redemption value.
+- The browser has no direct financial-table access. Wallet balance, wallet ledger, top-up, points balance, rewards history and redemption remain disabled until dedicated server-authorised customer APIs and payment/rewards integrations are ready.
+- The Rewards policy surface records the approved no-automatic-decay principle. Any special campaign condition must be disclosed before earning, and every points movement must be ledger-recorded.
+- The new service modules fail closed and never invent balances, points, transaction history or successful top-ups/redemptions.
