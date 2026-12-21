@@ -82,7 +82,7 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     contextId = item.data.id;
     recipientPhone = recipient.data.recipient_phone;
-
+  }
 
   if (!recipientPhone || !/^\+?[0-9 ()-]{8,24}$/.test(recipientPhone)) {
     throw new Error("The recipient contact cannot be verified.");
