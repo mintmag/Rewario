@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="/css/media-studio.css">
   <link rel="stylesheet" href="/css/premium-experience.css">
   <script type="module" src="/customer/media-studio/media-studio.js"></script>
-  <script type="module" src="/js/media-studio.js"></script>
 </head>
 <body class="dashboard-page">
   <header class="dashboard-header"><div class="container dashboard-header-inner">
@@ -53,24 +52,12 @@
         </div>
         <p id="studio-status" class="field-note" role="status" aria-live="polite"></p>
       </div>
-      <section class="message-studio media-recording-studio" aria-labelledby="studio-media-title">
+      <section class="message-studio" aria-labelledby="studio-recording-title">
         <div class="message-studio-heading">
-          <div><p class="eyebrow">A PERSONAL TOUCH</p><h3 id="studio-media-title">Voice or video message</h3></div>
-          <span class="message-studio-optional">Optional recording</span>
+          <div><p class="eyebrow">A PERSONAL TOUCH</p><h3 id="studio-recording-title">Add your voice or video to a gift</h3></div>
         </div>
-        <p class="field-note">Record a short voice or video greeting, then preview it or download it to your device. To keep your recording, download it before leaving this page. Voice and video greetings cannot be attached to a gift just yet. Microphone or camera permission is requested only when you start recording.</p>
-        <label for="gift-media-kind">Recording type</label>
-        <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
-        <div class="media-recording-actions">
-          <button class="button button-secondary" id="gift-media-start" type="button">Start recording</button>
-          <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
-          <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Discard</button>
-        </div>
-        <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording has been made.</p>
-        <audio id="gift-media-audio-preview" controls hidden></audio>
-        <video id="gift-media-video-preview" controls playsinline hidden></video>
-        <a id="gift-media-download" class="button button-secondary media-download" href="#" download hidden>Download recording to this device</a>
-        <p class="media-privacy-note">Please get permission before recording another person. Download your recording before leaving this page.</p>
+        <p>When creating a Rewario Gift, you can record a voice note or video directly, or choose one from your phone. Preview it and add it to your gift without downloading it first.</p>
+        <a class="button button-primary" href="/customer/gifts/create.html">Create a Rewario Gift</a>
       </section>
     </section>
   </main>
