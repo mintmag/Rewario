@@ -16,7 +16,7 @@
 ## Verification boundaries
 
 - The complete Deno shared infrastructure workflow passed its shared-module, Edge Function type-check, browser JavaScript syntax-check and regression-test steps on the change set.
-- The full clean Supabase migration bootstrap is still running; this stage must not be marked fully verified until that workflow and the supplier-specific SQL smoke test pass.
+- The corrected 70-migration clean Supabase bootstrap and supplier evidence SQL smoke test passed in CI run `50749892258`, including the production release smoke contract. Shared Edge/type checks and browser syntax checks also passed in the shared workflow.
 - No production database migration, live Storage bucket, deployment or supplier record was changed.
 
 ## Next supplier governance stages
