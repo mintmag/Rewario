@@ -206,39 +206,36 @@ async function decidePricing(id,decision,note,approve,reject) {
 }
 async function submitPricingProposal(event) {
   event.preventDefault();
-  const selected = [...proposalComponents.querySelectorAll('input[type="checkbox"]:checked')];
-  if (!selected.length) {
-    announce("Select at least one active price component.","error");
-    return;
-  }
-  const majorToMinor = (value) => {
-    const number = Number(value);
-    if (!Number.isFinite(number) || number < 0 || number > 99999999999) throw new Error("Enter valid non-negative prices.");
-    return String(Math.round(number * 100));
-  };
   const form = event.currentTarget;
   const submit = form.querySelector("#proposal-submit");
-  const rule = {
-    rule_code:document.querySelector("#proposal-code").value.trim().toUpperCase(),
-    rule_name:document.querySelector("#proposal-name").value.trim(),
-    description:document.querySelector("#proposal-description").value.trim() || null,
-    category_id:proposalCategory.value,
-    country_code:document.querySelector("#proposal-country").value.trim().toUpperCase() || null,
-    state_code:document.querySelector("#proposal-state").value.trim().toUpperCase() || null,
-    city_code:document.querySelector("#proposal-city").value.trim().toUpperCase() || null,
-    currency_code:document.querySelector("#proposal-currency").value.trim().toUpperCase(),
-    pricing_method:document.querySelector("#proposal-method").value,
-    base_amount_minor:majorToMinor(document.querySelector("#proposal-base").value),
-    priority:Number(document.querySelector("#proposal-priority").value),
-  };
-  const components = selected.map((checkbox,index) => ({
-    component_id:checkbox.dataset.componentId,
-    calculation_order:index + 1,
-    amount_minor:majorToMinor(proposalComponents.querySelector('[data-amount-for="' + checkbox.dataset.componentId + '"]').value),
-    is_mandatory:true,
-  }));
   submit.disabled = true;
   try {
+    const selected = [...proposalComponents.querySelectorAll('input[type="checkbox"]:checked')];
+    if (!selected.length) throw new Error("Select at least one active price component.");
+    const majorToMinor = (value) => {
+      const number = Number(value);
+      if (!Number.isFinite(number) || number < 0 || number > 99999999999) throw new Error("Enter valid non-negative prices.");
+      return String(Math.round(number * 100));
+    };
+    const rule = {
+      rule_code:document.querySelector("#proposal-code").value.trim().toUpperCase(),
+      rule_name:document.querySelector("#proposal-name").value.trim(),
+      description:document.querySelector("#proposal-description").value.trim() || null,
+      category_id:proposalCategory.value,
+      country_code:document.querySelector("#proposal-country").value.trim().toUpperCase() || null,
+      state_code:document.querySelector("#proposal-state").value.trim().toUpperCase() || null,
+      city_code:document.querySelector("#proposal-city").value.trim().toUpperCase() || null,
+      currency_code:document.querySelector("#proposal-currency").value.trim().toUpperCase(),
+      pricing_method:document.querySelector("#proposal-method").value,
+      base_amount_minor:majorToMinor(document.querySelector("#proposal-base").value),
+      priority:Number(document.querySelector("#proposal-priority").value),
+    };
+    const components = selected.map((checkbox,index) => ({
+      component_id:checkbox.dataset.componentId,
+      calculation_order:index + 1,
+      amount_minor:majorToMinor(proposalComponents.querySelector('[data-amount-for="' + checkbox.dataset.componentId + '"]').value),
+      is_mandatory:true,
+    }));
     const {data,error} = await getSupabaseClient().functions.invoke("admin-pricing-changes",{
       method:"POST",body:{proposal:{rule,components}},
     });
