@@ -103,8 +103,8 @@ BEGIN
      RAISE EXCEPTION 'A supplier cannot invite a second owner.' USING ERRCODE='22023';
    END IF;
  END IF;
- UPDATE public.supplier_member_invitations SET invitation_status='expired'
- WHERE supplier_id=p_supplier_id AND invitation_status='pending' AND expires_at<=now();
+ UPDATE public.supplier_member_invitations AS invitation SET invitation_status='expired'
+ WHERE invitation.supplier_id=p_supplier_id AND invitation.invitation_status='pending' AND invitation.expires_at<=now();
  INSERT INTO public.supplier_member_invitations(
   invitation_reference,supplier_id,target_email,member_role,can_manage_products,can_manage_inventory,
   can_manage_prices,can_manage_staff,token_hash,invited_by_user_id,expires_at
