@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" role="img" aria-labelledby="title desc">
+<title id="title">Rewario signature gift envelope</title>
+<desc id="desc">A deep wine-red luxury envelope with champagne-gold edging, an elegant folded flap, signature ribbon crossing and a plain embossed wax seal with geometric detailing.</desc>
+<defs>
+  <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8B2943"/><stop offset=".38" stop-color="#64172E"/><stop offset=".72" stop-color="#48101F"/><stop offset="1" stop-color="#2B0712"/></linearGradient>
+  <linearGradient id="flap" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#8A2942"/><stop offset=".55" stop-color="#5B1429"/><stop offset="1" stop-color="#350B18"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF5D3"/><stop offset=".22" stop-color="#E7C77F"/><stop offset=".48" stop-color="#B9863D"/><stop offset=".72" stop-color="#F4D993"/><stop offset="1" stop-color="#A87531"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#43B77A"/><stop offset=".5" stop-color="#087A43"/><stop offset="1" stop-color="#03492B"/></linearGradient>
+  <radialGradient id="wax" cx="30%" cy="23%" r="85%"><stop stop-color="#B23A51"/><stop offset=".5" stop-color="#78152D"/><stop offset="1" stop-color="#350914"/></radialGradient>
+  <filter id="shadow" x="-25%" y="-25%" width="150%" height="170%"><feGaussianBlur stdDeviation="19"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>
+</defs>
+<ellipse cx="500" cy="576" rx="365" ry="43" fill="#16060B" opacity=".34" filter="url(#shadow)"/>
+<!-- Envelope body -->
+<path d="M145 180 Q145 151 177 151 H823 Q855 151 855 183 V520 Q855 550 824 550 H176 Q145 550 145 520Z" fill="url(#wine)" stroke="url(#gold)" stroke-width="6"/>
+<path d="M162 194 Q162 174 184 174 H816 Q838 174 838 196 V506 Q838 528 816 528 H184 Q162 528 162 506Z" fill="none" stroke="#F6D98B" stroke-opacity=".34" stroke-width="2"/>
+<!-- Folded envelope panels -->
+<path d="M153 198 L500 435 L847 198" fill="none" stroke="#D7B36E" stroke-opacity=".7" stroke-width="4"/>
+<path d="M153 522 L385 343 L500 435 L615 343 L847 522" fill="#541225" stroke="#B9854B" stroke-width="3"/>
+<path d="M162 518 L385 346 L500 437 L615 346 L838 518" fill="none" stroke="#F4D993" stroke-opacity=".35" stroke-width="2"/>
+<!-- Front flap with fine embossed detail -->
+<path d="M154 194 L500 426 L846 194" fill="url(#flap)" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round"/>
+<path d="M195 210 L500 415 L805 210" fill="none" stroke="#F7DFA8" stroke-opacity=".28" stroke-width="2"/>
+<path d="M223 224 L500 399 L777 224" fill="none" stroke="#2D0813" stroke-opacity=".34" stroke-width="2"/>
+<!-- Small corner ornament -->
+<g fill="none" stroke="url(#gold)" stroke-width="2" opacity=".72">
+  <path d="M202 475 Q232 449 262 475 Q232 501 202 475Z"/>
+  <path d="M738 475 Q768 449 798 475 Q768 501 738 475Z"/>
+  <circle cx="232" cy="475" r="5" fill="url(#gold)"/>
+  <circle cx="768" cy="475" r="5" fill="url(#gold)"/>
+</g>
+<!-- Signature ribbon: satin vertical and horizontal bands -->
+<path d="M457 151 H543 V550 H457Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+<path d="M470 155 H489 V548 H470Z" fill="#FFF3C8" opacity=".34"/>
+<path d="M145 330 Q500 313 855 330 V399 Q500 382 145 399Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+<path d="M145 345 Q500 328 855 345 V361 Q500 345 145 361Z" fill="#FFF4D0" opacity=".3"/>
+<path d="M457 330 H543 V399 H457Z" fill="url(#green)" stroke="#D4AF68" stroke-width="3"/>
+<path d="M470 337 H483 V393 H470Z" fill="#A9E4BD" opacity=".2"/>
+<!-- Refined ribbon knot -->
+<g transform="translate(500 365)" stroke="#A87932" stroke-width="3" stroke-linejoin="round">
+  <path d="M-12 -9 C-104 -104 -159 -47 -118 -8 C-88 19 -43 13 -9 4Z" fill="url(#gold)"/>
+  <path d="M12 -9 C104 -104 159 -47 118 -8 C88 19 43 13 9 4Z" fill="url(#gold)"/>
+  <path d="M-20 2 L-72 116 L-19 88 L0 19Z" fill="url(#gold)"/>
+  <path d="M20 2 L72 116 L19 88 L0 19Z" fill="url(#green)" stroke="#D4AF68"/>
+  <path d="M-95 -38 Q-60 -64 -28 -24 M95 -38 Q60 -64 28 -24" fill="none" stroke="#FFF1C1" stroke-width="3" opacity=".55"/>
+  <circle r="24" fill="url(#gold)" stroke="#F6D98B" stroke-width="3"/>
+  <circle r="9" fill="#8B5B2A" stroke="#FFF0B5" stroke-width="2"/>
+</g>
+<!-- Plain wax seal: no logo or ribbon mark -->
+<circle cx="500" cy="454" r="66" fill="#1C0710" opacity=".28" filter="url(#soft)"/>
+<circle cx="500" cy="448" r="61" fill="url(#wax)" stroke="url(#gold)" stroke-width="5"/>
+<circle cx="500" cy="448" r="49" fill="none" stroke="#F6D98B" stroke-opacity=".7" stroke-width="2"/>
+<circle cx="500" cy="448" r="41" fill="none" stroke="#350914" stroke-opacity=".6" stroke-width="2"/>
+<g transform="translate(500 448)" fill="url(#gold)" stroke="#A87932" stroke-width="1.5">
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(45)"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(90)"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(135)"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(180)"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(225)"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(270)"/>
+  <path d="M0 -31 C9 -15 9 -7 0 0 C-9 -7 -9 -15 0 -31Z" transform="rotate(315)"/>
+  <circle r="8" fill="#7A1730" stroke="url(#gold)" stroke-width="2"/>
+</g>
+<!-- Wordmark at the lower edge -->
+<text x="500" y="603" text-anchor="middle" fill="url(#gold)" font-family="Georgia,'Times New Roman',serif" font-size="22" letter-spacing="7">REWARIO</text>
+<path d="M400 619 H600" stroke="url(#gold)" stroke-width="1.5" opacity=".65"/>
+</svg>
