@@ -51,7 +51,8 @@ import { getProviderStatus } from "./providers/provider-registry.js";
 
 Deno.test("travel requests are validated and remain disabled until an approved provider is configured", () => {
   if (getTravelGiftServiceStatus().available) throw new Error("Travel gifting must remain closed without provider approval.");
-  const valid = validateTravelGiftRequest({ origin: "Abuja", destination: "Lagos", departureDate: "2027-01-10", passengerName: "Sample Traveller" });
+  const future = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const valid = validateTravelGiftRequest({ origin: "Abuja", destination: "Lagos", departureDate: future, passengerName: "Sample Traveller" });
   if (valid.tripType !== "one_way" || valid.passengers !== 1) throw new Error("Travel defaults are incorrect.");
   let rejected = false;
   try { validateTravelGiftRequest({ origin: "Abuja", destination: "Lagos", departureDate: "2026-01-01", passengerName: "Sample Traveller" }); } catch { rejected = true; }
