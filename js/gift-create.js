@@ -3,14 +3,12 @@ import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
 import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
-import { createGiftPayment, newPaymentIdempotencyKey } from "./services/payment.service.js";
 import { generateGiftMessage } from "./services/message-ai.service.js";
 
 const form = document.querySelector("#gift-create-form");
 const formPanel = document.querySelector("#gift-form-panel");
 const pendingPanel = document.querySelector("#gift-pending-panel");
 const status = document.querySelector("#gift-create-status");
-const resumeButton = document.querySelector("#resume-payment");
 const PENDING_KEY = "rewario.pending-gift-checkout.v1";
 const DRAFT_KEY = "rewario.gift-draft-idempotency.v1";
 
@@ -24,8 +22,8 @@ function readPending() {
   try {
     const value = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "null");
     if (value && typeof value.giftId === "string" &&
-        typeof value.paymentIdempotencyKey === "string" &&
-        typeof value.paymentMethod === "string") return value;
+        typeof value.giftReference === "string" &&
+        typeof value.amount === "string") return value;
   } catch { /* Ignore invalid tab-local state. */ }
   return null;
 }
@@ -87,32 +85,6 @@ function buildPayload() {
   return payload;
 }
 
-async function continueToPayment() {
-  const pending = readPending();
-  if (!pending) {
-    announce("No saved gift draft is waiting for payment.", "error");
-    return;
-  }
-  if (resumeButton) resumeButton.disabled = true;
-  announce("Preparing your secure Paystack checkout…");
-  try {
-    const payment = await createGiftPayment({
-      giftId: pending.giftId,
-      paymentMethod: pending.paymentMethod,
-      provider: "paystack",
-      idempotencyKey: pending.paymentIdempotencyKey,
-    });
-    pending.paymentTransactionId = payment.payment_transaction_id;
-    pending.provider = payment.provider;
-    writePending(pending);
-    announce("Opening Paystack securely…", "success");
-    globalThis.location.assign(payment.checkout_url);
-  } catch (error) {
-    announce(error instanceof Error ? error.message : "Checkout could not be prepared. Please retry.", "error");
-    if (resumeButton) resumeButton.disabled = false;
-  }
-}
-
 if (form) {
   const mode = form.elements.namedItem("sender_display_mode");
   const senderName = document.querySelector("#sender-name-field");
@@ -140,14 +112,13 @@ if (form) {
         giftId: gift.gift_id,
         giftReference: gift.gift_reference,
         amount: gift.amount,
-        paymentMethod: String(new FormData(form).get("payment_method") || "card"),
-        paymentIdempotencyKey: newPaymentIdempotencyKey(),
+        fundingStatus: "unfunded",
         createdAt: new Date().toISOString(),
       };
       writePending(pending);
       sessionStorage.removeItem(DRAFT_KEY);
       showPending(pending);
-      await continueToPayment();
+      announce("Your gift draft has been saved. Payment is not available yet; no money has been collected.", "success");
     } catch (error) {
       if (error instanceof EdgeFunctionError && error.status >= 400 && error.status < 500 &&
           error.status !== 409 && error.status !== 429) {
@@ -233,4 +204,3 @@ try {
   if (formPanel) formPanel.hidden = true;
   announce(error instanceof Error ? error.message : "Sign in is required before creating a gift.", "error");
 }
-resumeButton?.addEventListener("click", () => void continueToPayment());
