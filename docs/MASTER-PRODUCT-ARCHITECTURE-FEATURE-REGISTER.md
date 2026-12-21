@@ -488,3 +488,13 @@ The approved implementation order is now code-first: complete the application fo
 - The current upload and recipient playback endpoints are still Digital Gift-specific. Physical Surprise and corporate media require their own sender ownership, tenant membership, recipient verification and access-grant checks before accepting voice or video.
 - The cleanup worker remains unscheduled and undeployed. No production media was deleted and no live migration or Edge Function deployment was performed.
 - See `docs/STAGE-9.5.151-MEDIA-CLEANUP-RETRY-SAFETY.md`.
+
+## 38. Physical Surprise and corporate gift media upload API — Stage 9.5.152
+
+- Added the authenticated `upload-service-media` endpoint for sender-side audio/video attachments to Physical Surprise card-only order drafts and individual corporate gift batch items.
+- Physical Surprise authorisation is bound to the signed-in sender and an unpaid card-only draft.
+- Corporate authorisation verifies the batch item, draft batch, draft campaign, account consistency and active owner/business-admin/campaign-manager membership.
+- Upload completion repeats the context authorisation checks, validates the uploaded object and attaches it through the shared media metadata model.
+- Recording binaries remain in private object storage; PostgreSQL contains metadata and secure references only.
+- Sender-facing recording controls and recipient playback/access grants are not yet connected for these two services. They remain unavailable until their respective customer and recipient journeys are implemented and tested.
+- No schema migration, production deployment or provider activation was performed. See `docs/STAGE-9.5.152-SERVICE-MEDIA-UPLOADS.md`.
