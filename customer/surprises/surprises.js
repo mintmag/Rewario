@@ -118,6 +118,10 @@ contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSel
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (orderDraftCreated) return;
+  if (document.querySelector("#gift-media-start")?.disabled) {
+    announce("Please finish your recording before saving the card order.", true);
+    return;
+  }
   submit.disabled = true; result.hidden = true; announce("Saving your card details…");
   try {
     const user = await getVerifiedUser();
@@ -145,6 +149,8 @@ form.addEventListener("submit", async event => {
         announce("Your card details are saved. Please try adding your recording again.", true);
       }
     } else {
+      if (mediaUploadStatus) mediaUploadStatus.textContent = "Your card details are saved. You can still add a personal voice or video message before payment.";
+      if (mediaRetryButton) { mediaRetryButton.textContent = "Add a recording to my card"; mediaRetryButton.hidden = false; }
       announce("Your card details have been saved. We will confirm the full price before payment.");
     }
     submit.disabled = true;
