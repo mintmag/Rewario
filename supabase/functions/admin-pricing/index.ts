@@ -14,11 +14,12 @@ const handler = createEdgeHandler(async (request, context) => {
   await requirePermission(user.id, "manage_pricing", service, { scopeType: "global", scopeId: "*" });
   await requireRateLimit({ policy: POLICY, identifier: getUserRateLimitIdentifier(user.id), store: createSupabaseRateLimitStore(service) });
 
-  const [categoriesResult, rulesResult] = await Promise.all([
+  const [categoriesResult, rulesResult, availableComponentsResult] = await Promise.all([
     service.from("pricing_categories").select("id,category_code,category_name,description,service_type,is_active").order("category_name").limit(100),
     service.from("pricing_rules").select("id,rule_code,rule_name,description,category_id,country_code,state_code,city_code,currency_code,pricing_method,base_amount_minor,percentage_rate,minimum_amount_minor,maximum_amount_minor,priority,valid_from,valid_until,is_active,created_at,updated_at").order("priority", { ascending: true }).order("created_at", { ascending: false }).limit(200),
+    service.from("pricing_components").select("id,component_code,component_name,component_type,calculation_method,is_customer_visible,is_taxable,is_active").eq("is_active", true).in("calculation_method", ["fixed","per_unit"]).order("component_name").limit(200),
   ]);
-  if (categoriesResult.error || rulesResult.error) throw new Error("Pricing configuration could not be loaded.");
+  if (categoriesResult.error || rulesResult.error || availableComponentsResult.error) throw new Error("Pricing configuration could not be loaded.");
   const rules = rulesResult.data || [];
   const ruleIds = rules.map((rule) => rule.id);
   let ruleComponents: Record<string, unknown>[] = [];
@@ -69,6 +70,7 @@ const handler = createEdgeHandler(async (request, context) => {
   return successResponse({
     generatedAt: new Date().toISOString(),
     categories: categoriesResult.data || [],
+    availableComponents: availableComponentsResult.data || [],
     rules: output,
     summary: {
       totalRules: output.length,
