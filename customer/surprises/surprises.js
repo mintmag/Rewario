@@ -1,5 +1,6 @@
 import { getVerifiedUser } from "/js/auth.js";
 import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrderIdempotencyKey } from "/js/services/surprise.service.js";
+import { bindMessageStudio } from "/js/message-studio.js";
 
 const form = document.querySelector("#surprise-order-form");
 const designsRoot = document.querySelector("#surprise-designs");
@@ -9,6 +10,18 @@ const result = document.querySelector("#surprise-order-result");
 const contactSelect = document.querySelector("#surprise-contact-preference");
 const consentWrap = document.querySelector("#surprise-contact-consent-wrap");
 let catalogue = null;
+
+bindMessageStudio({
+  messageInput: document.querySelector("#surprise-card-message"),
+  occasion: document.querySelector("#surprise-message-occasion"),
+  tone: document.querySelector("#surprise-message-tone"),
+  relationship: document.querySelector("#surprise-message-relationship"),
+  length: document.querySelector("#surprise-message-length"),
+  notes: document.querySelector("#surprise-message-notes"),
+  status: document.querySelector("#surprise-message-status"),
+  generate: document.querySelector("#surprise-message-generate"),
+  refine: document.querySelector("#surprise-message-refine")
+});
 
 function announce(message, error = false) {
   status.textContent = message;
