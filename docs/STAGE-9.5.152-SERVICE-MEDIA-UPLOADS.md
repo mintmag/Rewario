@@ -13,7 +13,7 @@ Media binaries are uploaded directly to the existing private Storage bucket usin
 
 Physical Surprise uploads require the authenticated sender to own the card-only order, which must remain an unpaid draft.
 
-Corporate uploads require an editable item in a draft batch and draft campaign, plus active membership in the same corporate account with one of these roles: owner, business admin or campaign manager. The function verifies the batch, campaign and account relationship server-side; it does not trust a corporate account ID supplied by the browser.
+Corporate uploads require an editable item in a draft batch and draft campaign, plus an active, verified corporate account and either the account's recorded owner identity or active membership in that account with the owner, business admin or campaign manager role. The function verifies the batch, campaign and account relationship server-side; it does not trust a corporate account ID supplied by the browser.
 
 The same context checks are repeated when the upload is completed, not only when it is initiated. Upload size and MIME type are validated, consent is required, and a second active attachment for the same context/role is rejected by the database unique index.
 
