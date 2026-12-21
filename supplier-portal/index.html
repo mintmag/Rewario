@@ -13,5 +13,28 @@
 <button type="submit">Create invitation</button><p id="invite-status" role="status" aria-live="polite"></p></form>
 <div id="invite-token-panel" class="supplier-token" hidden><strong>One-time invitation token</strong><p>Copy and send this token privately. It is shown only once.</p><input id="invite-token" readonly><button id="invite-copy" type="button">Copy token</button><button id="invite-token-close" type="button">Close</button></div>
 <h3>Current members</h3><div id="supplier-members" class="supplier-list"></div><h3>Invitations</h3><div id="supplier-invitations" class="supplier-list"></div></section>
+<section class="supplier-panel supplier-offers-panel" aria-labelledby="supplier-offers-title">
+<div class="supplier-heading"><div><p class="supplier-eyebrow">PRODUCTS & COMMERCIAL OFFERS</p><h2 id="supplier-offers-title">Your product offers</h2></div><span class="supplier-coming-soon">Opening soon</span></div>
+<p>When product offers are open, you will be able to present products, confirm supply prices and availability, and respond to Rewario's purchasing enquiries here.</p>
+<div class="supplier-offer-preview">
+<div><strong>Offer an existing Rewario Marketplace product</strong><p>Provide your product reference, variant, supply price, minimum order quantity, stock position and expected supply time.</p></div>
+<div><strong>Suggest a new product</strong><p>Share a product for Rewario to review for possible inclusion in the Marketplace.</p></div>
+</div>
+<div class="supplier-offer-notice" role="status">Product offers and new product suggestions are not open for this account yet. Rewario will let you know when submissions are available.</div>
+<fieldset class="supplier-offer-fields" disabled aria-label="Product offer details">
+<legend>Offer details</legend>
+<label>Product or product reference<input type="text" placeholder="Product name or Rewario reference"></label>
+<label>Variant or model<input type="text" placeholder="Size, colour, model or variant"></label>
+<label>Supplier SKU <span>(optional)</span><input type="text" placeholder="Your internal product code"></label>
+<label>Supply price (NGN)<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+<label>Minimum order quantity<input type="number" min="1" step="1" value="1"></label>
+<label>Stock position<select><option value="">Choose stock position</option><option>In stock</option><option>Low stock</option><option>Out of stock</option><option>Pre-order</option><option>Made to order</option><option>Not yet confirmed</option></select></label>
+<label>Available quantity <span>(optional)</span><input type="number" min="0" step="1" placeholder="Quantity"></label>
+<label>Expected supply time (days)<input type="number" min="0" step="1" placeholder="Number of days"></label>
+<label>Offer valid until <span>(optional)</span><input type="date"></label>
+<label class="supplier-offer-wide">Supply notes <span>(optional)</span><textarea rows="3" maxlength="1000" placeholder="Packaging, warranty, delivery to Rewario and other supply details"></textarea></label>
+<button type="button" disabled>Submit product offer</button>
+</fieldset>
+</section>
 <section class="supplier-panel"><h2>Procurement workspace</h2><p>Supplier offers, product submissions, purchase orders and inventory workflows will appear here as their controlled modules are completed. Rewario approval is required before any product or offer is published.</p><p class="supplier-footnote">This initial portal release provides verified account access and team membership. It does not approve products, reveal customer data, expose Rewario procurement costs or authorise fulfilment.</p></section></section></main>
 <footer class="supplier-footer">Rewario Supplier Portal · Tenant-scoped access</footer><script type="module" src="/supplier-portal/supplier-portal.js"></script></body></html>
