@@ -5,8 +5,8 @@ import {
   resolveProviderOutcome,
   transitionValueTransaction,
   validateValueServiceRequest,
-  "ValueServiceTransitionError",
-  "ValueServiceValidationError",
+  ValueServiceTransitionError,
+  ValueServiceValidationError,
 } from "./value-services.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
