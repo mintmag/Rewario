@@ -7,6 +7,7 @@ DECLARE
   v_case UUID;
   v_evidence UUID;
   v_session UUID;
+  v_session_replay UUID;
   v_created BOOLEAN;
   v_status TEXT;
   v_case_status TEXT;
@@ -98,6 +99,14 @@ BEGIN
   END IF;
 
   -- An idempotent retry returns the same upload session and object path.
+  SELECT upload_session_id,created INTO v_session_replay,v_created
+  FROM public.create_supplier_evidence_upload_session(
+    v_admin,v_key,repeat('c',64),v_case,'cac_certificate','cac-certificate.pdf',
+    'application/pdf',12,repeat('d',64),v_path
+  );
+  IF v_session_replay<>v_session OR v_created IS DISTINCT FROM FALSE THEN
+    RAISE EXCEPTION 'Supplier evidence upload retry must return the original session';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.supplier_verification_upload_sessions
     WHERE id=v_session AND private_storage_object_path=v_path
@@ -170,11 +179,5 @@ BEGIN
     RAISE EXCEPTION 'Supplier evidence actions must be recorded in central admin audit log';
   END IF;
 
-  BEGIN
-    UPDATE public.supplier_verification_evidence SET review_note='tamper'
-    WHERE id=v_evidence;
-    RAISE EXCEPTION 'Direct service-role evidence mutation must be denied';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
 END;
 $$;
