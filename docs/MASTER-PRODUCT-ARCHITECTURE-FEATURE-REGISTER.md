@@ -580,3 +580,9 @@ The approved implementation order is now code-first: complete the application fo
 - Uses existing sender-scoped RLS and excludes internal procurement, recipient and delivery-agent information.
 - Linked from the customer dashboard and Surprises page.
 - See `docs/STAGE-9.5.161-CUSTOMER-SURPRISE-DELIVERY-TRACKING.md`.
+
+
+## 49. Rewario signature envelope artwork — Stage 9.5.162
+- Added a scalable premium closed-envelope SVG for the digital gift reveal journey, with the wine-red/champagne-gold/emerald brand treatment and a plain geometric wax seal.
+- Added the envelope to the recipient reveal page before PIN entry; the existing secure reveal and book-fold opening remain unchanged.
+- See `docs/STAGE-9.5.162-REWARIO-SIGNATURE-ENVELOPE-ARTWORK.md`.
