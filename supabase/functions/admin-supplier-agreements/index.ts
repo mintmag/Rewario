@@ -275,7 +275,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("A valid supplier ID is required.", { requestId: context.requestId });
     }
     const supplierResult = await service.from("suppliers")
-      .select("id,supplier_reference,legal_business_name,public_display_name,verification_status,agreement_status,supplier_status")
+      .select("id,supplier_reference,legal_business_name,trading_name,verification_status,agreement_status,supplier_status")
       .eq("id", supplierId).maybeSingle();
     if (supplierResult.error) throw new Error("The supplier agreement profile could not be loaded.");
     if (!supplierResult.data) return badRequestResponse("The supplier was not found.", { requestId: context.requestId });
@@ -324,7 +324,7 @@ const handler = createEdgeHandler(async (request, context) => {
         id: supplierResult.data.id,
         reference: supplierResult.data.supplier_reference,
         legalName: supplierResult.data.legal_business_name,
-        displayName: supplierResult.data.public_display_name,
+        displayName: supplierResult.data.trading_name,
         verificationStatus: supplierResult.data.verification_status,
         agreementStatus: supplierResult.data.agreement_status,
         supplierStatus: supplierResult.data.supplier_status,
