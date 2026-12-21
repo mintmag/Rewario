@@ -208,9 +208,9 @@ Deno.test("envelope and wax-seal marks use the exact official Rewario ribbon-R p
     read("../assets/images/brand/signature-envelope-closed.svg"),
   ]);
   const symbolPaths = (svg, label) => {
-    const group = svg.match(/<g transform="translate\\([^"]+\\) scale\\([^"]+\\)" stroke-linejoin="round">([\\s\\S]*?)<\\/g>/);
+    const group = svg.match(/<g transform="translate\([^"]+\) scale\([^"]+\)" stroke-linejoin="round">([\s\S]*?)<\/g>/);
     if (!group) throw new Error(label + ": official ribbon-R group is missing.");
-    return [...group[1].matchAll(/<path\\b[^>]*\\bd="([^"]+)"/g)].map((match) => match[1]);
+    return [...group[1].matchAll(/<path\b[^>]*\bd="([^"]+)"/g)].map((match) => match[1]);
   };
   const official = symbolPaths(logo, "official logo");
   if (official.length !== 9) throw new Error("Official ribbon-R path count changed unexpectedly.");
