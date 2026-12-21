@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 71 THEN
+  IF v_migration_count <> 72 THEN
     RAISE EXCEPTION
-      'Expected all 71 ordered migrations to be recorded; found %.',
+      'Expected all 72 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -46,6 +46,8 @@ BEGIN
       ('supplier_verification_evidence'),
       ('supplier_verification_upload_sessions'),
       ('supplier_verification_decision_proposals'),
+      ('supplier_agreements'),
+      ('supplier_agreement_upload_sessions'),
       ('marketplace_merchant_product_listings'),
       ('marketplace_merchant_onboarding_requests'),
       ('marketplace_merchant_verification_cases'),
