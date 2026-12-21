@@ -61,6 +61,26 @@
             <div><label for="surprise-recipient-display">Recipient name on card <span>(optional)</span></label><input id="surprise-recipient-display" name="cardRecipientDisplayName" maxlength="120" placeholder="Their name"></div>
           </div>
         </section>
+        <section class="surprise-section message-studio" aria-labelledby="surprise-media-title">
+          <p class="eyebrow">A PERSONAL TOUCH</p>
+          <h2 id="surprise-media-title">Add your voice or video</h2>
+          <p class="surprise-help">Record a personal message now, or choose an existing recording from your phone. Preview it before adding it to your card order.</p>
+          <label for="gift-media-kind">Message type</label>
+          <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
+          <div class="media-studio-actions">
+            <button class="button button-secondary" id="gift-media-start" type="button">Start recording</button>
+            <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
+            <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Discard recording</button>
+          </div>
+          <label for="gift-media-file">Or choose a recording from your device</label>
+          <input id="gift-media-file" type="file" accept="audio/*,video/*">
+          <audio id="gift-media-audio-preview" controls hidden></audio>
+          <video id="gift-media-video-preview" controls playsinline hidden></video>
+          <label class="surprise-check"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share this recording, including from anyone else who appears or speaks in it.</span></label>
+          <p id="gift-media-status" class="field-note" role="status" aria-live="polite"></p>
+          <p id="surprise-media-upload-status" class="field-note" role="status" aria-live="polite"></p>
+          <button id="surprise-media-retry" class="button button-secondary" type="button" hidden>Try adding my recording again</button>
+        </section>
         <section class="surprise-section">
           <p class="eyebrow">02 · THE RECIPIENT</p><h2>Where should we deliver?</h2>
           <label for="surprise-recipient-name">Recipient's full name</label><input id="surprise-recipient-name" name="recipientName" maxlength="120" autocomplete="name" required>
