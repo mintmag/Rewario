@@ -232,3 +232,7 @@ verify_jwt = false
 
 [functions.verify-service-media-access]
 verify_jwt = false
+
+# Public, rate-limited lookup of explicitly published regional support contacts.
+[functions.regional-support]
+verify_jwt = false
