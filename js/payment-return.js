@@ -59,6 +59,6 @@ try {
     void verify();
   }
 } catch (error) {
-  announce(error instanceof Error ? error.message : "Sign in is required to verify this payment.", "error");
+  announce("Please sign in to check your payment.", "error");
   if (button) button.hidden = true;
 }
