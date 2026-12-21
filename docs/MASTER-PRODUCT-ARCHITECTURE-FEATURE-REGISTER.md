@@ -498,3 +498,13 @@ The approved implementation order is now code-first: complete the application fo
 - Recording binaries remain in private object storage; PostgreSQL contains metadata and secure references only.
 - Sender-facing recording controls and recipient playback/access grants are not yet connected for these two services. They remain unavailable until their respective customer and recipient journeys are implemented and tested.
 - No schema migration, production deployment or provider activation was performed. See `docs/STAGE-9.5.152-SERVICE-MEDIA-UPLOADS.md`.
+
+
+## 39. Recipient media access for physical and corporate gifts — Stage 9.5.153
+- A recipient-facing playback endpoint now accepts only hashed, short-lived recipient grants for physical-surprise and corporate-gift contexts.
+- Physical card media is available only after a paid card-only order is marked delivered.
+- Corporate gift media is available only for sent/delivered/completed batch items and eligible recipient lifecycle states; cancelled or failed batches are denied.
+- Finite grant use limits use an atomic compare-and-set update; playback links are private and expire after ten minutes.
+- Grant issuance remains a separate trusted responsibility. The endpoint does not create recipient grants; physical-card QR/reveal and corporate recipient-verification flows must issue them only after verifying the intended recipient.
+- Until those grant-issuing journeys are connected, this is a backend access capability, not a claim that recipient playback is live for these services.
+- See `docs/STAGE-9.5.153-RECIPIENT-SERVICE-MEDIA-ACCESS.md`.
