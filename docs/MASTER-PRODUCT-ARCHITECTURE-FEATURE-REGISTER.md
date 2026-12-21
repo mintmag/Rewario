@@ -528,3 +528,11 @@ The approved implementation order is now code-first: complete the application fo
 - The customer journey remains dependent on deployment/configuration of the verification and playback functions, migration, approved production SMS route and delivery of recipient-specific references. Production activation has not occurred.
 - Remaining: include references in physical-card and corporate recipient communications; implement sender-side recording/attachment controls for these services.
 - See `docs/STAGE-9.5.155-RECIPIENT-SERVICE-MEDIA-PLAYER.md`.
+
+
+## 42. Physical Surprise voice/video attachment — Stage 9.5.156
+- Physical card senders can record voice/video in-page or choose an existing device recording, preview it and attach it directly to their saved card-only order.
+- The upload uses a short-lived private object-storage upload session. PostgreSQL stores metadata and attachment references only; no download-and-reupload is required.
+- The upload endpoint rechecks that the authenticated sender owns an unpaid card-only draft. Sender can add or retry a recording while the draft remains editable.
+- Corporate gifting recording controls remain outstanding until its sender campaign/batch editor is built.
+- See `docs/STAGE-9.5.156-PHYSICAL-SURPRISE-MEDIA-ATTACHMENTS.md`.
