@@ -28,7 +28,7 @@ CREATE OR REPLACE FUNCTION public.consume_service_media_verification_challenge(
   p_challenge_id uuid,
   p_otp_hash text
 )
-RETURNS TABLE(context_type text, context_id uuid, verified boolean)
+RETURNS TABLE(context_type text, context_id uuid, verified boolean, recipient_contact_hash text)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
@@ -44,7 +44,7 @@ BEGIN
      OR v_row.delivery_status <> 'sent'
      OR v_row.expires_at <= now()
      OR v_row.attempt_count >= v_row.max_attempts THEN
-    RETURN QUERY SELECT NULL::text, NULL::uuid, false;
+    RETURN QUERY SELECT NULL::text, NULL::uuid, false, NULL::text;
     RETURN;
   END IF;
 
@@ -60,7 +60,7 @@ BEGIN
   SET consumed_at = now(), attempt_count = attempt_count + 1
   WHERE id = p_challenge_id;
 
-  RETURN QUERY SELECT v_row.context_type, v_row.context_id, true;
+  RETURN QUERY SELECT v_row.context_type, v_row.context_id, true, v_row.recipient_contact_hash;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.consume_service_media_verification_challenge(uuid,text) FROM PUBLIC, anon, authenticated;
