@@ -147,6 +147,7 @@ stopButton?.addEventListener("click", stopRecording);
 discardButton?.addEventListener("click", discardRecording);
 globalThis.addEventListener?.("pagehide", () => {
   if (recordingTimer) globalThis.clearTimeout(recordingTimer);
+  discardAfterStop = true;
   if (recorder?.state === "recording") recorder.stop();
   stopTracks();
   if (recordingUrl) URL.revokeObjectURL(recordingUrl);
