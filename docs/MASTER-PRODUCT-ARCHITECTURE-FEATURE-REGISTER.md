@@ -544,3 +544,10 @@ The approved implementation order is now code-first: complete the application fo
 - Password sign-in remains available as a recovery method.
 - Supabase Auth passkey support is experimental. The final stable Rewario domain and relying-party origin list must be confirmed before enabling the project-level feature; no project settings were changed in this stage.
 - See `docs/STAGE-9.5.157-DEVICE-PASSKEY-AUTHENTICATION.md`.
+
+
+## 44. Full folder and file completion programme — 21 December 2026
+- The current implementation inventory records 19 one-byte non-marker files, 49 directory markers and 13 empty directories at its snapshot commit.
+- These counts are an audit starting point only; non-empty files must also be checked for incomplete workflows, disabled controls, missing backend connections and placeholder responses.
+- Active launch capabilities must be completed end-to-end. Gift Circle/Ajo remains deferred; external provider credentials and live routes remain disabled until approved.
+- See `docs/IMPLEMENTATION-COMPLETION-INVENTORY-2026-12-21.md`.
