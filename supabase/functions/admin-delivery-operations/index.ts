@@ -41,21 +41,15 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("The requested delivery filter or page is invalid.", { requestId: context.requestId });
   }
 
-  const result = await service.from("surprise_fulfilments")
+  let query = service.from("surprise_fulfilments")
     .select(
       "id,fulfilment_reference,fulfilment_status,sourcing_method,scheduled_dispatch_at,scheduled_delivery_at,ready_for_dispatch_at,dispatched_at,delivered_at,created_at,surprise_orders!inner(order_reference,order_type,payment_status),surprise_delivery_parcels(id,parcel_reference,parcel_status,carrier_name,carrier_service,carrier_tracking_reference,dispatched_at,estimated_delivery_at,delivered_at)",
       { count: "exact" },
-    )
+    );
+  if (status !== "all") query = query.eq("fulfilment_status", status);
+  const result = await query
     .order("created_at", { ascending: false })
-    .range(offset, offset + limit - 1)
-    .then(async (query) => status === "all" ? query : await service.from("surprise_fulfilments")
-      .select(
-        "id,fulfilment_reference,fulfilment_status,sourcing_method,scheduled_dispatch_at,scheduled_delivery_at,ready_for_dispatch_at,dispatched_at,delivered_at,created_at,surprise_orders!inner(order_reference,order_type,payment_status),surprise_delivery_parcels(id,parcel_reference,parcel_status,carrier_name,carrier_service,carrier_tracking_reference,dispatched_at,estimated_delivery_at,delivered_at)",
-        { count: "exact" },
-      )
-      .eq("fulfilment_status", status)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1));
+    .range(offset, offset + limit - 1);
 
   if (result.error) throw new Error("Delivery operations could not be loaded.");
   const rows = (result.data ?? []).map((row) => {
