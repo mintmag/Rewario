@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 74 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 75 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -38,4 +38,9 @@ SELECT
         'gift_value_ledger_entries', 'payment_transactions',
         'audit_logs', 'gift_redemption_orders'
       )
-  ) AS core_tables_count;
+  ) AS core_tables_count,
+  EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relname = 'pricing_rule_change_requests' AND c.relrowsecurity
+  ) AS pricing_governance_rls_ok;
