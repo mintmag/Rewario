@@ -76,7 +76,7 @@ function buildPayload() {
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });
 form.addEventListener("submit", async event => {
-  event.preventDefault(); submit.disabled = true; result.hidden = true; announce("Preparing your secure order draft…");
+  event.preventDefault(); submit.disabled = true; result.hidden = true; announce("Saving your card details…");
   try {
     const user = await getVerifiedUser();
     if (!user) throw new Error("Please sign in to prepare a Rewario Surprises order.");
@@ -86,12 +86,12 @@ form.addEventListener("submit", async event => {
     const reference = document.createElement("p"); reference.textContent = "Reference: " + String(order.order_reference || "Pending reference");
     const explanation = document.createElement("p"); explanation.textContent = "This is an unpaid draft. Rewario must confirm the design, print specification, packaging, production availability, full price and delivery charge before payment can be requested.";
     result.append(heading, reference, explanation);
-    announce("Order draft prepared. No payment has been collected.");
+    announce("Your card details have been saved. We will confirm the full price before payment.");
   } catch (error) {
-    announce(error instanceof Error ? error.message : "The order draft could not be prepared.", true);
+    announce("We couldn't save your card details. Please try again or contact Rewario Support.", true);
   } finally { submit.disabled = false; }
 });
 (async function initialise() {
   try { catalogue = await listPhysicalCardCatalogue(); renderDesigns(catalogue); if (catalogue.designs.length) submit.disabled = false; }
-  catch (error) { designsRoot.textContent = error instanceof Error ? error.message : "The physical card collection is not available yet."; submit.disabled = true; }
+  catch (error) { designsRoot.textContent = "Our card designs are not available just yet. Please try again later."; submit.disabled = true; }
 })();
