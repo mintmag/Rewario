@@ -65,3 +65,11 @@ export async function createPhysicalCardOrderDraft(input, idempotencyKey = newSu
   }
   return invokeAuthenticatedFunction("create-surprise-order", payload, idempotencyKey);
 }
+
+
+export async function calculatePhysicalCardPricePreview(orderId) {
+  if (typeof orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+    throw new TypeError("A valid physical card order is required.");
+  }
+  return invokeAuthenticatedFunction("calculate-order-price", { order_id: orderId });
+}
