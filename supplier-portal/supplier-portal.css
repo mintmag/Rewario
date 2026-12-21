@@ -15,3 +15,23 @@
 .supplier-offer-fields button{grid-column:1/-1;justify-self:start}
 .supplier-offer-wide{grid-column:1/-1}
 @media(max-width:680px){.supplier-offer-preview,.supplier-offer-fields{grid-template-columns:1fr}.supplier-offer-wide,.supplier-offer-fields button{grid-column:auto}.supplier-coming-soon{align-self:flex-start}}
+
+.supplier-purchase-orders>p{max-width:850px;color:#75666a}
+.supplier-purchase-orders .supplier-heading button{border:1px solid #e4d8d2;border-radius:8px;padding:.55rem .8rem;background:#fff;color:#4b0a1c;font:inherit;font-size:.76rem;font-weight:750}
+.supplier-purchase-orders .supplier-heading button:disabled{opacity:.55}
+.supplier-orders-status{margin:.8rem 0;padding:.7rem .85rem;border-left:3px solid #c6a66c;background:#fffbf2;color:#69542f;font-size:.78rem}
+.supplier-orders-list{display:grid;gap:.8rem}
+.supplier-orders-empty{padding:1rem;border:1px dashed #e3d8d2;border-radius:10px;color:#85777c;font-size:.82rem}
+.supplier-order-card{padding:1rem;border:1px solid #eee3dc;border-radius:12px;background:#fffdfb}
+.supplier-order-heading{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.supplier-order-heading strong{color:#4b0a1c;font-size:.92rem}
+.supplier-order-state{padding:.3rem .55rem;border-radius:999px;background:#f2ece8;color:#6c5a60;font-size:.68rem;text-transform:capitalize}
+.supplier-order-meta,.supplier-order-dates{margin:.45rem 0;color:#85777c;font-size:.72rem}
+.supplier-order-lines{display:grid;gap:.55rem;margin-top:.8rem}
+.supplier-order-line{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(180px,1fr) auto auto;gap:.7rem;align-items:center;padding:.65rem 0;border-top:1px solid #eee7e2}
+.supplier-order-line strong,.supplier-order-line small{display:block}
+.supplier-order-line strong{color:#4b0a1c;font-size:.76rem}
+.supplier-order-line small{margin-top:.2rem;color:#85777c;font-size:.66rem}
+.supplier-order-line>span{color:#75666a;font-size:.68rem}
+.supplier-order-line .supplier-order-price{white-space:nowrap}
+@media(max-width:760px){.supplier-order-heading{align-items:flex-start;flex-direction:column}.supplier-order-line{grid-template-columns:1fr 1fr}.supplier-order-line>div{grid-column:1/-1}.supplier-order-line .supplier-order-price{justify-self:start}}
