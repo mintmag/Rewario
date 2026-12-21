@@ -2,6 +2,7 @@ import { getSupabaseClient } from "./supabase.js";
 import { getVerifiedUser, signOut } from "./auth.js";
 import { watchForSignOut } from "./session-guard.js";
 import { SUPPORT_CATEGORIES, createSupportTicket, listSupportTickets, replyToSupportTicket } from "./services/support.service.js";
+import { getPublicErrorMessage } from "./error-handler.js";
 
 const form = document.querySelector("#support-form");
 const status = document.querySelector("#support-status");
@@ -72,7 +73,7 @@ function renderTickets(tickets) {
         feedback("Your reply was added to " + ticket.ticket_reference + ".", "success");
         await loadTickets();
       } catch (error) {
-        feedback(error instanceof Error ? error.message : "Your reply could not be sent.", "error");
+        feedback(getPublicErrorMessage(error, "Your reply could not be sent. Please try again."), "error");
         replyButton.disabled = false;
       }
     });
@@ -87,7 +88,7 @@ async function loadTickets() {
     const result = await listSupportTickets({ limit: 30, offset: 0 });
     renderTickets(result.tickets);
   } catch (error) {
-    list.replaceChildren(node("p", "support-empty support-error", error instanceof Error ? error.message : "Support history could not be loaded."));
+    list.replaceChildren(node("p", "support-empty support-error", getPublicErrorMessage(error, "Your support history could not be loaded. Please try again.")));
   } finally {
     refresh.disabled = false;
   }
@@ -113,7 +114,7 @@ try {
     await loadTickets();
   }
 } catch (error) {
-  feedback(error instanceof Error ? error.message : "Customer support could not be loaded.", "error");
+  feedback(getPublicErrorMessage(error, "Customer support is not available just now. Please try again."), "error");
 }
 
 form?.addEventListener("submit", async (event) => {
@@ -134,7 +135,7 @@ form?.addEventListener("submit", async (event) => {
     category.value = SUPPORT_CATEGORIES[0].value;
     await loadTickets();
   } catch (error) {
-    feedback(error instanceof Error ? error.message : "Your support case could not be submitted.", "error");
+    feedback(getPublicErrorMessage(error, "Your support case could not be submitted. Please try again."), "error");
   } finally {
     submit.disabled = false;
   }
