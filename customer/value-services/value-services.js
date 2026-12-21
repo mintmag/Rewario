@@ -34,7 +34,7 @@ form?.addEventListener("submit", async event => {
     else await requestDataBundle({ network, phone, bundleCode: bundle.value });
     status.textContent = "Request prepared.";
   } catch (error) {
-    status.textContent = error?.message || "This service is not available yet. Please try again later.";
+    status.textContent = "Airtime and data purchases are not available just yet. Please try again later.";
   }
 });
 setMode("airtime");
