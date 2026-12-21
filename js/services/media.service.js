@@ -55,10 +55,11 @@ export async function uploadGiftMediaRecording(blob, giftId, options = {}) {
     throw new Error("Please sign in again before adding your recording.");
   }
 
-  const extension = file.mimeType.includes("mp4")
-    ? (file.mediaType === "audio" ? "m4a" : "mp4")
-    : file.mimeType.includes("ogg") ? "ogg"
-    : file.mimeType.includes("quicktime") ? "mov" : "webm";
+  const extension = file.mimeType === "audio/mpeg" ? "mp3"
+    : file.mimeType.includes("mp4")
+      ? (file.mediaType === "audio" ? "m4a" : "mp4")
+      : file.mimeType.includes("ogg") ? "ogg"
+      : file.mimeType.includes("quicktime") ? "mov" : "webm";
   const fileName = `rewario-${file.mediaType}-message.${extension}`;
 
   const upload = await invokeAuthenticatedFunction("upload-gift-media", {
