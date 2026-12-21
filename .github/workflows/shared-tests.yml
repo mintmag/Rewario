@@ -65,6 +65,7 @@ on:
       - "docs/STAGE-9.5.153-RECIPIENT-SERVICE-MEDIA-ACCESS.md"
       - "docs/STAGE-9.5.154-RECIPIENT-PHONE-VERIFICATION-AND-MEDIA-GRANTS.md"
       - "docs/STAGE-9.5.155-RECIPIENT-SERVICE-MEDIA-PLAYER.md"
+      - "docs/STAGE-9.5.156-PHYSICAL-SURPRISE-MEDIA-ATTACHMENTS.md"
       - "supplier-portal/**"
       - "supabase/migrations/073_supplier_portal_memberships.sql"
       - "supabase/migrations/072_supplier_agreement_lifecycle.sql"
