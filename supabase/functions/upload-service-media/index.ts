@@ -71,6 +71,15 @@ async function assertContextAccess(service: ReturnType<typeof createSupabaseServ
       campaign.data.campaign_status !== "draft") {
     throw new ValidationError("This corporate campaign is not open for editing.", [{ path: "context_id", message: "Only a draft campaign can be edited." }]);
   }
+  const account = await service.from("corporate_accounts")
+    .select("id,owner_user_id,account_status,verification_status")
+    .eq("id", batch.data.corporate_account_id)
+    .maybeSingle();
+  if (account.error || !account.data || account.data.account_status !== "active" ||
+      account.data.verification_status !== "verified") {
+    throw new ValidationError("This corporate account is not currently available for gifting.", [{ path: "context_id", message: "The corporate account must be active and verified." }]);
+  }
+  const isAccountOwner = account.data.owner_user_id === userId;
   const membership = await service.from("corporate_members")
     .select("id,member_role,member_status")
     .eq("corporate_account_id", batch.data.corporate_account_id)
@@ -78,7 +87,7 @@ async function assertContextAccess(service: ReturnType<typeof createSupabaseServ
     .eq("member_status", "active")
     .in("member_role", ["owner", "business_admin", "campaign_manager"])
     .maybeSingle();
-  if (membership.error || !membership.data) {
+  if (membership.error || (!membership.data && !isAccountOwner)) {
     throw new ValidationError("You do not have permission to edit this corporate gift.", [{ path: "context_id", message: "An active corporate campaign manager is required." }]);
   }
 }
