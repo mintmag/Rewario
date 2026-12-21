@@ -60,11 +60,6 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION private.record_supplier_agreement_activity() FROM PUBLIC,anon,authenticated;
-DROP TRIGGER IF EXISTS supplier_agreement_activity_audit ON public.supplier_agreements;
-CREATE TRIGGER supplier_agreement_activity_audit
-AFTER INSERT OR UPDATE OF agreement_status ON public.supplier_agreements
-FOR EACH ROW EXECUTE FUNCTION private.record_supplier_agreement_activity();
-
 CREATE OR REPLACE FUNCTION private.record_supplier_status_activity()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -184,6 +179,11 @@ CREATE TABLE IF NOT EXISTS public.supplier_agreements (
     (agreement_status <> 'terminated' AND terminated_by_admin_user_id IS NULL AND terminated_at IS NULL)
   )
 );
+
+DROP TRIGGER IF EXISTS supplier_agreement_activity_audit ON public.supplier_agreements;
+CREATE TRIGGER supplier_agreement_activity_audit
+AFTER INSERT OR UPDATE OF agreement_status ON public.supplier_agreements
+FOR EACH ROW EXECUTE FUNCTION private.record_supplier_agreement_activity();
 
 CREATE UNIQUE INDEX IF NOT EXISTS supplier_one_current_agreement_idx
   ON public.supplier_agreements(supplier_id)
