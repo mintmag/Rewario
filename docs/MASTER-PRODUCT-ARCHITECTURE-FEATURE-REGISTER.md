@@ -369,3 +369,12 @@ Customer service is a platform-wide operational capability and a first-class pro
 ## Code-first delivery sequence and partner-presentation readiness
 
 The approved implementation order is now code-first: complete the application folders, pages, reusable components, customer/admin/partner portal journeys, API contracts and disabled integration adapters before expanding the migration programme or activating external providers. Payment gateways, airtime/data and bill-payment providers, SMS/WhatsApp/email, voice calling and logistics APIs remain explicit placeholders until partner approval and separately authorised integration. Existing migrations remain in place; new schema work is deferred until the application code is substantially complete and a consolidated data/API contract can be reconciled. See **docs/IMPLEMENTATION-SEQUENCE-CODE-FIRST-PARTNER-READY.md** for the binding phase order, completion criteria, safety boundaries and immediate next work.
+
+
+## 27. Digital Gifts composer: local voice/video capture and payment approval gate
+
+- Stage 9.5.140 adds optional browser-native voice and video recording controls to the digital Gifts composer. Microphone/camera permission is requested only after an explicit Start action; users can stop, preview, discard or download the recording locally.
+- Recording capture is local-only at this stage. No recording is uploaded, attached to a gift, transmitted to a third party or silently retained after the page is left. Secure private storage, upload authorisation, recipient consent, retention/deletion policy and media safety controls remain integration-phase requirements.
+- The customer Gifts composer now saves an unfunded gift draft without initiating Paystack, Flutterwave or any payment-provider request. It clearly states that payment, delivery, activation and redemption are unavailable until partner approval, secure configuration and testing are complete.
+- Provider registry entries remain disabled and awaiting approval. This UI change does not alter payment Edge Functions, provider credentials, production services or migration state.
+- CI run 50824778218 successfully applied all 73 migrations and passed the Stage 9.5.137 supplier-membership smoke test, but its final read-only post-deploy smoke assertion failed because the migration count assertion still expected 72. The assertion is corrected to 73 in this stage; a fresh CI run must verify the correction.
