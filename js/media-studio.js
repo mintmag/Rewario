@@ -1,4 +1,4 @@
-import { getGiftMediaUploadStatus, validateGiftMediaRecording } from "./services/media.service.js";
+import { validateGiftMediaRecording } from "./services/media.service.js";
 
 const kind = document.querySelector("#gift-media-kind");
 const startButton = document.querySelector("#gift-media-start");
