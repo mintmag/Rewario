@@ -65,7 +65,8 @@ contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSel
 form.addEventListener("submit", async event => {
   event.preventDefault(); submit.disabled = true; result.hidden = true; announce("Preparing your secure order draft…");
   try {
-    await getVerifiedUser();
+    const user = await getVerifiedUser();
+    if (!user) throw new Error("Please sign in to prepare a Rewario Surprises order.");
     const order = await createPhysicalCardOrderDraft(buildPayload(), newSurpriseOrderIdempotencyKey());
     result.hidden = false; result.replaceChildren();
     const heading = document.createElement("strong"); heading.textContent = "Your order draft has been created";
