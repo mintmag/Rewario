@@ -80,15 +80,7 @@ BEGIN
     END IF;
     IF v_event IS NOT NULL THEN
       INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
-      VALUES(NEW.id,COALESCE(
-        (SELECT verified_by_admin_user_id FROM public.supplier_agreements
-         WHERE supplier_id=NEW.id AND agreement_status='signed'
-         ORDER BY issued_at DESC LIMIT 1),
-        (SELECT terminated_by_admin_user_id FROM public.supplier_agreements
-         WHERE supplier_id=NEW.id AND agreement_status='terminated'
-         ORDER BY issued_at DESC LIMIT 1),
-        (SELECT auth.uid())
-      ),v_event,'supplier',NEW.id,
+      VALUES(NEW.id,NULL,v_event,'supplier',NEW.id,
         jsonb_build_object('supplier_status',NEW.supplier_status));
     END IF;
   END IF;
