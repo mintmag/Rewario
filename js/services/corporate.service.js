@@ -91,5 +91,5 @@ export async function createCorporateCampaign(accountId, input) {
 }
 
 export async function getCorporateServiceStatus() {
-  return Object.freeze({ status: "workspace_read_only", campaignCreationEnabled: false, bulkGiftingEnabled: false });
+  return Object.freeze({ status: "campaign_drafts_enabled", campaignCreationEnabled: true, bulkGiftingEnabled: false });
 }
