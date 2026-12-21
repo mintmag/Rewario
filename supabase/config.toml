@@ -248,3 +248,7 @@ verify_jwt = true
 # Permission-protected regional support administration workspace.
 [functions.admin-regional-settings]
 verify_jwt = true
+
+# Authenticated server-calculated physical card price preview.
+[functions.calculate-order-price]
+verify_jwt = true
