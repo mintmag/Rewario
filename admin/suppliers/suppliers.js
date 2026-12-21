@@ -12,7 +12,7 @@ const search = document.querySelector("#supplier-search");
 const more = document.querySelector("#supplier-more");
 const pageLabel = document.querySelector("#supplier-page");
 const identity = document.querySelector("#supplier-identity");
-let offset = 0, hasMore = false, busy = false, searchTimer, createKey = "", createFingerprint = "", activeEvidenceCaseId = "", evidenceCapabilities = { upload: false, review: false };
+let offset = 0, hasMore = false, busy = false, searchTimer, createKey = "", createFingerprint = "", activeEvidenceCaseId = "", evidenceCapabilities = { upload: false, review: false }, evidenceUploadKey = "", evidenceUploadFingerprint = "";
 
 function announce(message, kind = "info") { status.textContent = message; status.dataset.kind = kind; status.hidden = !message; }
 async function getToken() {
@@ -168,6 +168,14 @@ evidenceUpload.addEventListener("submit", async (event) => {
   if (file.size < 1 || file.size > 10 * 1024 * 1024 || !["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type)) {
     announceEvidence("Choose a valid PDF, JPEG, PNG or WebP file no larger than 10 MB.", "error"); return;
   }
+  const uploadFingerprint = JSON.stringify({
+    caseId: activeEvidenceCaseId, evidenceType: evidenceType.value,
+    name: file.name, size: file.size, type: file.type, lastModified: file.lastModified,
+  });
+  if (uploadFingerprint !== evidenceUploadFingerprint) {
+    evidenceUploadFingerprint = uploadFingerprint;
+    evidenceUploadKey = crypto.randomUUID();
+  }
   submit.disabled = true; announceEvidence("Uploading and verifying the evidence file…");
   try {
     const response = await fetch(new URL("/functions/v1/admin-supplier-verification-evidence", config.supabaseUrl), {
@@ -176,13 +184,13 @@ evidenceUpload.addEventListener("submit", async (event) => {
         Authorization: "Bearer " + await getToken(), "Content-Type": file.type,
         Accept: "application/json", "X-Rewario-Action": "upload",
         "X-Verification-Case-Id": activeEvidenceCaseId, "X-Evidence-Type": evidenceType.value,
-        "X-File-Name": encodeURIComponent(file.name), "Idempotency-Key": crypto.randomUUID(),
+        "X-File-Name": encodeURIComponent(file.name), "Idempotency-Key": evidenceUploadKey,
       },
       body: file, cache: "no-store", credentials: "omit", redirect: "error",
     });
     let payload; try { payload = await response.json(); } catch { throw new Error("The evidence upload service returned an unreadable response."); }
     if (!response.ok || payload?.success !== true) throw new Error(payload?.message || "Supplier evidence upload failed.");
-    evidenceUpload.reset(); announceEvidence("Evidence securely uploaded. It is awaiting independent review.");
+    evidenceUpload.reset(); evidenceUploadKey = ""; evidenceUploadFingerprint = ""; announceEvidence("Evidence securely uploaded. It is awaiting independent review.");
     await loadEvidence();
   } catch (error) {
     announceEvidence(error instanceof Error ? error.message : "Supplier evidence upload failed.", "error");
