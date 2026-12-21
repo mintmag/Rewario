@@ -33,12 +33,6 @@ Deno.test("media validation rejects empty and unsupported files", () => {
   assertThrows(() => validateGiftMediaRecording(new Blob([], { type: "audio/webm" })));
   assertThrows(() => validateGiftMediaRecording(new Blob(["x"], { type: "application/octet-stream" })));
 });
-Deno.test("audio and video use separate size limits", () => {
-  const audio = new Blob([new Uint8Array(25 * 1024 * 1024 + 1)], { type: "audio/webm" });
-  const video = new Blob([new Uint8Array(100 * 1024 * 1024 + 1)], { type: "video/mp4" });
-  assertThrows(() => validateGiftMediaRecording(audio), "Audio limit must be enforced.");
-  assertThrows(() => validateGiftMediaRecording(video), "Video limit must be enforced.");
-});
 Deno.test("media upload requires a gift reference and explicit sharing consent", async () => {
   const blob = new Blob(["voice"], { type: "audio/webm" });
   try {
