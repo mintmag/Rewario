@@ -27,6 +27,7 @@ The recipient must not be able to substitute a different phone number. Corporate
 
 ## Security boundaries
 - OTP lifetime: five minutes; maximum five attempts.
+- SMS requests are rate-limited per IP and per recipient destination (three per destination per fifteen minutes).
 - A new request invalidates earlier unconsumed challenges for the same gift.
 - OTP verification is atomic and one-time.
 - Playback grant lifetime: fifteen minutes; up to thirty media-access requests.
