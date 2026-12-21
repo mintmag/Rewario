@@ -55,31 +55,34 @@ const handler = createEdgeHandler(async (request, context) => {
     contextId = order.data.id;
     recipientPhone = order.data.recipient_phone;
   } else {
-    if (!/^[0-9a-f-]{36}$/i.test(reference)) throw new ValidationError("Enter a valid recipient reference.");
-    const recipient = await service.from("corporate_campaign_recipients")
-      .select("id,campaign_id,recipient_phone,recipient_status")
+    if (!/^[0-9a-f-]{36}$/i.test(reference)) throw new ValidationError("Enter a valid gift reference.");
+    const item = await service.from("corporate_gift_batch_items")
+      .select("id,batch_id,campaign_recipient_id,item_status")
       .eq("id", reference)
       .maybeSingle();
-    if (recipient.error || !recipient.data || !recipient.data.recipient_phone ||
+    if (item.error || !item.data || !["sent", "delivered", "completed"].includes(item.data.item_status)) {
+      return notFoundResponse("This gift is not ready for recipient access.", { requestId: context.requestId });
+    }
+    const [batch, recipient] = await Promise.all([
+      service.from("corporate_gift_batches").select("id,campaign_id,batch_status").eq("id", item.data.batch_id).maybeSingle(),
+      service.from("corporate_campaign_recipients").select("id,campaign_id,recipient_phone,recipient_status").eq("id", item.data.campaign_recipient_id).maybeSingle(),
+    ]);
+    if (batch.error || !batch.data || ["cancelled", "failed"].includes(batch.data.batch_status) ||
+        recipient.error || !recipient.data || !recipient.data.recipient_phone ||
+        recipient.data.campaign_id !== batch.data.campaign_id ||
         !["sent", "delivered", "opened", "redeemed", "completed"].includes(recipient.data.recipient_status)) {
       return notFoundResponse("This gift is not ready for recipient access.", { requestId: context.requestId });
     }
-    const item = await service.from("corporate_gift_batch_items")
-      .select("id,batch_id,item_status")
-      .eq("campaign_recipient_id", recipient.data.id)
-      .in("item_status", ["sent", "delivered", "completed"])
+    const campaign = await service.from("corporate_gifting_campaigns")
+      .select("id,campaign_status")
+      .eq("id", batch.data.campaign_id)
       .maybeSingle();
-    if (item.error || !item.data) return notFoundResponse("This gift is not ready for recipient access.", { requestId: context.requestId });
-    const batch = await service.from("corporate_gift_batches")
-      .select("id,batch_status")
-      .eq("id", item.data.batch_id)
-      .maybeSingle();
-    if (batch.error || !batch.data || ["cancelled", "failed"].includes(batch.data.batch_status)) {
+    if (campaign.error || !campaign.data || ["cancelled", "failed", "rejected"].includes(campaign.data.campaign_status)) {
       return notFoundResponse("This gift is not ready for recipient access.", { requestId: context.requestId });
     }
     contextId = item.data.id;
     recipientPhone = recipient.data.recipient_phone;
-  }
+
 
   if (!recipientPhone || !/^\+?[0-9 ()-]{8,24}$/.test(recipientPhone)) {
     throw new Error("The recipient contact cannot be verified.");
@@ -133,7 +136,7 @@ const handler = createEdgeHandler(async (request, context) => {
       apiBaseUrl: "https://api.ng.termii.com",
     });
     await adapter.send({
-      to: recipientPhone,
+      to: "+" + normalisePhone(recipientPhone),
       message: "Your Rewario verification code is " + otp + ". It expires in 5 minutes. Do not share this code.",
     });
     const marked = await service.from("service_media_verification_challenges")
