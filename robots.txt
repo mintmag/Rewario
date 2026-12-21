@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /customer/
 Disallow: /admin/
+Disallow: /supplier-portal/
