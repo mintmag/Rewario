@@ -52,7 +52,7 @@ BEGIN
     UPDATE public.service_media_verification_challenges
     SET attempt_count = attempt_count + 1
     WHERE id = p_challenge_id;
-    RETURN QUERY SELECT NULL::text, NULL::uuid, false;
+    RETURN QUERY SELECT NULL::text, NULL::uuid, false, NULL::text;
     RETURN;
   END IF;
 
