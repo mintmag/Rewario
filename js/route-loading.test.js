@@ -99,3 +99,26 @@ Deno.test("service-media recipient route verifies access before rendering inline
   assertIncludes(worker, 'url.pathname.startsWith("/recipient/")', "recipient pages remain network-only");
   assertIncludes(styles, ".service-media-player-list", "responsive inline media presentation");
 });
+
+
+Deno.test("physical Surprise supports direct recording and attaches media to its saved order", async () => {
+  const [html, script, studio, mediaService] = await Promise.all([
+    read("../customer/surprises/index.html"),
+    read("../customer/surprises/surprises.js"),
+    read("../js/media-studio.js"),
+    read("../js/services/media.service.js"),
+  ]);
+  assertIncludes(html, 'id="gift-media-start"', "direct recording control");
+  assertIncludes(html, 'id="gift-media-stop"', "recording stop control");
+  assertIncludes(html, 'id="gift-media-file"', "choose existing recording");
+  assertIncludes(html, 'id="gift-media-audio-preview"', "voice preview");
+  assertIncludes(html, 'id="gift-media-video-preview"', "video preview");
+  assertIncludes(html, 'id="gift-media-sharing-consent"', "recording consent");
+  assertIncludes(script, 'uploadServiceMediaRecording(recording.blob, "physical_surprise"', "physical order media attachment");
+  assertIncludes(script, 'order.order_id', "saved order context");
+  assertIncludes(script, 'surprise-media-retry', "retry media attachment");
+  assertIncludes(studio, 'navigator.mediaDevices.getUserMedia', "in-page camera and microphone recording");
+  assertIncludes(studio, 'URL.createObjectURL', "local preview before attachment");
+  assertIncludes(mediaService, 'uploadToSignedUrl', "direct private object-storage upload");
+  assertExcludes(mediaService, 'download(', "no download-first recording workflow");
+});
