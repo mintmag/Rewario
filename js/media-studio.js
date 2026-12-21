@@ -14,6 +14,7 @@ let stream = null;
 let chunks = [];
 let recordingUrl = null;
 let recordingTimer = null;
+let discardAfterStop = false;
 
 function announce(message, state = "info") {
   if (!status) return;
@@ -39,6 +40,17 @@ function finishRecording() {
   if (recordingTimer) globalThis.clearTimeout(recordingTimer);
   recordingTimer = null;
   stopTracks();
+  if (discardAfterStop) {
+    discardAfterStop = false;
+    chunks = [];
+    recorder = null;
+    clearPreview();
+    startButton.disabled = false;
+    stopButton.disabled = true;
+    kind.disabled = false;
+    announce("The local recording has been discarded.");
+    return;
+  }
   const type = recorder?.mimeType || chunks[0]?.type || "";
   const blob = new Blob(chunks, { type });
   chunks = [];
@@ -53,7 +65,8 @@ function finishRecording() {
     if (preview) { preview.src = recordingUrl; preview.hidden = false; preview.load(); }
     if (downloadLink) {
       downloadLink.href = recordingUrl;
-      downloadLink.download = isVideo ? "rewario-gift-video.webm" : "rewario-gift-voice.webm";
+      const extension = blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm";
+      downloadLink.download = (isVideo ? "rewario-gift-video." : "rewario-gift-voice.") + extension;
       downloadLink.hidden = false;
     }
     if (discardButton) discardButton.disabled = false;
@@ -121,7 +134,11 @@ function stopRecording() {
   recorder.stop();
 }
 function discardRecording() {
-  if (recorder?.state === "recording") recorder.stop();
+  if (recorder?.state === "recording") {
+    discardAfterStop = true;
+    recorder.stop();
+    return;
+  }
   clearPreview();
   announce("The local recording has been discarded.");
 }
