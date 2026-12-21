@@ -48,6 +48,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const component = componentById.get(String(item.component_id));
     if (component) list.push({
       id: item.id,
+      componentId: item.component_id,
       code: component.component_code,
       name: component.component_name,
       type: component.component_type,
@@ -62,8 +63,13 @@ const handler = createEdgeHandler(async (request, context) => {
     });
     componentsByRule.set(key, list);
   }
+  const versionsResult = ruleIds.length ? await service.from("pricing_rule_versions").select("pricing_rule_id,version_number,change_action,recorded_at").in("pricing_rule_id", ruleIds).order("version_number", { ascending: false }).limit(2000) : { data: [], error: null };
+  if (versionsResult.error) throw new Error("Pricing history could not be loaded.");
+  const latestVersion = new Map<string, number>();
+  for (const version of versionsResult.data || []) if (!latestVersion.has(version.pricing_rule_id)) latestVersion.set(version.pricing_rule_id, version.version_number);
   const output = rules.map((rule) => ({
     ...rule,
+    currentVersion: latestVersion.get(rule.id) || 0,
     category: categoryById.get(rule.category_id) || null,
     components: componentsByRule.get(rule.id) || [],
   }));
