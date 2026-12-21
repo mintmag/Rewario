@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 72 THEN
+  IF v_migration_count <> 73 THEN
     RAISE EXCEPTION
-      'Expected all 72 ordered migrations to be recorded; found %.',
+      'Expected all 73 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -43,6 +43,8 @@ BEGIN
       ('supplier_verification_cases'),
       ('supplier_onboarding_requests'),
       ('supplier_activity_events'),
+      ('supplier_members'),
+      ('supplier_member_invitations'),
       ('supplier_verification_evidence'),
       ('supplier_verification_upload_sessions'),
       ('supplier_verification_decision_proposals'),
@@ -225,6 +227,6 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 72 migrations, required gift/payment/audit, merchant and supplier tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 73 migrations, required gift/payment/audit, merchant and supplier tables, NGN, RLS, and fenced checkout initialization.';
 END;
 $bootstrap$;
