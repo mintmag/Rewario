@@ -53,6 +53,7 @@ on:
       - "supabase/functions/upload-gift-media/**"
       - "supabase/functions/cleanup-expired-gift-media/**"
       - "docs/STAGE-9.5.149-SHARED-MEDIA-STORAGE-LIFECYCLE.md"
+      - "docs/STAGE-9.5.151-MEDIA-CLEANUP-RETRY-SAFETY.md"
       - "supabase/functions/recipient-gift-media/**"
       - "supplier-portal/**"
       - "supabase/migrations/073_supplier_portal_memberships.sql"
