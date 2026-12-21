@@ -1,0 +1,13 @@
+.account-services-main { max-width: 1000px; padding: 2.5rem 0 4rem; }
+.account-services-main h1 { margin:.4rem 0 .6rem; color:var(--rw-burgundy); font-size:clamp(2rem,5vw,3.2rem); }
+.account-services-intro { max-width:700px; color:var(--rw-muted); line-height:1.6; }
+.account-service-notice { margin:1.3rem 0; padding:1rem 1.1rem; border:1px solid var(--rw-line); border-radius:12px; background:#fbf6ed; color:var(--rw-ink); line-height:1.55; }
+.account-service-notice[data-kind="error"] { background:#fff0f0; color:#8e1c2c; }
+.account-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:1rem 0; }
+.account-service-card { padding:1.3rem; border:1px solid var(--rw-line); border-radius:16px; background:#fff; box-shadow:var(--rw-shadow); }
+.account-service-card h2 { margin:.25rem 0 .8rem; color:var(--rw-burgundy); font-size:1.25rem; }
+.account-service-card p { color:var(--rw-muted); line-height:1.6; }
+.account-service-card a { color:var(--rw-burgundy); font-weight:700; }
+.account-value-unavailable { font-size:1.2rem; font-weight:800; color:var(--rw-ink)!important; }
+.account-service-history { margin-bottom:1rem; }
+@media(max-width:640px) { .account-service-grid { grid-template-columns:1fr; } .account-services-main { padding:1.8rem 0 3rem; } }
