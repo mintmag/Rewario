@@ -45,9 +45,9 @@ function parseInput(value: unknown) {
   const start = parseDate(startsAt, "starts_at");
   const end = parseDate(endsAt, "ends_at");
   if (start && end && Date.parse(end) <= Date.parse(start)) throw new ValidationError("The campaign end must be after its start.");
-  const count = value.planned_recipient_count ?? 0;
-  if (!Number.isSafeInteger(count) || count < 0 || count > 10000) throw new ValidationError("Enter a planned recipient count from 0 to 10,000.");
-  return { accountId, name, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: count };
+  const countValue: unknown = value.planned_recipient_count ?? 0;
+  if (typeof countValue !== "number" || !Number.isSafeInteger(countValue) || countValue < 0 || countValue > 10000) throw new ValidationError("Enter a planned recipient count from 0 to 10,000.");
+  return { accountId, name, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
