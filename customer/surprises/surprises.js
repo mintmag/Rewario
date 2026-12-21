@@ -125,6 +125,9 @@ form.addEventListener("submit", async event => {
     const recording = getGiftMediaRecording();
     if (recording && !recording.sharingConsent) throw new Error("Please confirm that you have permission to share this recording.");
     const order = await createPhysicalCardOrderDraft(buildPayload(), newSurpriseOrderIdempotencyKey());
+    if (typeof order.order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order.order_id)) {
+      throw new Error("Your card order could not be confirmed. Please contact Rewario Support before trying again.");
+    }
     pendingMediaOrderId = order.order_id;
     orderDraftCreated = true;
     result.hidden = false; result.replaceChildren();
