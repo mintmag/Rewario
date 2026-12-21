@@ -15,7 +15,7 @@ const mediaUploadStatus = document.querySelector("#surprise-media-upload-status"
 const mediaRetryButton = document.querySelector("#surprise-media-retry");
 let catalogue = null;
 let pendingMediaOrderId = null;
-let orderDraftCreated = false;\nlet pricePreviewLoaded = false;
+let orderDraftCreated = false;\n
 
 bindMessageStudio({
   messageInput: document.querySelector("#surprise-card-message"),
@@ -110,7 +110,6 @@ async function showPricePreview(orderId, button, panel) {
     const note = document.createElement("p");
     note.textContent = "Payment is not available yet. Rewario will confirm the order and payment arrangements before production.";
     panel.append(heading, total, validity, lines, note);
-    pricePreviewLoaded = true;
     button.textContent = "Refresh price preview";
     announce("Your physical card price preview is ready.");
   } catch (error) {
@@ -118,7 +117,7 @@ async function showPricePreview(orderId, button, panel) {
     message.textContent = error?.message || "A price preview is not available yet. Rewario will confirm the full price before payment.";
     panel.append(message);
     button.textContent = "Try price preview again";
-    announce("Your card details are saved. The full price will be confirmed before payment.", true);
+    announce("Your card details are saved. The full price will be confirmed before payment.");
   } finally {
     button.disabled = false;
   }
