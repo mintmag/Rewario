@@ -12,7 +12,7 @@ const search = document.querySelector("#supplier-search");
 const more = document.querySelector("#supplier-more");
 const pageLabel = document.querySelector("#supplier-page");
 const identity = document.querySelector("#supplier-identity");
-let offset = 0, hasMore = false, busy = false, searchTimer, createKey = "", createFingerprint = "";
+let offset = 0, hasMore = false, busy = false, searchTimer, createKey = "", createFingerprint = "", activeEvidenceCaseId = "", evidenceCapabilities = { upload: false, review: false };
 
 function announce(message, kind = "info") { status.textContent = message; status.dataset.kind = kind; status.hidden = !message; }
 async function getToken() {
@@ -46,7 +46,15 @@ async function load(append = false) {
         caseRef.textContent = item.verification_case.reference; caseState.textContent = String(item.verification_case.status).replaceAll("_", " ");
         caseCell.append(caseRef, caseState);
       } else caseCell.textContent = "No open case";
-      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell);
+      const evidenceCell = document.createElement("td");
+      if (item.verification_case && payload.data.capabilities?.verification_access) {
+        const evidenceButton = document.createElement("button");
+        evidenceButton.type = "button"; evidenceButton.className = "admin-button admin-button--secondary";
+        evidenceButton.textContent = "Evidence";
+        evidenceButton.addEventListener("click", () => openEvidence(item.verification_case.id, item.verification_case.reference));
+        evidenceCell.append(evidenceButton);
+      } else evidenceCell.textContent = "—";
+      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true;
@@ -59,6 +67,131 @@ async function load(append = false) {
     if (error?.status === 401 || error?.status === 403) { onboardingPanel.hidden = true; registerPanel.hidden = true; }
   } finally { busy = false; more.disabled = false; }
 }
+
+const evidencePanel = document.querySelector("#supplier-evidence-panel");
+const evidenceStatus = document.querySelector("#supplier-evidence-status");
+const evidenceList = document.querySelector("#supplier-evidence-list");
+const evidenceUpload = document.querySelector("#supplier-evidence-upload");
+const evidenceFile = document.querySelector("#supplier-evidence-file");
+const evidenceType = document.querySelector("#supplier-evidence-type");
+function announceEvidence(message, kind = "info") {
+  evidenceStatus.textContent = message; evidenceStatus.dataset.kind = kind; evidenceStatus.hidden = !message;
+}
+async function openEvidence(caseId, reference) {
+  activeEvidenceCaseId = caseId;
+  document.querySelector("#supplier-evidence-heading").textContent = "Supplier verification evidence";
+  document.querySelector("#supplier-evidence-case").textContent = reference + " · Case " + caseId;
+  evidencePanel.hidden = false; evidencePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  await loadEvidence();
+}
+async function loadEvidence() {
+  if (!activeEvidenceCaseId) return;
+  announceEvidence("Loading private evidence records…");
+  try {
+    const url = new URL("/functions/v1/admin-supplier-verification-evidence", config.supabaseUrl);
+    url.searchParams.set("caseId", activeEvidenceCaseId);
+    const response = await fetch(url.href, {
+      headers: { Authorization: "Bearer " + await getToken(), Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The evidence service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.data?.evidence)) {
+      throw new Error(payload?.message || "Supplier evidence could not be loaded.");
+    }
+    evidenceCapabilities = payload.data.capabilities || { upload: false, review: false };
+    evidenceUpload.hidden = !evidenceCapabilities.upload;
+    evidenceList.replaceChildren();
+    if (!payload.data.evidence.length) {
+      const empty = document.createElement("p"); empty.className = "admin-footnote";
+      empty.textContent = "No evidence has been uploaded for this case yet."; evidenceList.append(empty);
+    }
+    for (const item of payload.data.evidence) {
+      const card = document.createElement("article"); card.className = "supplier-evidence-item";
+      const heading = document.createElement("div"); heading.className = "supplier-evidence-item__heading";
+      const name = document.createElement("strong"); name.textContent = item.fileName;
+      const state = document.createElement("span"); state.className = "supplier-state"; state.dataset.state = item.status; state.textContent = item.status.replaceAll("_", " ");
+      heading.append(name, state); card.append(heading);
+      const meta = document.createElement("p"); meta.textContent =
+        String(item.evidenceType).replaceAll("_", " ") + " · " + item.mimeType + " · " +
+        Math.ceil(item.fileSizeBytes / 1024) + " KB · Uploaded " + new Date(item.createdAt).toLocaleString();
+      card.append(meta);
+      if (item.downloadUrl) {
+        const link = document.createElement("a"); link.href = item.downloadUrl; link.target = "_blank";
+        link.rel = "noopener noreferrer"; link.textContent = "Open secure download link (expires in 60 seconds)";
+        card.append(link);
+      } else {
+        const unavailable = document.createElement("p"); unavailable.textContent = "A secure download link is temporarily unavailable."; card.append(unavailable);
+      }
+      if (item.reviewNote) { const note = document.createElement("p"); note.textContent = "Review note: " + item.reviewNote; card.append(note); }
+      if (evidenceCapabilities.review && item.status === "submitted") {
+        const review = document.createElement("div"); review.className = "supplier-evidence-review";
+        const note = document.createElement("textarea"); note.rows = 2; note.maxLength = 1000;
+        note.placeholder = "Private review note (optional)";
+        const accept = document.createElement("button"); accept.type = "button"; accept.className = "admin-button admin-button--primary"; accept.textContent = "Accept evidence";
+        const reject = document.createElement("button"); reject.type = "button"; reject.className = "admin-button admin-button--secondary"; reject.textContent = "Reject evidence";
+        accept.addEventListener("click", () => reviewEvidence(item.id, "accepted", note.value, accept, reject));
+        reject.addEventListener("click", () => reviewEvidence(item.id, "rejected", note.value, accept, reject));
+        review.append(note, accept, reject); card.append(review);
+      }
+      evidenceList.append(card);
+    }
+    announceEvidence("Evidence records loaded. File access is private and time-limited.");
+  } catch (error) {
+    announceEvidence(error instanceof Error ? error.message : "Supplier evidence could not be loaded.", "error");
+  }
+}
+async function reviewEvidence(evidenceId, decision, reviewNote, acceptButton, rejectButton) {
+  acceptButton.disabled = true; rejectButton.disabled = true; announceEvidence("Recording independent evidence review…");
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-supplier-verification-evidence", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(), "Content-Type": "application/json",
+        Accept: "application/json", "X-Rewario-Action": "review",
+      },
+      body: JSON.stringify({ evidenceId, decision, reviewNote: reviewNote.trim() }),
+      cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The evidence review service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true) throw new Error(payload?.message || "The evidence review could not be saved.");
+    announceEvidence("Evidence " + decision + " recorded. Supplier verification and activation remain separate decisions.");
+    await loadEvidence();
+  } catch (error) {
+    announceEvidence(error instanceof Error ? error.message : "Evidence review failed.", "error");
+    acceptButton.disabled = false; rejectButton.disabled = false;
+  }
+}
+evidenceUpload.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const file = evidenceFile.files?.[0], submit = document.querySelector("#supplier-evidence-submit");
+  if (!file || !activeEvidenceCaseId) { announceEvidence("Choose a file and verification case first.", "error"); return; }
+  if (file.size < 1 || file.size > 10 * 1024 * 1024 || !["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type)) {
+    announceEvidence("Choose a valid PDF, JPEG, PNG or WebP file no larger than 10 MB.", "error"); return;
+  }
+  submit.disabled = true; announceEvidence("Uploading and verifying the evidence file…");
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-supplier-verification-evidence", config.supabaseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await getToken(), "Content-Type": file.type,
+        Accept: "application/json", "X-Rewario-Action": "upload",
+        "X-Verification-Case-Id": activeEvidenceCaseId, "X-Evidence-Type": evidenceType.value,
+        "X-File-Name": encodeURIComponent(file.name), "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: file, cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    let payload; try { payload = await response.json(); } catch { throw new Error("The evidence upload service returned an unreadable response."); }
+    if (!response.ok || payload?.success !== true) throw new Error(payload?.message || "Supplier evidence upload failed.");
+    evidenceUpload.reset(); announceEvidence("Evidence securely uploaded. It is awaiting independent review.");
+    await loadEvidence();
+  } catch (error) {
+    announceEvidence(error instanceof Error ? error.message : "Supplier evidence upload failed.", "error");
+  } finally { submit.disabled = false; }
+});
+document.querySelector("#supplier-evidence-close").addEventListener("click", () => {
+  evidencePanel.hidden = true; activeEvidenceCaseId = ""; evidenceList.replaceChildren();
+});
+
 document.querySelector("#supplier-onboarding-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget, submit = document.querySelector("#supplier-create"), result = document.querySelector("#supplier-create-result");
