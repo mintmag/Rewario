@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#4b0a1c">
+<title>Accept Supplier Invitation | Rewario</title><link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/supplier-portal/supplier-portal.css">
+</head><body><main class="supplier-shell"><a class="supplier-brand" href="/">REWARIO<span>®</span></a><p class="supplier-eyebrow">PRIVATE PROCUREMENT NETWORK</p><h1>Accept your supplier invitation</h1>
+<p id="accept-auth-status" class="supplier-status" role="status">Checking your secure account…</p>
+<div class="supplier-actions"><a id="accept-login-link" href="/auth/login.html" hidden>Sign in</a><a id="accept-signup-link" href="/auth/signup.html" hidden>Create a Rewario account</a><button id="accept-check-session" type="button" hidden>I've signed in — check again</button></div>
+<form id="accept-invitation-form" hidden><label for="accept-invitation-token">One-time invitation token</label><input id="accept-invitation-token" autocomplete="off" spellcheck="false" minlength="40" maxlength="64" required><button type="submit">Accept invitation</button></form>
+<p id="accept-result" class="supplier-status" role="status" aria-live="polite"></p><a id="accept-portal-link" href="/supplier-portal/" hidden>Open supplier portal</a>
+<p class="supplier-footnote">The signed-in account must have the exact email address invited by the supplier or Rewario. Never share this invitation token publicly.</p></main><script type="module" src="/supplier-portal/accept.js"></script></body></html>
