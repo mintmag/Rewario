@@ -27,3 +27,11 @@ Deno.test("fully redeemed gifts still permit a fresh secret check for redemption
   assertIncludes("if (BigInt(currentRemainingValueMinor) > 0n)", "branch for available value");
   assertIncludes("await loadRedemptionOrderHistory()", "history path when no value remains");
 });
+
+Deno.test("recipient voice and video playback uses the short-lived reveal session in page memory", () => {
+  assertIncludes("revealAccessToken = payload.access_token", "reveal session held in page memory");
+  assertIncludes('invokeFunction("recipient-gift-media"', "recipient media endpoint call");
+  assertIncludes("player.controls = true", "inline media playback controls");
+  assertIncludes("player.preload = \"metadata\"", "no automatic media download before playback");
+  assertExcludes("autoplay", "automatic playback");
+});
