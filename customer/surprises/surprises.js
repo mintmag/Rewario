@@ -82,9 +82,9 @@ form.addEventListener("submit", async event => {
     if (!user) throw new Error("Please sign in to prepare a Rewario Surprises order.");
     const order = await createPhysicalCardOrderDraft(buildPayload(), newSurpriseOrderIdempotencyKey());
     result.hidden = false; result.replaceChildren();
-    const heading = document.createElement("strong"); heading.textContent = "Your order draft has been created";
+    const heading = document.createElement("strong"); heading.textContent = "Your card details are saved";
     const reference = document.createElement("p"); reference.textContent = "Reference: " + String(order.order_reference || "Pending reference");
-    const explanation = document.createElement("p"); explanation.textContent = "This is an unpaid draft. Rewario must confirm the design, print specification, packaging, production availability, full price and delivery charge before payment can be requested.";
+    const explanation = document.createElement("p"); explanation.textContent = "We will confirm your chosen design, delivery details and full price before you pay.";
     result.append(heading, reference, explanation);
     announce("Your card details have been saved. We will confirm the full price before payment.");
   } catch (error) {
