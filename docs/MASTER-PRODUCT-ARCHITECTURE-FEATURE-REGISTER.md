@@ -622,3 +622,12 @@ The approved implementation order is now code-first: complete the application fo
 - [x] Status filtering, bounded pagination, carrier references and delivery milestone visibility.
 - [x] Private-field exclusion for recipient contacts, addresses, delivery instructions, supplier/procurement data and internal notes.
 - [ ] Transactional status transitions, immutable fulfilment events, warehouse inspection, dispatch assignment, delivery attempts and proof-of-delivery controls.
+
+## 55. Pricing rule maker-checker workflow — Stage 9.5.168
+- [x] Admin pricing workspace accepts new fixed/per-unit pricing rule proposals and component amounts.
+- [x] Proposals remain pending until a different authorised administrator reviews them.
+- [x] Database decision RPC locks the request and atomically creates/activates approved rules with their components; rejection creates no live pricing row.
+- [x] Physical Surprise proposals require the complete eight-component price structure.
+- [x] Both endpoints enforce `manage_pricing`, JWT verification, rate limits and service-role-only RPC access.
+- [ ] Extend governance to safe edits/versioning of existing rules, regional scoped approval and richer pricing methods after the current create-only workflow is verified.
+- See `docs/STAGE-9.5.168-PRICING-RULE-MAKER-CHECKER.md`.
