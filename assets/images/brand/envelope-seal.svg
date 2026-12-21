@@ -4,6 +4,7 @@
 <defs>
  <radialGradient id="wax" cx="32%" cy="24%" r="80%"><stop stop-color="#A82B42"/><stop offset=".56" stop-color="#720D25"/><stop offset="1" stop-color="#310712"/></radialGradient>
  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B5"/><stop offset=".35" stop-color="#D4AF68"/><stop offset=".72" stop-color="#A87932"/><stop offset="1" stop-color="#F6D98B"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#31A76A"/><stop offset=".5" stop-color="#087A43"/><stop offset="1" stop-color="#034C2C"/></linearGradient>
 </defs>
 <circle cx="250" cy="250" r="230" fill="url(#wax)" stroke="#3A0814" stroke-width="12"/>
 <circle cx="250" cy="250" r="210" fill="none" stroke="url(#gold)" stroke-width="8"/>
