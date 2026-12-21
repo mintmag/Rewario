@@ -115,7 +115,10 @@ BEGIN
   SELECT supplier_id, verification_case_id INTO v_supplier, v_case
   FROM public.create_supplier_onboarding_atomic(
     v_issuer, 'super_admin', v_onboarding_key, repeat('a',64),
-    'Agreement Lifecycle Smoke Limited', 'Agreement Lifecycle Smoke', 'https://agreement-smoke.example.invalid', 'supplier-agreement-smoke-onboard'
+    'Agreement Lifecycle Smoke Limited', 'Agreement Lifecycle Smoke',
+    'limited_company', 'NG', 'supplier-agreement-smoke@example.invalid',
+    '+2348000000000', 'https://agreement-smoke.example.invalid',
+    'Smoke-test business address, Abuja, Nigeria', 'supplier-agreement-smoke-onboard'
   );
 
   -- This synthetic verification state represents a separately checker-approved Stage 9.5.126 case.
