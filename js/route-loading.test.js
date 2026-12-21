@@ -146,7 +146,7 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
     read("../css/gift-reveal.css"),
   ]);
   assertIncludes(html, 'src="/assets/images/brand/signature-envelope-closed.svg"', "signature envelope artwork");
-  assertIncludes(svg, "plain wax seal", "seal without a logo emblem");
+  assertIncludes(svg, "plain embossed wax seal", "seal without a logo emblem");
   assertIncludes(svg, "REWARIO", "Rewario envelope wordmark");
   assertIncludes(styles, ".reveal-envelope-art", "responsive envelope styling");
 });
