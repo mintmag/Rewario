@@ -29,7 +29,7 @@ Deno.test("Nigerian location service reads only active public location records",
   }
 });
 
-Deno.test("corporate workspace uses member-scoped read access and keeps writes closed", () => {
+Deno.test("corporate workspace uses member-scoped read access and verified draft creation", () => {
   if (!corporate.includes('eq("user_id", auth.user.id)') || !corporate.includes('eq("member_status", "active")')) {
     throw new Error("Corporate membership reads are not user scoped.");
   }
