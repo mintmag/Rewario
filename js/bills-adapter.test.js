@@ -33,7 +33,7 @@ Deno.test("television and internet requests require a package code", () => {
 Deno.test("bill adapter rejects unsupported categories, malformed references and unsafe amounts", () => {
   assertThrows(() => validateBillPaymentRequest({
     category: "crypto", accountReference: "123456", amount: 1000
-  }), "category");
+  }), "Choose electricity");
   assertThrows(() => validateBillPaymentRequest({
     category: "electricity", accountReference: "x", meterType: "prepaid", amount: 1000
   }), "reference");
