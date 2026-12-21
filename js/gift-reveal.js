@@ -87,6 +87,7 @@ function renderGiftMedia(items) {
 async function loadGiftMediaMessages() {
   if (!revealAccessToken || !currentGiftReference || !giftMediaPanel) return;
   giftMediaPanel.hidden = false;
+  giftMediaList?.replaceChildren();
   announce(giftMediaStatus, "Loading your voice and video messages…");
   if (refreshGiftMediaButton) refreshGiftMediaButton.disabled = true;
   try {
