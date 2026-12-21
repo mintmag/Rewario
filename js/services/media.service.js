@@ -92,3 +92,56 @@ export async function uploadGiftMediaRecording(blob, giftId, options = {}) {
   });
   return completed;
 }
+
+
+export async function uploadServiceMediaRecording(blob, contextType, contextId, options = {}) {
+  const file = validateGiftMediaRecording(blob);
+  if (!["physical_surprise", "corporate_gift"].includes(contextType) ||
+      typeof contextId !== "string" || !/^[0-9a-f-]{36}$/i.test(contextId)) {
+    throw new TypeError("A valid gift destination is required.");
+  }
+  if (options.sharingConsent !== true) {
+    throw new TypeError("Please confirm that you have permission to share this recording.");
+  }
+
+  const client = getSupabaseClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !sessionData?.session?.access_token) {
+    throw new Error("Please sign in again before adding your recording.");
+  }
+
+  const extension = file.mimeType === "audio/mpeg" ? "mp3"
+    : file.mimeType.includes("mp4")
+      ? (file.mediaType === "audio" ? "m4a" : "mp4")
+      : file.mimeType.includes("ogg") ? "ogg"
+      : file.mimeType.includes("quicktime") ? "mov" : "webm";
+  const fileName = `rewario-${file.mediaType}-message.${extension}`;
+
+  const upload = await invokeAuthenticatedFunction("upload-service-media", {
+    action: "create",
+    context_type: contextType,
+    context_id: contextId,
+    mime_type: file.mimeType,
+    size_bytes: file.size,
+    file_name: fileName,
+    sharing_consent: true,
+  });
+  if (!upload?.bucket || !upload?.path || !upload?.upload_token ||
+      !upload?.confirmation_token || !upload?.media_id) {
+    throw new Error("Your recording could not be prepared for upload.");
+  }
+
+  const stored = await client.storage.from(upload.bucket).uploadToSignedUrl(
+    upload.path,
+    upload.upload_token,
+    blob,
+    { contentType: file.mimeType, upsert: false },
+  );
+  if (stored.error) throw new Error("Your recording could not be uploaded. Please try again.");
+
+  return invokeAuthenticatedFunction("upload-service-media", {
+    action: "complete",
+    media_id: upload.media_id,
+    confirmation_token: upload.confirmation_token,
+  });
+}
