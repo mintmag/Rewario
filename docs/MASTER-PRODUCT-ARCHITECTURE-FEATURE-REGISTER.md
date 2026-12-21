@@ -136,8 +136,12 @@ A shared capability available across Rewario Gifts, Rewario Surprises and other 
 - AI assistance is optional; never overwrite user text without consent.
 
 ### 4.2 Media Studio
-- Support voice greeting/recording and video greeting/recording as planned media capabilities.
-- Keep media consent, privacy, storage, playback, retention and access controls explicit.
+- Support direct in-browser voice recording, video recording and selection of existing audio/video files from the sender's device. Do not require a customer to download a recording before attaching it to a gift.
+- A sender can preview a recording, remove it, and attach it directly to a saved gift. The same reusable capability must extend to Rewario Surprises and approved corporate gifting journeys.
+- Actual audio/video binaries belong in private object storage, never in PostgreSQL bytea columns, JSON records or other database blobs. PostgreSQL stores only metadata, ownership, consent, storage references, upload-session state, attachment relationships, lifecycle state and audit information.
+- Use short-lived, authenticated upload authorisation; upload directly to private object storage; verify the completed object and attach it server-side. Never expose service-role credentials or public object paths.
+- Recipient playback must happen inside the Rewario gift experience after the relevant reveal/access checks. Do not require a download just to listen or watch. Use short-lived playback authorisation and do not expose raw storage paths.
+- Enforce per-type file limits, MIME allowlists, consent, moderation/security checks, private access, expiry, deletion and orphan cleanup. Keep storage retention configurable and disclose customer-relevant retention terms clearly.
 - Voice/video are separate from the optional physical audio-chip production feature.
 
 ### 4.3 Gift Concierge
