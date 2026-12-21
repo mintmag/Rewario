@@ -16,7 +16,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const [regionsResult, contactsResult] = await Promise.all([
     service.from("regional_operating_settings")
-      .select("id,country_code,state_code,city_code,region_name,region_scope,region_status,support_enabled,services_enabled,currency_code,timezone_name,default_language_code,regional_settings,created_at,updated_at")
+      .select("id,country_code,state_code,city_code,region_name,region_scope,region_status,support_enabled,services_enabled,currency_code,timezone_name,default_language_code,created_at,updated_at")
       .order("country_code").order("region_name").limit(500),
     service.from("regional_support_contacts")
       .select("id,country_code,state_code,city_code,contact_name,contact_role,channel_type,contact_value,display_label,is_public,contact_status,is_primary,is_emergency_contact,display_order,availability_notes,created_at,updated_at")
