@@ -54,6 +54,17 @@
 </form>
 <div id="supplier-evidence-list" class="supplier-evidence-list"><p class="admin-footnote">Select a verification case to view its evidence.</p></div>
 </section>
+<section id="supplier-decision-panel" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">INDEPENDENT VERIFICATION DECISION</p><h2>Maker-checker review</h2><p id="supplier-decision-case" class="admin-footnote"></p></div><button id="supplier-decision-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-decision-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<form id="supplier-decision-proposal" class="supplier-onboarding-form" hidden>
+<label>Proposed outcome<select id="supplier-decision-outcome"><option value="verified">Recommend verified</option><option value="rejected">Recommend rejected</option></select></label>
+<label>Reason<select id="supplier-decision-reason"><option value="identity_confirmed">Identity confirmed</option><option value="documents_satisfactory">Documents satisfactory</option><option value="legal_identity_mismatch">Legal identity mismatch</option><option value="invalid_documents">Invalid documents</option><option value="business_ineligible">Business ineligible</option><option value="duplicate_supplier">Duplicate supplier</option><option value="risk_concern">Risk concern</option><option value="unable_to_verify">Unable to verify</option><option value="other">Other</option></select></label>
+<label class="supplier-address-field">Decision summary<textarea id="supplier-decision-summary" rows="4" minlength="20" maxlength="2000" required></textarea></label>
+<button id="supplier-decision-submit" class="admin-button admin-button--primary" type="submit">Submit decision proposal</button>
+</form>
+<div id="supplier-decision-proposals" class="supplier-evidence-list"></div>
+</section>
 <section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Supplier/customer separation</strong><p>Supplier profiles and procurement offers are private. Customer-facing products may be published under Rewario's marketplace identity only after separate product, pricing and fulfilment approval.</p></div></section>
 </main>
 <footer class="admin-footer"><span>© 2026 Rewario</span><span>Supplier governance actions are audited.</span></footer>
