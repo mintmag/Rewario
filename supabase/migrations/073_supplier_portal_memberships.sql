@@ -166,7 +166,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_invite public.supplier_member_invitations%ROWTYPE; v_actor public.supplier_members%ROWTYPE;
 BEGIN
- IF p_actor_user_id IS NULL OR p_invitation_id IS NULL THEN RAISE EXCEPTION 'Invalid invitation revocation request.' USING ERRCODE='22023'; END IF;
+ IF p_actor_user_id IS NULL OR p_invitation_id IS NULL OR p_is_rewario_admin IS NULL THEN RAISE EXCEPTION 'Invalid invitation revocation request.' USING ERRCODE='22023'; END IF;
  SELECT * INTO v_invite FROM public.supplier_member_invitations WHERE id=p_invitation_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Invitation not found.' USING ERRCODE='22023'; END IF;
  IF NOT p_is_rewario_admin THEN
