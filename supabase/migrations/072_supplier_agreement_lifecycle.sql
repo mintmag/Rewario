@@ -58,7 +58,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.record_supplier_agreement_activity() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS supplier_agreement_activity_audit ON public.supplier_agreements;
 CREATE TRIGGER supplier_agreement_activity_audit
@@ -86,7 +86,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.record_supplier_status_activity() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS supplier_status_activity_audit ON public.suppliers;
 CREATE TRIGGER supplier_status_activity_audit
