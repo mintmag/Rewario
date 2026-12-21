@@ -48,7 +48,7 @@ function finishRecording() {
     startButton.disabled = false;
     stopButton.disabled = true;
     kind.disabled = false;
-    announce("The local recording has been discarded.");
+    announce("Your recording has been deleted.");
     return;
   }
   const type = recorder?.mimeType || chunks[0]?.type || "";
@@ -70,7 +70,7 @@ function finishRecording() {
       downloadLink.hidden = false;
     }
     if (discardButton) discardButton.disabled = false;
-    announce("Recording ready for local preview or download. It has not been uploaded or attached to your gift.", "success");
+    announce("Your recording is ready. Preview it or download it to your device. It cannot be added to your gift just yet.", "success");
   }
   startButton.disabled = false;
   stopButton.disabled = true;
@@ -107,7 +107,7 @@ async function beginRecording() {
       startButton.disabled = false;
       stopButton.disabled = true;
       kind.disabled = false;
-      announce("The browser could not complete this recording. Please try again.", "error");
+      announce("We couldn't finish your recording. Please try again.", "error");
     }, { once: true });
     recorder.start(1000);
     stopButton.disabled = false;
