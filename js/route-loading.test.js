@@ -122,3 +122,18 @@ Deno.test("physical Surprise supports direct recording and attaches media to its
   assertIncludes(mediaService, 'uploadToSignedUrl', "direct private object-storage upload");
   assertExcludes(mediaService, 'download(', "no download-first recording workflow");
 });
+
+
+Deno.test("customer Surprise tracking page is private and uses its isolated authenticated entry point", async () => {
+  const [html, script, styles] = await Promise.all([
+    read("../customer/surprises/tracking.html"),
+    read("../customer/surprises/tracking.js"),
+    read("../css/delivery-tracking.css"),
+  ]);
+  assertIncludes(html, 'content="noindex,nofollow,noarchive"', "private customer tracking route");
+  assertIncludes(html, 'src="/customer/surprises/tracking.js"', "isolated tracking entry point");
+  assertIncludes(script, "listMySurpriseOrders", "authenticated customer order list");
+  assertIncludes(script, "getSurpriseDeliveryTracking", "customer delivery timeline");
+  assertIncludes(script, "watchForSignOut", "sign-out session guard");
+  assertIncludes(styles, ".tracking-timeline", "delivery timeline presentation");
+});
