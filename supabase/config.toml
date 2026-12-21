@@ -240,3 +240,7 @@ verify_jwt = false
 # Authenticated corporate campaign draft creation with account RBAC and audit trail.
 [functions.corporate-campaigns]
 verify_jwt = true
+
+# Permission-protected read-only pricing governance workspace.
+[functions.admin-pricing]
+verify_jwt = true
