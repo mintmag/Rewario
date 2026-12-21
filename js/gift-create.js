@@ -155,5 +155,5 @@ try {
   }
 } catch (error) {
   if (formPanel) formPanel.hidden = true;
-  announce(error instanceof Error ? error.message : "Sign in is required before creating a gift.", "error");
+  announce("Please sign in before creating a gift.", "error");
 }
