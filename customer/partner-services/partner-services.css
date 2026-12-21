@@ -1,0 +1,13 @@
+.partner-services-main { max-width:1000px; padding:2.6rem 0 4rem; }
+.partner-services-main h1 { max-width:760px; margin:.4rem 0 .8rem; color:var(--rw-burgundy); font-size:clamp(2rem,5vw,3.3rem); }
+.partner-intro { max-width:760px; color:var(--rw-muted); line-height:1.7; }
+.partner-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:2rem 0; }
+.partner-service-card,.partner-service-detail { display:block; padding:1.5rem; border:1px solid var(--rw-line); border-radius:18px; background:#fff; box-shadow:var(--rw-shadow); color:inherit; text-decoration:none; }
+.partner-service-card h2,.partner-service-detail h2 { margin:.35rem 0 .7rem; color:var(--rw-burgundy); }
+.partner-service-card p,.partner-service-detail li { color:var(--rw-muted); line-height:1.65; }
+.partner-service-kicker { color:#92703b; font-size:.75rem; font-weight:800; letter-spacing:.13em; }
+.partner-coming-soon { display:inline-block; margin-top:.7rem; padding:.45rem .7rem; border-radius:999px; background:#f6efe4; color:#674c2d; font-size:.8rem; font-weight:750; }
+.partner-footnote { color:var(--rw-muted); font-size:.86rem; }
+.partner-service-detail { margin-top:1.5rem; }
+.partner-service-detail ul { padding-left:1.2rem; }
+@media(max-width:640px) { .partner-service-grid { grid-template-columns:1fr; } .partner-services-main { padding:1.8rem 0 3rem; } }
