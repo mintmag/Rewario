@@ -4,7 +4,7 @@
 
 - Added optional voice and video recording controls to the digital Gifts composer.
 - Recording starts only after an explicit user action and browser permission prompt.
-- Added stop, local preview, discard and download controls, with a 60-second capture limit and 25 MB size limit.
+- Added stop, local preview, discard and download controls, with a 60-second capture limit and 25 MB size limit. Discarding an active recording suppresses finalisation and does not create a download.
 - Recordings are not uploaded or attached to gifts. The page explains local-only handling and permission expectations.
 - Added a fail-closed media upload service contract. It validates supported media types and size, then returns a clear unavailable state until private storage and consent controls are ready.
 - Removed the Paystack checkout action from the customer Gifts draft journey. Customers can save an unfunded draft; no payment provider is invoked and no payment is collected.
