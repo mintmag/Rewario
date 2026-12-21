@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4D0818">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Pricing Configuration | Rewario Admin</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/pricing/pricing.css">
+  <script type="module" src="/admin/pricing/pricing.js"></script>
+</head>
+<body class="admin-shell">
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a></div>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/marketplace/">Marketplace catalogue</a><a class="admin-nav-link" href="/admin/merchants/">Merchant governance</a><a class="admin-nav-link" href="/admin/suppliers/">Suppliers & procurement</a><a class="admin-nav-link" href="/admin/support/">Customer support</a></div>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">GOVERNANCE</p><a class="admin-nav-link admin-nav-link--active" href="/admin/pricing/" aria-current="page">Pricing configuration</a></div>
+    <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / GOVERNANCE</p><h1>Pricing configuration</h1></div><div class="admin-account"><span id="pricing-identity" class="admin-account__identity">Checking secure session…</span><button id="pricing-sign-out" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+    <main class="admin-main">
+      <section class="admin-intro"><div><p class="admin-eyebrow">PRICING GOVERNANCE</p><h2>Review the rules behind every quoted price.</h2><p>Review service categories, pricing rules and their individual components. Only approved, active rules can be used by customer price calculations.</p></div></section>
+      <div id="pricing-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+      <section class="pricing-summary" id="pricing-summary" hidden></section>
+      <section class="admin-panel pricing-panel">
+        <div class="pricing-heading"><div><p class="admin-eyebrow">CONFIGURED RULES</p><h2>Pricing rules</h2></div><button id="pricing-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+        <div id="pricing-rules" class="pricing-rules"><p class="admin-empty">Loading pricing configuration…</p></div>
+      </section>
+      <section class="admin-panel pricing-categories-panel"><p class="admin-eyebrow">SERVICE COVERAGE</p><h2>Pricing categories</h2><div id="pricing-categories" class="pricing-categories"><p class="admin-empty">Loading categories…</p></div></section>
+      <p class="pricing-note">This workspace is read-only. Rule creation, approval and activation require a separate maker-checker workflow.</p>
+    </main>
+    <footer class="admin-footer"><span>© 2026 Rewario</span><span>Pricing access is permission-controlled and audited.</span></footer>
+  </div>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>
