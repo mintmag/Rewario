@@ -113,6 +113,7 @@ const handler = createEdgeHandler(async (request, context) => {
       processing_status: "upload_pending",
       moderation_status: "pending",
       privacy_status: "private",
+      expires_at: expiresAt,
       owner_consent_confirmed: true,
       third_party_consent_confirmed: true,
       consent_recorded_at: new Date().toISOString(),
