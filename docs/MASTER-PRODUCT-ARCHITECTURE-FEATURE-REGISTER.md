@@ -536,3 +536,11 @@ The approved implementation order is now code-first: complete the application fo
 - The upload endpoint rechecks that the authenticated sender owns an unpaid card-only draft. Sender can add or retry a recording while the draft remains editable.
 - Corporate gifting recording controls remain outstanding until its sender campaign/batch editor is built.
 - See `docs/STAGE-9.5.156-PHYSICAL-SURPRISE-MEDIA-ATTACHMENTS.md`.
+
+
+## 43. Device passkey authentication — Stage 9.5.157
+- Customers can register a passkey from Account Profile and use discoverable passkey sign-in from the login page on supported secure browsers.
+- The device authenticator may prompt for fingerprint, face recognition, device PIN or a security key. Rewario does not receive or store biometric images or templates.
+- Password sign-in remains available as a recovery method.
+- Supabase Auth passkey support is experimental. The final stable Rewario domain and relying-party origin list must be confirmed before enabling the project-level feature; no project settings were changed in this stage.
+- See `docs/STAGE-9.5.157-DEVICE-PASSKEY-AUTHENTICATION.md`.
