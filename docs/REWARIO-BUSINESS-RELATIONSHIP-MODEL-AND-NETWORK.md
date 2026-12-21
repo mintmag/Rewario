@@ -93,3 +93,16 @@ The footer renderer currently starts with an empty approved-logo list, so it dis
 - Travel and ride-fare customer pages are coming-soon information pages; no airline or mobility provider is connected.
 - The homepage footer has a reserved, hidden-until-populated Rewario Network logo area. Its initial approved list is empty; no partner logo or affiliation is claimed.
 - This document records product architecture; it does not authorise a production migration, provider activation, external partnership claim or pull-request merge.
+
+
+## 9. Supplier offer workspace — implementation boundary
+
+The supplier portal includes an initial product-offer interface contract for two supplier actions:
+- Offer an existing Rewario Marketplace product for procurement consideration.
+- Suggest a new product for Rewario's catalogue review.
+
+The form fields cover supplier price in NGN, minimum order quantity, stock position and quantity, expected supply time, offer validity and supply notes. These are private commercial details. They must never be returned by customer-facing Marketplace endpoints or exposed to merchants.
+
+The controls remain disabled until the tenant-scoped server workflow is complete. The next implementation must provide authenticated membership/capability checks, supplier ownership validation, product/variant validation, idempotent offer submission, append-only activity records, list/detail endpoints, controlled update/withdrawal, Rewario procurement review, maker-checker approval where required and audit. Direct table writes from the browser are prohibited.
+
+Existing catalogue schema includes supplier product offers and supplier product submissions. Before adding any schema change, inspect the full existing constraints, grants, RLS and indexes and reuse those tables rather than creating competing supplier catalogue tables.
