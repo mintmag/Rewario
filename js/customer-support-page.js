@@ -40,7 +40,15 @@ function renderTickets(tickets) {
     const card = node("article", "support-ticket");
     const top = node("div", "support-ticket-top");
     top.append(node("span", "support-ticket-reference", ticket.ticket_reference || "Case"));
-    const state = node("span", "support-ticket-state", String(ticket.ticket_status || "open").replaceAll("_", " "));
+    const stateLabels = {
+      open: "Open",
+      awaiting_customer: "Your reply needed",
+      in_progress: "Being reviewed",
+      resolved: "Resolved",
+      closed: "Closed",
+      cancelled: "Cancelled"
+    };
+    const state = node("span", "support-ticket-state", stateLabels[ticket.ticket_status] || "In progress");
     top.append(state);
     card.append(top);
     card.append(node("h3", "", ticket.subject || "Support request"));
