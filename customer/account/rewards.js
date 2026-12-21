@@ -12,12 +12,12 @@ try {
     const readiness = getRewardsServiceStatus();
     try { await loadRewardsOverview(); }
     catch (error) {
-      status.textContent = error instanceof Error ? error.message : "Rewario Rewards is not available yet.";
+      status.textContent = "Your Rewario Rewards account is not available just yet. Please check back soon.";
       status.dataset.kind = "info";
     }
     if (readiness.automaticPointDecay !== false) throw new Error("Rewards policy configuration is invalid.");
   }
 } catch (error) {
-  status.textContent = error instanceof Error ? error.message : "Please sign in to view your rewards.";
+  status.textContent = "Please sign in to view your rewards.";
   status.dataset.kind = "error";
 }
