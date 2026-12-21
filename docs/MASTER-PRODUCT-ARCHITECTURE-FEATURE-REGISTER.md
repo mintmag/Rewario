@@ -455,3 +455,15 @@ The approved implementation order is now code-first: complete the application fo
 - The fields are deliberately disabled and clearly marked as not yet open for this account. No offer is stored, submitted, approved or represented as received.
 - Existing supplier product offer and product submission tables are present in the foundational catalogue schema, but the authorised tenant-scoped submission/list/review API and atomic mutation controls are not yet implemented. Those are required before enabling the form.
 - No schema migration, direct browser database write, simulated submission, provider activation or production deployment was performed.
+
+
+## 36. Supplier purchase-order visibility — Stage 9.5.148
+
+- Added a JWT-protected, read-only supplier procurement endpoint.
+- Every request verifies the signed-in user's active membership in the selected supplier tenant and verifies that the supplier is active, verified and covered by a signed agreement.
+- The endpoint returns only purchase orders whose supplier_id matches that verified tenant.
+- It returns order references, procurement status, currency and relevant lifecycle dates, plus line-level product snapshots, supplier SKU, quantities and agreed unit/line costs.
+- It deliberately excludes internal metadata, supplier contact snapshots, delivery address snapshots, Rewario internal notes, customer identity and other supplier tenants.
+- The supplier portal now renders the latest 50 purchase orders and line items with a manual refresh control.
+- No supplier acknowledgement, confirmation, dispatch, invoice, claim or fulfilment mutation is enabled in this stage. Those require separate idempotent, audited server-side actions and explicit workflow rules.
+- No schema migration, production migration, provider activation or deployment was performed.
