@@ -76,7 +76,8 @@ DECLARE v_supplier public.suppliers%ROWTYPE; v_actor public.supplier_members%ROW
 BEGIN
  v_email:=lower(trim(coalesce(p_target_email,''))); v_role:=p_target_role;
  IF p_actor_user_id IS NULL OR p_supplier_id IS NULL OR v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
- OR length(v_email)>254 OR v_role NOT IN ('owner','manager','catalogue_manager','inventory_manager','staff')
+ OR length(v_email)>254 OR v_role IS NULL OR v_role NOT IN ('owner','manager','catalogue_manager','inventory_manager','staff')
+ OR p_token_hash IS NULL OR p_expires_at IS NULL OR p_is_rewario_admin IS NULL
  OR p_token_hash !~ '^[a-f0-9]{64}$' OR p_expires_at<=now()+interval '15 minutes'
  OR p_expires_at>now()+interval '7 days' OR p_is_rewario_admin IS NULL THEN
    RAISE EXCEPTION 'Invalid supplier invitation details.' USING ERRCODE='22023';
