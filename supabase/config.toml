@@ -200,3 +200,7 @@ verify_jwt = true
 
 [functions.supplier-portal-access]
 verify_jwt = true
+
+# Supplier members can view purchase orders issued to their own verified supplier account.
+[functions.supplier-procurement-orders]
+verify_jwt = true
