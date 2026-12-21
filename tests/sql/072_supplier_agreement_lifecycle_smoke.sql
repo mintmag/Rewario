@@ -74,7 +74,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.permissions WHERE permission_key='manage_supplier_agreements')
-     OR NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE role_key='marketplace_manager' AND permission_key='manage_supplier_agreements')
+     OR NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE role_key='super_admin' AND permission_key='manage_supplier_agreements')
      OR NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE role_key='super_admin' AND permission_key='verify_supplier_agreements')
      OR NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE role_key='super_admin' AND permission_key='activate_suppliers')
      OR NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE role_key='super_admin' AND permission_key='terminate_supplier_agreements')
@@ -113,7 +113,7 @@ BEGIN
     (v_checker, 'authenticated', 'authenticated', 'supplier-agreement-checker-' || v_checker::text || '@example.invalid', 'not-a-login', now());
 
   SELECT supplier_id, verification_case_id INTO v_supplier, v_case
-  FROM public.create_marketplace_supplier_onboarding_atomic(
+  FROM public.create_supplier_onboarding_atomic(
     v_issuer, 'super_admin', v_onboarding_key, repeat('a',64),
     'Agreement Lifecycle Smoke Limited', 'Agreement Lifecycle Smoke', 'https://agreement-smoke.example.invalid', 'supplier-agreement-smoke-onboard'
   );
