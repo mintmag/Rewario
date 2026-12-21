@@ -252,3 +252,7 @@ verify_jwt = true
 # Authenticated server-calculated physical card price preview.
 [functions.calculate-order-price]
 verify_jwt = true
+
+# Authenticated delivery operations monitoring; the endpoint enforces manage_delivery.
+[functions.admin-delivery-operations]
+verify_jwt = true
