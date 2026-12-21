@@ -606,3 +606,11 @@ The approved implementation order is now code-first: complete the application fo
 - Added a private business workspace for owned/member corporate accounts, approved brand profiles and campaign history.
 - Eligible members of active verified accounts can create audited, idempotent campaign drafts; drafts are not approved, funded or sent.
 - See `docs/STAGE-9.5.165-CORPORATE-GIFTING-CUSTOMER-WORKSPACE.md`.
+
+
+## 53. Trusted physical card price preview — Stage 9.5.166
+- Customers can request a price preview for their own unpaid card-only order draft.
+- The backend selects active NGN pricing rules by delivery location and calculates with integer minor units; client-supplied amounts are never accepted.
+- Only customer-visible component labels and amounts are returned. Missing/incomplete pricing rules fail closed.
+- This is a preview only; quote persistence, acceptance and payment hand-off remain separate release work.
+- See `docs/STAGE-9.5.166-TRUSTED-PHYSICAL-CARD-PRICE-PREVIEW.md`.
