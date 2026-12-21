@@ -193,3 +193,10 @@ verify_jwt = true
 # Private supplier agreement issuance, signature verification and activation gates.
 [functions.admin-supplier-agreements]
 verify_jwt = true
+
+# Rewario supplier team invitation management and tenant-scoped portal access.
+[functions.admin-supplier-memberships]
+verify_jwt = true
+
+[functions.supplier-portal-access]
+verify_jwt = true
