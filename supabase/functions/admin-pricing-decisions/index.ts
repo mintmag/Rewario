@@ -21,7 +21,7 @@ const handler = createEdgeHandler(async (request, context) => {
   assertAllowedKeys(body, ["request_id","decision","decision_note"]);
   const requestId = requiredString(body, "request_id", { minLength: 36, maxLength: 36 });
   if (!UUID.test(requestId)) throw new ValidationError("Choose a valid pricing request.");
-  const decision = requiredString(body, "decision", { minLength: 6, maxLength: 6 });
+  const decision = requiredString(body, "decision", { minLength: 6, maxLength: 7 });
   if (decision !== "approve" && decision !== "reject") throw new ValidationError("Choose approve or reject.");
   const note = typeof body.decision_note === "string" ? body.decision_note.trim() : "";
   if (note.length > 1000 || (decision === "reject" && note.length < 5)) throw new ValidationError("A rejection reason of at least five characters is required.");
