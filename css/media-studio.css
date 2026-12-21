@@ -52,7 +52,7 @@
 }
 
 
-/* Local-only voice/video capture controls for the digital Gifts composer. */
+/* Direct voice/video recording and device-file selection for the digital Gifts composer. */
 .media-recording-studio { margin-top: 1.25rem; }
 .media-recording-actions { display:flex; flex-wrap:wrap; gap:.65rem; margin:.9rem 0; }
 .media-recording-actions .button { min-height:2.8rem; }
@@ -61,7 +61,7 @@
   border-radius:.8rem; background:#21191b;
 }
 #gift-media-video-preview { max-height:360px; }
-#gift-media-download { display:inline-flex; margin:.4rem 0; text-decoration:none; }
+
 .media-privacy-note {
   margin:.9rem 0 0; padding:.8rem; border-radius:.7rem;
   background:rgba(255,255,255,.7); color:#62534c;
@@ -71,3 +71,17 @@
   .media-recording-actions { display:grid; grid-template-columns:1fr; }
   .media-recording-actions .button { width:100%; }
 }
+
+#gift-media-file {
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin:.45rem 0 .9rem;
+  padding:.7rem;
+  border:1px solid rgba(72,18,31,.2);
+  border-radius:.65rem;
+  background:#fffdfa;
+  color:#2b2022;
+  font:inherit;
+}
+#pending-gift-media-status[data-kind="error"] { color:#8b1c32; }
