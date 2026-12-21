@@ -25,12 +25,40 @@
       <section class="admin-intro"><div><p class="admin-eyebrow">PRICING GOVERNANCE</p><h2>Review the rules behind every quoted price.</h2><p>Review service categories, pricing rules and their individual components. Only approved, active rules can be used by customer price calculations.</p></div></section>
       <div id="pricing-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
       <section class="pricing-summary" id="pricing-summary" hidden></section>
+      <section class="admin-panel pricing-proposal-panel">
+        <p class="admin-eyebrow">MAKER WORKSPACE</p>
+        <h2>Propose a new pricing rule</h2>
+        <p class="pricing-note">New prices remain pending until another authorised administrator reviews them. You cannot approve your own proposal.</p>
+        <form id="pricing-proposal-form" class="pricing-proposal-form">
+          <label>Pricing category<select id="proposal-category" required><option value="">Choose a category</option></select></label>
+          <label>Rule code<input id="proposal-code" required maxlength="80" pattern="[A-Z0-9][A-Z0-9_-]{1,79}" placeholder="PHYSICAL_CARD_ABUJA"></label>
+          <label>Rule name<input id="proposal-name" required minlength="2" maxlength="120" placeholder="Abuja physical card pricing"></label>
+          <label>Description<textarea id="proposal-description" maxlength="500" rows="2"></textarea></label>
+          <div class="pricing-form-grid">
+            <label>Currency<input id="proposal-currency" value="NGN" required maxlength="3" pattern="[A-Z]{3}"></label>
+            <label>Pricing method<select id="proposal-method"><option value="fixed">Fixed</option><option value="per_unit">Per unit</option></select></label>
+            <label>Base amount<input id="proposal-base" type="number" min="0" step="0.01" value="0" required></label>
+            <label>Priority<input id="proposal-priority" type="number" min="1" max="9999" value="100" required></label>
+          </div>
+          <div class="pricing-form-grid">
+            <label>Country code<input id="proposal-country" maxlength="2" placeholder="NG"></label>
+            <label>State code<input id="proposal-state" maxlength="40" placeholder="ABUJA_FCT"></label>
+            <label>City code<input id="proposal-city" maxlength="60" placeholder="ABUJA"></label>
+          </div>
+          <fieldset class="pricing-component-picker"><legend>Required price components</legend><div id="proposal-components"><p class="admin-empty">Loading available components…</p></div></fieldset>
+          <button class="admin-button admin-button--primary" id="proposal-submit" type="submit">Submit for independent review</button>
+        </form>
+      </section>
+      <section class="admin-panel pricing-review-panel">
+        <p class="admin-eyebrow">CHECKER WORKSPACE</p><h2>Pricing proposals awaiting review</h2>
+        <div id="pricing-change-queue"><p class="admin-empty">Loading pricing proposals…</p></div>
+      </section>
       <section class="admin-panel pricing-panel">
         <div class="pricing-heading"><div><p class="admin-eyebrow">CONFIGURED RULES</p><h2>Pricing rules</h2></div><button id="pricing-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
         <div id="pricing-rules" class="pricing-rules"><p class="admin-empty">Loading pricing configuration…</p></div>
       </section>
       <section class="admin-panel pricing-categories-panel"><p class="admin-eyebrow">SERVICE COVERAGE</p><h2>Pricing categories</h2><div id="pricing-categories" class="pricing-categories"><p class="admin-empty">Loading categories…</p></div></section>
-      <p class="pricing-note">This workspace is read-only. Rule creation, approval and activation require a separate maker-checker workflow.</p>
+      <p class="pricing-note">Pricing changes are subject to independent approval. Approved rules are activated through the controlled pricing workflow.</p>
     </main>
     <footer class="admin-footer"><span>© 2026 Rewario</span><span>Pricing access is permission-controlled and audited.</span></footer>
   </div>
