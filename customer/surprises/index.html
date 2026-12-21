@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/surprises.css">
+  <link rel="stylesheet" href="/css/media-studio.css">
   <link rel="stylesheet" href="/css/premium-experience.css">
   <script type="module" src="/customer/surprises/surprises.js"></script>
 </head>
@@ -35,6 +36,26 @@
           <div id="surprise-designs" class="surprise-designs"><p class="surprise-muted">Loading published designs…</p></div>
           <label for="surprise-card-message">Your message inside the card</label>
           <textarea id="surprise-card-message" name="cardMessage" rows="6" maxlength="5000" required placeholder="Write the words you want them to keep."></textarea>
+          <section class="message-studio" aria-labelledby="surprise-message-studio-title">
+            <div class="message-studio-heading">
+              <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="surprise-message-studio-title">Find the right words</h3></div>
+              <span class="message-studio-optional">Optional assistance</span>
+            </div>
+            <p class="field-note">Create or refine a heartfelt message for the inside of your physical card. You can always write your own words and edit any generated draft.</p>
+            <div class="message-studio-grid">
+              <div><label for="surprise-message-occasion">Occasion</label><select id="surprise-message-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
+              <div><label for="surprise-message-tone">Tone</label><select id="surprise-message-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
+              <div><label for="surprise-message-relationship">Your relationship</label><input id="surprise-message-relationship" maxlength="80" placeholder="e.g. Parent, partner, friend"></div>
+              <div><label for="surprise-message-length">Length</label><select id="surprise-message-length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></div>
+            </div>
+            <label for="surprise-message-notes">A few things you want to express <span>(optional)</span></label>
+            <textarea id="surprise-message-notes" rows="2" maxlength="1000" placeholder="A quality you appreciate, a memory or the feeling you want to convey."></textarea>
+            <div class="message-studio-actions">
+              <button class="button button-secondary" id="surprise-message-generate" type="button">Create a message</button>
+              <button class="button button-secondary" id="surprise-message-refine" type="button">Refine my message</button>
+            </div>
+            <p id="surprise-message-status" class="field-note" role="status" aria-live="polite"></p>
+          </section>
           <div class="surprise-two-col">
             <div><label for="surprise-sender-name">Name shown on card <span>(optional)</span></label><input id="surprise-sender-name" name="cardSenderDisplayName" maxlength="120" placeholder="Your name or company"></div>
             <div><label for="surprise-recipient-display">Recipient name on card <span>(optional)</span></label><input id="surprise-recipient-display" name="cardRecipientDisplayName" maxlength="120" placeholder="Their name"></div>
