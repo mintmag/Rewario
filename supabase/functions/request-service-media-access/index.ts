@@ -96,12 +96,13 @@ const handler = createEdgeHandler(async (request, context) => {
   const contactHash = await sha256Hex(pepper + ":contact:" + normalisePhone(recipientPhone));
   const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString();
 
-  await service.from("service_media_verification_challenges")
+  const invalidated = await service.from("service_media_verification_challenges")
     .update({ consumed_at: new Date().toISOString() })
     .eq("context_type", type)
     .eq("context_id", contextId)
     .is("consumed_at", null)
     .gt("expires_at", new Date().toISOString());
+  if (invalidated.error) throw new Error("A new verification code could not be prepared.");
 
   const inserted = await service.from("service_media_verification_challenges").insert({
     id: challengeId,
