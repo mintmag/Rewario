@@ -185,3 +185,7 @@ verify_jwt = true
 # Files are validated server-side and stored only in a private Storage bucket.
 [functions.admin-supplier-verification-evidence]
 verify_jwt = true
+
+# Independent maker-checker supplier verification decisions.
+[functions.admin-supplier-verification-decisions]
+verify_jwt = true
