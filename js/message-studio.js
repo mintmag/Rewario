@@ -42,9 +42,9 @@ export function bindMessageStudio({
       messageInput.focus();
     } catch (error) {
       announce(
-        error instanceof Error
+        error instanceof TypeError
           ? error.message
-          : "Message assistance is unavailable. You can still write your message yourself.",
+          : "Message suggestions are unavailable right now. You can still write or edit your own message.",
         "error"
       );
     } finally {
