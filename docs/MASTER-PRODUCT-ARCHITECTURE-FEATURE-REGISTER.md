@@ -566,3 +566,10 @@ The approved implementation order is now code-first: complete the application fo
 - Draft creation enforces verified account status, server-derived role, approved account-owned brand profiles, validated schedule and recipient count, persistent rate limits and audit logging.
 - Drafts cannot be approved, funded, budget-reserved or sent through this endpoint. Bulk gifting remains a separate maker-checker and budget-controlled workflow.
 - See `docs/STAGE-9.5.159-CORPORATE-CAMPAIGN-DRAFT-WORKFLOW.md`.
+
+
+## 47. Deferred gifting and partner service contracts — Stage 9.5.160
+- Travel and mobility request contracts validate customer inputs while their third-party providers remain disabled.
+- Gift Circle/Ajo remains explicitly deferred.
+- Product-specific gifting remains closed until recipient redemption can be technically restricted to the sender-selected product or merchant.
+- See `docs/STAGE-9.5.160-DEFERRED-GIFTING-AND-PARTNER-SERVICE-CONTRACTS.md`.
