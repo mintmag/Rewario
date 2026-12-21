@@ -209,3 +209,8 @@ verify_jwt = true
 # audio/video binaries; PostgreSQL stores metadata and attachment references only.
 [functions.upload-gift-media]
 verify_jwt = true
+
+# Account-free recipient playback uses the short-lived reveal session
+# issued after the sender-shared reveal PIN has been verified.
+[functions.recipient-gift-media]
+verify_jwt = false
