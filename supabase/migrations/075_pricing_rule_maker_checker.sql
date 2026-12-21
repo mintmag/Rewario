@@ -79,7 +79,11 @@ BEGIN
      OR COALESCE(v_rule->>'currency_code','') !~ '^[A-Z]{3}$'
      OR COALESCE(v_rule->>'pricing_method','') NOT IN ('fixed','per_unit')
      OR COALESCE(v_rule->>'base_amount_minor','') !~ '^[0-9]{1,13}$'
-     OR COALESCE(v_rule->>'priority','100') !~ '^[0-9]{1,4}
+     OR COALESCE(v_rule->>'priority','100') !~ '^[0-9]{1,4}$'
+     OR (v_rule ? 'country_code' AND COALESCE(v_rule->>'country_code','') !~ '^[A-Z]{2}$')
+     OR length(COALESCE(v_rule->>'state_code','')) > 40
+     OR length(COALESCE(v_rule->>'city_code','')) > 60
+     OR length(COALESCE(v_rule->>'description','')) > 500 THEN
     RAISE EXCEPTION 'INVALID_PRICING_RULE_FIELDS';
   END IF;
   BEGIN
