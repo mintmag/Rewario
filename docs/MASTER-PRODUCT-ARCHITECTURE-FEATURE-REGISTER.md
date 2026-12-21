@@ -614,3 +614,11 @@ The approved implementation order is now code-first: complete the application fo
 - Only customer-visible component labels and amounts are returned. Missing/incomplete pricing rules fail closed.
 - This is a preview only; quote persistence, acceptance and payment hand-off remain separate release work.
 - See `docs/STAGE-9.5.166-TRUSTED-PHYSICAL-CARD-PRICE-PREVIEW.md`.
+
+
+## 54. Delivery Operations Monitoring
+
+- [x] Permission-protected read-only fulfilment and parcel monitoring workspace.
+- [x] Status filtering, bounded pagination, carrier references and delivery milestone visibility.
+- [x] Private-field exclusion for recipient contacts, addresses, delivery instructions, supplier/procurement data and internal notes.
+- [ ] Transactional status transitions, immutable fulfilment events, warehouse inspection, dispatch assignment, delivery attempts and proof-of-delivery controls.
