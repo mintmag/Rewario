@@ -31,7 +31,7 @@ When a service is not open:
 
 ## Recording, privacy and security
 
-Explain only what the customer needs to know. For example: tell customers to download a recording before leaving the page if that is required to keep it; do not describe browser memory or tab lifecycle. Give clear consent and credential-safety guidance without discussing internal implementation.
+Explain only what the customer needs to know. Voice notes and videos should be recorded or selected and attached directly to the gift, then played from the gift. Do not require customers to download a recording before attaching it. Give clear consent and credential-safety guidance without discussing internal implementation.
 
 ## Voice and tone
 
