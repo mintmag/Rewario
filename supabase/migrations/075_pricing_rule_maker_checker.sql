@@ -91,6 +91,9 @@ BEGIN
     RAISE EXCEPTION 'PRICING_CATEGORY_UNAVAILABLE';
   END IF;
   IF (SELECT service_type FROM public.pricing_categories WHERE id = v_category_id) = 'physical_surprises' THEN
+    IF v_rule->>'currency_code' <> 'NGN' OR COALESCE(v_rule->>'base_amount_minor','0') <> '0' THEN
+      RAISE EXCEPTION 'PHYSICAL_CARD_PRICING_USES_COMPONENT_TOTAL_ONLY';
+    END IF;
     IF jsonb_array_length(v_components) <> 8 OR (
       SELECT count(*)
       FROM jsonb_array_elements(v_components) AS proposed(value)
