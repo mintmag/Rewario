@@ -412,3 +412,11 @@ The approved implementation order is now code-first: complete the application fo
 - The browser has no direct financial-table access. Wallet balance, wallet ledger, top-up, points balance, rewards history and redemption remain disabled until dedicated server-authorised customer APIs and payment/rewards integrations are ready.
 - The Rewards policy surface records the approved no-automatic-decay principle. Any special campaign condition must be disclosed before earning, and every points movement must be ledger-recorded.
 - The new service modules fail closed and never invent balances, points, transaction history or successful top-ups/redemptions.
+
+
+## 32. Future Rewario Partner Services
+
+- Stage 9.5.144 adds customer-facing landing and information pages for airline ticket gifting and ride-fare gifting through approved mobility partners such as Bolt or inDrive.
+- These are distinct future partner services, not ordinary marketplace products or Rewario Credit balances.
+- Pages disclose coming-soon status and planned controls for traveller identity, fare terms, recipient consent, trip limits, provider confirmation, privacy, cancellations, refunds and reconciliation.
+- No airline or mobility provider is connected. No booking, ride request, fare purchase, payment or recipient contact is initiated.
