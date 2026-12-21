@@ -32,6 +32,14 @@ export async function signInWithPassword({ email, password }) {
   });
 }
 
+export async function signInWithPasskey() {
+  return getSupabaseClient().auth.signInWithPasskey();
+}
+
+export async function registerPasskey() {
+  return getSupabaseClient().auth.registerPasskey();
+}
+
 export async function signOut() {
   return getSupabaseClient().auth.signOut({ scope: "local" });
 }
