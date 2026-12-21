@@ -20,10 +20,10 @@ This stage supersedes the download-first instructions introduced in Stage 9.5.14
 
 ## Important remaining work
 
-- Recipient-side in-gift playback is not yet complete. The next media stage must implement recipient-authorised playback after the gift reveal checks, using short-lived access and signed playback URLs. Until then, this stage must not be described as a complete sender-to-recipient playback experience.
-- Add robust media inspection/scanning, transcoding/compression, retention scheduling, orphan cleanup, deletion controls and media-access audit events before production release.
+- Stage 9.5.150 adds recipient-authorised in-gift playback after successful reveal, using a short-lived reveal session and expiring signed playback URLs. See the follow-on stage record for the exact boundary.
+- Add robust media inspection/scanning, transcoding/compression, retention scheduling, orphan cleanup and deletion controls before production release. Playback access events are now recorded.
 - Extend the same upload/attachment/playback capability to physical Surprises and corporate gifting without merging their separate order and permission models.
-- A recipient playback URL must never be public or permanent. Access must be checked against the gift reveal/recipient session and the media attachment relationship.
+- A recipient playback URL must never be public or permanent. Access is checked against the gift reveal session and active media attachment relationship.
 
 ## Release and migration boundary
 
