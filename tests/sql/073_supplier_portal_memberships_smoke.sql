@@ -44,7 +44,7 @@ BEGIN
  END IF;
  v_token_hash:=repeat('b',64);
  SELECT invitation_id INTO v_staff_invite FROM public.create_supplier_member_invitation_atomic(
-  v_owner,v_supplier,'supplier-team-staff-'||v_staff::text||'@example.invalid','catalogue_manager',encode(digest(v_token,'sha256'),'hex'),
+  v_owner,v_supplier,'supplier-team-staff-'||v_staff::text||'@example.invalid','catalogue_manager',v_token_hash,
   now()+interval '72 hours',FALSE,TRUE,FALSE,TRUE,FALSE,'supplier-team-staff-invite');
  PERFORM public.accept_supplier_member_invitation_atomic(v_staff,v_token_hash,'supplier-team-staff-accept');
  IF NOT EXISTS(SELECT 1 FROM public.supplier_members WHERE supplier_id=v_supplier AND user_id=v_staff AND member_role='catalogue_manager' AND can_manage_products AND NOT can_manage_staff) THEN
