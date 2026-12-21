@@ -123,7 +123,8 @@ async function showPricePreview(orderId, button, panel) {
     button.disabled = false;
   }
 }
-\nfunction buildPayload() {
+
+function buildPayload() {
   const data = new FormData(form);
   const contactPreference = String(data.get("recipientContactPreference") || "no_advance_call");
   const authorised = data.get("recipientContactAuthorised") === "on";
@@ -174,7 +175,11 @@ form.addEventListener("submit", async event => {
     const heading = document.createElement("strong"); heading.textContent = "Your card details are saved";
     const reference = document.createElement("p"); reference.textContent = "Reference: " + String(order.order_reference || "Pending reference");
     const explanation = document.createElement("p"); explanation.textContent = "We will confirm your chosen design, delivery details and full price before you pay.";
-    result.append(heading, reference, explanation);\n    const quoteButton = document.createElement("button"); quoteButton.type = "button"; quoteButton.className = "button button-secondary"; quoteButton.textContent = "View price preview";\n    const quotePanel = document.createElement("div"); quotePanel.className = "surprise-price-preview"; quotePanel.setAttribute("aria-live", "polite");\n    quoteButton.addEventListener("click", () => void showPricePreview(order.order_id, quoteButton, quotePanel));\n    result.append(quoteButton, quotePanel);
+    result.append(heading, reference, explanation);
+    const quoteButton = document.createElement("button"); quoteButton.type = "button"; quoteButton.className = "button button-secondary"; quoteButton.textContent = "View price preview";
+    const quotePanel = document.createElement("div"); quotePanel.className = "surprise-price-preview"; quotePanel.setAttribute("aria-live", "polite");
+    quoteButton.addEventListener("click", () => void showPricePreview(order.order_id, quoteButton, quotePanel));
+    result.append(quoteButton, quotePanel);
     if (recording) {
       try {
         await attachSurpriseRecording(order.order_id);
