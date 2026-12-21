@@ -1,0 +1,52 @@
+import {
+  createWalletTopUp,
+  getWalletServiceStatus,
+  listWalletTransactions,
+  loadWalletOverview
+} from "./services/wallet.service.js";
+import {
+  getRewardsServiceStatus,
+  listRewardsActivity,
+  loadRewardsOverview,
+  redeemRewardPoints
+} from "./services/rewards.service.js";
+
+function assertEquals(actual, expected) {
+  if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));
+}
+async function assertRejectsCode(promise, code) {
+  try { await promise; } catch (error) {
+    assertEquals(error.code, code);
+    assertEquals(error.status, "unavailable");
+    return;
+  }
+  throw new Error("Expected a disabled service response.");
+}
+
+Deno.test("Rewario Credit exposes no direct browser financial-table access", () => {
+  const status = getWalletServiceStatus();
+  assertEquals(status.directTableAccess, false);
+  assertEquals(status.overviewEnabled, false);
+  assertEquals(status.topUpEnabled, false);
+});
+Deno.test("wallet overview, ledger and top-up fail closed", async () => {
+  await assertRejectsCode(loadWalletOverview(), "WALLET_API_NOT_CONFIGURED");
+  await assertRejectsCode(listWalletTransactions(), "WALLET_LEDGER_API_NOT_CONFIGURED");
+  await assertRejectsCode(createWalletTopUp(1000), "WALLET_TOPUP_NOT_CONFIGURED");
+});
+Deno.test("wallet requests validate page bounds and top-up amount", () => {
+  try { listWalletTransactions({ limit: 100 }); throw new Error("Expected invalid page rejection."); }
+  catch (error) { if (!(error instanceof RangeError)) throw error; }
+  try { createWalletTopUp(50); throw new Error("Expected invalid top-up rejection."); }
+  catch (error) { if (!(error instanceof TypeError)) throw error; }
+});
+Deno.test("Rewards points are a separate non-decaying customer value system", () => {
+  const status = getRewardsServiceStatus();
+  assertEquals(status.automaticPointDecay, false);
+  assertEquals(status.redemptionEnabled, false);
+});
+Deno.test("rewards overview, activity and redemption fail closed", async () => {
+  await assertRejectsCode(loadRewardsOverview(), "REWARDS_API_NOT_CONFIGURED");
+  await assertRejectsCode(listRewardsActivity(), "REWARDS_HISTORY_API_NOT_CONFIGURED");
+  await assertRejectsCode(redeemRewardPoints(100), "REWARDS_REDEMPTION_NOT_CONFIGURED");
+});
