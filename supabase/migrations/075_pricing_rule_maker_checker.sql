@@ -60,7 +60,8 @@ BEGIN
   END IF;
   v_rule := p_proposed_rule->'rule';
   v_components := p_proposed_rule->'components';
-  IF jsonb_typeof(v_rule) <> 'object' OR jsonb_typeof(v_components) <> 'array' THEN
+  IF v_rule IS NULL OR jsonb_typeof(v_rule) <> 'object'
+     OR v_components IS NULL OR jsonb_typeof(v_components) <> 'array' THEN
     RAISE EXCEPTION 'INVALID_PRICING_PROPOSAL_SHAPE';
   END IF;
   IF jsonb_array_length(v_components) < 1 OR jsonb_array_length(v_components) > 30 THEN
