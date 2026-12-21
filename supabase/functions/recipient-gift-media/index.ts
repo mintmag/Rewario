@@ -41,7 +41,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const giftResult = await service.from("digital_gifts")
-    .select("id,gift_reference,status")
+    .select("id,gift_reference,status,sender_user_id")
     .eq("id", session.gift_id)
     .eq("gift_reference", giftReference)
     .maybeSingle();
@@ -62,8 +62,9 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const mediaIds = attachments.map((item) => item.media_id);
+  const attachmentRoles = new Map(attachments.map((item) => [item.media_id, item.attachment_role]));
   const assetsResult = await service.from("media_assets")
-    .select("id,media_type,mime_type,storage_bucket,storage_path,processing_status,moderation_status,privacy_status,duration_ms")
+    .select("id,owner_user_id,purpose,media_type,mime_type,storage_bucket,storage_path,processing_status,moderation_status,privacy_status,duration_ms")
     .in("id", mediaIds)
     .eq("storage_bucket", BUCKET)
     .eq("privacy_status", "private");
@@ -71,7 +72,11 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const media = [];
   for (const asset of assetsResult.data ?? []) {
-    if (!["audio", "video"].includes(asset.media_type) ||
+    const expectedRole = asset.media_type === "audio" ? "sender_voice_greeting" : "sender_video_greeting";
+    if (asset.owner_user_id !== giftResult.data.sender_user_id ||
+        attachmentRoles.get(asset.id) !== expectedRole ||
+        !["sender_voice_greeting", "sender_video_greeting"].includes(asset.purpose) ||
+        !["audio", "video"].includes(asset.media_type) ||
         !["uploaded", "ready"].includes(asset.processing_status) ||
         ["flagged", "rejected"].includes(asset.moderation_status) ||
         !asset.storage_path || asset.storage_path.startsWith("http")) continue;
