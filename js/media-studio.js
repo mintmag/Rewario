@@ -1,17 +1,19 @@
-import { getGiftMediaUploadStatus } from "./services/media.service.js";
+import { getGiftMediaUploadStatus, validateGiftMediaRecording } from "./services/media.service.js";
 
 const kind = document.querySelector("#gift-media-kind");
 const startButton = document.querySelector("#gift-media-start");
 const stopButton = document.querySelector("#gift-media-stop");
 const discardButton = document.querySelector("#gift-media-discard");
+const fileInput = document.querySelector("#gift-media-file");
 const status = document.querySelector("#gift-media-status");
 const audioPreview = document.querySelector("#gift-media-audio-preview");
 const videoPreview = document.querySelector("#gift-media-video-preview");
-const downloadLink = document.querySelector("#gift-media-download");
+const consentInput = document.querySelector("#gift-media-sharing-consent");
 
 let recorder = null;
 let stream = null;
 let chunks = [];
+let recordingBlob = null;
 let recordingUrl = null;
 let recordingTimer = null;
 let discardAfterStop = false;
@@ -29,12 +31,26 @@ function stopTracks() {
 function clearPreview() {
   if (recordingUrl) URL.revokeObjectURL(recordingUrl);
   recordingUrl = null;
+  recordingBlob = null;
   audioPreview?.removeAttribute("src");
   videoPreview?.removeAttribute("src");
   if (audioPreview) { audioPreview.hidden = true; audioPreview.load(); }
   if (videoPreview) { videoPreview.hidden = true; videoPreview.load(); }
-  if (downloadLink) { downloadLink.hidden = true; downloadLink.removeAttribute("href"); }
   if (discardButton) discardButton.disabled = true;
+}
+function showPreview(blob, mediaKind) {
+  clearPreview();
+  recordingBlob = blob;
+  recordingUrl = URL.createObjectURL(blob);
+  const preview = mediaKind === "video" ? videoPreview : audioPreview;
+  if (preview) {
+    preview.src = recordingUrl;
+    preview.hidden = false;
+    preview.load();
+  }
+  if (discardButton) discardButton.disabled = false;
+  announce("Your " + (mediaKind === "video" ? "video" : "voice message") +
+    " is ready. It will be added when you save your gift.", "success");
 }
 function finishRecording() {
   if (recordingTimer) globalThis.clearTimeout(recordingTimer);
@@ -48,29 +64,19 @@ function finishRecording() {
     startButton.disabled = false;
     stopButton.disabled = true;
     kind.disabled = false;
-    announce("Your recording has been deleted.");
+    announce("Your recording has been discarded.");
     return;
   }
   const type = recorder?.mimeType || chunks[0]?.type || "";
   const blob = new Blob(chunks, { type });
   chunks = [];
   recorder = null;
-  if (!blob.size || blob.size > getGiftMediaUploadStatus().maxBytes) {
+  try {
+    validateGiftMediaRecording(blob);
+    showPreview(blob, kind.value);
+  } catch (error) {
     clearPreview();
-    announce(blob.size ? "Recording exceeds 25 MB. Please record a shorter message." : "No recording data was captured. Please try again.", "error");
-  } else {
-    recordingUrl = URL.createObjectURL(blob);
-    const isVideo = kind?.value === "video";
-    const preview = isVideo ? videoPreview : audioPreview;
-    if (preview) { preview.src = recordingUrl; preview.hidden = false; preview.load(); }
-    if (downloadLink) {
-      downloadLink.href = recordingUrl;
-      const extension = blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm";
-      downloadLink.download = (isVideo ? "rewario-gift-video." : "rewario-gift-voice.") + extension;
-      downloadLink.hidden = false;
-    }
-    if (discardButton) discardButton.disabled = false;
-    announce("Your recording is ready. Preview it or download it to your device. It cannot be added to your gift just yet.", "success");
+    announce(error.message || "Your recording could not be prepared. Please try again.", "error");
   }
   startButton.disabled = false;
   stopButton.disabled = true;
@@ -78,7 +84,7 @@ function finishRecording() {
 }
 async function beginRecording() {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-    announce("This browser does not support voice/video recording. You can still write a message.", "error");
+    announce("This browser does not support recording. Choose a voice or video file from your device instead.", "error");
     return;
   }
   clearPreview();
@@ -104,6 +110,7 @@ async function beginRecording() {
     recorder.addEventListener("error", () => {
       stopTracks();
       recorder = null;
+      chunks = [];
       startButton.disabled = false;
       stopButton.disabled = true;
       kind.disabled = false;
@@ -123,8 +130,8 @@ async function beginRecording() {
     kind.disabled = false;
     const denied = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError";
     announce(denied
-      ? "Camera or microphone permission was not granted. You can continue with a written message."
-      : "Recording could not start on this device. You can continue with a written message.", "error");
+      ? "Camera or microphone permission was not granted. You can choose a recording from your device instead."
+      : "Recording could not start on this device. You can choose a recording from your device instead.", "error");
   }
 }
 function stopRecording() {
@@ -140,15 +147,48 @@ function discardRecording() {
     return;
   }
   clearPreview();
-  announce("The local recording has been discarded.");
+  if (fileInput) fileInput.value = "";
+  announce("Your recording has been discarded.");
 }
+function chooseDeviceFile() {
+  const file = fileInput?.files?.[0];
+  if (!file) return;
+  try {
+    const validation = validateGiftMediaRecording(file);
+    kind.value = validation.mediaType;
+    showPreview(file, validation.mediaType);
+  } catch (error) {
+    clearPreview();
+    fileInput.value = "";
+    announce(error.message || "Choose a supported voice or video file.", "error");
+  }
+}
+
 startButton?.addEventListener("click", () => void beginRecording());
 stopButton?.addEventListener("click", stopRecording);
 discardButton?.addEventListener("click", discardRecording);
+fileInput?.addEventListener("change", chooseDeviceFile);
+
+export function getGiftMediaRecording() {
+  if (!recordingBlob) return null;
+  return {
+    blob: recordingBlob,
+    mediaType: recordingBlob.type.startsWith("video/") ? "video" : "audio",
+    sharingConsent: consentInput?.checked === true
+  };
+}
+
+export function clearGiftMediaRecording() {
+  clearPreview();
+  if (fileInput) fileInput.value = "";
+  if (consentInput) consentInput.checked = false;
+}
+
 globalThis.addEventListener?.("pagehide", () => {
   if (recordingTimer) globalThis.clearTimeout(recordingTimer);
   discardAfterStop = true;
   if (recorder?.state === "recording") recorder.stop();
   stopTracks();
   if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+  recordingBlob = null;
 });
