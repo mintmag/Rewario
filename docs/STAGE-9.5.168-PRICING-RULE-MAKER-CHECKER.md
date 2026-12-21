@@ -7,7 +7,7 @@
 - Proposal submissions are stored as pending requests; they do not change active pricing. A unique partial index prevents concurrent duplicate pending rule codes.
 - A second authorised administrator can approve or reject a pending request. The database locks the request during the decision and rejects self-approval.
 - Approval revalidates the category and every selected component, then creates and activates the pricing rule and its component rows in one database transaction. Rejection records the decision without creating a live rule.
-- Physical Surprise proposals must include the complete eight-component card pricing set used by the trusted card price calculator.
+- Physical Surprise proposals must include the complete eight-component card pricing set used by the trusted card price calculator, must use NGN and cannot add a separate base amount that the calculator would ignore.
 - Both Edge Function endpoints require the global `manage_pricing` permission, verified JWTs, bounded requests and persistent rate limiting.
 - Proposal and decision actions attempt to write persistent audit records. Audit failures are logged server-side and do not expose internal database details to administrators.
 - The workflow uses the existing pricing tables and adds only a dedicated maker-checker request table and restricted service-role RPCs.
