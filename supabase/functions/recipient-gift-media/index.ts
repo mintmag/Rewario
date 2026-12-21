@@ -81,7 +81,7 @@ const handler = createEdgeHandler(async (request, context) => {
         ["flagged", "rejected"].includes(asset.moderation_status) ||
         !asset.storage_path || asset.storage_path.startsWith("http")) continue;
 
-    const signed = await service.storage.from(BUCKET).createSignedUrl(asset.storage_path, 300);
+    const signed = await service.storage.from(BUCKET).createSignedUrl(asset.storage_path, 600);
     if (signed.error || !signed.data?.signedUrl) continue;
 
     const event = await service.from("media_access_events").insert({
@@ -97,7 +97,7 @@ const handler = createEdgeHandler(async (request, context) => {
       media_type: asset.media_type,
       mime_type: asset.mime_type,
       signed_url: signed.data.signedUrl,
-      expires_in_seconds: 300,
+      expires_in_seconds: 600,
     });
   }
 
