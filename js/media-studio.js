@@ -50,7 +50,7 @@ function showPreview(blob, mediaKind) {
   }
   if (discardButton) discardButton.disabled = false;
   announce("Your " + (mediaKind === "video" ? "video" : "voice message") +
-    " is ready. It will be added when you save your gift.", "success");
+    " is ready. It will be added when you save your order.", "success");
 }
 function finishRecording() {
   if (recordingTimer) globalThis.clearTimeout(recordingTimer);
