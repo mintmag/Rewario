@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#720D25">
+  <title>Rewario Message Studio | Words that matter</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/media-studio.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <script type="module" src="/customer/media-studio/media-studio.js"></script>
+  <script type="module" src="/js/media-studio.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="value-nav" aria-label="Customer navigation">
+      <a href="/customer/dashboard.html">Dashboard</a>
+      <a href="/customer/gifts/create.html">Digital Gifts</a>
+      <a href="/customer/surprises/">Physical Surprises</a>
+    </nav>
+  </div></header>
+  <main class="container profile-main">
+    <section class="gift-page-heading">
+      <p class="eyebrow">THE REWARIO MESSAGE STUDIO</p>
+      <h1>Find the words that matter.</h1>
+      <p>Prepare a personal message for Rewario Gifts, physical Surprises or a future corporate campaign. Generate a first draft, refine your own words, or write everything yourself.</p>
+    </section>
+    <section class="gift-form-card">
+      <div class="message-studio">
+        <div class="message-studio-heading">
+          <div><p class="eyebrow">YOUR MESSAGE</p><h3>Make it meaningful</h3></div>
+          <span class="message-studio-optional">Editable at every step</span>
+        </div>
+        <div class="message-studio-grid">
+          <div><label for="studio-occasion">Occasion</label><select id="studio-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
+          <div><label for="studio-tone">Tone</label><select id="studio-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
+          <div><label for="studio-relationship">Your relationship</label><input id="studio-relationship" maxlength="80" placeholder="e.g. Parent, partner, friend"></div>
+          <div><label for="studio-length">Length</label><select id="studio-length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></div>
+        </div>
+        <label for="studio-notes">What would you like to express? <span class="optional-label">Optional</span></label>
+        <textarea id="studio-notes" rows="3" maxlength="1000" placeholder="Share a memory, a quality you appreciate or the feeling you want to convey. Avoid private or sensitive details."></textarea>
+        <label for="studio-message">Your message</label>
+        <textarea id="studio-message" rows="8" maxlength="10000" placeholder="Write your own message, or create a first draft above."></textarea>
+        <div class="message-studio-actions">
+          <button class="button button-secondary" id="studio-generate" type="button">Create a message</button>
+          <button class="button button-secondary" id="studio-refine" type="button">Refine my message</button>
+          <button class="button button-secondary" id="studio-copy" type="button">Copy message</button>
+        </div>
+        <p id="studio-status" class="field-note" role="status" aria-live="polite"></p>
+      </div>
+      <section class="message-studio media-recording-studio" aria-labelledby="studio-media-title">
+        <div class="message-studio-heading">
+          <div><p class="eyebrow">A PERSONAL TOUCH</p><h3 id="studio-media-title">Voice or video message</h3></div>
+          <span class="message-studio-optional">Local capture only</span>
+        </div>
+        <p class="field-note">Record, preview and download a short recording on this device. It is not uploaded or attached to a gift yet. Microphone or camera permission is requested only when you start recording.</p>
+        <label for="gift-media-kind">Recording type</label>
+        <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
+        <div class="media-recording-actions">
+          <button class="button button-secondary" id="gift-media-start" type="button">Start recording</button>
+          <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
+          <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Discard</button>
+        </div>
+        <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording has been made.</p>
+        <audio id="gift-media-audio-preview" controls hidden></audio>
+        <video id="gift-media-video-preview" controls playsinline hidden></video>
+        <a id="gift-media-download" class="button button-secondary media-download" href="#" download hidden>Download recording to this device</a>
+        <p class="media-privacy-note">Do not record another person without their permission. Recordings stay in this browser tab's memory until downloaded or the page is left.</p>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>
