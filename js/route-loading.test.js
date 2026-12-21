@@ -168,3 +168,14 @@ Deno.test("corporate gifting workspace is private and creates only campaign draf
   assertIncludes(script, "not been approved, funded or sent", "draft-only customer explanation");
   assertIncludes(service, 'invokeAuthenticatedFunction("corporate-campaigns"', "secure campaign draft endpoint");
 });
+
+
+Deno.test("delivery operations route loads its isolated private administration entry point", async () => {
+  const [html, script] = await Promise.all([
+    Deno.readTextFile(new URL("../admin/delivery/index.html", import.meta.url)),
+    Deno.readTextFile(new URL("../admin/delivery/delivery.js", import.meta.url)),
+  ]);
+  if (!html.includes('content="noindex,nofollow,noarchive"')) throw new Error("Delivery operations must remain private.");
+  if (!html.includes('src="/admin/delivery/delivery.js"')) throw new Error("Delivery operations entry point is missing.");
+  if (!script.includes("admin-delivery-operations")) throw new Error("Delivery operations server endpoint is missing.");
+});
