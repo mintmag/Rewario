@@ -34,7 +34,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_actor UUID;
   v_event TEXT;
@@ -70,7 +70,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE v_event TEXT;
 BEGIN
   IF NEW.supplier_status IS DISTINCT FROM OLD.supplier_status THEN
