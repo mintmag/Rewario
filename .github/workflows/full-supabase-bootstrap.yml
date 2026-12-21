@@ -171,7 +171,7 @@ jobs:
       - name: Verify private supplier onboarding governance boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/069_supplier_onboarding_governance_smoke.sql
 
-      - name: Verify production release smoke contract on the isolated local database
+      - name: Verify private supplier evidence upload, independent review and storage boundaries\n        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/070_supplier_verification_evidence_upload_review_smoke.sql\n\n      - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
