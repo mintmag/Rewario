@@ -58,6 +58,11 @@ async function load(append = false) {
         const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";
         decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);
       }
+      if (item.supplier_status === "active" && item.verification_status === "verified" && item.agreement_status === "signed") {
+        const teamButton = document.createElement("button"); teamButton.type = "button"; teamButton.className = "admin-button admin-button--secondary"; teamButton.textContent = "Team";
+        teamButton.addEventListener("click", () => openSupplierTeam(item.id, item.legal_name || item.reference));
+        caseCell.append(document.createTextNode(" "), teamButton);
+      }
       const agreementButton = document.createElement("button"); agreementButton.type = "button"; agreementButton.className = "admin-button admin-button--secondary"; agreementButton.textContent = "Agreement"; agreementButton.addEventListener("click", () => openSupplierAgreement(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), agreementButton);
       tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
@@ -418,3 +423,44 @@ supplierAgreementIssueForm.addEventListener("submit",e=>{e.preventDefault();uplo
 supplierAgreementSignedForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("signed_copy",supplierAgreementSignedForm);});
 document.querySelector("#supplier-agreement-refresh").addEventListener("click",loadSupplierAgreements);
 document.querySelector("#supplier-agreement-close").addEventListener("click",()=>{supplierAgreementPanel.hidden=true;activeAgreementSupplierId="";supplierAgreementList.replaceChildren();});
+
+const supplierTeamPanel=document.querySelector("#supplier-team-panel");
+const supplierTeamStatus=document.querySelector("#supplier-team-status");
+const supplierTeamMembers=document.querySelector("#supplier-team-members");
+const supplierTeamInvitations=document.querySelector("#supplier-team-invitations");
+let activeTeamSupplierId="";
+function announceSupplierTeam(message,kind="info"){supplierTeamStatus.textContent=message;supplierTeamStatus.dataset.kind=kind;supplierTeamStatus.hidden=!message;}
+async function supplierTeamApi(method,body){
+ const response=await fetch(new URL("/functions/v1/admin-supplier-memberships"+(method==="GET"?"?supplierId="+encodeURIComponent(activeTeamSupplierId):""),config.supabaseUrl),{
+  method,headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},
+  ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",credentials:"omit",redirect:"error"
+ });
+ const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier team request failed.");return payload.data;
+}
+async function openSupplierTeam(supplierId,label){
+ activeTeamSupplierId=supplierId;document.querySelector("#supplier-team-summary").textContent=label+" · "+supplierId;
+ supplierTeamPanel.hidden=false;supplierTeamPanel.scrollIntoView({behavior:"smooth",block:"start"});await loadSupplierTeam();
+}
+async function loadSupplierTeam(){
+ if(!activeTeamSupplierId)return;announceSupplierTeam("Loading private supplier team records…");
+ try{
+  const data=await supplierTeamApi("GET");supplierTeamMembers.replaceChildren();supplierTeamInvitations.replaceChildren();
+  for(const member of data.memberships||[]){const card=document.createElement("article");card.className="supplier-evidence-item";const title=document.createElement("strong");title.textContent=member.member_email||member.user_id;const meta=document.createElement("p");meta.textContent=member.member_role.replaceAll("_"," ")+" · "+member.membership_status;card.append(title,meta);supplierTeamMembers.append(card);}
+  for(const invite of data.invitations||[]){const card=document.createElement("article");card.className="supplier-evidence-item";const title=document.createElement("strong");title.textContent=invite.target_email;const meta=document.createElement("p");meta.textContent=invite.invitation_reference+" · "+invite.member_role+" · "+invite.invitation_status;card.append(title,meta);
+   if(invite.invitation_status==="pending"){const revoke=document.createElement("button");revoke.type="button";revoke.className="admin-button admin-button--secondary";revoke.textContent="Revoke invitation";revoke.addEventListener("click",async()=>{revoke.disabled=true;try{await supplierTeamApi("POST",{action:"revoke_invitation",invitationId:invite.id});announceSupplierTeam("Invitation revoked.");await loadSupplierTeam();}catch(e){announceSupplierTeam(e.message||"Could not revoke invitation.","error");revoke.disabled=false;}});card.append(revoke);}supplierTeamInvitations.append(card);
+  }
+  if(!supplierTeamMembers.children.length){const p=document.createElement("p");p.textContent="No active supplier members.";supplierTeamMembers.append(p);}
+  if(!supplierTeamInvitations.children.length){const p=document.createElement("p");p.textContent="No supplier invitations.";supplierTeamInvitations.append(p);}
+  announceSupplierTeam("Supplier team register loaded. The initial owner invitation is restricted to a verified, active and contracted supplier.");
+ }catch(e){announceSupplierTeam(e instanceof Error?e.message:"Supplier team register unavailable.","error");}
+}
+document.querySelector("#supplier-owner-invite-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;announceSupplierTeam("Creating initial supplier owner invitation…");
+ try{const data=await supplierTeamApi("POST",{action:"create_invitation",supplierId:activeTeamSupplierId,email:document.querySelector("#supplier-owner-email").value.trim().toLowerCase(),role:"owner",canManageProducts:true,canManageInventory:true,canManagePrices:true,canManageStaff:true});
+  document.querySelector("#supplier-team-token").value=data.invitationToken;document.querySelector("#supplier-team-token-panel").hidden=false;form.reset();announceSupplierTeam(data.delivery);await loadSupplierTeam();
+ }catch(e){announceSupplierTeam(e instanceof Error?e.message:"Supplier owner invitation failed.","error");}finally{button.disabled=false;}
+});
+document.querySelector("#supplier-team-copy").addEventListener("click",async()=>{const token=document.querySelector("#supplier-team-token").value;try{await navigator.clipboard.writeText(token);announceSupplierTeam("Invitation token copied. Send it only to the intended supplier owner.");}catch{const input=document.querySelector("#supplier-team-token");input.focus();input.select();announceSupplierTeam("Select and copy the invitation token manually.");}});
+document.querySelector("#supplier-team-token-close").addEventListener("click",()=>{document.querySelector("#supplier-team-token").value="";document.querySelector("#supplier-team-token-panel").hidden=true;});
+document.querySelector("#supplier-team-close").addEventListener("click",()=>{supplierTeamPanel.hidden=true;activeTeamSupplierId="";supplierTeamMembers.replaceChildren();supplierTeamInvitations.replaceChildren();});
+document.querySelector("#supplier-team-refresh").addEventListener("click",loadSupplierTeam);
