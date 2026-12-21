@@ -20,5 +20,6 @@ Deno.test("pricing proposals require an independent maker-checker decision", asy
   if (!submit.includes('"submit_pricing_rule_change"') || !decide.includes('"decide_pricing_rule_change"')) throw new Error("Pricing endpoints must use the transactional database RPCs.");
   if (!page.includes('content="noindex,nofollow,noarchive"')) throw new Error("Pricing administration must remain private.");
   if (!script.includes("admin-pricing-changes") || !script.includes("admin-pricing-decisions")) throw new Error("Pricing workspace must connect proposal and decision workflows.");
+  if (!script.includes('baseInput.disabled = componentOnly')) throw new Error("Physical card proposals must not expose an ignored base amount.");
   if (!config.includes("[functions.admin-pricing-changes]\nverify_jwt = true") || !config.includes("[functions.admin-pricing-decisions]\nverify_jwt = true")) throw new Error("Pricing change endpoints must require JWT verification.");
 });
