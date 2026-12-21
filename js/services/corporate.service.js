@@ -68,10 +68,26 @@ export async function getCorporateWorkspace(accountId) {
   return { account, membership: membership || { member_role: "owner" }, brands: brands.data || [], campaigns: campaigns.data || [] };
 }
 
-export async function createCorporateCampaign() {
-  const error = new Error("Campaign creation will be available when your business account's approval and budget controls are ready.");
-  error.code = "CORPORATE_CAMPAIGN_WRITES_NOT_ENABLED";
-  throw error;
+export async function createCorporateCampaign(accountId, input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Campaign details are required.");
+  const campaignName = String(input.campaignName || "").trim();
+  if (campaignName.length < 2 || campaignName.length > 140) throw new TypeError("Enter a campaign name between 2 and 140 characters.");
+  const allowedTypes = new Set(["employee_appreciation","customer_appreciation","festive_gifting","birthday","anniversary","wedding","graduation","employee_reward","customer_reward","business_event","bulk_gifting","custom"]);
+  const allowedServices = new Set(["digital_gifts","physical_surprises","mixed"]);
+  const campaignType = input.campaignType || "custom";
+  const giftingService = input.giftingService || "mixed";
+  if (!allowedTypes.has(campaignType) || !allowedServices.has(giftingService)) throw new TypeError("Choose a valid campaign type and gifting service.");
+  await requireCorporateMember(accountId);
+  return invokeAuthenticatedFunction("corporate-campaigns", {
+    corporate_account_id: accountId,
+    campaign_name: campaignName,
+    campaign_type: campaignType,
+    gifting_service: giftingService,
+    brand_profile_id: input.brandProfileId || null,
+    starts_at: input.startsAt || null,
+    ends_at: input.endsAt || null,
+    planned_recipient_count: input.plannedRecipientCount ?? 0,
+  }, input.idempotencyKey || ("corporate-campaign-" + crypto.randomUUID()));
 }
 
 export async function getCorporateServiceStatus() {
