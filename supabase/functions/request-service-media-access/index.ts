@@ -7,7 +7,8 @@ import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse, notFoundResponse } from "../_shared/response.ts";
 import { createTermiiSmsAdapter } from "../_shared/notification-providers/termii.ts";
 
-const POLICY: RateLimitPolicy = { name: "service-media-recipient-otp", limit: 5, windowSeconds: 900 };
+const POLICY: RateLimitPolicy = { name: "service-media-recipient-otp-ip", limit: 5, windowSeconds: 900 };
+const RECIPIENT_POLICY: RateLimitPolicy = { name: "service-media-recipient-otp-destination", limit: 3, windowSeconds: 900 };
 const OTP_TTL_SECONDS = 300;
 
 function env(name: string): string {
@@ -94,6 +95,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const challengeId = crypto.randomUUID();
   const otpHash = await sha256Hex(pepper + ":" + challengeId + ":" + otp);
   const contactHash = await sha256Hex(pepper + ":contact:" + normalisePhone(recipientPhone));
+  await requireRateLimit({ policy: RECIPIENT_POLICY, identifier: contactHash, store: limiter });
   const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString();
 
   const invalidated = await service.from("service_media_verification_challenges")
