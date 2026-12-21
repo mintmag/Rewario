@@ -97,5 +97,5 @@ const handler = createEdgeHandler(async (request, context) => {
     return successResponse({decision:result.data?.[0] ?? null},"Supplier verification proposal reviewed.",{requestId:context.requestId});
   }
   return badRequestResponse("Choose the propose or review action.",{requestId:context.requestId});
-});
+}, { functionName: "admin-supplier-verification-decisions", allowedMethods: ["GET", "POST"] });
 Deno.serve(handler);
