@@ -2,7 +2,7 @@ DO $$
 DECLARE
   v_maker UUID:=gen_random_uuid(); v_checker UUID:=gen_random_uuid();
   v_supplier UUID; v_case UUID; v_evidence UUID; v_proposal UUID;
-  v_created BOOLEAN; v_status TEXT; v_supplier_status TEXT; v_case_status TEXT;
+  v_created BOOLEAN; v_status TEXT; v_verification_status TEXT; v_supplier_status TEXT; v_case_status TEXT;
   v_replay UUID; v_signature TEXT;
 BEGIN
   IF to_regclass('public.supplier_verification_decision_proposals') IS NULL THEN
@@ -65,9 +65,9 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
 
   SELECT proposal_status,case_status,verification_status,supplier_status
-    INTO v_status,v_case_status,v_status,v_supplier_status
+    INTO v_status,v_case_status,v_verification_status,v_supplier_status
   FROM public.review_supplier_verification_decision_proposal(v_checker,'super_admin',v_proposal,'approve',NULL,'independent-check');
-  IF v_status<>'verified' OR v_case_status<>'verified' OR v_supplier_status<>'pending' THEN
+  IF v_status<>'approved' OR v_case_status<>'verified' OR v_verification_status<>'verified' OR v_supplier_status<>'pending' THEN
     RAISE EXCEPTION 'Checker approval must verify supplier identity but must not activate supplier';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM public.suppliers WHERE id=v_supplier
