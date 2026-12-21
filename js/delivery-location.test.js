@@ -6,6 +6,8 @@ const config = await Deno.readTextFile("supabase/config.toml");
 const campaignEndpoint = await Deno.readTextFile("supabase/functions/corporate-campaigns/index.ts");
 const pricingEndpoint = await Deno.readTextFile("supabase/functions/admin-pricing/index.ts");
 const pricingPage = await Deno.readTextFile("admin/pricing/index.html");
+const regionalAdminEndpoint = await Deno.readTextFile("supabase/functions/admin-regional-settings/index.ts");
+const regionalAdminPage = await Deno.readTextFile("admin/locations/index.html");
 
 Deno.test("delivery tracking is restricted to the authenticated sender", () => {
   for (const token of ['auth.getUser()', 'eq("sender_user_id", user.id)', 'from("surprise_fulfilments")', 'from("surprise_delivery_parcels")', 'from("surprise_delivery_tracking_events")']) {
@@ -89,4 +91,11 @@ Deno.test("admin pricing workspace is protected by the manage_pricing permission
   if (!pricingEndpoint.includes('from("pricing_rules")') || !pricingEndpoint.includes('from("pricing_rule_components")')) throw new Error("Pricing endpoint does not load configured rules and components.");
   if (!pricingPage.includes('content="noindex,nofollow,noarchive"')) throw new Error("Admin pricing page must remain private.");
   if (!pricingPage.includes('src="/admin/pricing/pricing.js"')) throw new Error("Admin pricing page entry point is missing.");
+});
+
+Deno.test("regional support administration is permission-scoped and uses real schema fields", () => {
+  if (!regionalAdminEndpoint.includes('"manage_regional_support"')) throw new Error("Regional support permission check is missing.");
+  if (!regionalAdminEndpoint.includes('from("regional_operating_settings")') || !regionalAdminEndpoint.includes('from("regional_support_contacts")')) throw new Error("Regional settings and contacts are not loaded.");
+  if (regionalAdminEndpoint.includes("customer_service_whatsapp")) throw new Error("Regional endpoint must not query non-existent legacy contact columns.");
+  if (!regionalAdminPage.includes('content="noindex,nofollow,noarchive"')) throw new Error("Regional admin page must remain private.");
 });
