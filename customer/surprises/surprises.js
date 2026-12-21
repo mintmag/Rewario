@@ -15,7 +15,8 @@ const mediaUploadStatus = document.querySelector("#surprise-media-upload-status"
 const mediaRetryButton = document.querySelector("#surprise-media-retry");
 let catalogue = null;
 let pendingMediaOrderId = null;
-let orderDraftCreated = false;\n
+let orderDraftCreated = false;
+
 
 bindMessageStudio({
   messageInput: document.querySelector("#surprise-card-message"),
