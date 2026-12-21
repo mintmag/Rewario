@@ -34,10 +34,10 @@ Deno.test("wallet overview, ledger and top-up fail closed", async () => {
   await assertRejectsCode(listWalletTransactions(), "WALLET_LEDGER_API_NOT_CONFIGURED");
   await assertRejectsCode(createWalletTopUp(1000), "WALLET_TOPUP_NOT_CONFIGURED");
 });
-Deno.test("wallet requests validate page bounds and top-up amount", () => {
-  try { listWalletTransactions({ limit: 100 }); throw new Error("Expected invalid page rejection."); }
+Deno.test("wallet requests validate page bounds and top-up amount", async () => {
+  try { await listWalletTransactions({ limit: 100 }); throw new Error("Expected invalid page rejection."); }
   catch (error) { if (!(error instanceof RangeError)) throw error; }
-  try { createWalletTopUp(50); throw new Error("Expected invalid top-up rejection."); }
+  try { await createWalletTopUp(50); throw new Error("Expected invalid top-up rejection."); }
   catch (error) { if (!(error instanceof TypeError)) throw error; }
 });
 Deno.test("Rewards points are a separate non-decaying customer value system", () => {
