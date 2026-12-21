@@ -13,6 +13,8 @@ const proposalForm = document.querySelector("#pricing-proposal-form");
 const proposalCategory = document.querySelector("#proposal-category");
 const proposalComponents = document.querySelector("#proposal-components");
 const changeQueue = document.querySelector("#pricing-change-queue");
+const revisionQueue = document.querySelector("#pricing-revision-queue");
+let editingRuleId = null;
 const refresh = document.querySelector("#pricing-refresh");
 const logout = document.querySelector("#pricing-sign-out");
 let config;
@@ -87,6 +89,11 @@ function renderRules(rules) {
     top.append(heading,badge);
     card.append(top);
     card.append(node("p","pricing-rule-description",rule.description || rule.category?.category_name || rule.category?.service_type || "Pricing rule"));
+    card.append(node("small","pricing-rule-code","Version " + (rule.currentVersion || "Not yet recorded")));
+    const edit = node("button","admin-button admin-button--secondary","Propose a change");
+    edit.type = "button";
+    edit.addEventListener("click", () => beginRuleRevision(rule));
+    card.append(edit);
     const meta = node("div","pricing-rule-meta");
     for (const [label,value] of [["Service",rule.category?.service_type?.replaceAll("_"," ") || "—"],["Currency",rule.currency_code],["Method",rule.pricing_method.replaceAll("_"," ")],["Base amount",money(rule.base_amount_minor,rule.currency_code)],["Priority",rule.priority],["Valid until",date(rule.valid_until)]]) {
       const cell=node("div");
@@ -215,6 +222,70 @@ async function decidePricing(id,decision,note,approve,reject) {
     reject.disabled = false;
   }
 }
+async function loadRevisionRequests() {
+  const {data,error}=await getSupabaseClient().functions.invoke("admin-pricing-revisions",{method:"GET"});
+  if(error||!data?.success||!Array.isArray(data?.data?.requests)) throw new Error("Pricing revisions could not be loaded.");
+  return data.data.requests;
+}
+function renderRevisionQueue(requests) {
+  revisionQueue.replaceChildren();
+  const pending=requests.filter(item=>item.request_status==="pending_approval");
+  if(!pending.length){revisionQueue.append(node("p","admin-empty","There are no proposed changes awaiting review."));return;}
+  for(const item of pending){
+    const card=node("article","pricing-change-card");
+    const rule=item.proposed_rule?.rule||{};
+    card.append(node("h3","",rule.rule_name||item.request_reference));
+    card.append(node("p","pricing-rule-code",item.request_reference+" · "+item.pricing_rule_id));
+    card.append(node("p","", "Proposed base: "+money(rule.base_amount_minor||0,rule.currency_code||"NGN")+" · Components: "+(item.proposed_rule?.components?.length||0)));
+    card.append(node("small","",item.submittedByCurrentUser?"Submitted by you · independent review required":"Submitted by another administrator"));
+    if(item.canReview){
+      const note=document.createElement("textarea");note.rows=2;note.maxLength=1000;note.placeholder="Optional approval note; required when rejecting.";
+      const actions=node("div","pricing-review-actions");
+      const approve=node("button","admin-button admin-button--primary","Approve revision");
+      const reject=node("button","admin-button admin-button--secondary","Reject revision");
+      approve.type=reject.type="button";
+      approve.addEventListener("click",()=>void decideRevision(item.id,"approve",note.value,approve,reject));
+      reject.addEventListener("click",()=>void decideRevision(item.id,"reject",note.value,approve,reject));
+      actions.append(approve,reject);card.append(note,actions);
+    }else card.append(node("p","pricing-note","You cannot review a revision you submitted."));
+    revisionQueue.append(card);
+  }
+}
+async function decideRevision(id,decision,note,approve,reject){
+  if(decision==="reject"&&note.trim().length<5){announce("Please provide a rejection reason of at least five characters.","error");return;}
+  approve.disabled=reject.disabled=true;
+  try{
+    const {data,error}=await getSupabaseClient().functions.invoke("admin-pricing-revision-decisions",{method:"POST",body:{request_id:id,decision,decision_note:note.trim()||null}});
+    if(error||!data?.success)throw new Error(data?.message||"The pricing revision could not be reviewed.");
+    announce(data.message||"Pricing revision reviewed.");await load();
+  }catch(error){announce(getPublicErrorMessage(error,"The pricing revision could not be reviewed."),"error");approve.disabled=reject.disabled=false;}
+}
+function beginRuleRevision(rule){
+  editingRuleId=rule.id;
+  proposalForm.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a change to an existing rule"));
+  document.querySelector("#proposal-code").value=rule.rule_code;
+  document.querySelector("#proposal-code").readOnly=true;
+  document.querySelector("#proposal-name").value=rule.rule_name;
+  document.querySelector("#proposal-description").value=rule.description||"";
+  proposalCategory.value=rule.category_id;proposalCategory.dispatchEvent(new Event("change"));
+  document.querySelector("#proposal-currency").value=rule.currency_code;
+  document.querySelector("#proposal-method").value=rule.pricing_method;
+  document.querySelector("#proposal-base").value=Number(rule.base_amount_minor)/100;
+  document.querySelector("#proposal-priority").value=rule.priority;
+  document.querySelector("#proposal-country").value=rule.country_code||"";
+  document.querySelector("#proposal-state").value=rule.state_code||"";
+  document.querySelector("#proposal-city").value=rule.city_code||"";
+  proposalComponents.querySelectorAll('input[type="checkbox"]').forEach(box=>{
+    const match=rule.components.find(component=>component.componentId===box.dataset.componentId);
+    box.checked=!!match;box.dispatchEvent(new Event("change"));
+    const amount=proposalComponents.querySelector('[data-amount-for="'+box.dataset.componentId+'"]');
+    if(match&&amount)amount.value=Number(match.amountMinor)/100;
+  });
+  const submit=proposalForm.querySelector("#proposal-submit");submit.textContent="Submit revision for independent review";
+  proposalForm.scrollIntoView({behavior:"smooth",block:"start"});
+  announce("Edit the proposed details below. The live rule will remain unchanged until another administrator approves.");
+}
+
 async function submitPricingProposal(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -240,6 +311,7 @@ async function submitPricingProposal(event) {
       pricing_method:document.querySelector("#proposal-method").value,
       base_amount_minor:majorToMinor(document.querySelector("#proposal-base").value),
       priority:Number(document.querySelector("#proposal-priority").value),
+      is_active:true,
     };
     const components = selected.map((checkbox,index) => ({
       component_id:checkbox.dataset.componentId,
@@ -247,12 +319,16 @@ async function submitPricingProposal(event) {
       amount_minor:majorToMinor(proposalComponents.querySelector('[data-amount-for="' + checkbox.dataset.componentId + '"]').value),
       is_mandatory:true,
     }));
-    const {data,error} = await getSupabaseClient().functions.invoke("admin-pricing-changes",{
-      method:"POST",body:{proposal:{rule,components}},
-    });
+    const {data,error} = editingRuleId
+      ? await getSupabaseClient().functions.invoke("admin-pricing-revisions",{method:"POST",body:{pricing_rule_id:editingRuleId,proposal:{rule,components}}})
+      : await getSupabaseClient().functions.invoke("admin-pricing-changes",{method:"POST",body:{proposal:{rule,components}}});
     if (error || !data?.success) throw new Error(data?.message || "The pricing proposal could not be submitted.");
     form.reset();
-    announce("Pricing proposal submitted for independent review.");
+    editingRuleId=null;
+    document.querySelector("#proposal-code").readOnly=false;
+    form.querySelector("#proposal-submit").textContent="Submit for independent review";
+    form.querySelector("h2")?.replaceChildren(document.createTextNode("Propose a new pricing rule"));
+    announce(data.message || "Pricing proposal submitted for independent review.");
     await load();
   } catch(error) {
     announce(getPublicErrorMessage(error,"The pricing proposal could not be submitted."),"error");
@@ -269,6 +345,7 @@ async function load() {
     renderRules(data.rules);
     renderProposalBuilder(data);
     renderChangeQueue(await loadChangeRequests());
+    renderRevisionQueue(await loadRevisionRequests());
     announce("Pricing configuration loaded.");
   } catch (error) {
     announce(getPublicErrorMessage(error,"Pricing configuration could not be loaded."),"error");
