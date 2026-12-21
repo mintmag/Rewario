@@ -188,8 +188,8 @@ BEGIN
     RAISE EXCEPTION 'Invalid supplier verification proposal review request.' USING ERRCODE='22023';
   END IF;
 
-  SELECT verification_case_id INTO v_case_id FROM public.supplier_verification_decision_proposals
-    WHERE id=p_proposal_id;
+  SELECT proposal.verification_case_id INTO v_case_id FROM public.supplier_verification_decision_proposals AS proposal
+    WHERE proposal.id=p_proposal_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier decision proposal not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_case FROM public.supplier_verification_cases WHERE id=v_case_id FOR UPDATE;
   SELECT * INTO v_proposal FROM public.supplier_verification_decision_proposals
