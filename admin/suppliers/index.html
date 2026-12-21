@@ -39,8 +39,20 @@
 <section id="supplier-register" class="admin-panel" hidden>
 <div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE SUPPLIER REGISTER</p><h2>Supplier records</h2></div><button id="supplier-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
 <div class="supplier-filters"><label>Verification status<select id="supplier-filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="verified">Verified</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select></label><label>Search supplier<input id="supplier-search" type="search" maxlength="80" placeholder="Legal name, trading name or reference"></label></div>
-<div class="supplier-table-wrap"><table class="supplier-table"><thead><tr><th>Supplier</th><th>Type / country</th><th>Verification</th><th>Agreement</th><th>Supplier status</th><th>Verification case</th></tr></thead><tbody id="supplier-rows"><tr><td colspan="6">Loading supplier records…</td></tr></tbody></table></div>
+<div class="supplier-table-wrap"><table class="supplier-table"><thead><tr><th>Supplier</th><th>Type / country</th><th>Verification</th><th>Agreement</th><th>Supplier status</th><th>Verification case</th><th>Evidence</th></tr></thead><tbody id="supplier-rows"><tr><td colspan="7">Loading supplier records…</td></tr></tbody></table></div>
 <div class="supplier-pagination"><span id="supplier-page">0 supplier records</span><button id="supplier-more" class="admin-button admin-button--secondary" type="button" hidden>Load more</button></div>
+</section>
+<section id="supplier-evidence-panel" class="admin-panel supplier-evidence" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE DUE-DILIGENCE FILES</p><h2 id="supplier-evidence-heading">Supplier verification evidence</h2><p id="supplier-evidence-case" class="admin-footnote"></p></div><button id="supplier-evidence-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-evidence-status" class="admin-alert" role="status" aria-live="polite"></div>
+<form id="supplier-evidence-upload" class="supplier-evidence-upload" hidden>
+<label>Evidence category<select id="supplier-evidence-type" required>
+<option value="cac_certificate">CAC certificate</option><option value="business_registration">Business registration</option><option value="tax_document">Tax document</option><option value="identity_document">Identity document</option><option value="address_proof">Proof of address</option><option value="bank_account_confirmation">Bank account confirmation</option><option value="signed_agreement">Signed agreement</option><option value="other">Other supporting evidence</option>
+</select></label>
+<label>PDF or image file (maximum 10 MB)<input id="supplier-evidence-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+<button id="supplier-evidence-submit" class="admin-button admin-button--primary" type="submit">Upload evidence securely</button>
+</form>
+<div id="supplier-evidence-list" class="supplier-evidence-list"><p class="admin-footnote">Select a verification case to view its evidence.</p></div>
 </section>
 <section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Supplier/customer separation</strong><p>Supplier profiles and procurement offers are private. Customer-facing products may be published under Rewario's marketplace identity only after separate product, pricing and fulfilment approval.</p></div></section>
 </main>
