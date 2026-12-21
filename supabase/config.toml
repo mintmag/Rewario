@@ -236,3 +236,7 @@ verify_jwt = false
 # Public, rate-limited lookup of explicitly published regional support contacts.
 [functions.regional-support]
 verify_jwt = false
+
+# Authenticated corporate campaign draft creation with account RBAC and audit trail.
+[functions.corporate-campaigns]
+verify_jwt = true
