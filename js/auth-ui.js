@@ -1,6 +1,7 @@
 import {
   requestPasswordReset,
   signInWithPassword,
+  signInWithPasskey,
   signUp,
   updatePassword,
 } from "./auth.js";
@@ -8,6 +9,25 @@ import { getAuthErrorMessage } from "./auth-errors.js";
 
 const form = document.querySelector("[data-auth-form]");
 const message = document.querySelector("[data-auth-message]");
+const passkeyButton = document.querySelector("[data-passkey-signin]");
+
+if (passkeyButton) {
+  const supported = globalThis.isSecureContext && !!globalThis.PublicKeyCredential && !!globalThis.navigator?.credentials;
+  passkeyButton.hidden = !supported;
+  passkeyButton.addEventListener("click", async () => {
+    passkeyButton.disabled = true;
+    announce("Follow the security prompt on your device…");
+    try {
+      const { error } = await signInWithPasskey();
+      if (error) throw error;
+      globalThis.location.replace("/customer/dashboard.html");
+    } catch (error) {
+      announce(getAuthErrorMessage(error, "login") || "Passkey sign-in could not be completed. Try your email and password.", "error");
+    } finally {
+      passkeyButton.disabled = false;
+    }
+  });
+}
 
 function announce(text, kind = "info") {
   if (!message) return;
