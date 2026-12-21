@@ -1,9 +1,9 @@
 Deno.test("delivery operations workspace is private and uses a permission-protected read-only endpoint", async () => {
   const [html, script, endpoint, config] = await Promise.all([
-    Deno.readTextFile(new URL("../admin/delivery/index.html", import.meta.url)),
-    Deno.readTextFile(new URL("../admin/delivery/delivery.js", import.meta.url)),
-    Deno.readTextFile(new URL("../supabase/functions/admin-delivery-operations/index.ts", import.meta.url)),
-    Deno.readTextFile(new URL("../supabase/config.toml", import.meta.url)),
+    Deno.readTextFile(new URL("../../../admin/delivery/index.html", import.meta.url)),
+    Deno.readTextFile(new URL("../../../admin/delivery/delivery.js", import.meta.url)),
+    Deno.readTextFile(new URL("../../../supabase/functions/admin-delivery-operations/index.ts", import.meta.url)),
+    Deno.readTextFile(new URL("../../../supabase/config.toml", import.meta.url)),
   ]);
   if (!html.includes('content="noindex,nofollow,noarchive"')) throw new Error("Delivery operations must remain private.");
   if (!html.includes('src="/admin/delivery/delivery.js"')) throw new Error("Delivery workspace entry point is missing.");
