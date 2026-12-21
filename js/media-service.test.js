@@ -43,3 +43,16 @@ Deno.test("media upload requires a gift reference and explicit sharing consent",
   }
   throw new Error("A gift reference must be required before media upload.");
 });
+
+Deno.test("media upload requires explicit sharing consent", async () => {
+  const blob = new Blob(["voice"], { type: "audio/webm" });
+  try {
+    await uploadGiftMediaRecording(blob, "00000000-0000-4000-8000-000000000000", {
+      sharingConsent: false
+    });
+  } catch (error) {
+    if (error instanceof TypeError) return;
+    throw error;
+  }
+  throw new Error("Media sharing consent must be required.");
+});
