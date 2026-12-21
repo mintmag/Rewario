@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS public.pricing_rule_revision_requests (
  ),
  CONSTRAINT pricing_rule_revision_separation CHECK(reviewed_by IS NULL OR reviewed_by<>requested_by)
 );
+ALTER TABLE public.pricing_rule_versions ALTER COLUMN change_request_id DROP NOT NULL;
+ALTER TABLE public.pricing_rule_versions ADD COLUMN IF NOT EXISTS revision_request_id UUID REFERENCES public.pricing_rule_revision_requests(id) ON DELETE RESTRICT;
+ALTER TABLE public.pricing_rule_versions ADD CONSTRAINT pricing_rule_versions_request_source_check CHECK ((change_request_id IS NOT NULL AND revision_request_id IS NULL) OR (change_request_id IS NULL AND revision_request_id IS NOT NULL));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pricing_rule_versions_revision_request ON public.pricing_rule_versions(revision_request_id) WHERE revision_request_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_pricing_rule_revision_queue
  ON public.pricing_rule_revision_requests(request_status,created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pricing_rule_one_pending_revision
@@ -171,9 +175,9 @@ BEGIN
    FROM public.pricing_rule_components prc JOIN public.pricing_components pc ON pc.id=prc.component_id
    WHERE prc.pricing_rule_id=pr.id),'[]'::JSONB))
  INTO v_snapshot FROM public.pricing_rules pr WHERE pr.id=v_rule.id;
- INSERT INTO public.pricing_rule_versions(pricing_rule_id,version_number,change_request_id,change_action,
+ INSERT INTO public.pricing_rule_versions(pricing_rule_id,version_number,change_request_id,revision_request_id,change_action,
   rule_snapshot,components_snapshot,recorded_by,approved_by)
- VALUES(v_rule.id,v_version,p_request_id,'updated',v_snapshot->'rule',v_snapshot->'components',
+ VALUES(v_rule.id,v_version,NULL,p_request_id,'updated',v_snapshot->'rule',v_snapshot->'components',
   v_req.requested_by,p_reviewed_by);
  UPDATE public.pricing_rule_revision_requests SET request_status='approved',reviewed_by=p_reviewed_by,
   reviewed_at=NOW(),decision_note=NULLIF(trim(p_decision_note),''),resulting_version=v_version WHERE id=p_request_id;
