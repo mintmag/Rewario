@@ -61,12 +61,19 @@ const handler = createEdgeHandler(async (request, context) => {
       return notFoundResponse("This corporate gift message is not available yet.", { requestId: context.requestId });
     }
     const [batch, recipient] = await Promise.all([
-      service.from("corporate_gift_batches").select("id,batch_status").eq("id", item.data.batch_id).maybeSingle(),
-      service.from("corporate_campaign_recipients").select("id,recipient_status").eq("id", item.data.campaign_recipient_id).maybeSingle(),
+      service.from("corporate_gift_batches").select("id,campaign_id,batch_status").eq("id", item.data.batch_id).maybeSingle(),
+      service.from("corporate_campaign_recipients").select("id,campaign_id,recipient_status").eq("id", item.data.campaign_recipient_id).maybeSingle(),
     ]);
     if (batch.error || !batch.data || ["cancelled", "failed"].includes(batch.data.batch_status) ||
         recipient.error || !recipient.data ||
         !["sent", "delivered", "opened", "redeemed", "completed"].includes(recipient.data.recipient_status)) {
+      return notFoundResponse("This corporate gift message is not available yet.", { requestId: context.requestId });
+    }
+    if (recipient.data.campaign_id !== batch.data.campaign_id) {
+      return notFoundResponse("This corporate gift message is not available yet.", { requestId: context.requestId });
+    }
+    const campaign = await service.from("corporate_gifting_campaigns").select("id,campaign_status").eq("id", batch.data.campaign_id).maybeSingle();
+    if (campaign.error || !campaign.data || ["cancelled", "failed", "rejected"].includes(campaign.data.campaign_status)) {
       return notFoundResponse("This corporate gift message is not available yet.", { requestId: context.requestId });
     }
   }
