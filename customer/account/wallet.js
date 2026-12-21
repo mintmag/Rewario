@@ -12,12 +12,12 @@ try {
     const readiness = getWalletServiceStatus();
     try { await loadWalletOverview(); }
     catch (error) {
-      status.textContent = error instanceof Error ? error.message : "Rewario Credit is not available yet.";
+      status.textContent = "Your Rewario Credit account is not available just yet. Please check back soon.";
       status.dataset.kind = "info";
     }
     if (readiness.directTableAccess !== false) throw new Error("Wallet access configuration is invalid.");
   }
 } catch (error) {
-  status.textContent = error instanceof Error ? error.message : "Please sign in to view Rewario Credit.";
+  status.textContent = "Please sign in to view your Rewario Credit account.";
   status.dataset.kind = "error";
 }
