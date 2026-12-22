@@ -13,6 +13,7 @@ Deno.test("business portal sign-in destinations are restricted to same-site port
   if (ui.includes("location.replace(new URLSearchParams")) {
     throw new Error("An unvalidated URL parameter must never control navigation.");
   }
+  if (!ui.includes("const resetPath") || !ui.includes("forgotLink")) throw new Error("Password recovery must preserve the requested business portal.");
   if (!ui.includes("globalThis.location.replace(destination)")) {
     throw new Error("Successful sign-in and passkey sign-in must use the validated destination.");
   }
