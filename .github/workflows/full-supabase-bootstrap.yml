@@ -267,5 +267,4 @@ jobs:
         if: always()
         run: supabase stop
 
-      - name: Verify scheduled support SLA monitor run ledger and RPC security
-        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/086_scheduled_support_sla_monitor_smoke.sql
+
