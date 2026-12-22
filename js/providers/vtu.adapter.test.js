@@ -13,11 +13,13 @@ function assertThrows(fn, message) {
 
 Deno.test("Nigerian mobile numbers normalize international and local forms", () => {
   assertEquals(validateNigerianPhone("08012345678"), "08012345678");
-  assertEquals(validateNigerianPhone("+2348012345678"), "08012345678");
+  assertEquals(validateNigerianPhone("+234 801 234 5678"), "08012345678");
+  assertEquals(validateNigerianPhone("080-1234-5678"), "08012345678");
 });
 Deno.test("invalid Nigerian mobile numbers are rejected", () => {
   assertThrows(() => validateNigerianPhone("12345"), "valid Nigerian");
   assertThrows(() => validateNigerianPhone("080123"), "valid Nigerian");
+  assertThrows(() => validateNigerianPhone("07112345678"), "valid Nigerian");
 });
 Deno.test("airtime request validates network and bounded NGN amount", () => {
   const request = validateAirtimeRequest({ network: "mtn", phone: "08012345678", amount: 500 });
