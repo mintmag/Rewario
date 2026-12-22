@@ -43,7 +43,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  const first=body.firstResponseMinutes===null||body.firstResponseMinutes===undefined?null:Number(body.firstResponseMinutes);
  const resolution=body.resolutionMinutes===null||body.resolutionMinutes===undefined?null:Number(body.resolutionMinutes);
  const active=body.isActive===true;
- const clockMode=typeof body.slaClockMode==="string"?body.slaClockMode:"calendar_minutes";
+ const clockMode=body.slaClockMode===undefined?"calendar_minutes":typeof body.slaClockMode==="string"?body.slaClockMode:"";
  const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:"";
  if(action==="sweep"){
   const result=await service.rpc("admin_support_sla_breach_sweep_atomic",{p_actor_user_id:user.id,p_request_id:context.requestId});
