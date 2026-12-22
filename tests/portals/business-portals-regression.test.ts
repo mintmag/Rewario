@@ -1,0 +1,22 @@
+function includes(source: string, expected: string, label: string) {
+  if (!source.includes(expected)) throw new Error(label + ": missing " + expected);
+}
+Deno.test("merchant portal is private and uses approved portal services", async () => {
+  const html = await Deno.readTextFile(new URL("../../merchant/index.html", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../merchant/merchant.js", import.meta.url));
+  includes(html, 'name="robots" content="noindex,nofollow,noarchive"', "private merchant portal");
+  includes(js, '"merchant-portal-access"', "merchant membership verification");
+  includes(js, '"merchant-portal-submissions"', "server-reviewed merchant submissions");
+  includes(js, 'Idempotency-Key', "idempotent store/listing submissions");
+  includes(js, 'textContent', "safe DOM rendering");
+  if (js.includes("service_role") || js.includes("innerHTML")) throw new Error("Merchant portal must not expose service credentials or inject HTML.");
+});
+Deno.test("supplier portal is private and shows only authorised purchase orders", async () => {
+  const html = await Deno.readTextFile(new URL("../../supplier/index.html", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../supplier/supplier.js", import.meta.url));
+  includes(html, 'name="robots" content="noindex,nofollow,noarchive"', "private supplier portal");
+  includes(js, '"supplier-portal-access"', "supplier membership verification");
+  includes(js, '"supplier-procurement-orders"', "supplier-scoped purchase orders");
+  includes(js, 'textContent', "safe DOM rendering");
+  if (js.includes("service_role") || js.includes("innerHTML")) throw new Error("Supplier portal must not expose service credentials or inject HTML.");
+});
