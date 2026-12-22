@@ -212,13 +212,16 @@ jobs:
       - name: Verify existing pricing-rule revision governance and RPC boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql
 
+      - name: Verify VTU credit reservation, refund and access boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/078_vtu_credit_reservation_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
           supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
           cat production-smoke.json
-          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true' production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()
