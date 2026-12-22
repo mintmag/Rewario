@@ -92,6 +92,16 @@ BEGIN
     RAISE EXCEPTION 'Support-management permission is required.' USING ERRCODE='42501';
   END IF;
 
+  SELECT * INTO v_existing FROM public.support_ticket_action_requests
+   WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.ticket_id<>p_ticket_id OR v_existing.actor_user_id<>p_actor_user_id
+       OR v_existing.action_type<>p_action_type OR v_existing.payload_hash<>p_payload_hash THEN
+      RAISE EXCEPTION 'Idempotency key conflicts with another support action.' USING ERRCODE='23505';
+    END IF;
+    RETURN v_existing.result || jsonb_build_object('replayed',true);
+  END IF;
+
   IF v_ticket.updated_at IS DISTINCT FROM p_expected_updated_at THEN
     RAISE EXCEPTION 'This support case has changed. Refresh it before continuing.' USING ERRCODE='40001';
   END IF;
@@ -101,16 +111,6 @@ BEGIN
 
   IF p_action_type='public_reply' AND v_ticket.ticket_status='closed' THEN
     RAISE EXCEPTION 'Closed support cases must be reopened before a customer reply.' USING ERRCODE='55000';
-  END IF;
-
-  SELECT * INTO v_existing FROM public.support_ticket_action_requests
-   WHERE idempotency_key=p_idempotency_key FOR UPDATE;
-  IF FOUND THEN
-    IF v_existing.ticket_id<>p_ticket_id OR v_existing.actor_user_id<>p_actor_user_id
-       OR v_existing.action_type<>p_action_type OR v_existing.payload_hash<>p_payload_hash THEN
-      RAISE EXCEPTION 'Idempotency key conflicts with another support action.' USING ERRCODE='23505';
-    END IF;
-    RETURN v_existing.result || jsonb_build_object('replayed',true);
   END IF;
 
   IF v_ticket.updated_at IS DISTINCT FROM p_expected_updated_at THEN
