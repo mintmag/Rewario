@@ -64,6 +64,7 @@ BEGIN
       ('support_ticket_escalation_requests'),
       ('support_sla_policies'),
       ('support_ticket_sla'),
+      ('support_ticket_sla_pauses'),
       ('support_sla_policy_requests'),
       ('support_sla_monitor_runs')
   ) AS required(table_name)
