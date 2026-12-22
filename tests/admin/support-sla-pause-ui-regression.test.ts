@@ -13,6 +13,6 @@ Deno.test("support case detail displays clock mode, due dates and customer-wait 
  const script=await Deno.readTextFile(new URL("../../admin/support/support.js",import.meta.url));
  for(const value of [
   "function renderSlaSummary","sla_clock_mode","first_response_due_at",
-  "resolution_due_at","waiting customer since","Pause history","ticket.slaPauses"
+  "resolution_due_at","awaiting customer since","Pause history","ticket.slaPauses"
  ])if(!script.includes(value))throw new Error("Support SLA detail UI missing: "+value);
 });
