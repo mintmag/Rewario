@@ -27,16 +27,15 @@ Configure these names in Supabase Edge Function secrets. Do not add values to so
 
 The restricted key is not a replacement for the full secret key used by the current transaction-initialize and transaction-verify adapter. The adapter now rejects a restricted key if it is supplied where the full secret key is required.
 
-## Safe setup sequence
+## Configuration remains on hold
 
-1. In the Paystack Dashboard, remain in **Test Mode**.
-2. Rotate the test secret API key and webhook signing secret because their previous values were shared in a chat.
-3. In the Supabase Dashboard for the Rewario project, open **Project Settings → Edge Functions → Secrets** (the menu wording may vary).
-4. Add the replacement test API key as `PAYSTACK_SECRET_KEY`.
-5. Add the replacement test webhook signing secret as `PAYSTACK_WEBHOOK_SIGNING_SECRET`.
-6. Save the secrets. Never paste them into GitHub or a customer-facing page.
-7. Configure the Paystack test webhook URL only after the Edge Function has been deployed and the final public endpoint is confirmed.
-8. Keep all Paystack provider routes disabled until the repository migrations have been reviewed and applied in the intended test environment.
+Paystack remains an integration placeholder. Do not add the keys shared in chat to Supabase, GitHub, local files or deployment settings at this stage. The configuration names are reserved only:
+
+- `PAYMENT_ENVIRONMENT`
+- `PAYSTACK_SECRET_KEY`
+- `PAYSTACK_WEBHOOK_SIGNING_SECRET`
+
+If test configuration is explicitly approved at a later stage, first rotate the exposed test API and webhook secrets in Paystack, then enter the replacement values directly into the Supabase Edge Function secret manager. Keep the provider route disabled until the complete test environment, migrations, webhook endpoint and end-to-end checks have been reviewed.
 
 ## Current activation boundary
 
