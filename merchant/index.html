@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#4D0818">
+<title>Merchant Portal | Rewario</title>
+<link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/merchant/merchant.css">
+</head>
+<body class="admin-shell">
+<a class="skip-link" href="#merchant-main">Skip to merchant portal</a>
+<aside class="admin-sidebar"><a class="admin-brand" href="/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190"><span>MERCHANT PORTAL</span></a>
+<nav class="admin-sidebar__section"><p class="admin-sidebar__label">YOUR BUSINESS</p><a class="admin-nav-link admin-nav-link--active" href="/merchant/" aria-current="page">Store workspace</a><a class="admin-nav-link" href="/customer/support/">Rewario Support</a></nav>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot"></span>Private merchant workspace</div></aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO MARKETPLACE / BUSINESS PARTNERS</p><h1>Merchant portal</h1></div><div class="admin-account"><span id="merchant-identity">Checking your account…</span><button id="merchant-sign-out" class="admin-button admin-button--secondary" type="button" hidden>Sign out</button></div></header>
+<main id="merchant-main" class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">YOUR REWARIO PARTNERSHIP</p><h2>Manage your stores and product submissions.</h2><p>Keep your store information and product offers up to date. Rewario reviews submissions before any changes appear to customers.</p></div><div class="admin-intro__seal" aria-hidden="true">R</div></section>
+<p id="merchant-status" class="admin-alert" role="status" aria-live="polite">Verifying your merchant access.</p>
+<section id="merchant-invitation-panel" class="merchant-panel" hidden><h2>Accept a merchant invitation</h2><p>Enter the secure invitation token supplied by your Rewario merchant contact.</p><form id="merchant-invitation-form"><label for="merchant-invitation-token">Invitation token</label><input id="merchant-invitation-token" autocomplete="off" required minlength="40" maxlength="64"><button class="admin-button admin-button--primary" type="submit">Accept invitation</button></form></section>
+<section id="merchant-workspace" hidden>
+<div class="merchant-toolbar"><div><p class="admin-eyebrow">BUSINESS ACCOUNT</p><h2 id="merchant-name">Merchant account</h2><p id="merchant-reference" class="merchant-muted"></p></div><label class="merchant-account-select">Account<select id="merchant-account-select"></select></label></div>
+<div id="merchant-summary" class="merchant-summary"></div>
+<div class="merchant-grid">
+<section class="merchant-panel"><div class="merchant-panel-heading"><div><p class="admin-eyebrow">LOCATIONS</p><h2>Your stores</h2></div><span id="merchant-store-count" class="merchant-count">0</span></div><div class="merchant-table-wrap"><table><thead><tr><th>Store</th><th>Location</th><th>Status</th></tr></thead><tbody id="merchant-store-rows"></tbody></table></div>
+<form id="merchant-store-form" class="merchant-form" hidden><h3>Submit a new store</h3><label for="store-reference">Store reference</label><input id="store-reference" required maxlength="32" placeholder="e.g. ABUJA-WUSE-01"><label for="store-name">Store name</label><input id="store-name" required maxlength="160"><label for="store-address">Street address</label><input id="store-address" required maxlength="250"><label for="store-state">State</label><select id="store-state" required><option value="">Choose state</option></select><label for="store-city">City / town</label><select id="store-city" required disabled><option value="">Choose city</option></select><label for="store-phone">Public store phone (optional)</label><input id="store-phone" type="tel" maxlength="30"><button class="admin-button admin-button--primary" type="submit">Submit store for review</button></form>
+</section>
+<section class="merchant-panel"><div class="merchant-panel-heading"><div><p class="admin-eyebrow">PRODUCT OFFERS</p><h2>Your listings</h2></div><span id="merchant-listing-count" class="merchant-count">0</span></div><div class="merchant-table-wrap"><table><thead><tr><th>Product</th><th>Store</th><th>Retail price</th><th>Availability</th><th>Review status</th></tr></thead><tbody id="merchant-listing-rows"></tbody></table></div>
+<form id="merchant-listing-form" class="merchant-form" hidden><h3>Submit a product listing</h3><label for="listing-store">Store</label><select id="listing-store" required></select><label for="listing-product">Rewario product</label><select id="listing-product" required></select><label for="listing-price">Retail price (₦)</label><input id="listing-price" type="number" min="1" step="0.01" required><label for="listing-availability">Availability</label><select id="listing-availability"><option value="available">Available</option><option value="limited">Limited stock</option><option value="out_of_stock">Out of stock</option><option value="preorder">Pre-order</option><option value="made_to_order">Made to order</option><option value="unknown">To be confirmed</option></select><fieldset><legend>Fulfilment methods</legend><label class="merchant-check"><input type="checkbox" name="fulfilment" value="delivery" checked> Delivery</label><label class="merchant-check"><input type="checkbox" name="fulfilment" value="collection"> Store collection</label></fieldset><label class="merchant-check"><input id="listing-gift" type="checkbox"> Accept eligible Rewario gift redemptions</label><button class="admin-button admin-button--primary" type="submit">Submit listing for review</button></form></section>
+</div>
+<p class="admin-footnote">Your submissions are reviewed before publication. This portal does not approve, publish or change customer-facing prices automatically.</p>
+</section>
+</main><footer class="admin-footer"><span>REWARIO • MERCHANT PARTNERS</span><span>Private business workspace</span></footer>
+</div>
+<script type="module" src="/merchant/merchant.js"></script>
+</body></html>
