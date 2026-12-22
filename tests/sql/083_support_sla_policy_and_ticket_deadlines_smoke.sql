@@ -63,4 +63,50 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Support SLA response and resolution deadlines are missing.';
   END IF;
-END $$;
+  -- Exercise policy matching, immutable deadline calculation and milestone capture.
+  DECLARE
+    v_policy_id UUID := gen_random_uuid();
+    v_ticket_id UUID := gen_random_uuid();
+    v_created_at TIMESTAMPTZ := pg_catalog.now();
+    v_sla public.support_ticket_sla%ROWTYPE;
+  BEGIN
+    INSERT INTO public.support_sla_policies(
+      id,policy_code,policy_name,country_code,ticket_category,minimum_priority,
+      first_response_minutes,resolution_minutes,is_active
+    ) VALUES (
+      v_policy_id,'sla-smoke-'||pg_catalog.substr(v_policy_id::text,1,8),
+      'SLA smoke policy','NG','technical','high',10,60,TRUE
+    );
+
+    INSERT INTO public.support_tickets(
+      id,ticket_reference,country_code,ticket_category,subject,initial_message,
+      priority,ticket_status,created_at,updated_at
+    ) VALUES (
+      v_ticket_id,'SLA-SMOKE-'||pg_catalog.substr(v_ticket_id::text,1,8),
+      'NG','technical','SLA smoke test','Verifying support SLA deadline snapshots.',
+      'urgent','open',v_created_at,v_created_at
+    );
+
+    SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
+    IF NOT FOUND OR v_sla.policy_id<>v_policy_id
+       OR v_sla.first_response_due_at<>v_created_at+INTERVAL '10 minutes'
+       OR v_sla.resolution_due_at<>v_created_at+INTERVAL '60 minutes' THEN
+      RAISE EXCEPTION 'New support ticket did not receive the expected SLA policy snapshot.';
+    END IF;
+
+    UPDATE public.support_tickets
+    SET first_response_at=v_created_at+INTERVAL '5 minutes',
+        resolved_at=v_created_at+INTERVAL '30 minutes'
+    WHERE id=v_ticket_id;
+
+    SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
+    IF v_sla.first_response_met_at<>v_created_at+INTERVAL '5 minutes'
+       OR v_sla.resolution_met_at<>v_created_at+INTERVAL '30 minutes' THEN
+      RAISE EXCEPTION 'Support SLA response/resolution milestones were not captured.';
+    END IF;
+
+    DELETE FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
+    DELETE FROM public.support_tickets WHERE id=v_ticket_id;
+    DELETE FROM public.support_sla_policies WHERE id=v_policy_id;
+  END;
+END $;
