@@ -27,8 +27,10 @@ async function api(){
 }
 async function performAction(ticket,actionType,values){
  const keyName=ticket.id+":"+actionType;
- const idempotencyKey=actionKeys.get(keyName)||crypto.randomUUID();
- actionKeys.set(keyName,idempotencyKey);
+ const fingerprint=JSON.stringify({expectedUpdatedAt:ticket.updated_at,actionType,...values});
+ const previous=actionKeys.get(keyName);
+ const idempotencyKey=previous?.fingerprint===fingerprint?previous.idempotencyKey:crypto.randomUUID();
+ actionKeys.set(keyName,{idempotencyKey,fingerprint});
  const response=await fetch(new URL("/functions/v1/admin-support-actions",config.supabaseUrl).href,{
   method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
   body:JSON.stringify({ticketId:ticket.id,expectedUpdatedAt:ticket.updated_at,idempotencyKey,actionType,...values}),
