@@ -140,6 +140,26 @@ Deno.test("VTpass timeout preserves request ID and marks outcome unknown", async
   throw new Error("Expected timeout to be treated as unknown.");
 });
 
+Deno.test("VTpass response code 099 is pending and 016 is a definitive failure", async () => {
+  const pending = createVtpassAdapter({
+    ...baseOptions,
+    fetcher: async () => response({ code: "099", response_description: "TRANSACTION IS PROCESSING" }),
+  });
+  equal((await pending.buyAirtime({
+    network: "mtn", phone: "08012345678", amount: 100,
+    requestId: "202612221200code099",
+  })).status, "pending");
+
+  const failed = createVtpassAdapter({
+    ...baseOptions,
+    fetcher: async () => response({ code: "016", response_description: "TRANSACTION FAILED" }),
+  });
+  equal((await failed.buyAirtime({
+    network: "mtn", phone: "08012345678", amount: 100,
+    requestId: "202612221200code016",
+  })).status, "failed");
+});
+
 Deno.test("VTpass requery uses the original request ID and returns current state", async () => {
   let body;
   const adapter = createVtpassAdapter({
