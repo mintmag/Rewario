@@ -180,7 +180,7 @@ const slaFields={
  category:document.getElementById("sla-category"),priority:document.getElementById("sla-priority"),
  first:document.getElementById("sla-first"),resolution:document.getElementById("sla-resolution"),active:document.getElementById("sla-active")
 };
-const slaCategories=["account","payments","airtime_data","bill_payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","corporate_gifting","technical","complaint","suggestion","other"];
+const slaCategories=["account","payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","technical","complaint","suggestion","other"];
 let slaPolicies=[];
 for(const value of slaCategories)slaCategory.append(option(value,statusLabel(value),false));
 async function slaRequest(method="GET",body){
