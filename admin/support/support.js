@@ -101,6 +101,30 @@ function addAssignmentForm(wrap,ticket){
  form.addEventListener("submit",event=>{event.preventDefault();if(!select.value){announce("Choose a support team.","error");return;}if(select.value===ticket.assigned_team_id){announce("This case is already assigned to that team.");return;}void assignTeam(ticket,select.value,note.value.trim(),button);});
  wrap.append(form);
 }
+async function escalateCase(ticket,reason,button){
+ const idempotencyKey=crypto.randomUUID();button.disabled=true;
+ try{
+  const response=await fetch(new URL("/functions/v1/admin-support-escalation",config.supabaseUrl).href,{
+   method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+   body:JSON.stringify({ticketId:ticket.id,expectedUpdatedAt:ticket.updated_at,idempotencyKey,reason}),
+   cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  let payload;try{payload=await response.json()}catch{throw new Error("The support service returned an unreadable response.");}
+  if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"The case could not be escalated.");error.status=response.status;throw error;}
+  announce(payload.message||"Support case escalated.","success");await load(ticket.id);
+ }catch(error){announce(error.message,"error");button.disabled=false;}
+}
+function addEscalationForm(wrap,ticket){
+ if(ticket.ticket_status==="resolved"||ticket.ticket_status==="closed"||ticket.ticket_status==="cancelled")return;
+ const form=node("form","support-action-form support-escalation-form");
+ form.append(node("h4","","Escalate case"));
+ const area=node("textarea","");area.rows=3;area.maxLength=1000;area.minLength=5;area.required=true;
+ area.placeholder="Explain why this case needs escalation and what assistance is required.";
+ const button=node("button","admin-button admin-button--secondary","Check and escalate");button.type="submit";
+ form.append(area,button);
+ form.addEventListener("submit",event=>{event.preventDefault();const reason=area.value.trim();if(reason.length<5){announce("Add a clear escalation reason.","error");return;}void escalateCase(ticket,reason,button);});
+ wrap.append(form);
+}
 function renderDetail(ticket){
  detail.replaceChildren();const wrap=node("div","support-detail");
  wrap.append(node("p","admin-eyebrow","CASE "+ticket.ticket_reference),node("h3","",ticket.subject));
@@ -119,6 +143,7 @@ function renderDetail(ticket){
  if(canManage&&ticket.ticket_status!=="cancelled"){
   const actions=node("section","support-actions");actions.append(node("h4","","Case actions"));
   addAssignmentForm(actions,ticket);
+  addEscalationForm(actions,ticket);
   const settings=node("div","support-settings");
   addSelectAction(settings,ticket,"status","Case status",["open","assigned","in_progress","waiting_for_customer","waiting_for_internal_team","resolved","closed","reopened"],ticket.ticket_status);
   addSelectAction(settings,ticket,"priority","Priority",["low","normal","high","urgent","critical"],ticket.priority);
