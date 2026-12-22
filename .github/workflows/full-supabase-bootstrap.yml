@@ -150,6 +150,9 @@ jobs:
       - name: Verify migration history, critical tables, NGN and RLS
         run: supabase db query --file tests/sql/full_schema_bootstrap_smoke.sql --output json
 
+      - name: Verify Stage 9.5.196 staff-only SLA breach notifications
+        run: supabase db query --file tests/sql/090_support_sla_staff_breach_notifications_smoke.sql --output json
+
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
           sudo apt-get update
