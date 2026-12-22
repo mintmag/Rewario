@@ -24,6 +24,21 @@ The following names are configuration keys only. They are not real credentials o
 | Mobility | `MOBILITY_PROVIDER`, `MOBILITY_API_URL`, `MOBILITY_API_KEY`, `MOBILITY_WEBHOOK_SECRET` | Awaiting provider approval |
 | Voice calls | `VOICE_PROVIDER`, `VOICE_API_URL`, `VOICE_API_KEY` | Awaiting provider approval |
 
+## Paystack test-mode configuration
+
+Paystack is Rewario's primary payment collection provider. The current Rewario checkout uses Paystack-hosted checkout, so the server-side adapter needs the test secret key and the separate test webhook signing secret.
+
+| Supplied credential type | Server configuration name | Use |
+| --- | --- | --- |
+| Paystack test secret key (`sk_test_…`) | `PAYSTACK_SECRET_KEY` | Server-side transaction initialization and verification |
+| Paystack test webhook signing secret (`whsec_…`) | `PAYSTACK_WEBHOOK_SIGNING_SECRET` | Verifies the timestamped `Paystack-Signature` webhook header |
+| Paystack test public key (`pk_test_…`) | `PAYSTACK_PUBLIC_KEY` | Not required for the current hosted-checkout flow; reserve for a future Inline checkout |
+| Paystack restricted test key (`rk_test_…`) | Not configured | Not used by the current full transaction flow; do not substitute it for the secret key |
+
+Add the two required values only in the Supabase Edge Function secret manager for the Rewario project. Do not put any credential value in this repository, a migration, a browser bundle, a GitHub issue, or a customer-facing page. Keep test credentials separate from any future live credentials. The adapter rejects restricted keys where a full Paystack secret key is required.
+
+The keys supplied during this conversation are not stored in GitHub and have not been installed in Supabase. Because secret values were shared in a chat, rotate the test secret and webhook signing secret in Paystack before relying on them, then configure the replacement values in Supabase. No test charge has been initiated by this documentation change.
+
 ## Payment collection
 
 The existing server-side Paystack adapter is the intended primary collection integration. Flutterwave is a separately selected backup route. A provider's response or browser redirect is not proof of payment: the server must verify the transaction directly, compare amount/currency/reference/customer details, process a verified webhook and use the existing atomic payment funding path. Do not automatically fail over an ambiguous payment to another provider.
