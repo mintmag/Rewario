@@ -50,6 +50,7 @@ BEGIN
   IF p_actor_user_id IS NULL OR p_ticket_id IS NULL OR p_expected_updated_at IS NULL
      OR p_idempotency_key IS NULL OR p_payload_hash IS NULL
      OR p_payload_hash !~ '^[a-f0-9]{64}$'
+     OR p_action_type IS NULL
      OR p_action_type NOT IN ('public_reply','internal_note','status','priority')
      OR (p_request_id IS NOT NULL AND length(p_request_id)>100)
      OR (p_action_type IN ('public_reply','internal_note') AND
