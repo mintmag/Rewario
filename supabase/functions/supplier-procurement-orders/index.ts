@@ -49,7 +49,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const ordersResult = await service.from("surprise_procurement_orders")
-    .select("id,procurement_reference,supplier_reference,procurement_status,currency_code,ordered_at,acknowledged_at,confirmed_at,expected_delivery_at,shipped_at,received_at,created_at")
+    .select("id,procurement_reference,supplier_reference,procurement_status,currency_code,ordered_at,acknowledged_at,confirmed_at,expected_delivery_at,shipped_at,received_at,created_at,updated_at")
     .eq("supplier_id", supplierId)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -104,6 +104,7 @@ const handler = createEdgeHandler(async (request, context) => {
       shippedAt: order.shipped_at,
       receivedAt: order.received_at,
       createdAt: order.created_at,
+      updatedAt: order.updated_at,
       items: itemsByOrder.get(order.id) ?? [],
     })),
     hasMore: orders.length === 50,
