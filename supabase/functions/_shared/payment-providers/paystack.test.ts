@@ -57,6 +57,24 @@ Deno.test("Paystack rejects checkout URLs with a hostile hostname", async () => 
   }));
 });
 
+Deno.test("Paystack rejects restricted keys for full transaction initialization", async () => {
+  let called = false;
+  const adapter = createPaystackAdapter({
+    secretKey: "rk_test_restricted_key",
+    fetcher: async () => {
+      called = true;
+      return new Response("{}");
+    },
+  });
+  await assertRejects(() => adapter.initialize({
+    reference: "RW12345678",
+    email: "customer@example.com",
+    amountMinor: 10000n,
+    currency: "NGN",
+  }));
+  assertFalse(called);
+});
+
 Deno.test("Paystack rejects invalid amount and reference before network call", async () => {
   const adapter = createPaystackAdapter({
     secretKey: "sk_test_secret",
