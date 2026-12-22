@@ -119,6 +119,21 @@ const handler = createEdgeHandler(async (request, context) => {
     transaction_id: string; request_id: string; status: string;
     amount_minor: number | string; replayed: boolean;
   };
+  if (reserved.replayed && ["succeeded","refunded"].includes(reserved.status)) {
+    return jsonResponse({
+      success: true,
+      message: reserved.status === "succeeded" ? "Your purchase was successful."
+        : "This purchase could not be completed. Your Rewario Credit has been returned.",
+      data: {
+        transaction_id: reserved.transaction_id,
+        status: reserved.status,
+        amount_minor: String(reserved.amount_minor),
+        currency: "NGN",
+      },
+      requestId: context.requestId,
+    }, { status: 200, requestId: context.requestId });
+  }
+
   let result;
   try {
     // A replay must be reconciled first. Never submit the same purchase twice.
