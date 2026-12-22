@@ -67,7 +67,7 @@ BEGIN
 
   SELECT * INTO v_region
   FROM public.regional_operating_settings
-  WHERE id=p_regional_setting_id AND region_status='active' AND support_enabled=TRUE;
+  WHERE id=p_regional_setting_id;
   IF NOT FOUND OR v_region.timezone_name IS NULL OR NOT EXISTS(
     SELECT 1 FROM pg_catalog.pg_timezone_names WHERE name=v_region.timezone_name
   ) THEN
@@ -210,10 +210,22 @@ BEGIN
           (SELECT regional_setting_id FROM public.support_ticket_sla WHERE ticket_id=NEW.id)
         );
         IF v_remaining_business_seconds>0 THEN
-          v_adjusted_due:=private.support_sla_add_business_minutes(
-            v_now,GREATEST(1,CEIL(v_remaining_business_seconds::NUMERIC/60)::INTEGER),
-            (SELECT regional_setting_id FROM public.support_ticket_sla WHERE ticket_id=NEW.id)
-          );
+          IF EXISTS(
+            SELECT 1 FROM public.regional_operating_settings
+            WHERE id=(SELECT regional_setting_id FROM public.support_ticket_sla WHERE ticket_id=NEW.id)
+              AND region_status='active' AND support_enabled=TRUE
+          ) THEN
+            v_adjusted_due:=private.support_sla_add_business_minutes(
+              v_now,GREATEST(1,CEIL(v_remaining_business_seconds::NUMERIC/60)::INTEGER),
+              (SELECT regional_setting_id FROM public.support_ticket_sla WHERE ticket_id=NEW.id)
+            );
+          ELSE
+            -- A region may be retired after a ticket was opened. Keep the
+            -- ticket resumable and conservatively preserve the remaining
+            -- wall-clock duration rather than failing the status transition.
+            v_adjusted_due:=v_pause.prior_resolution_due_at
+              + pg_catalog.make_interval(secs=>v_elapsed_seconds::DOUBLE PRECISION);
+          END IF;
         ELSE
           v_adjusted_due:=v_now;
         END IF;
