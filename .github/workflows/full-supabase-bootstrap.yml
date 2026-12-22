@@ -13,6 +13,8 @@ on:
       - "tests/sql/084_support_sla_policy_admin_smoke.sql"
       - "tests/sql/085_support_sla_breach_sweep_smoke.sql"
       - "tests/sql/086_scheduled_support_sla_monitor_smoke.sql"
+      - "tests/sql/087_regional_business_hours_sla_clock_smoke.sql"
+      - "docs/STAGE-9.5.193-REGIONAL-BUSINESS-HOURS-SLA-CLOCK.md"
       - "supabase/migrations/086_scheduled_support_sla_monitor.sql"
       - "tests/admin/support-sla-scheduler-regression.test.ts"
       - "supabase/functions/support-sla-scheduler/index.ts"
@@ -254,6 +256,9 @@ jobs:
 
       - name: Verify scheduled support SLA monitor run ledger and RPC security
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/086_scheduled_support_sla_monitor_smoke.sql
+
+      - name: Verify regional business-minute SLA deadlines and holiday overrides
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/087_regional_business_hours_sla_clock_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
