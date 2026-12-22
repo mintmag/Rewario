@@ -16,6 +16,7 @@ Deno.test("staff support actions use audited, private and concurrency-safe serve
   includes(migration, "p_expected_updated_at", "optimistic concurrency");
   includes(endpoint, "requireAuthenticatedUser", "authenticated staff session");
   includes(endpoint, "requireRateLimit", "staff action rate limiting");
+  includes(endpoint, "containsSensitiveSecret", "staff message credential filtering");
   includes(endpoint, "admin_support_ticket_action_atomic", "atomic database action");
   includes(ui, "admin-support-actions", "staff action endpoint");
   includes(ui, "Private team note", "private-note UI");
