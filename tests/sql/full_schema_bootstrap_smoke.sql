@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 83 THEN
+  IF v_migration_count <> 84 THEN
     RAISE EXCEPTION
-      'Expected all 83 ordered migrations to be recorded; found %.',
+      'Expected all 84 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -63,7 +63,8 @@ BEGIN
       ('support_ticket_action_requests'),
       ('support_ticket_escalation_requests'),
       ('support_sla_policies'),
-      ('support_ticket_sla')
+      ('support_ticket_sla'),
+      ('support_sla_policy_requests')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 
@@ -233,6 +234,6 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 83 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 84 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
 END;
 $bootstrap$;
