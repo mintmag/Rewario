@@ -8,7 +8,10 @@ const SHELL_FILES = [
   "/css/layout.css",
   "/css/components.css",
   "/css/responsive.css",
-  "/assets/images/icons/app-icon.svg"
+  "/assets/images/icons/app-icon.svg",
+  "/customer/support/help.html",
+  "/customer/support/help.css",
+  "/customer/support/help.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -33,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (/^\/(functions|auth|rest|storage)\/v1\//.test(url.pathname)) return;
   if (url.pathname.startsWith("/customer/") || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/supplier-portal/") || url.pathname.startsWith("/recipient/")) {
-    event.respondWith(fetch(request).catch(async () => (await caches.match("/offline.html")) || Response.error()));
+    event.respondWith(fetch(request).catch(async () => (await caches.match(request)) || (await caches.match("/offline.html")) || Response.error()));
     return;
   }
 
