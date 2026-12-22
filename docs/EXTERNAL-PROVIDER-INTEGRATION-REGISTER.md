@@ -24,20 +24,18 @@ The following names are configuration keys only. They are not real credentials o
 | Mobility | `MOBILITY_PROVIDER`, `MOBILITY_API_URL`, `MOBILITY_API_KEY`, `MOBILITY_WEBHOOK_SECRET` | Awaiting provider approval |
 | Voice calls | `VOICE_PROVIDER`, `VOICE_API_URL`, `VOICE_API_KEY` | Awaiting provider approval |
 
-## Paystack test-mode configuration
+## Paystack integration placeholders
 
-Paystack is Rewario's primary payment collection provider. The current Rewario checkout uses Paystack-hosted checkout, so the server-side adapter needs the test secret key and the separate test webhook signing secret.
+Paystack is the intended primary payment collection provider. Its server-side adapter, checkout orchestration, verification and webhook handling are implemented in the repository, but **no Paystack environment is configured or activated**.
 
-| Supplied credential type | Server configuration name | Use |
+| Configuration name | Purpose | Current value |
 | --- | --- | --- |
-| Paystack test secret key (`sk_test_…`) | `PAYSTACK_SECRET_KEY` | Server-side transaction initialization and verification |
-| Paystack test webhook signing secret (`whsec_…`) | `PAYSTACK_WEBHOOK_SIGNING_SECRET` | Verifies the timestamped `Paystack-Signature` webhook header |
-| Paystack test public key (`pk_test_…`) | `PAYSTACK_PUBLIC_KEY` | Not required for the current hosted-checkout flow; reserve for a future Inline checkout |
-| Paystack restricted test key (`rk_test_…`) | Not configured | Not used by the current full transaction flow; do not substitute it for the secret key |
+| `PAYMENT_ENVIRONMENT` | Explicit environment selector (`test` or `live`) | Placeholder; unset |
+| `PAYSTACK_SECRET_KEY` | Server-side transaction initialization and verification key | Placeholder; unset |
+| `PAYSTACK_WEBHOOK_SIGNING_SECRET` | Verifies the timestamped `Paystack-Signature` webhook header | Placeholder; unset |
+| `PAYSTACK_PUBLIC_KEY` | Only needed if a future Inline checkout is introduced | Not required for hosted checkout |
 
-Add the two required values only in the Supabase Edge Function secret manager for the Rewario project. Do not put any credential value in this repository, a migration, a browser bundle, a GitHub issue, or a customer-facing page. Keep test credentials separate from any future live credentials. The adapter rejects restricted keys where a full Paystack secret key is required.
-
-The keys supplied during this conversation are not stored in GitHub and have not been installed in Supabase. Because secret values were shared in a chat, rotate the test secret and webhook signing secret in Paystack before relying on them, then configure the replacement values in Supabase. No test charge has been initiated by this documentation change.
+Test and live credentials must remain outside the repository and browser code. Do not configure the credentials shared in chat. They are not stored in GitHub or Supabase. When the owner explicitly approves test configuration, rotate any credentials that have been exposed and add replacement values directly through the hosting platform's secret manager. Keep test and live environments isolated. No payment request or charge has been initiated by this placeholder-only setup.
 
 ## Payment collection
 
