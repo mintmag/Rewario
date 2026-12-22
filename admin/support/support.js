@@ -125,12 +125,43 @@ function addEscalationForm(wrap,ticket){
  form.addEventListener("submit",event=>{event.preventDefault();const reason=area.value.trim();if(reason.length<5){announce("Add a clear escalation reason.","error");return;}void escalateCase(ticket,reason,button);});
  wrap.append(form);
 }
+function formatSlaDate(value){
+ if(!value||value==="infinity")return "Not available";
+ const date=new Date(value);return Number.isNaN(date.getTime())?"Not available":date.toLocaleString();
+}
+function renderSlaSummary(wrap,ticket){
+ if(!ticket.sla)return;
+ const sla=ticket.sla,pauses=Array.isArray(ticket.slaPauses)?ticket.slaPauses:[];
+ const section=node("section","support-sla-summary");
+ section.append(node("h4","","Service response targets"));
+ section.append(node("p","support-subtitle","Clock: "+(sla.sla_clock_mode==="business_minutes"?"Regional business minutes":"Calendar minutes (24/7)")));
+ const responseState=sla.first_response_met_at?"Met "+formatSlaDate(sla.first_response_met_at):sla.first_response_breached_at?"Breached "+formatSlaDate(sla.first_response_breached_at):"Due "+formatSlaDate(sla.first_response_due_at);
+ section.append(node("p","","First response: "+responseState));
+ const activePause=pauses.find(p=>!p.resumed_at);
+ let resolutionState;
+ if(sla.resolution_met_at)resolutionState="Met "+formatSlaDate(sla.resolution_met_at);
+ else if(sla.resolution_breached_at)resolutionState="Breached "+formatSlaDate(sla.resolution_breached_at);
+ else if(activePause)resolutionState="Paused — awaiting customer since "+formatSlaDate(activePause.started_at);
+ else resolutionState="Due "+formatSlaDate(sla.resolution_due_at);
+ section.append(node("p","","Resolution: "+resolutionState));
+ if(pauses.length){
+  const history=node("div","support-sla-summary__history");
+  history.append(node("strong","","Pause history"));
+  pauses.slice(0,5).forEach(p=>{
+   const duration=p.resumed_at?(Number(p.paused_seconds||0)/60).toFixed(1)+" minutes":"currently paused";
+   history.append(node("p","",formatSlaDate(p.started_at)+" · "+(p.resumed_at?"resumed "+formatSlaDate(p.resumed_at):"awaiting customer")+" · "+duration));
+  });
+  section.append(history);
+ }
+ wrap.append(section);
+}
 function renderDetail(ticket){
  detail.replaceChildren();const wrap=node("div","support-detail");
  wrap.append(node("p","admin-eyebrow","CASE "+ticket.ticket_reference),node("h3","",ticket.subject));
  const meta=node("div","support-detail__meta");
  [statusLabel(ticket.ticket_status),statusLabel(ticket.priority)+" priority",statusLabel(ticket.ticket_category),new Date(ticket.created_at).toLocaleString()].forEach(v=>meta.append(node("span","",v)));
  wrap.append(meta);
+ renderSlaSummary(wrap,ticket);
  if(ticket.customer_name)wrap.append(node("p","support-subtitle","Customer: "+ticket.customer_name));
  const thread=node("div","support-thread");
  (ticket.messages||[]).forEach(message=>{
