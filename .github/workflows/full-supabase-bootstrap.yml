@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
       - "tests/sql/081_audited_support_team_assignment_smoke.sql"
+      - "tests/sql/082_rule_driven_support_escalation_smoke.sql"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
@@ -228,13 +229,16 @@ jobs:
       - name: Verify audited support assignment and team scope boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/081_audited_support_team_assignment_smoke.sql
 
+      - name: Verify rule-driven support escalation and audit boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/082_rule_driven_support_escalation_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
           supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
           cat production-smoke.json
-          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true' production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true and .support_escalation_rls_ok == true and .support_escalation_private_ok == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()
