@@ -18,11 +18,15 @@ function postAuthDestination() {
 const destination = postAuthDestination();
 const signUpLink = document.querySelector('.auth-links a[href="/auth/signup.html"]');
 const signInLink = document.querySelector('.auth-links a[href="/auth/login.html"]');
+const forgotLink = document.querySelector('.auth-links a[href="/auth/forgot-password.html"]');
 if (signUpLink && destination !== "/customer/dashboard.html") {
   signUpLink.href = "/auth/signup.html?returnTo=" + encodeURIComponent(destination);
 }
 if (signInLink && destination !== "/customer/dashboard.html") {
   signInLink.href = "/auth/login.html?returnTo=" + encodeURIComponent(destination);
+}
+if (forgotLink && destination !== "/customer/dashboard.html") {
+  forgotLink.href = "/auth/forgot-password.html?returnTo=" + encodeURIComponent(destination);
 }
 
 if (passkeyButton) {
@@ -77,7 +81,9 @@ if (form) {
         if (data.session) globalThis.location.replace(destination);
         else announce("Your account request was received. Check your email to confirm your address before signing in.", "success");
       } else if (action === "forgot-password") {
-        const { error } = await requestPasswordReset(field("email"));
+        const resetPath = destination === "/customer/dashboard.html"
+          ? undefined : "/auth/reset-password.html?returnTo=" + encodeURIComponent(destination);
+        const { error } = await requestPasswordReset(field("email"), resetPath);
         if (error) throw error;
         announce("If an account matches that email, a password-reset link will be sent. Check your inbox.", "success");
       } else if (action === "reset-password") {
