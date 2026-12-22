@@ -280,3 +280,7 @@ verify_jwt = true
 # Authenticated, audited support team assignment and reassignment.
 [functions.admin-support-assignment]
 verify_jwt = true
+
+# Staff-authorised escalation through active regional support rules.
+[functions.admin-support-escalation]
+verify_jwt = true
