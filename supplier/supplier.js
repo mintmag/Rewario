@@ -37,7 +37,7 @@ async function loadWorkspace(){
    if(reference===null)return;
    const delivery=globalThis.prompt("Expected delivery date in YYYY-MM-DD (optional):","");
    if(delivery===null)return;
-   const expectedDeliveryAt=delivery.trim()?new Date(delivery.trim()+"T12:00:00.000Z").toISOString():null;
+   const dateText=delivery.trim();if(dateText&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)){announce("Enter the expected delivery date as YYYY-MM-DD.",true);return;}const dateValue=dateText?new Date(dateText+"T12:00:00.000Z"):null;if(dateValue&&Number.isNaN(dateValue.getTime())){announce("Enter a valid expected delivery date.",true);return;}const expectedDeliveryAt=dateValue?dateValue.toISOString():null;
    const key=acknowledgementKeys.get(order.id)||crypto.randomUUID();acknowledgementKeys.set(order.id,key);button.disabled=true;
    try{await request("supplier-procurement-acknowledge",{method:"POST",body:{supplierId:id,orderId:order.id,expectedUpdatedAt:order.updatedAt,idempotencyKey:key,supplierReference:reference.trim()||null,expectedDeliveryAt}});acknowledgementKeys.delete(order.id);announce("Purchase order acknowledged.");await loadWorkspace();}
    catch(e){announce(e.message,true);button.disabled=false;}
