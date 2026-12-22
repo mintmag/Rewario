@@ -10,16 +10,20 @@ function requireText(value, label) {
   return value.trim();
 }
 
-export async function signUp({ email, password, displayName }) {
+export async function signUp({ email, password, displayName, returnTo }) {
   const safeEmail = requireText(email, "Email").toLowerCase();
   const safePassword = requireText(password, "Password");
   const metadata = {};
   if (typeof displayName === "string" && displayName.trim()) metadata.display_name = displayName.trim().slice(0, 80);
+  const callback = new URL("/auth/callback.html", globalThis.location.origin);
+  if (returnTo === "/merchant/" || returnTo === "/supplier/") {
+    callback.searchParams.set("returnTo", returnTo);
+  }
   return getSupabaseClient().auth.signUp({
     email: safeEmail,
     password: safePassword,
     options: {
-      emailRedirectTo: new URL("/auth/callback.html", globalThis.location.origin).href,
+      emailRedirectTo: callback.href,
       ...(Object.keys(metadata).length ? { data: metadata } : {}),
     },
   });
