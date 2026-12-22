@@ -65,7 +65,7 @@ if (form) {
       if (action === "login") {
         const { error } = await signInWithPassword({ email: field("email"), password: field("password") });
         if (error) throw error;
-        globalThis.location.replace("/customer/dashboard.html");
+        globalThis.location.replace(destination);
       } else if (action === "signup") {
         const { data, error } = await signUp({
           email: field("email"),
@@ -74,7 +74,7 @@ if (form) {
           returnTo: destination,
         });
         if (error) throw error;
-        if (data.session) globalThis.location.replace("/customer/dashboard.html");
+        if (data.session) globalThis.location.replace(destination);
         else announce("Your account request was received. Check your email to confirm your address before signing in.", "success");
       } else if (action === "forgot-password") {
         const { error } = await requestPasswordReset(field("email"));
