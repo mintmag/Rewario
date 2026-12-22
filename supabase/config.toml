@@ -272,3 +272,7 @@ verify_jwt = true
 # Supplier owner/manager acknowledgement of their own purchase orders.
 [functions.supplier-procurement-acknowledge]
 verify_jwt = true
+
+# Staff-only audited support replies, private notes and case status/priority controls.
+[functions.admin-support-actions]
+verify_jwt = true
