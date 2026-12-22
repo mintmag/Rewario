@@ -284,3 +284,7 @@ verify_jwt = true
 # Staff-authorised escalation through active regional support rules.
 [functions.admin-support-escalation]
 verify_jwt = true
+
+# Super-admin-only audited support SLA policy management.
+[functions.admin-support-sla]
+verify_jwt = true
