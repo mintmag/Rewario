@@ -59,10 +59,10 @@ BEGIN
     (s.resolution_breached_at=v_now) AS resolution_breached
  )
  INSERT INTO public.support_ticket_events(
-  ticket_id,event_type,event_description,event_metadata,created_at
+  ticket_id,event_type,event_description,actor_user_id,event_metadata,created_at
  )
  SELECT u.ticket_id,x.event_type,x.description,
-  jsonb_build_object('detected_at',v_now,'detection_mode','manual_super_admin_sweep'),v_now
+  p_actor_user_id,jsonb_build_object('detected_at',v_now,'detection_mode','manual_super_admin_sweep'),v_now
  FROM updated u
  CROSS JOIN LATERAL (VALUES
   (u.response_breached,'sla_first_response_breached','First-response SLA deadline was exceeded.'),
