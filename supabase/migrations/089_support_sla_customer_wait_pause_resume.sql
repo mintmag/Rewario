@@ -157,7 +157,7 @@ AS $$
 DECLARE
   v_sla public.support_ticket_sla%ROWTYPE;
   v_pause public.support_ticket_sla_pauses%ROWTYPE;
-  v_now TIMESTAMPTZ := COALESCE(NEW.updated_at,pg_catalog.now());
+  v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
   v_elapsed_seconds BIGINT;
   v_business_seconds BIGINT;
   v_remaining_business_seconds BIGINT;
