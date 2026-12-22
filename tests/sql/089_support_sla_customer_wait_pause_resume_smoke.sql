@@ -4,9 +4,14 @@ DECLARE
   v_region_id UUID := gen_random_uuid();
   v_policy_id UUID := gen_random_uuid();
   v_ticket_id UUID := gen_random_uuid();
+  v_business_policy_id UUID := gen_random_uuid();
+  v_business_ticket_id UUID := gen_random_uuid();
   v_created_at TIMESTAMPTZ := pg_catalog.now()-INTERVAL '2 hours';
   v_original_due TIMESTAMPTZ;
   v_first_due TIMESTAMPTZ;
+  v_business_due TIMESTAMPTZ;
+  v_business_first_due TIMESTAMPTZ;
+  v_business_seconds BIGINT;
   v_pause public.support_ticket_sla_pauses%ROWTYPE;
   v_sla public.support_ticket_sla%ROWTYPE;
 BEGIN
@@ -18,10 +23,18 @@ BEGIN
     'Africa/Lagos',TRUE,'active'
   );
   INSERT INTO public.regional_support_hours(
-    regional_setting_id,day_of_week,is_open,opens_at,closes_at,timezone_name
+    regional_setting_id,day_of_week,is_open,opens_at,closes_at,timezone_name,break_starts_at,break_ends_at
   )
-  SELECT v_region_id,d,TRUE,'00:00','23:59','Africa/Lagos'
+  SELECT v_region_id,d,TRUE,'09:00','17:00','Africa/Lagos','12:00','13:00'
   FROM generate_series(0,6) d;
+
+  SELECT private.support_sla_business_seconds_between(
+    '2026-12-21 11:00:00+01'::TIMESTAMPTZ,
+    '2026-12-21 14:00:00+01'::TIMESTAMPTZ,v_region_id
+  ) INTO v_business_seconds;
+  IF v_business_seconds<>7200 THEN
+    RAISE EXCEPTION 'Business-time accounting must subtract the regional lunch break; expected 7200 seconds, received %.',v_business_seconds;
+  END IF;
 
   INSERT INTO public.support_sla_policies(
     id,policy_code,policy_name,country_code,state_code,ticket_category,
@@ -80,11 +93,55 @@ BEGIN
     RAISE EXCEPTION 'SLA pause/resume history events were not recorded.';
   END IF;
 
-  DELETE FROM public.support_ticket_events WHERE ticket_id=v_ticket_id;
-  DELETE FROM public.support_ticket_sla_pauses WHERE ticket_id=v_ticket_id;
-  DELETE FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
-  DELETE FROM public.support_tickets WHERE id=v_ticket_id;
-  DELETE FROM public.support_sla_policies WHERE id=v_policy_id;
+
+  INSERT INTO public.support_sla_policies(
+    id,policy_code,policy_name,country_code,state_code,ticket_category,
+    first_response_minutes,resolution_minutes,sla_clock_mode,is_active
+  ) VALUES (
+    v_business_policy_id,'sla-business-pause-'||pg_catalog.substr(v_business_policy_id::TEXT,1,8),
+    'Business-minute pause policy','NG','PAUSE-TEST','mobility',30,240,'business_minutes',TRUE
+  );
+
+  INSERT INTO public.support_tickets(
+    id,ticket_reference,country_code,state_code,regional_setting_id,
+    ticket_category,subject,initial_message,priority,ticket_status,created_at,updated_at
+  ) VALUES (
+    v_business_ticket_id,'SLA-BUSINESS-PAUSE-'||pg_catalog.substr(v_business_ticket_id::TEXT,1,8),
+    'NG','PAUSE-TEST',v_region_id,'mobility','Business SLA pause smoke test',
+    'Verify regional working-time pause/resume.','normal','open',v_created_at,v_created_at
+  );
+
+  SELECT resolution_due_at,first_response_due_at INTO v_business_due,v_business_first_due
+  FROM public.support_ticket_sla WHERE ticket_id=v_business_ticket_id;
+  IF v_business_due IS NULL OR v_business_first_due IS NULL THEN
+    RAISE EXCEPTION 'Business-minute ticket SLA snapshot missing.';
+  END IF;
+
+  UPDATE public.support_tickets SET ticket_status='waiting_for_customer',updated_at=pg_catalog.now()
+  WHERE id=v_business_ticket_id;
+  SELECT * INTO v_pause FROM public.support_ticket_sla_pauses
+  WHERE ticket_id=v_business_ticket_id AND resumed_at IS NULL;
+  IF NOT FOUND OR v_pause.clock_mode<>'business_minutes' THEN
+    RAISE EXCEPTION 'Business-minute customer waiting did not create a regional SLA pause.';
+  END IF;
+
+  UPDATE public.support_tickets SET ticket_status='in_progress',updated_at=pg_catalog.now()
+  WHERE id=v_business_ticket_id;
+  SELECT * INTO v_pause FROM public.support_ticket_sla_pauses
+  WHERE ticket_id=v_business_ticket_id ORDER BY started_at DESC LIMIT 1;
+  SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_business_ticket_id;
+  IF v_pause.resumed_at IS NULL OR v_pause.paused_business_seconds IS NULL
+     OR v_sla.sla_clock_mode<>'business_minutes'
+     OR v_sla.resolution_due_at='infinity'::TIMESTAMPTZ
+     OR v_sla.first_response_due_at IS DISTINCT FROM v_business_first_due THEN
+    RAISE EXCEPTION 'Business-minute SLA did not resume with its regional working-time snapshot.';
+  END IF;
+
+  DELETE FROM public.support_ticket_events WHERE ticket_id IN (v_ticket_id,v_business_ticket_id);
+  DELETE FROM public.support_ticket_sla_pauses WHERE ticket_id IN (v_ticket_id,v_business_ticket_id);
+  DELETE FROM public.support_ticket_sla WHERE ticket_id IN (v_ticket_id,v_business_ticket_id);
+  DELETE FROM public.support_tickets WHERE id IN (v_ticket_id,v_business_ticket_id);
+  DELETE FROM public.support_sla_policies WHERE id IN (v_policy_id,v_business_policy_id);
   DELETE FROM public.regional_support_hours WHERE regional_setting_id=v_region_id;
   DELETE FROM public.regional_operating_settings WHERE id=v_region_id;
 END $$;
