@@ -22,5 +22,11 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.supplier_activity_events'::regclass AND conname='supplier_activity_events_event_type_check') THEN
   RAISE EXCEPTION 'Supplier activity event contract is missing';
  END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.supplier_activity_events'::regclass AND conname='supplier_activity_events_event_type_check' AND pg_get_constraintdef(oid) LIKE '%verification_evidence_uploaded%' AND pg_get_constraintdef(oid) LIKE '%agreement_expired%' AND pg_get_constraintdef(oid) LIKE '%procurement_order_acknowledged%') THEN
+  RAISE EXCEPTION 'Supplier procurement migration must preserve earlier evidence and agreement activity events';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.supplier_activity_events'::regclass AND conname='supplier_activity_events_target_type_check' AND pg_get_constraintdef(oid) LIKE '%verification_evidence%' AND pg_get_constraintdef(oid) LIKE '%procurement_order%') THEN
+  RAISE EXCEPTION 'Supplier procurement migration must preserve evidence target types';
+ END IF;
  RAISE NOTICE 'Stage 9.5.185 supplier procurement acknowledgement smoke passed.';
 END $$;
