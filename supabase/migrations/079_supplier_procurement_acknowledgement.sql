@@ -8,9 +8,11 @@ ALTER TABLE public.supplier_activity_events
   ADD CONSTRAINT supplier_activity_events_event_type_check
   CHECK (event_type IN (
     'supplier_created','verification_case_opened','verification_submitted','verification_decided',
-    'agreement_issued','agreement_signed','supplier_activated','supplier_suspended','supplier_terminated',
+    'agreement_issued','agreement_signed','agreement_expired','agreement_terminated',
+    'supplier_activated','supplier_suspended','supplier_terminated',
     'member_invited','member_joined','member_revoked','offer_submitted','offer_updated','offer_reviewed',
     'product_submitted','product_reviewed','catalogue_imported','catalogue_sync',
+    'verification_evidence_uploaded','verification_evidence_reviewed',
     'procurement_order_acknowledged'
   ));
 
@@ -18,7 +20,7 @@ ALTER TABLE public.supplier_activity_events
   DROP CONSTRAINT IF EXISTS supplier_activity_events_target_type_check;
 ALTER TABLE public.supplier_activity_events
   ADD CONSTRAINT supplier_activity_events_target_type_check
-  CHECK (target_type IN ('supplier','verification_case','agreement','member','offer','product','import_batch','sync_event','procurement_order'));
+  CHECK (target_type IN ('supplier','verification_case','agreement','member','offer','product','import_batch','sync_event','verification_evidence','procurement_order'));
 
 CREATE TABLE IF NOT EXISTS public.supplier_procurement_action_requests (
   idempotency_key UUID PRIMARY KEY,
