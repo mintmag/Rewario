@@ -8,7 +8,7 @@ import { badRequestResponse, successResponse } from "../_shared/response.ts";
 const POLICY: RateLimitPolicy = { name: "admin-support-sla", limit: 30, windowSeconds: 900 };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE=/^[a-f0-9]{64}$/;
-const CATEGORIES=["account","payments","airtime_data","bill_payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","corporate_gifting","technical","complaint","suggestion","other"];
+const CATEGORIES=["account","payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","technical","complaint","suggestion","other"];
 const PRIORITIES=["low","normal","high","urgent","critical"];
 async function hashPayload(value:unknown){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 const forbidden=(requestId:string)=>new Response(JSON.stringify({success:false,message:"Only the global Super Admin can manage support SLA policies.",request_id:requestId}),{status:403,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
