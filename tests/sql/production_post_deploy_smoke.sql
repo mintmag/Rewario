@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 77 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 78 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -47,4 +47,14 @@ SELECT
     SELECT count(*) = 3 FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relname IN ('pricing_rule_change_requests','pricing_rule_versions','pricing_rule_revision_requests') AND c.relrowsecurity
-  ) AS pricing_governance_rls_ok;
+  ) AS pricing_governance_rls_ok,
+  (
+    SELECT count(*) = 1
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relname = 'vtu_transactions'
+      AND c.relrowsecurity = TRUE
+  ) AS vtu_transaction_rls_ok,
+  NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
+    AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
+    AS vtu_transaction_private_ok;
