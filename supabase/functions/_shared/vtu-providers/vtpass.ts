@@ -77,7 +77,7 @@ function safeResult(payload, requestId) {
 export function createVtpassAdapter(options = {}) {
   const fetcher = options.fetcher ?? fetch;
   const environment = options.environment ?? (readEnv("VTPASS_ENVIRONMENT") || "sandbox");
-  const baseUrl = options.baseUrl ?? (environment === "sandbox" ? SANDBOX_BASE_URL : "");
+  const baseUrl = options.baseUrl ?? (readEnv("VTPASS_BASE_URL") || (environment === "sandbox" ? SANDBOX_BASE_URL : ""));
   const apiKey = options.apiKey ?? readEnv("VTPASS_API_KEY");
   const publicKey = options.publicKey ?? readEnv("VTPASS_PUBLIC_KEY");
   const secretKey = options.secretKey ?? readEnv("VTPASS_SECRET_KEY");
