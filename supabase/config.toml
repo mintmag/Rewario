@@ -263,3 +263,8 @@ verify_jwt = true
 # Authenticated delivery operations monitoring; the endpoint enforces manage_delivery.
 [functions.admin-delivery-operations]
 verify_jwt = true
+
+
+# VTU purchase reconciliation is read-only and restricted to the global super-admin role.
+[functions.admin-vtu-reconciliation]
+verify_jwt = true
