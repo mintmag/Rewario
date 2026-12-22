@@ -1,0 +1,107 @@
+import { getRuntimeConfig } from "/js/config.js";
+import { getSupabaseClient } from "/js/supabase.js";
+
+const config=getRuntimeConfig(),client=getSupabaseClient();
+const status=document.querySelector("#merchant-status"),identity=document.querySelector("#merchant-identity");
+const invitationPanel=document.querySelector("#merchant-invitation-panel"),invitationForm=document.querySelector("#merchant-invitation-form");
+const workspace=document.querySelector("#merchant-workspace"),accountSelect=document.querySelector("#merchant-account-select");
+const storeRows=document.querySelector("#merchant-store-rows"),listingRows=document.querySelector("#merchant-listing-rows");
+const storeForm=document.querySelector("#merchant-store-form"),listingForm=document.querySelector("#merchant-listing-form");
+const stateSelect=document.querySelector("#store-state"),citySelect=document.querySelector("#store-city");
+let token="",memberships=[],merchantId="",workspaceData=null,submissionOptions=null;
+
+function announce(message,error=false){status.textContent=message;status.dataset.kind=error?"error":"info";}
+function el(tag,text,cls){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item;}
+function uuid(){return crypto.randomUUID();}
+async function request(path,{method="GET",body,idem=false}={}){
+ const url=new URL("/functions/v1/"+path,config.supabaseUrl);
+ if(method==="GET"&&body)for(const [k,v] of Object.entries(body))url.searchParams.set(k,String(v));
+ const headers={Authorization:"Bearer "+token,Accept:"application/json"};
+ if(body&&method!=="GET")headers["Content-Type"]="application/json";
+ if(idem)headers["Idempotency-Key"]=uuid();
+ const response=await fetch(url.href,{method,headers,...(body&&method!=="GET"?{body:JSON.stringify(body)}:{}),cache:"no-store",credentials:"omit",redirect:"error"});
+ let payload;try{payload=await response.json()}catch{throw new Error("The merchant service returned an unreadable response.");}
+ if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"The request could not be completed.");
+ return payload.data;
+}
+function renderRows(root,items,empty,render){
+ root.replaceChildren();if(!items.length){root.append(el("tr"));const td=el("td",empty);td.colSpan=5;root.lastChild.append(td);return;}
+ for(const item of items)root.append(render(item));
+}
+function statusCell(value){const td=el("td"),pill=el("span",String(value||"unknown").replaceAll("_"," "),"merchant-state");pill.dataset.state=value||"unknown";td.append(pill);return td;}
+async function loadAccounts(){
+ const data=await request("merchant-portal-access");memberships=data.memberships||[];
+ accountSelect.replaceChildren();
+ for(const m of memberships){const option=new Option((data.merchants||[]).find(x=>x.id===m.merchant_id)?.public_display_name||m.merchant_id,m.merchant_id);accountSelect.add(option);}
+ invitationPanel.hidden=memberships.length>0;
+ if(memberships.length){merchantId=memberships[0].merchant_id;accountSelect.value=merchantId;await loadWorkspace();}
+ else announce("No active merchant account is linked to this sign-in. Accept an invitation to continue.");
+}
+async function loadWorkspace(){
+ merchantId=accountSelect.value;if(!merchantId)return;
+ announce("Loading your merchant workspace…");workspace.hidden=true;
+ const [data,options]=await Promise.all([
+  request("merchant-portal-access",{body:{merchantId}}),
+  request("merchant-portal-submissions",{body:{merchantId}})
+ ]);
+ workspaceData=data;submissionOptions=options;
+ document.querySelector("#merchant-name").textContent=data.merchant.public_display_name;
+ document.querySelector("#merchant-reference").textContent=data.merchant.merchant_reference+" · "+data.membership.member_role.replaceAll("_"," ");
+ const summary=document.querySelector("#merchant-summary");summary.replaceChildren();
+ for(const [label,value] of [["Verification",data.merchant.verification_status],["Agreement",data.merchant.agreement_status],["Account",data.merchant.merchant_status]])summary.append(el("span",label+": "+String(value).replaceAll("_"," ")));
+ document.querySelector("#merchant-store-count").textContent=String(data.stores.length);
+ document.querySelector("#merchant-listing-count").textContent=String(data.listings.length);
+ const cityMap=new Map(data.cities.map(x=>[x.id,x.name]));
+ renderRows(storeRows,data.stores,"No stores have been submitted yet.",store=>{
+  const tr=el("tr");const name=el("td",store.store_name);name.append(el("small"," "+store.store_reference));tr.append(name,el("td",cityMap.get(store.city_id)||"Location pending"),statusCell(store.store_status));return tr;
+ });
+ const storeMap=new Map(data.stores.map(x=>[x.id,x.store_name])),productMap=new Map(data.products.map(x=>[x.id,x.product_name]));
+ renderRows(listingRows,data.listings,"No product listings have been submitted yet.",listing=>{
+  const tr=el("tr");tr.append(el("td",productMap.get(listing.product_id)||"Product"),el("td",storeMap.get(listing.store_id)||"Store"),el("td",new Intl.NumberFormat("en-NG",{style:"currency",currency:listing.currency_code||"NGN"}).format(Number(listing.retail_price_minor)/100)),el("td",String(listing.availability_status).replaceAll("_"," ")),statusCell(listing.listing_status));return tr;
+ });
+ storeForm.hidden=!data.capabilities.manageStores;listingForm.hidden=!data.capabilities.editCatalogue;
+ await loadSubmissionOptions();
+ workspace.hidden=false;announce("Your merchant workspace is ready.");
+}
+async function loadSubmissionOptions(){
+ const states=submissionOptions.states||[];stateSelect.replaceChildren(new Option("Choose state",""));
+ for(const s of states)stateSelect.add(new Option(s.name,s.id));
+ citySelect.replaceChildren(new Option("Choose city",""));citySelect.disabled=true;
+ const storeChoice=document.querySelector("#listing-store");storeChoice.replaceChildren();
+ for(const s of workspaceData.stores)storeChoice.add(new Option(s.store_name,s.id));
+ const productChoice=document.querySelector("#listing-product");productChoice.replaceChildren();
+ for(const p of submissionOptions.products||[])productChoice.add(new Option(p.product_name,p.id));
+}
+stateSelect.addEventListener("change",async()=>{
+ citySelect.disabled=true;citySelect.replaceChildren(new Option("Loading cities…",""));
+ try{const data=await request("merchant-portal-submissions",{body:{merchantId,stateId:stateSelect.value}});citySelect.replaceChildren(new Option("Choose city",""));for(const c of data.cities||[])citySelect.add(new Option(c.name,c.id));citySelect.disabled=false;}
+ catch(e){citySelect.replaceChildren(new Option("Cities unavailable",""));announce(e.message,true);}
+});
+storeForm.addEventListener("submit",async event=>{
+ event.preventDefault();const button=storeForm.querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  await request("merchant-portal-submissions",{method:"POST",idem:true,body:{action:"store_create",merchantId,storeReference:document.querySelector("#store-reference").value,storeName:document.querySelector("#store-name").value,addressLine1:document.querySelector("#store-address").value,cityId:citySelect.value,publicPhone:document.querySelector("#store-phone").value||null}});
+  storeForm.reset();await loadWorkspace();announce("Your store details have been submitted for review.");
+ }catch(e){announce(e.message,true);}finally{button.disabled=false;}
+});
+listingForm.addEventListener("submit",async event=>{
+ event.preventDefault();const button=listingForm.querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  const modes=[...listingForm.querySelectorAll('input[name="fulfilment"]:checked')].map(x=>x.value);
+  const price=Number(document.querySelector("#listing-price").value);
+  if(!Number.isFinite(price)||price<=0||price>90071992547409.91)throw new Error("Enter a valid retail price.");
+  await request("merchant-portal-submissions",{method:"POST",idem:true,body:{action:"listing_create",merchantId,storeId:document.querySelector("#listing-store").value,productId:document.querySelector("#listing-product").value,retailPriceMinor:Math.round(price*100),availabilityStatus:document.querySelector("#listing-availability").value,fulfilmentModes:modes,giftOrderSupported:document.querySelector("#listing-gift").checked}});
+  listingForm.reset();await loadWorkspace();announce("Your product listing has been submitted for review.");
+ }catch(e){announce(e.message,true);}finally{button.disabled=false;}
+});
+invitationForm.addEventListener("submit",async event=>{
+ event.preventDefault();const button=invitationForm.querySelector('button[type="submit"]');button.disabled=true;
+ try{await request("merchant-portal-access",{method:"POST",body:{invitationToken:document.querySelector("#merchant-invitation-token").value.trim()}});invitationForm.reset();await loadAccounts();announce("Your merchant invitation has been accepted.");}
+ catch(e){announce(e.message,true);}finally{button.disabled=false;}
+});
+accountSelect.addEventListener("change",()=>void loadWorkspace().catch(e=>announce(e.message,true)));
+document.querySelector("#merchant-sign-out").addEventListener("click",async()=>{const button=document.querySelector("#merchant-sign-out");button.disabled=true;try{await client.auth.signOut();globalThis.location.assign("/auth/login.html");}catch{announce("Sign out could not be confirmed.",true);button.disabled=false;}});
+try{
+ const {data,error}=await client.auth.getUser();if(error||!data?.user)globalThis.location.replace("/auth/login.html");
+ else{identity.textContent=data.user.email||"Merchant account";document.querySelector("#merchant-sign-out").hidden=false;const session=await client.auth.getSession();token=session.data?.session?.access_token||"";if(!token)throw new Error("Your session has expired. Sign in again.");await loadAccounts();}
+}catch(e){announce(e.message||"Your merchant workspace could not be opened.",true);}
