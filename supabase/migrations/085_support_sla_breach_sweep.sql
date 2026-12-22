@@ -1,6 +1,16 @@
 -- Stage 9.5.191 — Audited manual support SLA breach detection sweep.
 BEGIN;
 
+ALTER TABLE public.support_ticket_events
+ DROP CONSTRAINT IF EXISTS support_ticket_events_event_type_check;
+ALTER TABLE public.support_ticket_events
+ ADD CONSTRAINT support_ticket_events_event_type_check CHECK (event_type IN (
+  'ticket_created','ticket_assigned','ticket_reassigned','status_changed',
+  'priority_changed','customer_replied','agent_replied','internal_note_added',
+  'escalated','resolved','closed','reopened','rating_submitted','other',
+  'sla_first_response_breached','sla_resolution_breached'
+ ));
+
 CREATE OR REPLACE FUNCTION public.admin_support_sla_breach_sweep_atomic(
  p_actor_user_id UUID,
  p_request_id TEXT DEFAULT NULL
