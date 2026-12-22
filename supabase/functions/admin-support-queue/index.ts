@@ -135,7 +135,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
   return successResponse({
     tickets: tickets.map((ticket: { id: string }) => ({ ...ticket, messages: byTicket.get(ticket.id) ?? [] })),
-    permissions: { can_manage: permissions.has("manage_support_tickets") || hasGlobalRole },
+    permissions: { can_manage: permissions.has("manage_support_tickets") || hasGlobalRole || assignableTeams.length > 0 },
     assignableTeams,
     pagination: { limit, returned: tickets.length },
   }, "Authorised support queue loaded.", { requestId: context.requestId, cacheControl: "no-store" });
