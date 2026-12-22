@@ -8,6 +8,10 @@ import { badRequestResponse, successResponse } from "../_shared/response.ts";
 const POLICY: RateLimitPolicy = { name: "admin-support-actions", limit: 30, windowSeconds: 900 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+function containsSensitiveSecret(value: string): boolean {
+  return /\\b(?:password|passcode|one[- ]time password|otp|cvv|cvc|security code|gift reveal pin|redemption secret)\\s*[:=]/i.test(value)
+    || /\\b(?:card number|credit card|debit card)\\s*[:=]/i.test(value);
+}
 async function hashPayload(value: unknown): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -45,11 +49,12 @@ const handler = createEdgeHandler(async (request, context) => {
       !["public_reply","internal_note","status","priority"].includes(actionType) ||
       (["public_reply","internal_note"].includes(actionType) && (!message || message.length<2 || message.length>4000)) ||
       (!["public_reply","internal_note"].includes(actionType) && message!==null) ||
+      (message!==null && containsSensitiveSecret(message)) ||
       (actionType==="status" && !["open","assigned","in_progress","waiting_for_customer","waiting_for_internal_team","resolved","closed","reopened"].includes(status||"")) ||
       (actionType!=="status" && status!==null) ||
       (actionType==="priority" && !["low","normal","high","urgent","critical"].includes(priority||"")) ||
       (actionType!=="priority" && priority!==null)) {
-    return badRequestResponse("Check the case action and its details.", { requestId: context.requestId });
+    return badRequestResponse("Check the case action and its details. Do not include passwords, one-time codes, card security codes, gift reveal PINs or redemption secrets.", { requestId: context.requestId });
   }
 
   const canonical = { ticketId, expectedUpdatedAt, actionType, message, status, priority };
