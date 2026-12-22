@@ -31,11 +31,11 @@ Deno.test("payment route declares Paystack primary and Flutterwave backup", () =
 
 Deno.test("VTU registry identifies sandbox candidates without activating either provider", () => {
   const vtu = getProviderStatus("vtu");
-  assert(vtu.primary === "vtu_ng", "VTU.ng should be the first sandbox integration candidate.");
-  assert(vtu.backup === "paybeta", "Paybeta should remain a secondary evaluation candidate.");
+  assert(vtu.primary === "vtpass", "VTpass should be the primary VTU integration.");
+  assert(vtu.backup === "vtu_ng", "VTU.ng should remain the secondary evaluation candidate.");
   assert(vtu.enabled === false, "VTU provider routing must remain disabled.");
-  assert(vtu.requiredConfiguration.includes("VTU_NG_SANDBOX_SECRET_KEY"), "VTU sandbox key must remain a server-side placeholder.");
-  assert(vtu.requiredConfiguration.includes("VTU_NG_WEBHOOK_SECRET"), "VTU webhook secret must remain a server-side placeholder.");
+  assert(vtu.requiredConfiguration.includes("VTPASS_API_KEY"), "VTpass API key must remain a server-side placeholder.");
+  assert(vtu.requiredConfiguration.includes("VTPASS_SECRET_KEY"), "VTpass secret key must remain a server-side placeholder.");
 });
 
 Deno.test("Paystack configuration remains unset placeholders", () => {
