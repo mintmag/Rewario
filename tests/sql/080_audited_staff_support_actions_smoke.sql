@@ -30,9 +30,9 @@ BEGIN
      OR NOT has_function_privilege('service_role',v_rpc,'EXECUTE') THEN
     RAISE EXCEPTION 'Support action RPC execution grants are unsafe';
   END IF;
-  IF NOT has_table_privilege('service_role','public.audit_logs','INSERT')
-     OR NOT has_table_privilege('service_role','public.administrative_activity_logs','INSERT') THEN
-    RAISE EXCEPTION 'Support action audit targets are unavailable to trusted backend';
+  IF has_table_privilege('service_role','public.audit_logs','INSERT')
+     OR has_table_privilege('service_role','public.administrative_activity_logs','INSERT') THEN
+    RAISE EXCEPTION 'Support audit records must be appended only through controlled security-definer functions';
   END IF;
   RAISE NOTICE 'Stage 9.5.186 staff support action smoke passed.';
 END $$;
