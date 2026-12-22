@@ -29,10 +29,9 @@ CREATE TABLE IF NOT EXISTS public.support_sla_policies (
   CONSTRAINT support_sla_policy_name_valid CHECK (length(btrim(policy_name)) BETWEEN 3 AND 120),
   CONSTRAINT support_sla_policy_category_valid CHECK (
     ticket_category IS NULL OR ticket_category IN (
-      'account','payments','airtime_data','bill_payments','digital_gifts',
-      'physical_surprises','marketplace','delivery','rewards','referrals',
-      'travel','mobility','merchant','partner','corporate_gifting',
-      'technical','complaint','suggestion','other'
+      'account','payments','digital_gifts','physical_surprises','marketplace',
+      'delivery','rewards','referrals','travel','mobility','merchant',
+      'partner','technical','complaint','suggestion','other'
     )
   )
 );
