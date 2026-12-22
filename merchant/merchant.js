@@ -24,8 +24,8 @@ async function request(path,{method="GET",body,idem=false}={}){
  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"The request could not be completed.");
  return payload.data;
 }
-function renderRows(root,items,empty,render){
- root.replaceChildren();if(!items.length){root.append(el("tr"));const td=el("td",empty);td.colSpan=5;root.lastChild.append(td);return;}
+function renderRows(root,items,empty,render,colSpan=5){
+ root.replaceChildren();if(!items.length){const tr=el("tr");const td=el("td",empty);td.colSpan=colSpan;tr.append(td);root.append(tr);return;}
  for(const item of items)root.append(render(item));
 }
 function statusCell(value){const td=el("td"),pill=el("span",String(value||"unknown").replaceAll("_"," "),"merchant-state");pill.dataset.state=value||"unknown";td.append(pill);return td;}
@@ -54,7 +54,7 @@ async function loadWorkspace(){
  const cityMap=new Map(data.cities.map(x=>[x.id,x.name]));
  renderRows(storeRows,data.stores,"No stores have been submitted yet.",store=>{
   const tr=el("tr");const name=el("td",store.store_name);name.append(el("small"," "+store.store_reference));tr.append(name,el("td",cityMap.get(store.city_id)||"Location pending"),statusCell(store.store_status));return tr;
- });
+ },3);
  const storeMap=new Map(data.stores.map(x=>[x.id,x.store_name])),productMap=new Map(data.products.map(x=>[x.id,x.product_name]));
  renderRows(listingRows,data.listings,"No product listings have been submitted yet.",listing=>{
   const tr=el("tr");tr.append(el("td",productMap.get(listing.product_id)||"Product"),el("td",storeMap.get(listing.store_id)||"Store"),el("td",new Intl.NumberFormat("en-NG",{style:"currency",currency:listing.currency_code||"NGN"}).format(Number(listing.retail_price_minor)/100)),el("td",String(listing.availability_status).replaceAll("_"," ")),statusCell(listing.listing_status));return tr;
