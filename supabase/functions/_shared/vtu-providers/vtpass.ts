@@ -6,7 +6,6 @@
  * a timeout: re-query its original request_id first.
  */
 const SANDBOX_BASE_URL = "https://sandbox.vtpass.com/api";
-const LIVE_BASE_URL = "https://vtpass.com/api";
 const NETWORKS = Object.freeze({
   mtn: { airtime: "mtn", data: "mtn-data" },
   airtel: { airtime: "airtel", data: "airtel-data" },
