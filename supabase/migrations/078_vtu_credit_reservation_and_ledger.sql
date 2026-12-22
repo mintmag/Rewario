@@ -173,8 +173,11 @@ BEGIN
     RAISE EXCEPTION 'A terminal VTU transaction cannot be overwritten.';
   END IF;
 
-  IF v_tx.status = 'failed' AND p_provider_status <> 'failed' THEN
-    RAISE EXCEPTION 'A failed VTU transaction cannot be reopened.';
+  IF v_tx.status NOT IN ('reserved','processing','unknown') THEN
+    RAISE EXCEPTION 'VTU transaction is not eligible for provider reconciliation.';
+  END IF;
+  IF v_tx.status = 'reserved' AND p_provider_status NOT IN ('processing','succeeded','failed','unknown') THEN
+    RAISE EXCEPTION 'Invalid provider outcome for a reserved VTU transaction.';
   END IF;
 
   v_next := p_provider_status;
