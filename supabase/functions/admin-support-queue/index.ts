@@ -125,7 +125,9 @@ const handler = createEdgeHandler(async (request, context) => {
         .in("ticket_id", ids).order("started_at", { ascending: false }).limit(500),
     ]);
     if (slaResult.error || pauseResult.error) throw new Error("Support SLA details could not be loaded.");
-    slaByTicket = new Map((slaResult.data ?? []).map((item: Record<string, unknown>) => [String(item.ticket_id), item]));
+    slaByTicket = new Map<string, Record<string, unknown>>(
+      (slaResult.data ?? []).map((item: Record<string, unknown>) => [String(item.ticket_id), item] as [string, Record<string, unknown>])
+    );
     for (const pause of pauseResult.data ?? []) {
       const id = String(pause.ticket_id);
       const list = pausesByTicket.get(id) ?? [];
