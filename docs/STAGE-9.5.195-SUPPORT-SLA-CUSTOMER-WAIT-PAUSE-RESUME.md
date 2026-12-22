@@ -8,7 +8,7 @@
 - The pause begins only when the resolution SLA is still open and its deadline has not already passed.
 - Leaving `waiting_for_customer` closes the pause and resumes the resolution deadline.
 - Calendar-minute policies extend by elapsed pause time.
-- Business-minute policies preserve the remaining working time using the ticket's regional schedule, break and holiday overrides. The remaining working time is rounded up to the nearest whole minute because policy durations are configured in whole minutes.
+- Business-minute policies preserve the remaining working time using the ticket's regional schedule, break and holiday overrides. The remaining working time is rounded up to the nearest whole minute because policy durations are configured in whole minutes. If a region is retired while a case is paused, resume remains available and uses a conservative elapsed-time extension rather than blocking the ticket status change.
 - A deadline that was already due before the pause is not rescued by moving the ticket into a waiting state.
 - Pause history is private, RLS-enabled, and records start, resume, clock mode and elapsed durations.
 
