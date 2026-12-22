@@ -65,6 +65,16 @@ BEGIN
   END IF;
 
   SELECT * INTO v_ticket FROM public.support_tickets WHERE id=p_ticket_id FOR UPDATE;
+  IF NOT private.audit_payload_is_safe(jsonb_build_object(
+    'scope',jsonb_build_object('team_id',v_ticket.assigned_team_id),
+    'before',jsonb_build_object('status',v_ticket.ticket_status,'priority',v_ticket.priority),
+    'after',jsonb_build_object('status',v_ticket.ticket_status,'priority',v_ticket.priority),
+    'metadata',jsonb_build_object('action_type',p_action_type,'request_id',p_request_id)
+  )) THEN
+    RAISE EXCEPTION 'Support audit payload contains prohibited sensitive data.';
+  END IF;
+
+
   IF NOT FOUND THEN RAISE EXCEPTION 'Support case not found.' USING ERRCODE='P0002'; END IF;
   SELECT EXISTS(
     SELECT 1 FROM public.user_roles
