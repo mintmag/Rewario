@@ -178,7 +178,7 @@ const slaFields={
  id:document.getElementById("sla-policy-id"),code:document.getElementById("sla-code"),name:document.getElementById("sla-name"),
  country:document.getElementById("sla-country"),state:document.getElementById("sla-state"),city:document.getElementById("sla-city"),
  category:document.getElementById("sla-category"),priority:document.getElementById("sla-priority"),
- first:document.getElementById("sla-first"),resolution:document.getElementById("sla-resolution"),active:document.getElementById("sla-active")
+ first:document.getElementById("sla-first"),resolution:document.getElementById("sla-resolution"),clockMode:document.getElementById("sla-clock-mode"),active:document.getElementById("sla-active")
 };
 const slaCategories=["account","payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","technical","complaint","suggestion","other"];
 let slaPolicies=[];
@@ -192,12 +192,12 @@ async function slaRequest(method="GET",body){
  if(!response.ok||payload?.success!==true){const e=new Error(payload?.message||"Support SLA policies are unavailable.");e.status=response.status;throw e;}
  return payload.data;
 }
-function resetSlaForm(){slaForm.reset();slaFields.id.value="";slaFields.first.value="30";slaFields.resolution.value="1440";slaForm.hidden=true;}
+function resetSlaForm(){slaForm.reset();slaFields.id.value="";slaFields.first.value="30";slaFields.resolution.value="1440";slaFields.clockMode.value="calendar_minutes";slaForm.hidden=true;}
 function editSlaPolicy(policy){
  slaFields.id.value=policy.id;slaFields.code.value=policy.policy_code;slaFields.name.value=policy.policy_name;
  slaFields.country.value=policy.country_code||"";slaFields.state.value=policy.state_code||"";slaFields.city.value=policy.city_code||"";
  slaFields.category.value=policy.ticket_category||"";slaFields.priority.value=policy.minimum_priority||"";
- slaFields.first.value=policy.first_response_minutes;slaFields.resolution.value=policy.resolution_minutes;slaFields.active.checked=policy.is_active===true;
+ slaFields.first.value=policy.first_response_minutes;slaFields.resolution.value=policy.resolution_minutes;slaFields.clockMode.value=policy.sla_clock_mode||"calendar_minutes";slaFields.active.checked=policy.is_active===true;
  slaForm.hidden=false;slaForm.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderSlaPolicies(){
@@ -208,6 +208,7 @@ function renderSlaPolicies(){
   const title=node("div","sla-policy-card__title");title.append(node("strong","",policy.policy_name),node("span",policy.is_active?"sla-state sla-state--active":"sla-state",policy.is_active?"Active":"Inactive"));
   card.append(title,node("p","",policy.policy_code+" · "+[policy.city_code,policy.state_code,policy.country_code].filter(Boolean).join(", ")+" · "+statusLabel(policy.ticket_category||"all categories")));
   card.append(node("p","sla-policy-card__targets","First response: "+policy.first_response_minutes+" min · Resolution: "+policy.resolution_minutes+" min · Minimum priority: "+(policy.minimum_priority||"Any")));
+  card.append(node("p","support-subtitle","Clock: "+(policy.sla_clock_mode==="business_minutes"?"Regional business minutes":"Calendar minutes (24/7)")));
   const actions=node("div","sla-policy-card__actions");
   const edit=node("button","admin-button admin-button--secondary","Edit");edit.type="button";edit.addEventListener("click",()=>editSlaPolicy(policy));actions.append(edit);
   if(policy.is_active){const deactivate=node("button","admin-button admin-button--secondary","Deactivate");deactivate.type="button";deactivate.addEventListener("click",async()=>{if(!confirm("Deactivate this SLA policy for new tickets? Existing ticket deadlines will remain unchanged."))return;deactivate.disabled=true;try{await slaRequest("POST",{action:"deactivate",policyId:policy.id,idempotencyKey:crypto.randomUUID()});announce("SLA policy deactivated. Existing ticket deadlines are unchanged.","success");await loadSlaPolicies();}catch(e){announce(e.message,"error");deactivate.disabled=false;}});actions.append(deactivate);}
@@ -234,7 +235,7 @@ slaForm.addEventListener("submit",async event=>{
  if(!Number.isInteger(first)||!Number.isInteger(resolution)||resolution<first){announce("Resolution time must be at least as long as first-response time.","error");return;}
  const button=slaForm.querySelector('button[type="submit"]');button.disabled=true;
  try{
-  await slaRequest("POST",{action:"save",policyId:slaFields.id.value||null,policyCode:slaFields.code.value.trim().toLowerCase(),policyName:slaFields.name.value.trim(),countryCode:slaFields.country.value.trim().toUpperCase()||null,stateCode:slaFields.state.value.trim()||null,cityCode:slaFields.city.value.trim()||null,ticketCategory:slaFields.category.value||null,minimumPriority:slaFields.priority.value||null,firstResponseMinutes:first,resolutionMinutes:resolution,isActive:slaFields.active.checked,idempotencyKey:crypto.randomUUID()});
+  await slaRequest("POST",{action:"save",policyId:slaFields.id.value||null,policyCode:slaFields.code.value.trim().toLowerCase(),policyName:slaFields.name.value.trim(),countryCode:slaFields.country.value.trim().toUpperCase()||null,stateCode:slaFields.state.value.trim()||null,cityCode:slaFields.city.value.trim()||null,ticketCategory:slaFields.category.value||null,minimumPriority:slaFields.priority.value||null,firstResponseMinutes:first,resolutionMinutes:resolution,slaClockMode:slaFields.clockMode.value,isActive:slaFields.active.checked,idempotencyKey:crypto.randomUUID()});
   announce("Support SLA policy saved. Existing ticket deadlines were not changed.","success");resetSlaForm();await loadSlaPolicies();
  }catch(e){announce(e.message,"error");}finally{button.disabled=false;}
 });
