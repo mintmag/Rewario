@@ -263,7 +263,10 @@ jobs:
       - name: Verify regional business-minute SLA deadlines and holiday overrides
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/087_regional_business_hours_sla_clock_smoke.sql
 
-      - name: Verify audited Super Admin SLA clock-mode administration\n        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/088_support_sla_clock_mode_admin_smoke.sql\n\n      - name: Verify production release smoke contract on the isolated local database
+      - name: Verify audited Super Admin SLA clock-mode administration
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/088_support_sla_clock_mode_admin_smoke.sql
+
+      - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
