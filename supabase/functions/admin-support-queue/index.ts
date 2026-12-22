@@ -113,6 +113,26 @@ const handler = createEdgeHandler(async (request, context) => {
     list.push(message);
     byTicket.set(id, list);
   }
+  let slaByTicket = new Map<string, Record<string, unknown>>();
+  let pausesByTicket = new Map<string, Record<string, unknown>[]>();
+  if (ids.length) {
+    const [slaResult, pauseResult] = await Promise.all([
+      service.from("support_ticket_sla")
+        .select("ticket_id,sla_clock_mode,first_response_due_at,resolution_due_at,first_response_met_at,resolution_met_at,first_response_breached_at,resolution_breached_at")
+        .in("ticket_id", ids),
+      service.from("support_ticket_sla_pauses")
+        .select("id,ticket_id,pause_reason,clock_mode,started_at,resumed_at,paused_seconds,paused_business_seconds")
+        .in("ticket_id", ids).order("started_at", { ascending: false }).limit(500),
+    ]);
+    if (slaResult.error || pauseResult.error) throw new Error("Support SLA details could not be loaded.");
+    slaByTicket = new Map((slaResult.data ?? []).map((item: Record<string, unknown>) => [String(item.ticket_id), item]));
+    for (const pause of pauseResult.data ?? []) {
+      const id = String(pause.ticket_id);
+      const list = pausesByTicket.get(id) ?? [];
+      list.push(pause);
+      pausesByTicket.set(id, list);
+    }
+  }
   let assignableTeams: { id: string; team_name: string; team_type: string }[] = [];
   if (hasGlobalRole) {
     const teams = await service.from("regional_support_teams")
@@ -134,7 +154,12 @@ const handler = createEdgeHandler(async (request, context) => {
     }
   }
   return successResponse({
-    tickets: tickets.map((ticket: { id: string }) => ({ ...ticket, messages: byTicket.get(ticket.id) ?? [] })),
+    tickets: tickets.map((ticket: { id: string }) => ({
+      ...ticket,
+      messages: byTicket.get(ticket.id) ?? [],
+      sla: slaByTicket.get(ticket.id) ?? null,
+      slaPauses: pausesByTicket.get(ticket.id) ?? [],
+    })),
     permissions: { can_manage: permissions.has("manage_support_tickets") || hasGlobalRole || assignableTeams.length > 0 },
     assignableTeams,
     pagination: { limit, returned: tickets.length },
