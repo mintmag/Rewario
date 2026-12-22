@@ -10,6 +10,9 @@ on:
       - "tests/sql/081_audited_support_team_assignment_smoke.sql"
       - "tests/sql/082_rule_driven_support_escalation_smoke.sql"
       - "tests/sql/083_support_sla_policy_and_ticket_deadlines_smoke.sql"
+      - "tests/sql/084_support_sla_policy_admin_smoke.sql"
+      - "tests/admin/support-sla-admin-regression.test.ts"
+      - "tests/admin/support-sla-endpoint-regression.test.ts"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
@@ -235,6 +238,9 @@ jobs:
 
       - name: Verify support SLA policy snapshots, deadlines and access boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/083_support_sla_policy_and_ticket_deadlines_smoke.sql
+
+      - name: Verify audited Super Admin support SLA policy management
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/084_support_sla_policy_admin_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
