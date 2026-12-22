@@ -12,7 +12,8 @@ Deno.test("merchant portal is private and uses approved portal services", async 
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/merchant-portal-submissions/index.ts", import.meta.url));
   includes(endpoint, '.eq("user_id", user.id)', "merchant membership ownership");
   includes(endpoint, 'p_idempotency_key', "atomic idempotent merchant submissions");
-  includes(endpoint, 'approveOrPublish: false', "merchant cannot self-approve or publish");
+  const accessEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/merchant-portal-access/index.ts", import.meta.url));
+  includes(accessEndpoint, "approveOrPublish: false", "merchant cannot self-approve or publish");
   if (js.includes("service_role") || js.includes("innerHTML")) throw new Error("Merchant portal must not expose service credentials or inject HTML.");
 });
 Deno.test("supplier portal is private and shows only authorised purchase orders", async () => {
