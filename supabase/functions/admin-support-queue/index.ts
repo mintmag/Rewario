@@ -113,9 +113,30 @@ const handler = createEdgeHandler(async (request, context) => {
     list.push(message);
     byTicket.set(id, list);
   }
+  let assignableTeams: { id: string; team_name: string; team_type: string }[] = [];
+  if (hasGlobalRole) {
+    const teams = await service.from("regional_support_teams")
+      .select("id,team_name,team_type").eq("team_status","active")
+      .order("team_name").limit(100);
+    if (teams.error) throw new Error("Support teams could not be loaded.");
+    assignableTeams = teams.data ?? [];
+  } else {
+    const leadMemberships = await service.from("regional_support_team_members")
+      .select("team_id").eq("user_id",user.id).eq("member_status","active").eq("member_role","team_lead");
+    if (leadMemberships.error) throw new Error("Your support team permissions could not be verified.");
+    const leadTeamIds = [...new Set((leadMemberships.data ?? []).map((m: {team_id:string})=>m.team_id))];
+    if (leadTeamIds.length) {
+      const teams = await service.from("regional_support_teams")
+        .select("id,team_name,team_type").in("id",leadTeamIds).eq("team_status","active")
+        .order("team_name").limit(100);
+      if (teams.error) throw new Error("Support teams could not be loaded.");
+      assignableTeams = teams.data ?? [];
+    }
+  }
   return successResponse({
     tickets: tickets.map((ticket: { id: string }) => ({ ...ticket, messages: byTicket.get(ticket.id) ?? [] })),
     permissions: { can_manage: permissions.has("manage_support_tickets") || hasGlobalRole },
+    assignableTeams,
     pagination: { limit, returned: tickets.length },
   }, "Authorised support queue loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "admin-support-queue", allowedMethods: ["GET"] });
