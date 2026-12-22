@@ -96,6 +96,8 @@ BEGIN
     RAISE EXCEPTION 'Support SLA response/resolution milestones were not captured.';
   END IF;
 
+  DELETE FROM public.support_ticket_events WHERE ticket_id=v_ticket_id;
+  DELETE FROM public.support_ticket_messages WHERE ticket_id=v_ticket_id;
   DELETE FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
   DELETE FROM public.support_tickets WHERE id=v_ticket_id;
   DELETE FROM public.support_sla_policies WHERE id=v_policy_id;
