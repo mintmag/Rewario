@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS public.support_sla_policies (
   ),
   first_response_minutes INTEGER NOT NULL CHECK (first_response_minutes BETWEEN 1 AND 525600),
   resolution_minutes INTEGER NOT NULL CHECK (resolution_minutes BETWEEN 1 AND 525600),
+  CONSTRAINT support_sla_resolution_not_shorter_than_response CHECK (resolution_minutes >= first_response_minutes),
   is_active BOOLEAN NOT NULL DEFAULT FALSE,
   created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
