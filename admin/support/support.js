@@ -88,7 +88,7 @@ function renderDetail(ticket){
  });
  if(!ticket.messages?.length)thread.append(node("p","support-empty-state","No conversation messages are available."));
  wrap.append(thread);
- if(canManage){
+ if(canManage&&ticket.ticket_status!=="cancelled"){
   const actions=node("section","support-actions");actions.append(node("h4","","Case actions"));
   const settings=node("div","support-settings");
   addSelectAction(settings,ticket,"status","Case status",["open","assigned","in_progress","waiting_for_customer","waiting_for_internal_team","resolved","closed","reopened"],ticket.ticket_status);
@@ -98,7 +98,7 @@ function renderDetail(ticket){
   addMessageForm(actions,ticket,"internal_note","Private team note","Add context for authorised Rewario staff. Customers cannot see internal notes.");
   wrap.append(actions);
  }else{
-  wrap.append(node("p","admin-footnote","Read-only access. Contact a support supervisor if this case needs a response or update."));
+  wrap.append(node("p","admin-footnote",ticket.ticket_status==="cancelled"?"This case has been cancelled and cannot be changed.": "Read-only access. Contact a support supervisor if this case needs a response or update."));
  }
  detail.append(wrap);
 }
