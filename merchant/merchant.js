@@ -161,6 +161,6 @@ invitationForm.addEventListener("submit",async event=>{
 accountSelect.addEventListener("change",()=>void loadWorkspace().catch(e=>announce(e.message,true)));
 document.querySelector("#merchant-sign-out").addEventListener("click",async()=>{const button=document.querySelector("#merchant-sign-out");button.disabled=true;try{await client.auth.signOut();globalThis.location.assign("/auth/login.html");}catch{announce("Sign out could not be confirmed.",true);button.disabled=false;}});
 try{
- const {data,error}=await client.auth.getUser();if(error||!data?.user)globalThis.location.replace("/auth/login.html");
+ const {data,error}=await client.auth.getUser();if(error||!data?.user)globalThis.location.replace("/auth/login.html?returnTo=%2Fmerchant%2F");
  else{identity.textContent=data.user.email||"Merchant account";document.querySelector("#merchant-sign-out").hidden=false;const session=await client.auth.getSession();token=session.data?.session?.access_token||"";if(!token)throw new Error("Your session has expired. Sign in again.");await loadAccounts();}
 }catch(e){announce(e.message||"Your merchant workspace could not be opened.",true);}
