@@ -54,9 +54,9 @@ function normalizeStatus(payload) {
   const code = String(payload?.code ?? "");
   const raw = String(payload?.content?.transactions?.status ?? "").toLowerCase();
   if (["delivered", "successful", "success"].includes(raw) && code === "000") return "success";
-  if (["failed", "reversed", "refunded"].includes(raw) || ["016", "040"].includes(code)) return "failed";
+  if (["failed", "reversed", "refunded"].includes(raw) || code === "016") return "failed";
   if (["pending", "processing", "initiated", "in progress"].includes(raw) ||
-      ["001", "044", "089"].includes(code)) return "pending";
+      ["001", "044", "089", "099"].includes(code)) return "pending";
   if (code === "000") return "pending";
   return "unknown";
 }
