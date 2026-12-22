@@ -10,7 +10,7 @@ const count=document.getElementById("case-count");
 const filter=document.getElementById("status-filter");
 const refresh=document.getElementById("refresh-queue");
 const signOut=document.getElementById("sign-out");
-let client,config,tickets=[],selectedId=null,canManage=false;
+let client,config,tickets=[],selectedId=null,canManage=false,assignableTeams=[];
 const actionKeys=new Map();
 const statusLabel=value=>String(value||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 function announce(message,kind="info"){alertBox.textContent=message;alertBox.dataset.kind=kind;}
@@ -75,6 +75,32 @@ function addSelectAction(wrap,ticket,actionType,label,values,current){
  form.addEventListener("submit",async event=>{event.preventDefault();if(select.value===current)return;button.disabled=true;try{await performAction(ticket,actionType,{[actionType]:select.value});}catch(e){announce(e.message,"error");button.disabled=false;}});
  wrap.append(form);
 }
+async function assignTeam(ticket,teamId,note,button){
+ const key=crypto.randomUUID();button.disabled=true;
+ try{
+  const response=await fetch(new URL("/functions/v1/admin-support-assignment",config.supabaseUrl).href,{
+   method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+   body:JSON.stringify({ticketId:ticket.id,teamId,assignedUserId:null,expectedUpdatedAt:ticket.updated_at,idempotencyKey:key,note:note||null}),
+   cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  let payload;try{payload=await response.json()}catch{throw new Error("The support service returned an unreadable response.");}
+  if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"The case could not be assigned.");error.status=response.status;throw error;}
+  announce(payload.message||"Support case assigned.","success");await load(ticket.id);
+ }catch(error){announce(error.message,"error");button.disabled=false;}
+}
+function addAssignmentForm(wrap,ticket){
+ if(!assignableTeams.length||ticket.ticket_status==="cancelled"||ticket.ticket_status==="closed")return;
+ const form=node("form","support-setting-form support-assignment-form");
+ const label=node("label","","Assign to team");const select=node("select","");
+ select.id="support-team-"+ticket.id;select.required=true;label.htmlFor=select.id;
+ select.append(option("","Choose a support team",false));
+ for(const team of assignableTeams)select.append(option(team.id,team.team_name+" · "+statusLabel(team.team_type),team.id===ticket.assigned_team_id));
+ const note=node("input","");note.type="text";note.maxLength=500;note.placeholder="Optional handover note";
+ const button=node("button","admin-button admin-button--primary","Assign team");button.type="submit";
+ form.append(label,select,note,button);
+ form.addEventListener("submit",event=>{event.preventDefault();if(!select.value){announce("Choose a support team.","error");return;}if(select.value===ticket.assigned_team_id){announce("This case is already assigned to that team.");return;}void assignTeam(ticket,select.value,note.value.trim(),button);});
+ wrap.append(form);
+}
 function renderDetail(ticket){
  detail.replaceChildren();const wrap=node("div","support-detail");
  wrap.append(node("p","admin-eyebrow","CASE "+ticket.ticket_reference),node("h3","",ticket.subject));
@@ -92,6 +118,7 @@ function renderDetail(ticket){
  wrap.append(thread);
  if(canManage&&ticket.ticket_status!=="cancelled"){
   const actions=node("section","support-actions");actions.append(node("h4","","Case actions"));
+  addAssignmentForm(actions,ticket);
   const settings=node("div","support-settings");
   addSelectAction(settings,ticket,"status","Case status",["open","assigned","in_progress","waiting_for_customer","waiting_for_internal_team","resolved","closed","reopened"],ticket.ticket_status);
   addSelectAction(settings,ticket,"priority","Priority",["low","normal","high","urgent","critical"],ticket.priority);
@@ -106,7 +133,7 @@ function renderDetail(ticket){
 }
 async function load(keepId=selectedId){
  refresh.disabled=true;
- try{const data=await api();tickets=data.tickets||[];canManage=data.permissions?.can_manage===true;selectedId=keepId;renderList();queuePanel.hidden=false;announce("Authorised support queue loaded. Private team notes are visible only in this staff workspace.");}
+ try{const data=await api();tickets=data.tickets||[];canManage=data.permissions?.can_manage===true;assignableTeams=data.assignableTeams||[];selectedId=keepId;renderList();queuePanel.hidden=false;announce("Authorised support queue loaded. Private team notes are visible only in this staff workspace.");}
  catch(e){announce(e.message,"error");if(e.status===401||e.status===403)queuePanel.hidden=true;}
  finally{refresh.disabled=false;}
 }
