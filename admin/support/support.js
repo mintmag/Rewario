@@ -68,7 +68,7 @@ function addMessageForm(wrap,ticket,actionType,label,placeholder){
 }
 function addSelectAction(wrap,ticket,actionType,label,values,current){
  const form=node("form","support-setting-form");
- const field=node("label","",label);const select=node("select","");select.required=true;
+ const field=node("label","",label);const select=node("select","");select.id="support-"+actionType+"-"+ticket.id;field.htmlFor=select.id;select.required=true;
  for(const value of values)select.append(option(value,statusLabel(value),value===current));
  const button=node("button","admin-button admin-button--secondary","Save");button.type="submit";
  form.append(field,select,button);
