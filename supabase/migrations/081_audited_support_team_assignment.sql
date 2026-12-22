@@ -1,6 +1,10 @@
 -- Stage 9.5.187 — Audited support-team assignment and reassignment.
 BEGIN;
 
+-- The original assignment-history table has an updated-at trigger; ensure its target column exists.
+ALTER TABLE public.support_ticket_assignments
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
 CREATE TABLE IF NOT EXISTS public.support_ticket_assignment_requests (
   idempotency_key UUID PRIMARY KEY,
   ticket_id UUID NOT NULL REFERENCES public.support_tickets(id) ON DELETE RESTRICT,
