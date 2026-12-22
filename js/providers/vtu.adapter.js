@@ -3,9 +3,9 @@ import { getProviderStatus } from "./provider-registry.js";
 const NETWORKS = new Set(["mtn", "airtel", "glo", "9mobile"]);
 
 export function validateNigerianPhone(value) {
-  const digits = String(value ?? "").replace(/[\\s()-]/g, "");
+  const digits = String(value ?? "").replace(/[\s()-]/g, "");
   const normalized = digits.startsWith("+234") ? "0" + digits.slice(4) : digits;
-  if (!/^0[789][01]\\d{8}$/.test(normalized)) throw new TypeError("Enter a valid Nigerian mobile number.");
+  if (!/^0(?:70|80|81|90|91)\d{8}$/.test(normalized)) throw new TypeError("Enter a valid Nigerian mobile number.");
   return normalized;
 }
 
