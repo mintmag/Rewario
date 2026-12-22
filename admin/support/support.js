@@ -218,6 +218,14 @@ async function loadSlaPolicies(){
  try{const data=await slaRequest();slaPolicies=data.policies||[];slaPanel.hidden=false;renderSlaPolicies();}
  catch(e){slaPanel.hidden=true;if(e.status!==403)announce(e.message,"error");}
 }
+document.getElementById("sla-sweep").addEventListener("click",async event=>{
+ const button=event.currentTarget;button.disabled=true;
+ try{
+  const result=await slaRequest("POST",{action:"sweep"});
+  const data=result||{};
+  announce("SLA check complete: "+Number(data.response_breaches||0)+" first-response breach(es), "+Number(data.resolution_breaches||0)+" resolution breach(es) newly recorded.","success");
+ }catch(e){announce(e.message,"error");}finally{button.disabled=false;}
+});
 document.getElementById("sla-new").addEventListener("click",()=>{resetSlaForm();slaForm.hidden=false;});
 document.getElementById("sla-cancel").addEventListener("click",resetSlaForm);
 slaForm.addEventListener("submit",async event=>{
