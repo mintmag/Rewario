@@ -44,7 +44,7 @@ const handler = createEdgeHandler(async (request, context) => {
     service: item.service_type,
     network: item.network_code,
     recipient: typeof item.recipient_phone === "string"
-      ? item.recipient_phone.replace(/^(\\+234\\d{3})\\d{4}(\\d{4})$/, "$1••••$2")
+      ? item.recipient_phone.replace(/^(\+234\d{3})\d{4}(\d{4})$/, "$1••••$2")
       : "",
     amount_minor: String(item.amount_minor),
     currency: item.currency_code,
