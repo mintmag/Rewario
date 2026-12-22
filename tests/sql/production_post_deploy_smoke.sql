@@ -55,6 +55,9 @@ SELECT
     WHERE n.nspname = 'public' AND c.relname = 'vtu_transactions'
       AND c.relrowsecurity = TRUE
   ) AS vtu_transaction_rls_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_action_requests'::regclass) AS support_actions_rls_ok,
+  NOT has_table_privilege('anon','public.support_ticket_action_requests','SELECT')
+    AND NOT has_table_privilege('authenticated','public.support_ticket_action_requests','SELECT') AS support_actions_private_ok,
   NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
     AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
     AS vtu_transaction_private_ok;
