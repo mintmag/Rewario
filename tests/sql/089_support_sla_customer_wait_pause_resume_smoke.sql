@@ -5,7 +5,8 @@ DECLARE
   v_policy_id UUID := gen_random_uuid();
   v_ticket_id UUID := gen_random_uuid();
   v_created_at TIMESTAMPTZ := pg_catalog.now()-INTERVAL '2 hours';
-  v_pause_started TIMESTAMPTZ;
+  v_original_due TIMESTAMPTZ;
+  v_first_due TIMESTAMPTZ;
   v_pause public.support_ticket_sla_pauses%ROWTYPE;
   v_sla public.support_ticket_sla%ROWTYPE;
 BEGIN
@@ -39,9 +40,9 @@ BEGIN
     'Verify resolution SLA pause/resume.','normal','open',v_created_at,v_created_at
   );
 
-  SELECT resolution_due_at INTO v_sla.resolution_due_at
+  SELECT resolution_due_at,first_response_due_at INTO v_original_due,v_first_due
   FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
-  IF v_sla.resolution_due_at IS NULL THEN RAISE EXCEPTION 'Ticket SLA snapshot missing.'; END IF;
+  IF v_original_due IS NULL OR v_first_due IS NULL THEN RAISE EXCEPTION 'Ticket SLA snapshot missing.'; END IF;
 
   -- Waiting for an internal team must not pause either SLA clock.
   UPDATE public.support_tickets SET ticket_status='waiting_for_internal_team',updated_at=pg_catalog.now()
@@ -71,8 +72,12 @@ BEGIN
      OR v_sla.resolution_due_at='infinity'::TIMESTAMPTZ THEN
     RAISE EXCEPTION 'Customer waiting did not resume and extend the resolution deadline.';
   END IF;
-  IF v_sla.first_response_due_at IS NULL THEN
-    RAISE EXCEPTION 'First-response SLA due time was lost during resolution pause.';
+  IF v_sla.first_response_due_at IS DISTINCT FROM v_first_due THEN
+    RAISE EXCEPTION 'First-response SLA deadline changed during a resolution pause.';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.support_ticket_events WHERE ticket_id=v_ticket_id AND event_type='sla_resolution_paused')
+     OR NOT EXISTS(SELECT 1 FROM public.support_ticket_events WHERE ticket_id=v_ticket_id AND event_type='sla_resolution_resumed') THEN
+    RAISE EXCEPTION 'SLA pause/resume history events were not recorded.';
   END IF;
 
   DELETE FROM public.support_ticket_events WHERE ticket_id=v_ticket_id;
