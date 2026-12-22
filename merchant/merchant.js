@@ -53,11 +53,16 @@ async function loadWorkspace(){
  document.querySelector("#merchant-listing-count").textContent=String(data.listings.length);
  const cityMap=new Map(data.cities.map(x=>[x.id,x.name]));
  renderRows(storeRows,data.stores,"No stores have been submitted yet.",store=>{
-  const tr=el("tr");const name=el("td",store.store_name);name.append(el("small"," "+store.store_reference));tr.append(name,el("td",cityMap.get(store.city_id)||"Location pending"),statusCell(store.store_status));return tr;
- },3);
+  const tr=el("tr");const name=el("td",store.store_name);name.append(el("small"," "+store.store_reference));
+  const actions=el("td");
+  if(workspaceData.capabilities.manageStores){const button=el("button","Edit","admin-button admin-button--secondary");button.type="button";button.addEventListener("click",()=>void beginStoreEdit(store));actions.append(button);}
+  tr.append(name,el("td",cityMap.get(store.city_id)||"Location pending"),statusCell(store.store_status),actions);return tr;
+ },4);
  const storeMap=new Map(data.stores.map(x=>[x.id,x.store_name])),productMap=new Map(data.products.map(x=>[x.id,x.product_name]));
  renderRows(listingRows,data.listings,"No product listings have been submitted yet.",listing=>{
-  const tr=el("tr");tr.append(el("td",productMap.get(listing.product_id)||"Product"),el("td",storeMap.get(listing.store_id)||"Store"),el("td",new Intl.NumberFormat("en-NG",{style:"currency",currency:listing.currency_code||"NGN"}).format(Number(listing.retail_price_minor)/100)),el("td",String(listing.availability_status).replaceAll("_"," ")),statusCell(listing.listing_status));return tr;
+  const tr=el("tr");const actions=el("td");
+  if(workspaceData.capabilities.editCatalogue){const button=el("button","Edit","admin-button admin-button--secondary");button.type="button";button.addEventListener("click",()=>beginListingEdit(listing));actions.append(button);}
+  tr.append(el("td",productMap.get(listing.product_id)||"Product"),el("td",storeMap.get(listing.store_id)||"Store"),el("td",new Intl.NumberFormat("en-NG",{style:"currency",currency:listing.currency_code||"NGN"}).format(Number(listing.retail_price_minor)/100)),el("td",String(listing.availability_status).replaceAll("_"," ")),statusCell(listing.listing_status),actions);return tr;
  });
  storeForm.hidden=!data.capabilities.manageStores;listingForm.hidden=!data.capabilities.editCatalogue;
  await loadSubmissionOptions();
@@ -72,6 +77,52 @@ async function loadSubmissionOptions(){
  const productChoice=document.querySelector("#listing-product");productChoice.replaceChildren();
  for(const p of submissionOptions.products||[])productChoice.add(new Option(p.product_name,p.id));
 }
+function clearStoreEdit(){
+ document.querySelector("#store-edit-id").value="";document.querySelector("#store-edit-updated").value="";
+ document.querySelector("#store-form-title").textContent="Submit a new store";
+ storeForm.querySelector('button[type="submit"]').textContent="Submit store for review";
+ document.querySelector("#store-cancel-edit").hidden=true;
+}
+async function beginStoreEdit(store){
+ document.querySelector("#store-edit-id").value=store.id;document.querySelector("#store-edit-updated").value=store.updated_at;
+ document.querySelector("#store-form-title").textContent="Update store details";
+ document.querySelector("#store-reference").value=store.store_reference;
+ document.querySelector("#store-name").value=store.store_name;
+ document.querySelector("#store-address").value=store.address_line_1;
+ document.querySelector("#store-phone").value=store.public_phone||"";
+ storeForm.querySelector('button[type="submit"]').textContent="Submit store changes";
+ document.querySelector("#store-cancel-edit").hidden=false;
+ const city=workspaceData.cities.find(item=>item.id===store.city_id);
+ if(city){
+  stateSelect.value=city.state_id;
+  const options=await request("merchant-portal-submissions",{body:{merchantId,stateId:city.state_id}});
+  citySelect.replaceChildren(new Option("Choose city",""));
+  for(const item of options.cities||[])citySelect.add(new Option(item.name,item.id));
+  citySelect.disabled=false;citySelect.value=city.id;
+ }
+ storeForm.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function clearListingEdit(){
+ document.querySelector("#listing-edit-id").value="";document.querySelector("#listing-edit-updated").value="";
+ document.querySelector("#listing-form-title").textContent="Submit a product listing";
+ listingForm.querySelector('button[type="submit"]').textContent="Submit listing for review";
+ document.querySelector("#listing-cancel-edit").hidden=true;
+}
+function beginListingEdit(listing){
+ document.querySelector("#listing-edit-id").value=listing.id;document.querySelector("#listing-edit-updated").value=listing.updated_at;
+ document.querySelector("#listing-form-title").textContent="Update product listing";
+ document.querySelector("#listing-store").value=listing.store_id;
+ document.querySelector("#listing-product").value=listing.product_id;
+ document.querySelector("#listing-price").value=(Number(listing.retail_price_minor)/100).toFixed(2);
+ document.querySelector("#listing-availability").value=listing.availability_status;
+ for(const input of listingForm.querySelectorAll('input[name="fulfilment"]'))input.checked=(listing.fulfilment_modes||[]).includes(input.value);
+ document.querySelector("#listing-gift").checked=listing.gift_order_supported===true;
+ listingForm.querySelector('button[type="submit"]').textContent="Submit listing changes";
+ document.querySelector("#listing-cancel-edit").hidden=false;
+ listingForm.scrollIntoView({behavior:"smooth",block:"center"});
+}
+document.querySelector("#store-cancel-edit").addEventListener("click",()=>{storeForm.reset();clearStoreEdit();});
+document.querySelector("#listing-cancel-edit").addEventListener("click",()=>{listingForm.reset();clearListingEdit();});
 stateSelect.addEventListener("change",async()=>{
  citySelect.disabled=true;citySelect.replaceChildren(new Option("Loading cities…",""));
  try{const data=await request("merchant-portal-submissions",{body:{merchantId,stateId:stateSelect.value}});citySelect.replaceChildren(new Option("Choose city",""));for(const c of data.cities||[])citySelect.add(new Option(c.name,c.id));citySelect.disabled=false;}
@@ -80,8 +131,12 @@ stateSelect.addEventListener("change",async()=>{
 storeForm.addEventListener("submit",async event=>{
  event.preventDefault();const button=storeForm.querySelector('button[type="submit"]');button.disabled=true;
  try{
-  await request("merchant-portal-submissions",{method:"POST",idem:true,body:{action:"store_create",merchantId,storeReference:document.querySelector("#store-reference").value,storeName:document.querySelector("#store-name").value,addressLine1:document.querySelector("#store-address").value,cityId:citySelect.value,publicPhone:document.querySelector("#store-phone").value||null}});
-  storeForm.reset();await loadWorkspace();announce("Your store details have been submitted for review.");
+  const editId=document.querySelector("#store-edit-id").value;
+  const body=editId
+   ? {action:"store_update",merchantId,storeId:editId,expectedUpdatedAt:document.querySelector("#store-edit-updated").value,storeName:document.querySelector("#store-name").value,addressLine1:document.querySelector("#store-address").value,cityId:citySelect.value,publicPhone:document.querySelector("#store-phone").value||null}
+   : {action:"store_create",merchantId,storeReference:document.querySelector("#store-reference").value,storeName:document.querySelector("#store-name").value,addressLine1:document.querySelector("#store-address").value,cityId:citySelect.value,publicPhone:document.querySelector("#store-phone").value||null};
+  await request("merchant-portal-submissions",{method:"POST",idem:!editId,body});
+  storeForm.reset();clearStoreEdit();await loadWorkspace();announce(editId?"Your store changes have been submitted for review.":"Your store details have been submitted for review.");
  }catch(e){announce(e.message,true);}finally{button.disabled=false;}
 });
 listingForm.addEventListener("submit",async event=>{
@@ -90,8 +145,12 @@ listingForm.addEventListener("submit",async event=>{
   const modes=[...listingForm.querySelectorAll('input[name="fulfilment"]:checked')].map(x=>x.value);
   const price=Number(document.querySelector("#listing-price").value);
   if(!Number.isFinite(price)||price<=0||price>90071992547409.91)throw new Error("Enter a valid retail price.");
-  await request("merchant-portal-submissions",{method:"POST",idem:true,body:{action:"listing_create",merchantId,storeId:document.querySelector("#listing-store").value,productId:document.querySelector("#listing-product").value,retailPriceMinor:Math.round(price*100),availabilityStatus:document.querySelector("#listing-availability").value,fulfilmentModes:modes,giftOrderSupported:document.querySelector("#listing-gift").checked}});
-  listingForm.reset();await loadWorkspace();announce("Your product listing has been submitted for review.");
+  const editId=document.querySelector("#listing-edit-id").value;
+  const body=editId
+   ? {action:"listing_update",merchantId,listingId:editId,expectedUpdatedAt:document.querySelector("#listing-edit-updated").value,retailPriceMinor:Math.round(price*100),availabilityStatus:document.querySelector("#listing-availability").value,fulfilmentModes:modes,giftOrderSupported:document.querySelector("#listing-gift").checked}
+   : {action:"listing_create",merchantId,storeId:document.querySelector("#listing-store").value,productId:document.querySelector("#listing-product").value,retailPriceMinor:Math.round(price*100),availabilityStatus:document.querySelector("#listing-availability").value,fulfilmentModes:modes,giftOrderSupported:document.querySelector("#listing-gift").checked};
+  await request("merchant-portal-submissions",{method:"POST",idem:!editId,body});
+  listingForm.reset();clearListingEdit();await loadWorkspace();announce(editId?"Your listing changes have been submitted for review.":"Your product listing has been submitted for review.");
  }catch(e){announce(e.message,true);}finally{button.disabled=false;}
 });
 invitationForm.addEventListener("submit",async event=>{
