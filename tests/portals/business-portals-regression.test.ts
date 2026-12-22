@@ -8,6 +8,9 @@ Deno.test("merchant portal is private and uses approved portal services", async 
   includes(js, '"merchant-portal-access"', "merchant membership verification");
   includes(js, '"merchant-portal-submissions"', "server-reviewed merchant submissions");
   includes(js, 'Idempotency-Key', "idempotent store/listing submissions");
+  includes(js, 'action:"store_update"', "merchant store update workflow");
+  includes(js, 'action:"listing_update"', "merchant listing update workflow");
+  includes(js, 'expectedUpdatedAt', "optimistic concurrency checks");
   includes(js, 'textContent', "safe DOM rendering");
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/merchant-portal-submissions/index.ts", import.meta.url));
   includes(endpoint, '.eq("user_id", user.id)', "merchant membership ownership");
