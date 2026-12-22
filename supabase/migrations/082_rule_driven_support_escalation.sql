@@ -64,16 +64,17 @@ BEGIN
     SELECT 1 FROM public.user_roles ur
     JOIN public.role_permissions rp ON rp.role_key=ur.role_key
     WHERE ur.user_id=p_actor_user_id AND rp.permission_key='manage_support_tickets'
-      AND (ur.scope_type='global' OR (ur.scope_type='country' AND ur.scope_id=v_ticket.country_code)
-        OR (ur.scope_type='state' AND ur.scope_id=v_ticket.state_code)
-        OR (ur.scope_type='city' AND ur.scope_id=v_ticket.city_code))
   ) OR EXISTS(
     SELECT 1 FROM public.user_permissions up
-    WHERE up.user_id=p_actor_user_id AND up.permission_key='manage_support_tickets'
-      AND up.permission_status='active'
-      AND (up.scope_type='global' OR (up.scope_type='country' AND up.scope_id=v_ticket.country_code)
+    WHERE up.user_id=p_actor_user_id
+      AND up.permission_key='manage_support_tickets'
+      AND (up.expires_at IS NULL OR up.expires_at>v_now)
+      AND (
+        (up.scope_type='global' AND up.scope_id='*')
+        OR (up.scope_type='country' AND up.scope_id=v_ticket.country_code)
         OR (up.scope_type='state' AND up.scope_id=v_ticket.state_code)
-        OR (up.scope_type='city' AND up.scope_id=v_ticket.city_code))
+        OR (up.scope_type='city' AND up.scope_id=v_ticket.city_code)
+      )
   ) INTO v_has_manage_permission;
 
   SELECT EXISTS(
