@@ -30,7 +30,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  let body:Record<string,unknown>;
  try{const value=await request.json();if(!value||typeof value!=="object"||Array.isArray(value))throw new Error();body=value as Record<string,unknown>;}
  catch{return badRequestResponse("Enter valid support SLA policy details.",{requestId:context.requestId});}
- const action=body.action==="deactivate"?"deactivate":body.action==="save"?"save":"";
+ const action=body.action==="deactivate"?"deactivate":body.action==="save"?"save":body.action==="sweep"?"sweep":"";
  const policyId=body.policyId===null||body.policyId===undefined?null:typeof body.policyId==="string"?body.policyId:"";
  const policyCode=typeof body.policyCode==="string"?body.policyCode.trim().toLowerCase():"";
  const policyName=typeof body.policyName==="string"?body.policyName.trim():"";
@@ -43,6 +43,11 @@ const handler=createEdgeHandler(async(request,context)=>{
  const resolution=body.resolutionMinutes===null||body.resolutionMinutes===undefined?null:Number(body.resolutionMinutes);
  const active=body.isActive===true;
  const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:"";
+ if(action==="sweep"){
+  const result=await service.rpc("admin_support_sla_breach_sweep_atomic",{p_actor_user_id:user.id,p_request_id:context.requestId});
+  if(result.error)throw new Error("The support SLA breach check could not be completed.");
+  return successResponse(result.data,"Support SLA breach check completed.",{requestId:context.requestId,cacheControl:"no-store"});
+ }
  if(!action||!UUID.test(idempotencyKey)||(policyId!==null&&!UUID.test(policyId))||
   (action==="save"&&(!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(policyCode)||policyName.length<3||policyName.length>120||
    (countryCode!==null&&!/^[A-Z]{2}$/.test(countryCode))||
