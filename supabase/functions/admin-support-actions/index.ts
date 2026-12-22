@@ -9,8 +9,8 @@ const POLICY: RateLimitPolicy = { name: "admin-support-actions", limit: 30, wind
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 function containsSensitiveSecret(value: string): boolean {
-  return /\\b(?:password|passcode|one[- ]time password|otp|cvv|cvc|security code|gift reveal pin|redemption secret)\\s*[:=]/i.test(value)
-    || /\\b(?:card number|credit card|debit card)\\s*[:=]/i.test(value);
+  return /\b(?:password|passcode|one[- ]time password|otp|cvv|cvc|security code|gift reveal pin|redemption secret)\s*[:=]/i.test(value)
+    || /\b(?:card number|credit card|debit card)\s*[:=]/i.test(value);
 }
 async function hashPayload(value: unknown): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
