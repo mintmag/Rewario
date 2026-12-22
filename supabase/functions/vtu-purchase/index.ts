@@ -29,7 +29,7 @@ function parsePurchase(body: unknown) {
   const network = body.network;
   if (service !== "airtime" && service !== "data") throw new ValidationError("Choose airtime or data.");
   if (!["mtn","airtel","glo","9mobile"].includes(String(network))) throw new ValidationError("Choose a supported mobile network.");
-  if (!Number.isSafeInteger(body.amount_minor) || Number(body.amount_minor) < 5000 || Number(body.amount_minor) > 100000000) {
+  if (!Number.isSafeInteger(body.amount_minor) || Number(body.amount_minor) < 5000 || Number(body.amount_minor) > 50000000) {
     throw new ValidationError("The purchase amount is outside the permitted range.");
   }
   if (service === "data" && (typeof body.product_code !== "string" || body.product_code.trim().length < 2 || body.product_code.trim().length > 100)) {
@@ -52,13 +52,13 @@ function parsePurchase(body: unknown) {
     productCode: service === "data" ? (body.product_code as string).trim() : undefined,
   };
 }
-function providerConfigReady(): void {
+function providerConfigReady(serviceType: "airtime" | "data"): void {
   if (readEnv("VTPASS_ENVIRONMENT") && readEnv("VTPASS_ENVIRONMENT") !== "sandbox") {
     throw new Error("VTpass live transactions are not enabled.");
   }
   const base = readEnv("VTPASS_BASE_URL");
   if (base && base !== VTPASS_SANDBOX_BASE_URL) throw new Error("VTpass sandbox configuration is invalid.");
-  if (!readEnv("VTPASS_API_KEY") || !readEnv("VTPASS_PUBLIC_KEY") || !readEnv("VTPASS_SECRET_KEY")) {
+  if (!readEnv("VTPASS_API_KEY") || !readEnv("VTPASS_SECRET_KEY") || (serviceType === "data" && !readEnv("VTPASS_PUBLIC_KEY"))) {
     throw new Error("VTpass sandbox access has not been configured yet.");
   }
 }
@@ -78,7 +78,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const body = await parseJsonRequest(request, 8 * 1024);
   const input = parsePurchase(body);
   const idempotencyKey = requiredIdempotencyKey(request);
-  providerConfigReady();
+  providerConfigReady(input.serviceType);
 
   const service = createSupabaseServiceRoleClient();
   await requireRateLimit({
