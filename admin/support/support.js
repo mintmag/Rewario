@@ -163,9 +163,70 @@ async function load(keepId=selectedId){
  finally{refresh.disabled=false;}
 }
 async function start(){
- try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();}
+ try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadSlaPolicies();}
  catch(e){announce(e.message||"The support workspace could not start.","error");}
 }
 filter.addEventListener("change",()=>load(null));refresh.addEventListener("click",()=>load());
 signOut.addEventListener("click",async()=>{signOut.disabled=true;try{await client.auth.signOut();globalThis.location.assign("/auth/login.html");}catch{announce("Sign out could not be confirmed.","error");signOut.disabled=false;}});
 start();
+
+const slaPanel=document.getElementById("sla-policy-panel");
+const slaForm=document.getElementById("sla-policy-form");
+const slaList=document.getElementById("sla-policy-list");
+const slaCategory=document.getElementById("sla-category");
+const slaFields={
+ id:document.getElementById("sla-policy-id"),code:document.getElementById("sla-code"),name:document.getElementById("sla-name"),
+ country:document.getElementById("sla-country"),state:document.getElementById("sla-state"),city:document.getElementById("sla-city"),
+ category:document.getElementById("sla-category"),priority:document.getElementById("sla-priority"),
+ first:document.getElementById("sla-first"),resolution:document.getElementById("sla-resolution"),active:document.getElementById("sla-active")
+};
+const slaCategories=["account","payments","airtime_data","bill_payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","corporate_gifting","technical","complaint","suggestion","other"];
+let slaPolicies=[];
+for(const value of slaCategories)slaCategory.append(option(value,statusLabel(value),false));
+async function slaRequest(method="GET",body){
+ const response=await fetch(new URL("/functions/v1/admin-support-sla",config.supabaseUrl).href,{
+  method,headers:{Authorization:"Bearer "+await token(),Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},
+  ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",credentials:"omit",redirect:"error"
+ });
+ let payload;try{payload=await response.json()}catch{throw new Error("The SLA service returned an unreadable response.");}
+ if(!response.ok||payload?.success!==true){const e=new Error(payload?.message||"Support SLA policies are unavailable.");e.status=response.status;throw e;}
+ return payload.data;
+}
+function resetSlaForm(){slaForm.reset();slaFields.id.value="";slaFields.first.value="30";slaFields.resolution.value="1440";slaForm.hidden=true;}
+function editSlaPolicy(policy){
+ slaFields.id.value=policy.id;slaFields.code.value=policy.policy_code;slaFields.name.value=policy.policy_name;
+ slaFields.country.value=policy.country_code||"";slaFields.state.value=policy.state_code||"";slaFields.city.value=policy.city_code||"";
+ slaFields.category.value=policy.ticket_category||"";slaFields.priority.value=policy.minimum_priority||"";
+ slaFields.first.value=policy.first_response_minutes;slaFields.resolution.value=policy.resolution_minutes;slaFields.active.checked=policy.is_active===true;
+ slaForm.hidden=false;slaForm.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function renderSlaPolicies(){
+ slaList.replaceChildren();
+ if(!slaPolicies.length){slaList.append(node("p","support-empty-state","No SLA policies have been configured yet."));return;}
+ for(const policy of slaPolicies){
+  const card=node("article","sla-policy-card");
+  const title=node("div","sla-policy-card__title");title.append(node("strong","",policy.policy_name),node("span",policy.is_active?"sla-state sla-state--active":"sla-state",policy.is_active?"Active":"Inactive"));
+  card.append(title,node("p","",policy.policy_code+" · "+[policy.city_code,policy.state_code,policy.country_code].filter(Boolean).join(", ")+" · "+statusLabel(policy.ticket_category||"all categories")));
+  card.append(node("p","sla-policy-card__targets","First response: "+policy.first_response_minutes+" min · Resolution: "+policy.resolution_minutes+" min · Minimum priority: "+(policy.minimum_priority||"Any")));
+  const actions=node("div","sla-policy-card__actions");
+  const edit=node("button","admin-button admin-button--secondary","Edit");edit.type="button";edit.addEventListener("click",()=>editSlaPolicy(policy));actions.append(edit);
+  if(policy.is_active){const deactivate=node("button","admin-button admin-button--secondary","Deactivate");deactivate.type="button";deactivate.addEventListener("click",async()=>{if(!confirm("Deactivate this SLA policy for new tickets? Existing ticket deadlines will remain unchanged."))return;deactivate.disabled=true;try{await slaRequest("POST",{action:"deactivate",policyId:policy.id,idempotencyKey:crypto.randomUUID()});announce("SLA policy deactivated. Existing ticket deadlines are unchanged.","success");await loadSlaPolicies();}catch(e){announce(e.message,"error");deactivate.disabled=false;}});actions.append(deactivate);}
+  card.append(actions);slaList.append(card);
+ }
+}
+async function loadSlaPolicies(){
+ try{const data=await slaRequest();slaPolicies=data.policies||[];slaPanel.hidden=false;renderSlaPolicies();}
+ catch(e){slaPanel.hidden=true;if(e.status!==403)announce(e.message,"error");}
+}
+document.getElementById("sla-new").addEventListener("click",()=>{resetSlaForm();slaForm.hidden=false;});
+document.getElementById("sla-cancel").addEventListener("click",resetSlaForm);
+slaForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const first=Number(slaFields.first.value),resolution=Number(slaFields.resolution.value);
+ if(!Number.isInteger(first)||!Number.isInteger(resolution)||resolution<first){announce("Resolution time must be at least as long as first-response time.","error");return;}
+ const button=slaForm.querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  await slaRequest("POST",{action:"save",policyId:slaFields.id.value||null,policyCode:slaFields.code.value.trim().toLowerCase(),policyName:slaFields.name.value.trim(),countryCode:slaFields.country.value.trim().toUpperCase()||null,stateCode:slaFields.state.value.trim()||null,cityCode:slaFields.city.value.trim()||null,ticketCategory:slaFields.category.value||null,minimumPriority:slaFields.priority.value||null,firstResponseMinutes:first,resolutionMinutes:resolution,isActive:slaFields.active.checked,idempotencyKey:crypto.randomUUID()});
+  announce("Support SLA policy saved. Existing ticket deadlines were not changed.","success");resetSlaForm();await loadSlaPolicies();
+ }catch(e){announce(e.message,"error");}finally{button.disabled=false;}
+});
