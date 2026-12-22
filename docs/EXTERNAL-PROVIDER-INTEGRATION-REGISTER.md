@@ -13,7 +13,7 @@ The following names are configuration keys only. They are not real credentials o
 | Capability | Primary configuration placeholders | Readiness |
 | --- | --- | --- |
 | Payment collection | `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` | Awaiting provider approval |
-| Airtime and data | `VTU_PRIMARY_PROVIDER`, `VTU_PRIMARY_API_URL`, `VTU_PRIMARY_API_KEY`, `VTU_BACKUP_PROVIDER`, `VTU_BACKUP_API_URL`, `VTU_BACKUP_API_KEY` | Awaiting provider approval |
+| Airtime and data | `VTPASS_ENVIRONMENT`, `VTPASS_BASE_URL`, `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`, plus backup-provider placeholders | VTpass sandbox adapter implemented; credentials and provider approval pending |
 | Bill payments | `BILL_PROVIDER`, `BILL_PROVIDER_API_URL`, `BILL_PROVIDER_API_KEY` | Awaiting provider approval |
 | SMS | `SMS_PROVIDER`, `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID` | Awaiting provider approval |
 | WhatsApp | `WHATSAPP_PROVIDER`, `WHATSAPP_API_URL`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Awaiting provider approval |
@@ -36,6 +36,31 @@ Paystack is the intended primary payment collection provider. Its server-side ad
 | `PAYSTACK_PUBLIC_KEY` | Only needed if a future Inline checkout is introduced | Not required for hosted checkout |
 
 Test and live credentials must remain outside the repository and browser code. Do not configure the credentials shared in chat. They are not stored in GitHub or Supabase. When the owner explicitly approves test configuration, rotate any credentials that have been exposed and add replacement values directly through the hosting platform's secret manager. Keep test and live environments isolated. No payment request or charge has been initiated by this placeholder-only setup.
+
+## VTpass airtime and data integration
+
+VTpass is the intended primary VTU provider. A server-only adapter is available at `supabase/functions/_shared/vtu-providers/vtpass.ts`. It is restricted to the official sandbox base URL and refuses the live environment.
+
+| Secret/configuration | Purpose | Sandbox setting |
+| --- | --- | --- |
+| `VTPASS_ENVIRONMENT` | Environment selector | `sandbox` |
+| `VTPASS_BASE_URL` | API base URL | `https://sandbox.vtpass.com/api` |
+| `VTPASS_API_KEY` | Static API key | Owner-configured secret |
+| `VTPASS_PUBLIC_KEY` | GET requests such as data catalogue | Owner-configured secret |
+| `VTPASS_SECRET_KEY` | POST requests such as purchase and re-query | Owner-configured secret |
+
+VTpass documents the static API key plus public key for GET requests, and static API key plus secret key for POST requests. Credentials must be generated separately in the sandbox profile and stored only in Supabase Edge Function Secrets. Do not commit them or paste them into chat.
+
+Supported adapter operations:
+- Fetch data bundle variations for MTN, Airtel, Glo and 9mobile.
+- Submit airtime and data purchases with a unique VTpass request ID.
+- Re-query the original request ID after pending or uncertain outcomes.
+- Normalize provider results into success, pending, failed or unknown. A response is never treated as successful unless VTpass reports a delivered/successful transaction with success code.
+- Preserve the request ID on timeout or unreadable responses. Never automatically repeat a purchase after an ambiguous result.
+
+VTpass request IDs use the Africa/Lagos date and time prefix `YYYYMMDDHHmm`, followed by a unique suffix. Sandbox test scenarios and exact payloads are documented by VTpass; no real airtime is delivered from sandbox.
+
+The adapter is not yet connected to a customer-facing purchase Edge Function or a Rewario wallet debit/ledger path. Do not enable customer purchases until authenticated server orchestration, idempotency persistence, balance reservation/debit, callback verification, reconciliation, refund/reversal handling and sandbox end-to-end tests are complete. Live remains blocked in code.
 
 ## Payment collection
 
