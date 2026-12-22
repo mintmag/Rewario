@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 82 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 83 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -58,6 +58,12 @@ SELECT
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_action_requests'::regclass) AS support_actions_rls_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_assignment_requests'::regclass) AS support_assignment_rls_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_escalation_requests'::regclass) AS support_escalation_rls_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_sla_policies'::regclass) AS support_sla_policies_rls_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_sla'::regclass) AS support_ticket_sla_rls_ok,
+  NOT has_table_privilege('anon','public.support_sla_policies','SELECT')
+    AND NOT has_table_privilege('authenticated','public.support_sla_policies','SELECT')
+    AND NOT has_table_privilege('anon','public.support_ticket_sla','SELECT')
+    AND NOT has_table_privilege('authenticated','public.support_ticket_sla','SELECT') AS support_sla_private_ok,
   NOT has_table_privilege('anon','public.support_ticket_escalation_requests','SELECT')
     AND NOT has_table_privilege('authenticated','public.support_ticket_escalation_requests','SELECT') AS support_escalation_private_ok,
   NOT has_table_privilege('anon','public.support_ticket_assignment_requests','SELECT')
