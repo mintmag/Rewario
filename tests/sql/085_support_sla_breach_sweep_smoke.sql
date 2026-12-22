@@ -17,4 +17,4 @@ BEGIN
    AND conname='support_ticket_events_event_type_check'
    AND pg_catalog.pg_get_constraintdef(oid) LIKE '%sla_first_response_breached%'
  ) THEN RAISE EXCEPTION 'Support ticket event constraint must allow SLA breach event types.'; END IF;
-END $;
+END $$;
