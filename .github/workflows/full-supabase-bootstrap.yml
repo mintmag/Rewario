@@ -13,7 +13,6 @@ on:
       - "tests/sql/084_support_sla_policy_admin_smoke.sql"
       - "tests/sql/085_support_sla_breach_sweep_smoke.sql"
       - "tests/sql/086_scheduled_support_sla_monitor_smoke.sql"
-      - "tests/sql/086_scheduled_support_sla_monitor_smoke.sql"
       - "supabase/migrations/086_scheduled_support_sla_monitor.sql"
       - "tests/admin/support-sla-scheduler-regression.test.ts"
       - "supabase/functions/support-sla-scheduler/index.ts"
@@ -253,13 +252,16 @@ jobs:
       - name: Verify audited Super Admin support SLA breach sweep
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/085_support_sla_breach_sweep_smoke.sql
 
+      - name: Verify scheduled support SLA monitor run ledger and RPC security
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/086_scheduled_support_sla_monitor_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
           supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
           cat production-smoke.json
-          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true and .support_escalation_rls_ok == true and .support_escalation_private_ok == true and .support_sla_policies_rls_ok == true and .support_ticket_sla_rls_ok == true and .support_sla_policy_requests_rls_ok == true and .support_sla_policy_requests_private_ok == true and .support_sla_private_ok == true' production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true and .support_escalation_rls_ok == true and .support_escalation_private_ok == true and .support_sla_policies_rls_ok == true and .support_ticket_sla_rls_ok == true and .support_sla_policy_requests_rls_ok == true and .support_sla_policy_requests_private_ok == true and .support_sla_monitor_runs_rls_ok == true and .support_sla_monitor_runs_private_ok == true and .support_sla_private_ok == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()
