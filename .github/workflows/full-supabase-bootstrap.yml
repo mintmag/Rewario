@@ -78,7 +78,7 @@ on:
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
 # Concurrency prevents overlapping boots of the same local stack.
 concurrency:
-  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.sha }}
+  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
