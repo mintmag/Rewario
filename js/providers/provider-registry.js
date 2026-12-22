@@ -19,9 +19,15 @@ const PROVIDERS = Object.freeze({
   vtu: Object.freeze({
     status: "awaiting_approval",
     enabled: false,
+    primary: "vtu_ng",
+    backup: "paybeta",
     required: [
-      "VTU_PRIMARY_PROVIDER", "VTU_PRIMARY_API_URL", "VTU_PRIMARY_API_KEY",
-      "VTU_BACKUP_PROVIDER", "VTU_BACKUP_API_URL", "VTU_BACKUP_API_KEY",
+      "VTU_ENVIRONMENT",
+      "VTU_NG_SANDBOX_SECRET_KEY",
+      "VTU_NG_WEBHOOK_SECRET",
+      "VTU_BACKUP_PROVIDER",
+      "VTU_BACKUP_API_URL",
+      "VTU_BACKUP_API_KEY",
     ],
   }),
   bills: Object.freeze({
