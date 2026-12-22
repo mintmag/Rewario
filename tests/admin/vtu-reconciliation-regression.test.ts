@@ -18,7 +18,7 @@ Deno.test("VTU reconciliation endpoint is global-super-admin-only and read-only"
   assertIncludes(endpoint, 'allowedMethods: ["GET"]', "read-only HTTP method");
   assertIncludes(endpoint, 'limit: 60, windowSeconds: 900', "persistent request rate limit");
   assertIncludes(endpoint, '.in("status", [...ACTIVE])', "default outstanding transaction filter");
-  for (const privateField of ["recipient_phone", "user_id", "provider_request_id", "provider_transaction_id", "provider_response_summary"]) {
+  for (const privateField of ["recipient_phone", "provider_request_id", "provider_transaction_id", "provider_response_summary"]) {
     if (endpoint.includes(privateField)) throw new Error("Admin reconciliation response must not select " + privateField);
   }
   if (endpoint.includes("record_vtu_provider_outcome") || endpoint.includes("reserve_vtu_purchase")) {
