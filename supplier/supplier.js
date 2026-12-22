@@ -4,7 +4,7 @@ const config=getRuntimeConfig(),client=getSupabaseClient();
 const status=document.querySelector("#supplier-status"),identity=document.querySelector("#supplier-identity");
 const invitationPanel=document.querySelector("#supplier-invitation-panel"),invitationForm=document.querySelector("#supplier-invitation-form");
 const workspace=document.querySelector("#supplier-workspace"),select=document.querySelector("#supplier-account-select"),rows=document.querySelector("#supplier-order-rows");
-let token="",memberships=[];
+let token="",memberships=[];const acknowledgementKeys=new Map();
 function announce(message,error=false){status.textContent=message;status.dataset.kind=error?"error":"info";}
 function el(tag,text){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;return item;}
 async function request(path,{method="GET",body}={}){
@@ -28,8 +28,22 @@ async function loadWorkspace(){
  const summary=document.querySelector("#supplier-summary");summary.replaceChildren();
  for(const [label,value]of [["Verification",access.supplier.verification_status],["Agreement",access.supplier.agreement_status],["Account",access.supplier.supplier_status]]){const item=el("span",label+": "+String(value).replaceAll("_"," "));summary.append(item);}
  rows.replaceChildren();
- if(!orders.orders.length){const tr=el("tr"),td=el("td","There are no purchase orders for this account yet.");td.colSpan=6;tr.append(td);rows.append(tr);}
- for(const order of orders.orders){for(const item of order.items||[]){const tr=el("tr"),orderCell=el("td",order.reference);orderCell.append(el("small",order.status.replaceAll("_"," ")));tr.append(orderCell,el("td",item.productName+(item.variant?" · "+item.variant:"")),el("td",String(item.quantityOrdered)),el("td",String(item.quantityAcknowledged)),el("td",String(item.quantityShipped)),el("td",String(item.status).replaceAll("_"," ")));rows.append(tr);}}
+ if(!orders.orders.length){const tr=el("tr"),td=el("td","There are no purchase orders for this account yet.");td.colSpan=7;tr.append(td);rows.append(tr);}
+ for(const order of orders.orders){for(const item of order.items||[]){const tr=el("tr"),orderCell=el("td",order.reference);orderCell.append(el("small",order.status.replaceAll("_"," ")));tr.append(orderCell,el("td",item.productName+(item.variant?" · "+item.variant:"")),el("td",String(item.quantityOrdered)),el("td",String(item.quantityAcknowledged)),el("td",String(item.quantityShipped)),el("td",String(item.status).replaceAll("_"," ")));
+ if(order.status==="submitted"&&item===order.items[0]){
+  const action=el("td"),button=el("button","Acknowledge order");button.type="button";button.className="admin-button admin-button--secondary";
+  button.addEventListener("click",async()=>{
+   const reference=globalThis.prompt("Supplier reference (optional):",order.supplierReference||"");
+   if(reference===null)return;
+   const delivery=globalThis.prompt("Expected delivery date in YYYY-MM-DD (optional):","");
+   if(delivery===null)return;
+   const expectedDeliveryAt=delivery.trim()?new Date(delivery.trim()+"T12:00:00.000Z").toISOString():null;
+   const key=acknowledgementKeys.get(order.id)||crypto.randomUUID();acknowledgementKeys.set(order.id,key);button.disabled=true;
+   try{await request("supplier-procurement-acknowledge",{method:"POST",body:{supplierId:id,orderId:order.id,expectedUpdatedAt:order.updatedAt,idempotencyKey:key,supplierReference:reference.trim()||null,expectedDeliveryAt}});acknowledgementKeys.delete(order.id);announce("Purchase order acknowledged.");await loadWorkspace();}
+   catch(e){announce(e.message,true);button.disabled=false;}
+  });action.append(button);tr.append(action);
+ }else{tr.append(el("td","—"));}
+ rows.append(tr);}}
  workspace.hidden=false;announce("Your supplier purchase orders are ready.");
 }
 invitationForm.addEventListener("submit",async event=>{event.preventDefault();const button=invitationForm.querySelector("button");button.disabled=true;try{await request("supplier-portal-access",{method:"POST",body:{invitationToken:document.querySelector("#supplier-invitation-token").value.trim()}});invitationForm.reset();await loadAccounts();announce("Your supplier invitation has been accepted.");}catch(e){announce(e.message,true);}finally{button.disabled=false;}});
