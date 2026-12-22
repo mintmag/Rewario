@@ -41,6 +41,14 @@ type PaystackEnvelope<T> = {
 
 type PaystackFetch = typeof fetch;
 
+function validateSecretKey(value: string | undefined): string {
+  const secret = value?.trim() ?? "";
+  if (!/^sk_(test|live)_[A-Za-z0-9_-]{4,}$/.test(secret)) {
+    throw new Error("Paystack secret key is missing or has an unsupported key type.");
+  }
+  return secret;
+}
+
 function readSecret(): string {
   let value: string | undefined;
   try {
@@ -48,8 +56,7 @@ function readSecret(): string {
   } catch {
     value = undefined;
   }
-  if (!value) throw new Error("Paystack is not configured.");
-  return value;
+  return validateSecretKey(value);
 }
 
 function validReference(value: string): boolean {
@@ -106,7 +113,7 @@ export function createPaystackAdapter(
 
   const secret = (): string => {
     const supplied = options.secretKey?.trim();
-    if (supplied) return supplied;
+    if (supplied) return validateSecretKey(supplied);
     return readSecret();
   };
 
