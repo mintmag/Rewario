@@ -6,8 +6,8 @@
 - Supports secure invitation acceptance.
 - Displays merchant account status, authorised store locations and submitted product listings.
 - Loads active Nigerian states, city options and published marketplace products from the server-side submission options endpoint.
-- Permitted store managers can submit a store location; permitted catalogue managers can submit a product listing.
-- Every store/listing creation carries a fresh idempotency key. Submissions remain pending Rewario review; the portal cannot approve or publish its own changes.
+- Permitted store managers can submit new store locations and propose edits to existing stores; permitted catalogue managers can submit new product listings and propose price/availability/fulfilment edits.
+- Every store/listing creation carries a fresh idempotency key. Updates use expected timestamps to detect concurrent changes. Submissions remain pending Rewario review; the portal cannot approve or publish its own changes.
 - Uses text-only DOM rendering and no browser-side privileged credentials.
 
 ## Supplier workspace
