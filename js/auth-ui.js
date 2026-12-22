@@ -10,6 +10,20 @@ import { getAuthErrorMessage } from "./auth-errors.js";
 const form = document.querySelector("[data-auth-form]");
 const message = document.querySelector("[data-auth-message]");
 const passkeyButton = document.querySelector("[data-passkey-signin]");
+function postAuthDestination() {
+  const requested = new URLSearchParams(globalThis.location.search).get("returnTo");
+  return requested === "/merchant/" || requested === "/supplier/"
+    ? requested : "/customer/dashboard.html";
+}
+const destination = postAuthDestination();
+const signUpLink = document.querySelector('.auth-links a[href="/auth/signup.html"]');
+const signInLink = document.querySelector('.auth-links a[href="/auth/login.html"]');
+if (signUpLink && destination !== "/customer/dashboard.html") {
+  signUpLink.href = "/auth/signup.html?returnTo=" + encodeURIComponent(destination);
+}
+if (signInLink && destination !== "/customer/dashboard.html") {
+  signInLink.href = "/auth/login.html?returnTo=" + encodeURIComponent(destination);
+}
 
 if (passkeyButton) {
   const supported = globalThis.isSecureContext && !!globalThis.PublicKeyCredential && !!globalThis.navigator?.credentials;
@@ -20,7 +34,7 @@ if (passkeyButton) {
     try {
       const { error } = await signInWithPasskey();
       if (error) throw error;
-      globalThis.location.replace("/customer/dashboard.html");
+      globalThis.location.replace(destination);
     } catch (error) {
       announce(getAuthErrorMessage(error, "login") || "Passkey sign-in could not be completed. Try your email and password.", "error");
     } finally {
@@ -57,6 +71,7 @@ if (form) {
           email: field("email"),
           password: field("password"),
           displayName: field("displayName"),
+          returnTo: destination,
         });
         if (error) throw error;
         if (data.session) globalThis.location.replace("/customer/dashboard.html");
