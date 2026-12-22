@@ -76,9 +76,9 @@ BEGIN
       OR p_state_code IS NOT NULL AND (p_country_code IS NULL OR length(btrim(p_state_code)) NOT BETWEEN 1 AND 80)
       OR p_city_code IS NOT NULL AND (p_state_code IS NULL OR length(btrim(p_city_code)) NOT BETWEEN 1 AND 80)
       OR p_ticket_category IS NOT NULL AND p_ticket_category NOT IN (
-        'account','payments','airtime_data','bill_payments','digital_gifts','physical_surprises',
-        'marketplace','delivery','rewards','referrals','travel','mobility','merchant',
-        'partner','corporate_gifting','technical','complaint','suggestion','other')
+        'account','payments','digital_gifts','physical_surprises','marketplace','delivery',
+        'rewards','referrals','travel','mobility','merchant','partner','technical',
+        'complaint','suggestion','other')
       OR p_minimum_priority IS NOT NULL AND p_minimum_priority NOT IN ('low','normal','high','urgent','critical')
       OR p_first_response_minutes IS NULL OR p_first_response_minutes NOT BETWEEN 1 AND 525600
       OR p_resolution_minutes IS NULL OR p_resolution_minutes NOT BETWEEN p_first_response_minutes AND 525600
