@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 86 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 87 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -62,6 +62,9 @@ SELECT
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_sla'::regclass) AS support_ticket_sla_rls_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_sla_policy_requests'::regclass) AS support_sla_policy_requests_rls_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_sla_monitor_runs'::regclass) AS support_sla_monitor_runs_rls_ok,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_sla_policies' AND column_name='sla_clock_mode')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_ticket_sla' AND column_name='regional_setting_id')
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='private' AND p.proname='support_sla_add_business_minutes' AND p.prosecdef=TRUE AND pg_catalog.array_to_string(p.proconfig,',') LIKE '%search_path=""%') AS support_sla_business_clock_ok,
   NOT has_table_privilege('anon','public.support_sla_monitor_runs','SELECT')
     AND NOT has_table_privilege('authenticated','public.support_sla_monitor_runs','SELECT') AS support_sla_monitor_runs_private_ok,
   NOT has_table_privilege('anon','public.support_sla_policy_requests','SELECT')
