@@ -92,6 +92,20 @@ BEGIN
      OR NOT EXISTS(SELECT 1 FROM public.support_ticket_events WHERE ticket_id=v_ticket_id AND event_type='sla_resolution_resumed') THEN
     RAISE EXCEPTION 'SLA pause/resume history events were not recorded.';
   END IF;
+  IF (
+    SELECT count(*) FROM public.audit_logs
+    WHERE target_type='support_ticket' AND target_id=v_ticket_id::TEXT
+      AND action IN ('support.sla_resolution_paused','support.sla_resolution_resumed')
+  )<>2 THEN
+    RAISE EXCEPTION 'System audit records for SLA pause and resume were not written.';
+  END IF;
+  IF (
+    SELECT count(*) FROM public.administrative_activity_logs
+    WHERE target_type='support_ticket' AND target_id=v_ticket_id::TEXT
+      AND change_summary IN ('Resolution SLA paused while awaiting customer.','Resolution SLA resumed after customer wait.')
+  )<>2 THEN
+    RAISE EXCEPTION 'Administrative activity records for SLA pause and resume were not written.';
+  END IF;
 
 
   INSERT INTO public.support_sla_policies(
