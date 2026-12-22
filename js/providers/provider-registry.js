@@ -14,7 +14,7 @@ const PROVIDERS = Object.freeze({
     enabled: false,
     primary: "paystack",
     backup: "flutterwave",
-    required: ["PAYMENT_PROVIDER", "PAYMENT_SECRET_KEY", "PAYMENT_WEBHOOK_SECRET"],
+    required: ["PAYMENT_ENVIRONMENT", "PAYSTACK_SECRET_KEY", "PAYSTACK_WEBHOOK_SIGNING_SECRET"],
   }),
   vtu: Object.freeze({
     status: "awaiting_approval",
