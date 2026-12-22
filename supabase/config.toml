@@ -268,3 +268,7 @@ verify_jwt = true
 # VTU purchase reconciliation is read-only and restricted to the global super-admin role.
 [functions.admin-vtu-reconciliation]
 verify_jwt = true
+
+# Supplier owner/manager acknowledgement of their own purchase orders.
+[functions.supplier-procurement-acknowledge]
+verify_jwt = true
