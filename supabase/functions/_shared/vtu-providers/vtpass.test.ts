@@ -2,11 +2,13 @@ import {
   createVtpassAdapter, createVtpassRequestId, VTPASS_SANDBOX_BASE_URL,
 } from "./vtpass.ts";
 
-function assert(value, message) { if (!value) throw new Error(message); }
-function equal(actual, expected) {
+function assert(value: unknown, message: string): asserts value {
+  if (!value) throw new Error(message);
+}
+function equal(actual: unknown, expected: unknown): void {
   if (actual !== expected) throw new Error("Expected " + expected + ", got " + actual);
 }
-function response(payload, status = 200) {
+function response(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
     status, headers: { "Content-Type": "application/json" },
   });
@@ -28,20 +30,20 @@ Deno.test("VTpass request IDs use Africa/Lagos YYYYMMDDHHmm plus unique suffix",
 Deno.test("VTpass adapter refuses live environment and non-sandbox URLs", () => {
   let liveRejected = false;
   try { createVtpassAdapter({ ...baseOptions, environment: "live" }); }
-  catch (error) { liveRejected = error.message.includes("live environment"); }
+  catch (error) { liveRejected = error instanceof Error && error.message.includes("live environment"); }
   assert(liveRejected, "Live must remain disabled.");
   let urlRejected = false;
   try { createVtpassAdapter({ ...baseOptions, baseUrl: "https://vtpass.com/api" }); }
-  catch (error) { urlRejected = error.message.includes("not allow-listed"); }
+  catch (error) { urlRejected = error instanceof Error && error.message.includes("not allow-listed"); }
   assert(urlRejected, "Only the official sandbox URL should be accepted.");
 });
 
 Deno.test("VTpass airtime purchase sends documented headers and MTN payload", async () => {
-  let captured;
+  let captured: { url: string; init: RequestInit } | undefined;
   const adapter = createVtpassAdapter({
     ...baseOptions,
     fetcher: async (url, init) => {
-      captured = { url, init };
+      captured = { url: String(url), init: init ?? {} };
       return response({
         code: "000", response_description: "TRANSACTION SUCCESSFUL",
         content: { transactions: { status: "delivered", transactionId: "provider-1", product_name: "MTN Airtime" } },
@@ -52,10 +54,12 @@ Deno.test("VTpass airtime purchase sends documented headers and MTN payload", as
     network: "mtn", phone: "+2348012345678", amount: 100,
     requestId: "202612221200test123",
   });
+  assert(captured, "VTpass request should be captured.");
   equal(captured.url, VTPASS_SANDBOX_BASE_URL + "/pay");
-  equal(captured.init.headers["api-key"], "test-api-key");
-  equal(captured.init.headers["secret-key"], "SK_test-secret");
-  const body = JSON.parse(captured.init.body);
+  const headers = captured.init.headers as Record<string, string>;
+  equal(headers["api-key"], "test-api-key");
+  equal(headers["secret-key"], "SK_test-secret");
+  const body = JSON.parse(String(captured.init.body));
   equal(body.serviceID, "mtn");
   equal(body.phone, "08012345678");
   equal(body.amount, 100);
@@ -64,11 +68,11 @@ Deno.test("VTpass airtime purchase sends documented headers and MTN payload", as
 });
 
 Deno.test("VTpass data purchase sends the selected variation and recipient", async () => {
-  let body;
+  let body: Record<string, unknown> | undefined;
   const adapter = createVtpassAdapter({
     ...baseOptions,
     fetcher: async (_url, init) => {
-      body = JSON.parse(init.body);
+      body = JSON.parse(String(init?.body ?? "")) as Record<string, unknown>;
       return response({ code: "000", content: { transactions: { status: "delivered" } } });
     },
   });
@@ -76,6 +80,7 @@ Deno.test("VTpass data purchase sends the selected variation and recipient", asy
     network: "airtel", phone: "08012345678", variationCode: "airtel-1gb",
     amount: 1000, requestId: "202612221200data123",
   });
+  assert(body, "VTpass data request should be captured.");
   equal(body.serviceID, "airtel-data");
   equal(body.billersCode, "08012345678");
   equal(body.variation_code, "airtel-1gb");
@@ -83,11 +88,11 @@ Deno.test("VTpass data purchase sends the selected variation and recipient", asy
 });
 
 Deno.test("VTpass data catalogue uses public-key authentication", async () => {
-  let captured;
+  let captured: { url: string; init: RequestInit } | undefined;
   const adapter = createVtpassAdapter({
     ...baseOptions,
     fetcher: async (url, init) => {
-      captured = { url, init };
+      captured = { url: String(url), init: init ?? {} };
       return response({
         response_description: "000",
         content: { variations: [{ variation_code: "mtn-1gb", name: "1GB", variation_amount: "500", fixedPrice: "Yes" }] },
@@ -95,8 +100,10 @@ Deno.test("VTpass data catalogue uses public-key authentication", async () => {
     },
   });
   const plans = await adapter.getDataBundles("mtn");
+  assert(captured, "VTpass catalogue request should be captured.");
   equal(captured.url, VTPASS_SANDBOX_BASE_URL + "/service-variations?serviceID=mtn-data");
-  equal(captured.init.headers["public-key"], "PK_test-public");
+  const headers = captured.init.headers as Record<string, string>;
+  equal(headers["public-key"], "PK_test-public");
   equal(plans.length, 1);
   equal(plans[0].amountNaira, 500);
 });
@@ -132,9 +139,11 @@ Deno.test("VTpass timeout preserves request ID and marks outcome unknown", async
       requestId: "202612221200timeout1",
     });
   } catch (error) {
-    equal(error.code, "VTPASS_OUTCOME_UNKNOWN");
-    equal(error.outcome, "unknown");
-    equal(error.requestId, "202612221200timeout1");
+    assert(error instanceof Error, "Expected an Error instance.");
+    const details = error as Error & { code?: string; outcome?: string; requestId?: string };
+    equal(details.code, "VTPASS_OUTCOME_UNKNOWN");
+    equal(details.outcome, "unknown");
+    equal(details.requestId, "202612221200timeout1");
     return;
   }
   throw new Error("Expected timeout to be treated as unknown.");
@@ -161,16 +170,17 @@ Deno.test("VTpass response code 099 is pending and 016 is a definitive failure",
 });
 
 Deno.test("VTpass requery uses the original request ID and returns current state", async () => {
-  let body;
+  let body: Record<string, unknown> | undefined;
   const adapter = createVtpassAdapter({
     ...baseOptions,
     fetcher: async (url, init) => {
-      equal(url, VTPASS_SANDBOX_BASE_URL + "/requery");
-      body = JSON.parse(init.body);
+      equal(String(url), VTPASS_SANDBOX_BASE_URL + "/requery");
+      body = JSON.parse(String(init?.body ?? "")) as Record<string, unknown>;
       return response({ code: "000", content: { transactions: { status: "delivered" } } });
     },
   });
   const result = await adapter.requery("202612221200requery1");
+  assert(body, "VTpass requery body should be captured.");
   equal(body.request_id, "202612221200requery1");
   equal(result.status, "success");
 });
