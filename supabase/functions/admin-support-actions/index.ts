@@ -77,7 +77,8 @@ const handler = createEdgeHandler(async (request, context) => {
         status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
       });
     }
-    if (detail.includes("closed") || detail.includes("Cancelled")) {
+    const lowerDetail = detail.toLowerCase();
+    if (lowerDetail.includes("closed") || lowerDetail.includes("cancelled")) {
       return new Response(JSON.stringify({ success: false, message: "This case cannot accept that action.", request_id: context.requestId }), {
         status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
       });
