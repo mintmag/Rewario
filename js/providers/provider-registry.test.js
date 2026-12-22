@@ -29,6 +29,22 @@ Deno.test("payment route declares Paystack primary and Flutterwave backup", () =
   assert(payment.backup === "flutterwave", "Flutterwave should be the separately selected backup route.");
 });
 
+Deno.test("VTU registry identifies sandbox candidates without activating either provider", () => {
+  const vtu = getProviderStatus("vtu");
+  assert(vtu.primary === "vtu_ng", "VTU.ng should be the first sandbox integration candidate.");
+  assert(vtu.backup === "paybeta", "Paybeta should remain a secondary evaluation candidate.");
+  assert(vtu.enabled === false, "VTU provider routing must remain disabled.");
+  assert(vtu.requiredConfiguration.includes("VTU_NG_SANDBOX_SECRET_KEY"), "VTU sandbox key must remain a server-side placeholder.");
+  assert(vtu.requiredConfiguration.includes("VTU_NG_WEBHOOK_SECRET"), "VTU webhook secret must remain a server-side placeholder.");
+});
+
+Deno.test("Paystack configuration remains unset placeholders", () => {
+  const payment = getProviderStatus("payments");
+  assert(payment.enabled === false, "Paystack must remain disabled.");
+  assert(payment.requiredConfiguration.includes("PAYSTACK_SECRET_KEY"), "Paystack secret must be a placeholder.");
+  assert(payment.requiredConfiguration.includes("PAYSTACK_WEBHOOK_SIGNING_SECRET"), "Paystack webhook secret must be a placeholder.");
+});
+
 Deno.test("provider registry never exposes credentials or endpoint values", () => {
   const serialized = JSON.stringify(listProviderStatuses());
   assert(!serialized.includes("secret_key"), "Secret values must not be exposed.");
