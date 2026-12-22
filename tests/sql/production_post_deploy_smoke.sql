@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 85 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 86 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -61,6 +61,9 @@ SELECT
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_sla_policies'::regclass) AS support_sla_policies_rls_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_ticket_sla'::regclass) AS support_ticket_sla_rls_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_sla_policy_requests'::regclass) AS support_sla_policy_requests_rls_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.support_sla_monitor_runs'::regclass) AS support_sla_monitor_runs_rls_ok,
+  NOT has_table_privilege('anon','public.support_sla_monitor_runs','SELECT')
+    AND NOT has_table_privilege('authenticated','public.support_sla_monitor_runs','SELECT') AS support_sla_monitor_runs_private_ok,
   NOT has_table_privilege('anon','public.support_sla_policy_requests','SELECT')
     AND NOT has_table_privilege('authenticated','public.support_sla_policy_requests','SELECT') AS support_sla_policy_requests_private_ok,
   NOT has_table_privilege('anon','public.support_sla_policies','SELECT')
