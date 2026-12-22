@@ -288,3 +288,9 @@ verify_jwt = true
 # Super-admin-only audited support SLA policy management.
 [functions.admin-support-sla]
 verify_jwt = true
+
+# Signed internal scheduler receiver. JWT verification is disabled because the
+# endpoint verifies a timestamped HMAC signature over the exact raw request body.
+# SUPPORT_SLA_SCHEDULER_SECRET is configured only as an Edge Function secret.
+[functions.support-sla-scheduler]
+verify_jwt = false
