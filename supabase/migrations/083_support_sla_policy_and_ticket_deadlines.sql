@@ -22,17 +22,17 @@ CREATE TABLE IF NOT EXISTS public.support_sla_policies (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT support_sla_policy_scope_valid CHECK (
-    (state_code IS NULL AND city_code IS NULL)
-    OR (state_code IS NOT NULL AND city_code IS NULL)
-    OR (state_code IS NOT NULL AND city_code IS NOT NULL)
+    (state_code IS NULL OR country_code IS NOT NULL)
+    AND (city_code IS NULL OR state_code IS NOT NULL)
   ),
   CONSTRAINT support_sla_policy_code_valid CHECK (policy_code ~ '^[a-z0-9][a-z0-9_-]{2,63}$'),
   CONSTRAINT support_sla_policy_name_valid CHECK (length(btrim(policy_name)) BETWEEN 3 AND 120),
   CONSTRAINT support_sla_policy_category_valid CHECK (
     ticket_category IS NULL OR ticket_category IN (
-      'account','payments','digital_gifts','physical_surprises','marketplace',
-      'delivery','rewards','referrals','travel','mobility','merchant',
-      'partner','technical','complaint','suggestion','other'
+      'account','payments','airtime_data','bill_payments','digital_gifts',
+      'physical_surprises','marketplace','delivery','rewards','referrals',
+      'travel','mobility','merchant','partner','corporate_gifting',
+      'technical','complaint','suggestion','other'
     )
   )
 );
