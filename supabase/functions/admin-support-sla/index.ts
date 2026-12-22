@@ -10,6 +10,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const DATE=/^[a-f0-9]{64}$/;
 const CATEGORIES=["account","payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","technical","complaint","suggestion","other"];
 const PRIORITIES=["low","normal","high","urgent","critical"];
+const CLOCK_MODES=["calendar_minutes","business_minutes"];
 async function hashPayload(value:unknown){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 const forbidden=(requestId:string)=>new Response(JSON.stringify({success:false,message:"Only the global Super Admin can manage support SLA policies.",request_id:requestId}),{status:403,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const handler=createEdgeHandler(async(request,context)=>{
@@ -22,7 +23,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(!isSuperAdmin)return forbidden(context.requestId);
 
  if(request.method==="GET"){
-  const result=await service.from("support_sla_policies").select("id,policy_code,policy_name,country_code,state_code,city_code,ticket_category,minimum_priority,first_response_minutes,resolution_minutes,is_active,created_at,updated_at").order("updated_at",{ascending:false}).limit(200);
+  const result=await service.from("support_sla_policies").select("id,policy_code,policy_name,country_code,state_code,city_code,ticket_category,minimum_priority,first_response_minutes,resolution_minutes,sla_clock_mode,is_active,created_at,updated_at").order("updated_at",{ascending:false}).limit(200);
   if(result.error)throw new Error("Support SLA policies could not be loaded.");
   return successResponse({policies:result.data??[]},"Support SLA policies loaded.",{requestId:context.requestId,cacheControl:"no-store"});
  }
@@ -42,6 +43,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  const first=body.firstResponseMinutes===null||body.firstResponseMinutes===undefined?null:Number(body.firstResponseMinutes);
  const resolution=body.resolutionMinutes===null||body.resolutionMinutes===undefined?null:Number(body.resolutionMinutes);
  const active=body.isActive===true;
+ const clockMode=typeof body.slaClockMode==="string"?body.slaClockMode:"calendar_minutes";
  const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:"";
  if(action==="sweep"){
   const result=await service.rpc("admin_support_sla_breach_sweep_atomic",{p_actor_user_id:user.id,p_request_id:context.requestId});
@@ -52,21 +54,26 @@ const handler=createEdgeHandler(async(request,context)=>{
   (action==="save"&&(!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(policyCode)||policyName.length<3||policyName.length>120||
    (countryCode!==null&&!/^[A-Z]{2}$/.test(countryCode))||
    (stateCode!==null&&(!countryCode||stateCode.length>80))||(cityCode!==null&&(!stateCode||cityCode.length>80))||
-   (category!==null&&!CATEGORIES.includes(category))||(priority!==null&&!PRIORITIES.includes(priority))||
+   (category!==null&&!CATEGORIES.includes(category))||(priority!==null&&!PRIORITIES.includes(priority))||!CLOCK_MODES.includes(clockMode)||
    !Number.isInteger(first)||first!<1||first!>525600||!Number.isInteger(resolution)||resolution!<first!||resolution!>525600||
    typeof body.isActive!=="boolean"))||(action==="deactivate"&&policyId===null)){
   return badRequestResponse("Check the policy name, scope, category, priority and valid response/resolution minutes.",{requestId:context.requestId});
  }
- const canonical={action,policyId,policyCode,policyName,countryCode,stateCode,cityCode,category,priority,first,resolution,active};
- const result=await service.rpc("admin_support_sla_policy_manage_atomic",{
-  p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,p_payload_hash:await hashPayload(canonical),
-  p_action:action,p_policy_id:policyId,p_policy_code:action==="save"?policyCode:null,
-  p_policy_name:action==="save"?policyName:null,p_country_code:action==="save"?countryCode:null,
-  p_state_code:action==="save"?stateCode:null,p_city_code:action==="save"?cityCode:null,
-  p_ticket_category:action==="save"?category:null,p_minimum_priority:action==="save"?priority:null,
-  p_first_response_minutes:action==="save"?first:null,p_resolution_minutes:action==="save"?resolution:null,
-  p_is_active:action==="save"?active:null,p_request_id:context.requestId
- });
+ const canonical={action,policyId,policyCode,policyName,countryCode,stateCode,cityCode,category,priority,first,resolution,active,clockMode};
+ const payloadHash=await hashPayload(canonical);
+ const result=action==="save"
+  ?await service.rpc("admin_support_sla_policy_save_with_clock_atomic",{
+    p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,p_payload_hash:payloadHash,
+    p_policy_id:policyId,p_policy_code:policyCode,p_policy_name:policyName,
+    p_country_code:countryCode,p_state_code:stateCode,p_city_code:cityCode,
+    p_ticket_category:category,p_minimum_priority:priority,
+    p_first_response_minutes:first,p_resolution_minutes:resolution,
+    p_is_active:active,p_sla_clock_mode:clockMode,p_request_id:context.requestId
+   })
+  :await service.rpc("admin_support_sla_policy_manage_atomic",{
+    p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,p_payload_hash:payloadHash,
+    p_action:"deactivate",p_policy_id:policyId,p_request_id:context.requestId
+   });
  if(result.error){const detail=(result.error.message||"").toLowerCase();if(detail.includes("not found"))return badRequestResponse("The selected SLA policy could not be found.",{requestId:context.requestId});if(detail.includes("invalid")||detail.includes("choose a policy"))return badRequestResponse("Check the policy details and try again.",{requestId:context.requestId});throw new Error("The support SLA policy could not be saved.");}
  return successResponse(result.data,action==="save"?"Support SLA policy saved.":"Support SLA policy deactivated.",{requestId:context.requestId,cacheControl:"no-store"});
 },{functionName:"admin-support-sla",allowedMethods:["GET","POST"]});
