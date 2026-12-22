@@ -22,7 +22,7 @@ const baseOptions = {
 Deno.test("VTpass request IDs use Africa/Lagos YYYYMMDDHHmm plus unique suffix", () => {
   const id = createVtpassRequestId(new Date("2026-12-22T11:00:00.000Z"), "abc123");
   equal(id, "202612221200abc123");
-  assert(/^\\d{12}[A-Za-z0-9_-]+$/.test(id), "Request ID format must be valid.");
+  assert(/^\d{12}[A-Za-z0-9_-]+$/.test(id), "Request ID format must be valid.");
 });
 
 Deno.test("VTpass adapter refuses live environment and non-sandbox URLs", () => {
