@@ -1,5 +1,10 @@
 -- Stage 9.5.189 support SLA schema, RLS and trigger contract.
 DO $$
+DECLARE
+  v_policy_id UUID := gen_random_uuid();
+  v_ticket_id UUID := gen_random_uuid();
+  v_created_at TIMESTAMPTZ := pg_catalog.now();
+  v_sla public.support_ticket_sla%ROWTYPE;
 BEGIN
   IF to_regclass('public.support_sla_policies') IS NULL
      OR to_regclass('public.support_ticket_sla') IS NULL THEN
@@ -48,65 +53,50 @@ BEGIN
     SELECT 1 FROM pg_catalog.pg_constraint
     WHERE conrelid='public.support_sla_policies'::regclass
       AND conname='support_sla_policy_scope_valid'
-  ) THEN
-    RAISE EXCEPTION 'Support SLA policy regional-scope validation is missing.';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_catalog.pg_attribute
-    WHERE attrelid='public.support_ticket_sla'::regclass
-      AND attname='first_response_due_at' AND NOT attisdropped
   ) OR NOT EXISTS (
-    SELECT 1 FROM pg_catalog.pg_attribute
-    WHERE attrelid='public.support_ticket_sla'::regclass
-      AND attname='resolution_due_at' AND NOT attisdropped
+    SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conrelid='public.support_sla_policies'::regclass
+      AND conname='support_sla_resolution_not_shorter_than_response'
   ) THEN
-    RAISE EXCEPTION 'Support SLA response and resolution deadlines are missing.';
+    RAISE EXCEPTION 'Support SLA policy validation constraints are missing.';
   END IF;
-  -- Exercise policy matching, immutable deadline calculation and milestone capture.
-  DECLARE
-    v_policy_id UUID := gen_random_uuid();
-    v_ticket_id UUID := gen_random_uuid();
-    v_created_at TIMESTAMPTZ := pg_catalog.now();
-    v_sla public.support_ticket_sla%ROWTYPE;
-  BEGIN
-    INSERT INTO public.support_sla_policies(
-      id,policy_code,policy_name,country_code,ticket_category,minimum_priority,
-      first_response_minutes,resolution_minutes,is_active
-    ) VALUES (
-      v_policy_id,'sla-smoke-'||pg_catalog.substr(v_policy_id::text,1,8),
-      'SLA smoke policy','NG','technical','high',10,60,TRUE
-    );
 
-    INSERT INTO public.support_tickets(
-      id,ticket_reference,country_code,ticket_category,subject,initial_message,
-      priority,ticket_status,created_at,updated_at
-    ) VALUES (
-      v_ticket_id,'SLA-SMOKE-'||pg_catalog.substr(v_ticket_id::text,1,8),
-      'NG','technical','SLA smoke test','Verifying support SLA deadline snapshots.',
-      'urgent','open',v_created_at,v_created_at
-    );
+  INSERT INTO public.support_sla_policies(
+    id,policy_code,policy_name,country_code,ticket_category,minimum_priority,
+    first_response_minutes,resolution_minutes,is_active
+  ) VALUES (
+    v_policy_id,'sla-smoke-'||pg_catalog.substr(v_policy_id::text,1,8),
+    'SLA smoke policy','NG','technical','high',10,60,TRUE
+  );
 
-    SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
-    IF NOT FOUND OR v_sla.policy_id<>v_policy_id
-       OR v_sla.first_response_due_at<>v_created_at+INTERVAL '10 minutes'
-       OR v_sla.resolution_due_at<>v_created_at+INTERVAL '60 minutes' THEN
-      RAISE EXCEPTION 'New support ticket did not receive the expected SLA policy snapshot.';
-    END IF;
+  INSERT INTO public.support_tickets(
+    id,ticket_reference,country_code,ticket_category,subject,initial_message,
+    priority,ticket_status,created_at,updated_at
+  ) VALUES (
+    v_ticket_id,'SLA-SMOKE-'||pg_catalog.substr(v_ticket_id::text,1,8),
+    'NG','technical','SLA smoke test','Verifying support SLA deadline snapshots.',
+    'urgent','open',v_created_at,v_created_at
+  );
 
-    UPDATE public.support_tickets
-    SET first_response_at=v_created_at+INTERVAL '5 minutes',
-        resolved_at=v_created_at+INTERVAL '30 minutes'
-    WHERE id=v_ticket_id;
+  SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
+  IF NOT FOUND OR v_sla.policy_id<>v_policy_id
+     OR v_sla.first_response_due_at<>v_created_at+INTERVAL '10 minutes'
+     OR v_sla.resolution_due_at<>v_created_at+INTERVAL '60 minutes' THEN
+    RAISE EXCEPTION 'New support ticket did not receive the expected SLA policy snapshot.';
+  END IF;
 
-    SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
-    IF v_sla.first_response_met_at<>v_created_at+INTERVAL '5 minutes'
-       OR v_sla.resolution_met_at<>v_created_at+INTERVAL '30 minutes' THEN
-      RAISE EXCEPTION 'Support SLA response/resolution milestones were not captured.';
-    END IF;
+  UPDATE public.support_tickets
+  SET first_response_at=v_created_at+INTERVAL '5 minutes',
+      resolved_at=v_created_at+INTERVAL '30 minutes'
+  WHERE id=v_ticket_id;
 
-    DELETE FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
-    DELETE FROM public.support_tickets WHERE id=v_ticket_id;
-    DELETE FROM public.support_sla_policies WHERE id=v_policy_id;
-  END;
-END $;
+  SELECT * INTO v_sla FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
+  IF v_sla.first_response_met_at<>v_created_at+INTERVAL '5 minutes'
+     OR v_sla.resolution_met_at<>v_created_at+INTERVAL '30 minutes' THEN
+    RAISE EXCEPTION 'Support SLA response/resolution milestones were not captured.';
+  END IF;
+
+  DELETE FROM public.support_ticket_sla WHERE ticket_id=v_ticket_id;
+  DELETE FROM public.support_tickets WHERE id=v_ticket_id;
+  DELETE FROM public.support_sla_policies WHERE id=v_policy_id;
+END $$;
