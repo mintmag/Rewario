@@ -21,7 +21,7 @@ function statusName(value){return String(value||"").replaceAll("_"," ");}
 async function load(){
  refresh.disabled=true;previous.disabled=true;next.disabled=true;
  try{
-  const {data}=await client.auth.getSession();const token=data?.session?.access_token;
+  const {data:sessionData}=await client.auth.getSession();const token=sessionData?.session?.access_token;
   if(!token)throw new Error("Your session has expired. Sign in again.");
   const url=new URL("/functions/v1/admin-vtu-reconciliation",config.supabaseUrl);
   url.searchParams.set("limit",String(PAGE_SIZE));url.searchParams.set("offset",String(offset));url.searchParams.set("status",filter.value);
