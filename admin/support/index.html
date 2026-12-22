@@ -28,7 +28,7 @@
 <div class="support-controls"><label for="status-filter">Status</label><select id="status-filter"><option value="all">All statuses</option><option value="open">Open</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="waiting_for_customer">Waiting for customer</option><option value="waiting_for_internal_team">Waiting for internal team</option><option value="escalated">Escalated</option><option value="resolved">Resolved</option><option value="reopened">Reopened</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option></select><button id="refresh-queue" class="admin-button admin-button--secondary" type="button">Refresh</button></div></div>
 <div id="queue-summary" class="support-summary"></div>
 <section id="sla-policy-panel" class="admin-panel sla-policy-panel" hidden aria-labelledby="sla-heading">
- <div class="support-toolbar"><div><p class="admin-eyebrow">SERVICE STANDARDS</p><h2 id="sla-heading">Support response policies</h2><p class="support-subtitle">Set first-response and resolution targets. Durations currently use calendar minutes.</p></div><div class="sla-form-actions"><button id="sla-sweep" class="admin-button admin-button--secondary" type="button">Run SLA check</button><button id="sla-new" class="admin-button admin-button--secondary" type="button">New SLA policy</button></div></div>
+ <div class="support-toolbar"><div><p class="admin-eyebrow">SERVICE STANDARDS</p><h2 id="sla-heading">Support response policies</h2><p class="support-subtitle">Set response targets and choose whether each policy counts calendar time or regional operating minutes.</p></div><div class="sla-form-actions"><button id="sla-sweep" class="admin-button admin-button--secondary" type="button">Run SLA check</button><button id="sla-new" class="admin-button admin-button--secondary" type="button">New SLA policy</button></div></div>
  <form id="sla-policy-form" class="sla-policy-form" hidden>
   <input id="sla-policy-id" type="hidden">
   <label>Policy code<input id="sla-code" required minlength="3" maxlength="64" pattern="[a-z0-9][a-z0-9_-]{2,63}" placeholder="standard_support"></label>
@@ -40,6 +40,8 @@
   <label>Minimum priority<select id="sla-priority"><option value="">All priorities</option><option>low</option><option>normal</option><option>high</option><option>urgent</option><option>critical</option></select></label>
   <label>First response (minutes)<input id="sla-first" type="number" min="1" max="525600" required></label>
   <label>Resolution (minutes)<input id="sla-resolution" type="number" min="1" max="525600" required></label>
+  <label>SLA clock<select id="sla-clock-mode"><option value="calendar_minutes">Calendar minutes (24/7)</option><option value="business_minutes">Regional business minutes</option></select></label>
+  <p class="support-subtitle">Business minutes follow the ticket region\u2019s configured opening hours, break and holiday calendar. A valid active regional support calendar is required.</p>
   <label class="sla-active"><input id="sla-active" type="checkbox"> Active for new tickets</label>
   <div class="sla-form-actions"><button class="admin-button admin-button--primary" type="submit">Save policy</button><button id="sla-cancel" class="admin-button admin-button--secondary" type="button">Cancel</button></div>
  </form>
