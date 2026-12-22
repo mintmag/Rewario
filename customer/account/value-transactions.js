@@ -69,6 +69,28 @@ function renderPurchases(items) {
     }).format(new Date(item.created_at));
     bottom.append(amount, date);
     card.append(top, detail, bottom);
+    if (["reserved", "processing", "unknown"].includes(item.status)) {
+      const check = document.createElement("button");
+      check.type = "button";
+      check.className = "button button-secondary purchase-history-check";
+      check.textContent = "Check status";
+      check.addEventListener("click", async () => {
+        check.disabled = true;
+        check.textContent = "Checking…";
+        try {
+          const { data, error } = await getSupabaseClient().functions.invoke("vtu-requery", {
+            body: { transaction_id: item.id },
+          });
+          if (error || !data?.success) throw error || new Error("Status check unavailable.");
+          await loadPage(page);
+        } catch {
+          check.disabled = false;
+          check.textContent = "Try again";
+          showStatus("We are still checking this purchase. Please try again shortly.", "info");
+        }
+      });
+      card.append(check);
+    }
     list.append(card);
   }
 }
