@@ -25,7 +25,13 @@ Deno.test("supplier portal is private and shows only authorised purchase orders"
   includes(html, 'name="robots" content="noindex,nofollow,noarchive"', "private supplier portal");
   includes(js, '"supplier-portal-access"', "supplier membership verification");
   includes(js, '"supplier-procurement-orders"', "supplier-scoped purchase orders");
+  includes(js, '"supplier-procurement-acknowledge"', "audited supplier purchase-order acknowledgement");
+  includes(js, "idempotencyKey:key", "stable acknowledgement retry key");
+  includes(js, "expectedUpdatedAt:order.updatedAt", "supplier acknowledgement concurrency guard");
   includes(js, 'textContent', "safe DOM rendering");
+  const actionEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/supplier-procurement-acknowledge/index.ts", import.meta.url));
+  includes(actionEndpoint, "acknowledge_supplier_procurement_order_atomic", "atomic supplier acknowledgement RPC");
+  includes(actionEndpoint, "p_idempotency_key", "supplier acknowledgement idempotency protection");
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/supplier-procurement-orders/index.ts", import.meta.url));
   includes(endpoint, '.eq("supplier_id", supplierId)', "supplier-scoped purchase orders");
   includes(endpoint, '.eq("membership_status", "active")', "active supplier membership");
