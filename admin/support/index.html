@@ -27,6 +27,24 @@
 <div class="support-toolbar"><div><p class="admin-eyebrow">CASE MANAGEMENT</p><h2>Assigned support queue</h2><p class="support-subtitle">Only cases within your authorised access scope are returned.</p></div>
 <div class="support-controls"><label for="status-filter">Status</label><select id="status-filter"><option value="all">All statuses</option><option value="open">Open</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="waiting_for_customer">Waiting for customer</option><option value="waiting_for_internal_team">Waiting for internal team</option><option value="escalated">Escalated</option><option value="resolved">Resolved</option><option value="reopened">Reopened</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option></select><button id="refresh-queue" class="admin-button admin-button--secondary" type="button">Refresh</button></div></div>
 <div id="queue-summary" class="support-summary"></div>
+<section id="sla-policy-panel" class="admin-panel sla-policy-panel" hidden aria-labelledby="sla-heading">
+ <div class="support-toolbar"><div><p class="admin-eyebrow">SERVICE STANDARDS</p><h2 id="sla-heading">Support response policies</h2><p class="support-subtitle">Set first-response and resolution targets. Durations currently use calendar minutes.</p></div><button id="sla-new" class="admin-button admin-button--secondary" type="button">New SLA policy</button></div>
+ <form id="sla-policy-form" class="sla-policy-form" hidden>
+  <input id="sla-policy-id" type="hidden">
+  <label>Policy code<input id="sla-code" required minlength="3" maxlength="64" pattern="[a-z0-9][a-z0-9_-]{2,63}" placeholder="standard_support"></label>
+  <label>Policy name<input id="sla-name" required minlength="3" maxlength="120" placeholder="Standard customer support"></label>
+  <label>Country code<input id="sla-country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="NG"></label>
+  <label>State<input id="sla-state" maxlength="80" placeholder="Lagos"></label>
+  <label>City<input id="sla-city" maxlength="80" placeholder="Ikeja"></label>
+  <label>Ticket category<select id="sla-category"><option value="">All categories</option></select></label>
+  <label>Minimum priority<select id="sla-priority"><option value="">All priorities</option><option>low</option><option>normal</option><option>high</option><option>urgent</option><option>critical</option></select></label>
+  <label>First response (minutes)<input id="sla-first" type="number" min="1" max="525600" required></label>
+  <label>Resolution (minutes)<input id="sla-resolution" type="number" min="1" max="525600" required></label>
+  <label class="sla-active"><input id="sla-active" type="checkbox"> Active for new tickets</label>
+  <div class="sla-form-actions"><button class="admin-button admin-button--primary" type="submit">Save policy</button><button id="sla-cancel" class="admin-button admin-button--secondary" type="button">Cancel</button></div>
+ </form>
+ <div id="sla-policy-list" class="sla-policy-list"><p class="support-empty-state">Loading support SLA policies…</p></div>
+</section>
 <div class="support-layout"><section class="support-list-panel admin-panel" aria-label="Support cases"><div class="support-list-heading"><strong>Cases</strong><span id="case-count">0</span></div><div id="case-list" class="support-case-list"></div></section>
 <section class="support-detail-panel admin-panel" aria-label="Selected case"><div id="case-detail" class="support-empty"><span>✧</span><h3>Select a case</h3><p>Choose a case from the queue to review its conversation and internal notes.</p></div></section></div>
 <p class="admin-footnote">Cases are visible only to authorised staff. Contact a support supervisor when a case needs reassignment or formal escalation.</p>
