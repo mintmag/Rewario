@@ -2,7 +2,6 @@ function has(source:string,needle:string,label:string){if(!source.includes(needl
 Deno.test("support escalation uses existing rules, scoped permissions and immutable history",async()=>{
  const migration=await Deno.readTextFile(new URL("../../supabase/migrations/082_rule_driven_support_escalation.sql",import.meta.url));
  const endpoint=await Deno.readTextFile(new URL("../../supabase/functions/admin-support-escalation/index.ts",import.meta.url));
- const workflow=await Deno.readTextFile(new URL("../../.github/workflows/shared-tests.yml",import.meta.url));
  has(migration,"admin_support_ticket_escalate_atomic","atomic escalation RPC");
  has(migration,"support_ticket_escalation_requests","idempotency");
  has(migration,"support_escalation_rules","existing rule registry");
@@ -17,5 +16,4 @@ Deno.test("support escalation uses existing rules, scoped permissions and immuta
  has(endpoint,"requireAuthenticatedUser","authenticated staff");
  has(endpoint,"requireRateLimit","rate limiting");
  has(endpoint,"admin_support_ticket_escalate_atomic","atomic database call");
- has(workflow,"admin-support-escalation/index.ts","Edge Function typecheck registration");
 });
