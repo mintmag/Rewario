@@ -1,4 +1,5 @@
 -- Stage 9.5.194 — audited SLA clock-mode administration.
+-- Clock mode applies prospectively; existing ticket SLA snapshots are immutable.
 -- Keeps the existing policy-management transaction and idempotency ledger,
 -- then records the selected clock mode in the same transaction.
 BEGIN;
