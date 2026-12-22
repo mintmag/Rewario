@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.vtu_transactions (
   credit_account_id UUID NOT NULL REFERENCES public.credit_accounts(id) ON DELETE RESTRICT,
   service_type TEXT NOT NULL CHECK (service_type IN ('airtime','data')),
   network_code TEXT NOT NULL CHECK (network_code IN ('mtn','airtel','glo','9mobile')),
-  recipient_phone TEXT NOT NULL CHECK (recipient_phone ~ '^\\+234[789][01][0-9]{8}$'),
+  recipient_phone TEXT NOT NULL CHECK (recipient_phone ~ '^\+234[789][01][0-9]{8}$'),
   amount_minor BIGINT NOT NULL CHECK (amount_minor > 0 AND amount_minor % 100 = 0),
   currency_code CHAR(3) NOT NULL DEFAULT 'NGN' CHECK (currency_code = 'NGN'),
   product_code TEXT,
@@ -71,7 +71,7 @@ BEGIN
   IF p_user_id IS NULL
     OR p_service_type NOT IN ('airtime','data')
     OR p_network_code NOT IN ('mtn','airtel','glo','9mobile')
-    OR p_recipient_phone !~ '^\\+234[789][01][0-9]{8}$'
+    OR p_recipient_phone !~ '^\+234[789][01][0-9]{8}$'
     OR p_amount_minor IS NULL OR p_amount_minor <= 0 OR p_amount_minor % 100 <> 0
     OR (p_service_type = 'data' AND (p_product_code IS NULL OR length(btrim(p_product_code)) NOT BETWEEN 2 AND 100))
     OR (p_service_type = 'airtime' AND p_product_code IS NOT NULL)
