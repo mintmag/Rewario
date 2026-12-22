@@ -39,10 +39,10 @@ function parsePurchase(body: unknown) {
     throw new ValidationError("Airtime purchases do not use a data bundle.");
   }
   if (typeof body.recipient !== "string") throw new ValidationError("Enter a valid Nigerian mobile number.");
-  const compact = body.recipient.trim().replace(/[\\s().-]/g, "");
-  let digits = compact.replace(/^\\+/, "");
+  const compact = body.recipient.trim().replace(/[\s().-]/g, "");
+  let digits = compact.replace(/^\+/, "");
   if (digits.startsWith("234")) digits = "0" + digits.slice(3);
-  if (!/^0[789][01]\\d{8}$/.test(digits)) throw new ValidationError("Enter a valid 11-digit Nigerian mobile number.");
+  if (!/^0(?:70|80|81|90|91)\d{8}$/.test(digits)) throw new ValidationError("Enter a valid 11-digit Nigerian mobile number.");
   return {
     serviceType: service as "airtime" | "data",
     network: network as "mtn" | "airtel" | "glo" | "9mobile",
