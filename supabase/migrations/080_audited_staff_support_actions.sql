@@ -250,7 +250,7 @@ REVOKE ALL ON FUNCTION public.admin_support_ticket_action_atomic(UUID,UUID,TIMES
 GRANT EXECUTE ON FUNCTION public.admin_support_ticket_action_atomic(UUID,UUID,TIMESTAMPTZ,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)
  TO service_role;
 
-COMMENT ON FUNCTION public.admin_support_ticket_action_atomic(UUID,UUID,TIMESTAMPTZ,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)
+COMMENT ON FUNCTION public.admin_support_ticket_action_atomic(UUID,UUID,TIMESTAMPTZ,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)
  IS 'Atomic, idempotent and audited staff replies, internal notes, status and priority actions. Enforces support-management permission and assigned team scope; only service_role may execute.';
 
 COMMIT;
