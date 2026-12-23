@@ -90,7 +90,7 @@ td,th{padding:.85rem 1rem;border-bottom:1px solid #E8DED2;text-align:left}
 .landing-reveal-caption{margin:0;color:#806d57;font:italic .9rem Georgia,serif;letter-spacing:.04em}
 @keyframes landing-flap-open{0%,10%{transform:rotateX(0)}18%,84%{transform:rotateX(178deg)}94%,100%{transform:rotateX(0)}}
 @keyframes landing-seal-release{0%,8%{opacity:1;transform:translate(-50%,-50%) scale(1)}13%,87%{opacity:0;transform:translate(-50%,-65%) scale(.55)}94%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@keyframes landing-card-rise{0%,12%{transform:translate3d(0,0,0)}32%,84%{transform:translate3d(0,-112%,48px)}94%,100%{transform:translate3d(0,0,0)}}
+@keyframes landing-card-rise{0%,12%{z-index:5;transform:translate3d(0,0,0)}20%{z-index:7;transform:translate3d(0,-3%,8px)}32%,84%{z-index:7;transform:translate3d(0,-112%,48px)}94%,100%{z-index:5;transform:translate3d(0,0,0)}}
 @keyframes landing-cover-open{0%,36%{transform:rotateY(0)}48%,80%{transform:rotateY(-155deg)}91%,100%{transform:rotateY(0)}}
 @media(max-width:800px){.hero-art--reveal{min-height:310px}.landing-gift-orbit{width:min(88vw,350px)}.landing-envelope{width:82%}}
 @media(prefers-reduced-motion:reduce){.landing-envelope__flap,.landing-envelope__seal,.landing-envelope__card,.landing-card-cover{animation:none!important}.landing-envelope__flap{transform:rotateX(178deg)}.landing-envelope__seal{opacity:0}.landing-envelope__card{transform:translate3d(0,-112%,48px)}.landing-card-cover{transform:rotateY(-155deg)}}
