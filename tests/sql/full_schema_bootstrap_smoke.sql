@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 92 THEN
+  IF v_migration_count <> 93 THEN
     RAISE EXCEPTION
-      'Expected all 92 ordered migrations to be recorded; found %.',
+      'Expected all 93 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
