@@ -23,14 +23,18 @@ Deno.test("portrait preview validates real image types, size and dimensions with
   assertIncludes(service, "PRINT_RECOMMENDED_SHORT_EDGE = 1200", "print resolution advisory");
   assertIncludes(ui, "URL.createObjectURL", "local preview URL lifecycle");
   assertIncludes(ui, "URL.revokeObjectURL", "preview cleanup");
-  if (ui.includes("fetch(") || ui.includes("upload")) throw new Error("Portrait preview must not upload files.");
+  if (ui.includes("fetch(") || ui.includes("upload")) throw new Error("Portrait preview component must not upload files; upload is orchestrated after a server draft exists.");
 });
 
 Deno.test("both card journeys require photo permission only when a portrait is selected", async () => {
   const digital = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
   const physical = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
   assertIncludes(digital, "recipientPortrait.hasPermission()", "digital photo permission gate");
+  assertIncludes(digital, "uploadRecipientPortrait", "digital secure portrait upload");
+  assertIncludes(digital, '"digital_gift"', "digital gift upload context");
   assertIncludes(physical, "recipientPortrait.hasPermission()", "physical photo permission gate");
+  assertIncludes(physical, "uploadRecipientPortrait", "physical secure portrait upload");
+  assertIncludes(physical, '"physical_surprise"', "physical card upload context");
   assertIncludes(digital, "bindRecipientPortrait", "digital portrait UI binding");
   assertIncludes(physical, "bindRecipientPortrait", "physical portrait UI binding");
   if (digital.includes("recipient_portrait_url") || physical.includes("recipient_portrait_url")) {
