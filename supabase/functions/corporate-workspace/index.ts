@@ -109,7 +109,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("corporate_account_id", accountId).order("created_at", { ascending: false }).limit(100),
     service.from("corporate_members")
       .select("member_role,member_status")
-      .eq("corporate_account_id", accountId),
+      .eq("corporate_account_id", accountId).eq("member_status", "active"),
   ]);
 
   const requiredResults = [campaignResult, brandResult, budgetResult, departmentResult, billingResult, listResult, batchResult, importResult, eventResult, memberResult];
