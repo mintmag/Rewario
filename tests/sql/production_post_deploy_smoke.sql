@@ -97,6 +97,9 @@ SELECT
   NOT has_function_privilege('anon','public.admin_support_sla_performance_report(uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')
    AND NOT has_function_privilege('authenticated','public.admin_support_sla_performance_report(uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')
    AS support_sla_report_private_execution,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='surprise_print_options' AND column_name='is_temporarily_unavailable') AS physical_card_pause_column_ok,
+  position('print_option_paused' in pg_get_functiondef('public.apply_physical_card_catalogue_admin_action(uuid,text,uuid,text,text)'::regprocedure)) > 0
+   AND position('print_option_resumed' in pg_get_functiondef('public.apply_physical_card_catalogue_admin_action(uuid,text,uuid,text,text)'::regprocedure)) > 0 AS physical_card_pause_rpc_ok,
   NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
     AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
     AS vtu_transaction_private_ok;
