@@ -38,13 +38,13 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,category_code,category_name,parent_category_id,service_type,description,display_order,is_active")
       .order("display_order").limit(500),
     service.from("partner_service_integrations")
-      .select("id,provider_id,integration_name,integration_type,environment,authentication_method,supported_operations,integration_status,last_successful_request_at,last_failed_request_at,last_health_check_at,health_status,timeout_seconds,retry_limit,rate_limit_per_minute,credential_secret_name,webhook_secret_name")
+      .select("id,provider_id,integration_name,integration_type,environment,authentication_method,supported_operations,integration_status,updated_at,last_successful_request_at,last_failed_request_at,last_health_check_at,health_status,timeout_seconds,retry_limit,rate_limit_per_minute,credential_secret_name,webhook_secret_name")
       .order("provider_id").limit(1000),
     service.from("partner_service_agreements")
       .select("id,provider_id,agreement_reference,agreement_type,agreement_status,effective_from,effective_until,approved_at")
       .order("provider_id").limit(1000),
     service.from("partner_service_offers")
-      .select("id,provider_id,category_id,offer_code,offer_name,fulfilment_type,booking_mode,currency_code,offer_status,requires_customer_details,requires_identity_verification,requires_provider_confirmation,cancellation_supported,refund_supported,published_at")
+      .select("id,provider_id,category_id,offer_code,offer_name,fulfilment_type,booking_mode,currency_code,offer_status,updated_at,requires_customer_details,requires_identity_verification,requires_provider_confirmation,cancellation_supported,refund_supported,published_at")
       .order("provider_id").limit(1000),
   ]);
   if ([providerResult,categoryResult,integrationResult,agreementResult,offerResult].some(result => result.error)) {
