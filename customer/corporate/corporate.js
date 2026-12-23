@@ -37,6 +37,8 @@ function renderBrands(items){
     card.append(info);brandsRoot.append(card);
     if(b.approved_at&&b.is_active)brandSelect.append(new Option(b.brand_name,b.id));
   }
+  const defaultBrand=brands.find(item=>item.is_default&&item.is_active&&item.approved_at);
+  if(defaultBrand)brandSelect.value=defaultBrand.id;
   renderSelectedBrandPreview();
 }
 function renderCampaigns(campaigns){campaignsRoot.replaceChildren();if(!campaigns.length){campaignsRoot.append(node("p","corporate-empty","Your campaign drafts will appear here."));return;}for(const c of campaigns){const card=node("article","corporate-list-item");const top=node("div","corporate-campaign-top");top.append(node("strong","",c.campaign_name),node("span","corporate-status-pill",label(c.campaign_status)));card.append(top,node("p","",c.campaign_reference+" · "+label(c.campaign_type)+" · "+label(c.gifting_service)));if(c.campaign_description)card.append(node("p","corporate-campaign-description",c.campaign_description));card.append(node("small","", "Planned recipients: "+c.planned_recipient_count+" · "+date(c.starts_at)));campaignsRoot.append(card);}}
