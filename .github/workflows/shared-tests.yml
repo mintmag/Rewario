@@ -75,7 +75,7 @@ on:
       - "admin/partner-services/**"
       - "tests/admin/admin-partner-services-regression.test.ts"
       - "supabase/functions/admin-partner-services-directory/**"
-      - "tests/admin/admin-staff-directory-regression.test.ts"
+      - "tests/admin/admin-staff-directory-regression.test.ts tests/admin/admin-partner-services-regression.test.ts"
       - "supabase/functions/admin-staff-directory/**"
       - "tests/admin/admin-reports-regression.test.ts tests/admin/admin-staff-directory-regression.test.ts"
       - "admin/support/**"
