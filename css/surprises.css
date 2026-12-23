@@ -41,3 +41,13 @@
 .surprise-print-option__details>span{color:#5f5149;font-size:.82rem;line-height:1.45}
 .surprise-print-option__details em{justify-self:start;padding:.2rem .5rem;border-radius:999px;background:#f1e5d1;color:#785b31;font-size:.68rem;font-style:normal}
 @media(max-width:620px){.surprise-print-options{grid-template-columns:1fr}}
+
+/* Optional recipient portrait composer — private local preview only until secure upload is implemented. */
+.recipient-portrait-preview{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:.75rem 0;padding:1rem;border:1px dashed #d4af68;border-radius:14px;background:#fcf9f3}
+.recipient-portrait-preview img{display:block;width:clamp(110px,24vw,180px);height:clamp(130px,28vw,210px);object-fit:cover;border-radius:12px;border:3px solid #fff;box-shadow:0 5px 18px rgba(45,25,20,.13)}
+.recipient-portrait-preview img[data-layout="circle"]{width:140px;height:140px;border-radius:50%;aspect-ratio:1}
+.recipient-portrait-preview img[data-layout="editorial"]{width:100%;max-width:320px;height:180px;border-radius:8px;object-position:center 35%}
+.recipient-portrait-panel{padding:1.1rem;border:1px solid #e8dfd4;border-radius:14px;background:#fffdf9;display:grid;gap:.65rem}
+.recipient-portrait-panel h3{margin:0;color:#720d25;font:500 1.25rem Georgia,serif}
+.recipient-portrait-panel h3 span{font:500 .8rem system-ui;color:#887d77}
+.recipient-portrait-panel input[type=file]{width:100%;padding:.65rem;border:1px solid #d9d0c8;border-radius:9px;background:#fff}
