@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#4D0818"><meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>Staff & Permissions | Rewario Administration</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/css/premium-experience.css"><link rel="stylesheet" href="/admin/staff/staff.css">
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#staff-main">Skip to staff directory</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p>
+      <a class="admin-nav-link" href="/admin/"><span>◈</span>Service controls</a>
+      <a class="admin-nav-link" href="/admin/overview.html"><span>▦</span>Overview</a>
+      <a class="admin-nav-link" href="/admin/support/"><span>✉</span>Customer support</a>
+    </div>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">GOVERNANCE</p>
+      <a class="admin-nav-link admin-nav-link--active" href="/admin/staff/" aria-current="page"><span>♧</span>Staff & permissions</a>
+      <a class="admin-nav-link" href="/admin/reports/"><span>▧</span>Reports & audit</a>
+      <a class="admin-nav-link" href="/admin/pricing/"><span>₦</span>Pricing configuration</a>
+    </div>
+    <div class="admin-sidebar__footer"><span class="admin-secure-dot"></span>Global Super Admin access</div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar"><div><p class="admin-breadcrumb">GOVERNANCE / STAFF & PERMISSIONS</p><h1>Staff & permissions</h1></div>
+      <div class="admin-account"><span id="staff-directory-identity" class="admin-account__identity">Verifying access…</span><button id="staff-directory-sign-out" class="admin-button admin-button--secondary" type="button" hidden>Sign out</button></div>
+    </header>
+    <main id="staff-main" class="admin-main">
+      <section class="admin-intro"><div><p class="admin-eyebrow">ACCESS GOVERNANCE</p><h2>Clear responsibility. Controlled authority.</h2><p>Review Rewario's role catalogue, permission mapping and regional assignment coverage. This view is read-only; it does not grant or change access.</p></div><div class="admin-intro__seal" aria-hidden="true">R</div></section>
+      <div id="staff-directory-alert" class="admin-alert" role="status" aria-live="polite">Verifying global Super Admin access.</div>
+      <section id="staff-directory-results" hidden>
+        <div id="staff-directory-summary" class="staff-summary"></div>
+        <section class="admin-panel"><div class="staff-section-heading"><div><p class="admin-eyebrow">ROLE CATALOGUE</p><h2>Defined staff roles</h2></div><span id="staff-role-count"></span></div><div id="staff-role-grid" class="staff-role-grid"></div></section>
+        <section class="admin-panel staff-assignments-panel"><div class="staff-section-heading"><div><p class="admin-eyebrow">ASSIGNMENT COVERAGE</p><h2>Role assignments by scope</h2></div><span id="staff-assignment-count"></span></div><div class="staff-table-wrap"><table class="staff-table"><thead><tr><th scope="col">Role</th><th scope="col">Scope</th><th scope="col">Scope ID</th><th scope="col">Assignments</th><th scope="col">Latest assignment</th></tr></thead><tbody id="staff-assignment-rows"></tbody></table></div></section>
+        <section class="admin-panel"><p class="admin-eyebrow">PERMISSION CATALOGUE</p><h2>Available permissions</h2><div id="staff-permission-list" class="staff-permission-list"></div></section>
+      </section>
+      <p class="staff-footnote">No staff names, email addresses, user IDs or private authentication data are displayed. Role changes and invitations require a separate audited administration workflow.</p>
+    </main>
+  </div>
+  <script type="module" src="/admin/staff/staff.js"></script>
+</body>
+</html>
