@@ -2,7 +2,7 @@ import { getVerifiedUser } from "/js/auth.js";
 import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrderIdempotencyKey, calculatePhysicalCardPricePreview } from "/js/services/surprise.service.js";
 import { bindMessageStudio } from "/js/message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
-import { uploadServiceMediaRecording } from "/js/services/media.service.js";
+import { uploadServiceMediaRecording, uploadRecipientPortrait } from "/js/services/media.service.js";
 import { bindRecipientPortrait } from "/js/recipient-portrait-ui.js";
 
 const form = document.querySelector("#surprise-order-form");
@@ -269,6 +269,21 @@ form.addEventListener("submit", async event => {
     const quotePanel = document.createElement("div"); quotePanel.className = "surprise-price-preview"; quotePanel.setAttribute("aria-live", "polite");
     quoteButton.addEventListener("click", () => void showPricePreview(order.order_id, quoteButton, quotePanel));
     result.append(quoteButton, quotePanel);
+    if (recipientPortrait.hasPhoto()) {
+      try {
+        await uploadRecipientPortrait(recipientPortrait.getFile(), "physical_surprise", order.order_id, {
+          permissionConsent: recipientPortrait.hasPermission(),
+          presentationStyle: recipientPortrait.getPresentationStyle(),
+        });
+        const portraitStatus = document.createElement("p");
+        portraitStatus.textContent = "Your recipient photo has been securely uploaded and queued for review. It will not be sent to print until approved.";
+        result.append(portraitStatus);
+      } catch (portraitError) {
+        const portraitStatus = document.createElement("p");
+        portraitStatus.textContent = portraitError?.message || "Your card order is saved, but the recipient photo still needs to be uploaded.";
+        result.append(portraitStatus);
+      }
+    }
     if (recording) {
       try {
         await attachSurpriseRecording(order.order_id);
