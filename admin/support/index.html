@@ -53,6 +53,15 @@
   <div id="sla-warning-list" class="sla-policy-list"><p class="support-empty-state">Loading warning settings…</p></div>
  </section>
 </section>
+<section class="sla-report" aria-labelledby="sla-report-heading">
+ <div class="support-toolbar"><div><p class="admin-eyebrow">SERVICE PERFORMANCE</p><h3 id="sla-report-heading">SLA performance report</h3>
+  <p class="support-subtitle">Aggregate support performance in West Africa Time. Reports are limited to 90 days.</p></div>
+  <div class="sla-report__filters"><label>From<input id="sla-report-from" type="date"></label><label>To<input id="sla-report-to" type="date"></label>
+   <button id="sla-report-run" class="admin-button admin-button--secondary" type="button">Generate report</button></div>
+ </div>
+ <p id="sla-report-status" class="support-subtitle" role="status">Choose a period and generate the report.</p>
+ <div id="sla-report-metrics" class="sla-report__metrics"></div><div id="sla-report-daily" class="sla-report__daily"></div>
+</section>
 <div class="support-layout"><section class="support-list-panel admin-panel" aria-label="Support cases"><div class="support-list-heading"><strong>Cases</strong><span id="case-count">0</span></div><div id="case-list" class="support-case-list"></div></section>
 <section class="support-detail-panel admin-panel" aria-label="Selected case"><div id="case-detail" class="support-empty"><span>✧</span><h3>Select a case</h3><p>Choose a case from the queue to review its conversation and internal notes.</p></div></section></div>
 <p class="admin-footnote">Cases are visible only to authorised staff. Contact a support supervisor when a case needs reassignment or formal escalation.</p>
