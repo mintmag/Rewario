@@ -1,4 +1,4 @@
-import { listVtuDataBundles, validateAirtimePreviewRequest } from "/js/services/vtu.service.js";
+import { listVtuDataBundles, normaliseNigerianMobileNumber, validateAirtimePreviewRequest } from "/js/services/vtu.service.js";
 
 const form = document.querySelector("#value-service-form");
 const status = document.querySelector("#value-form-status");
@@ -116,16 +116,16 @@ form?.addEventListener("submit", event => {
   event.preventDefault();
   preview.hidden = true;
   let normalized;
+  if (!["mtn", "airtel", "glo", "9mobile"].includes(network.value)) {
+    announce("Choose a supported mobile network.", "error");
+    network.focus();
+    return;
+  }
   try {
-    normalized = validateAirtimePreviewRequest({
-      network: network.value,
-      phone: phone.value,
-      amountNaira: mode === "airtime" ? Number(amount.value) : 50
-    }).recipient;
+    normalized = normaliseNigerianMobileNumber(phone.value);
   } catch (error) {
-    announce(error.message || "Check your network and recipient details.", "error");
-    if (!network.value) network.focus();
-    else phone.focus();
+    announce(error.message || "Enter a valid Nigerian mobile number.", "error");
+    phone.focus();
     return;
   }
   const networkName = network.options[network.selectedIndex].text;
