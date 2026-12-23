@@ -20,6 +20,8 @@ on:
       - "tests/sql/091_support_sla_warning_thresholds_smoke.sql"
       - "tests/sql/092_support_sla_performance_reporting_smoke.sql"
       - "tests/sql/093_physical_card_print_option_availability_smoke.sql"
+      - "tests/sql/094_audited_partner_service_availability_smoke.sql"
+      - "tests/admin/admin-partner-service-availability-regression.test.ts"
       - "tests/admin/physical-card-catalogue-availability-regression.test.ts"
       - "admin/physical-cards.js"
       - "supabase/functions/admin-physical-card-catalogue/**"
@@ -176,6 +178,9 @@ jobs:
 
       - name: Verify administrator pause and resume of temporarily unavailable print stocks
         run: supabase db query --file tests/sql/093_physical_card_print_option_availability_smoke.sql --output json
+
+      - name: Verify Stage 9.5.209 audited partner service availability controls
+        run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
 
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
