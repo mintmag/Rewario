@@ -8,7 +8,8 @@ Deno.test("SLA performance report is global-admin-only, bounded and aggregate-on
   "admin_support_sla_performance_report","security definer","scope_type='global'",
   "scope_id='*'","interval '90 days'","first_response_breached_at",
   "resolution_breached_at","sla_first_response_warning","sla_resolution_warning",
-  "currently_paused","africa/lagos","revoke all on function"
+  "currently_paused","africa/lagos","idx_support_tickets_created_at_report",
+  "idx_support_ticket_events_sla_report","revoke all on function"
  ])if(!sql.includes(required))throw new Error("Missing SLA report SQL contract: "+required);
  for(const required of ["admin_support_sla_performance_report","role_key","super_admin","90*24*60*60*1000","cacheControl:\"no-store\""])
   if(!endpoint.includes(required))throw new Error("Missing SLA report endpoint contract: "+required);
