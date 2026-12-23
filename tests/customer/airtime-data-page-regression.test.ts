@@ -30,3 +30,17 @@ Deno.test("bill payment request preview is usable but cannot validate or pay a b
   assertIncludes(script, "Preview only. No provider has been contacted", "no provider validation or payment");
   assertIncludes(script, "no bill has been paid", "no paid status");
 });
+
+Deno.test("data-bundle catalogue is loaded from the authenticated server endpoint without enabling purchase", async () => {
+  const service = await Deno.readTextFile(new URL("../../js/services/vtu.service.js", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
+  const html = await Deno.readTextFile(new URL("../../customer/value-services/index.html", import.meta.url));
+  assertIncludes(service, 'functions.invoke(', "server-side catalogue invocation");
+  assertIncludes(service, '"vtu-data-bundles?network="', "network-scoped catalogue request");
+  assertIncludes(service, "amount_minor", "provider-supplied bundle amount");
+  assertIncludes(script, "listVtuDataBundles", "customer catalogue integration");
+  assertIncludes(script, "No bundle or price has been invented", "no fabricated catalogue fallback");
+  assertIncludes(script, "Preview only. No payment was collected", "no purchase during preview");
+  assertIncludes(html, 'id="value-bundle-status"', "accessible catalogue status");
+  assertIncludes(html, 'id="value-bundle"', "data bundle selector");
+});
