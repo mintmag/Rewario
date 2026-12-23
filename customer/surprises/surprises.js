@@ -30,6 +30,31 @@ bindMessageStudio({
   refine: document.querySelector("#surprise-message-refine")
 });
 
+
+const previewMockup = document.querySelector("#surprise-card-mockup");
+const previewMessage = document.querySelector("#surprise-preview-message");
+const previewSender = document.querySelector("#surprise-preview-sender");
+const previewDesign = document.querySelector("#surprise-preview-design");
+const previewMessageInput = document.querySelector("#surprise-card-message");
+const previewSenderInput = document.querySelector("#surprise-sender-name");
+function updateCardPreview() {
+  if (previewMessage && previewMessageInput) previewMessage.textContent = previewMessageInput.value.trim() || "Your personal message will appear here.";
+  if (previewSender && previewSenderInput) previewSender.textContent = previewSenderInput.value.trim() || "With love";
+  const selected = form?.querySelector('input[name="cardDesignId"]:checked');
+  const chosen = catalogue?.designs?.find(item => item.id === selected?.value);
+  if (previewDesign) previewDesign.textContent = chosen?.name || "REWARIO";
+}
+document.querySelectorAll("[data-card-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    const view = button.dataset.cardView;
+    if (!["front", "inside", "back"].includes(view) || !previewMockup) return;
+    previewMockup.dataset.view = view;
+    document.querySelectorAll("[data-card-view]").forEach(control => control.setAttribute("aria-pressed", String(control === button)));
+  });
+});
+previewMessageInput?.addEventListener("input", updateCardPreview);
+previewSenderInput?.addEventListener("input", updateCardPreview);
+
 function announce(message, error = false) {
   status.textContent = message;
   status.dataset.kind = error ? "error" : "info";
@@ -46,6 +71,7 @@ function renderDesigns(data) {
     label.className = "surprise-design-option";
     const radio = document.createElement("input");
     radio.type = "radio"; radio.name = "cardDesignId"; radio.value = id; radio.checked = selected;
+    radio.addEventListener("change", updateCardPreview);
     const details = document.createElement("span");
     const title = document.createElement("strong"); title.textContent = titleText;
     const description = document.createElement("small"); description.textContent = detailText;
@@ -53,6 +79,7 @@ function renderDesigns(data) {
   };
   addOption("", "Let Rewario recommend a design", "Our team will confirm the available design before production.", true);
   data.designs.forEach(design => addOption(design.id, design.name, design.description || design.category?.name || "Rewario physical card design"));
+  updateCardPreview();
 }
 async function attachSurpriseRecording(orderId) {
   const recording = getGiftMediaRecording();
