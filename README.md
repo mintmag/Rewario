@@ -279,3 +279,7 @@ The recipient portrait security foundation is documented in `docs/STAGE-9.5.215-
 ## Stage 9.5.216 — Private Recipient Portrait Sanitisation Worker
 
 See `docs/STAGE-9.5.216-PRIVATE-RECIPIENT-PORTRAIT-SANITISATION.md`. A secret-authenticated internal worker now sanitises queued portrait images into bounded WebP derivatives using pinned ImageScript. It rejects animated/malformed inputs, applies orientation, strips source metadata through fresh encoding, and leaves every derivative private with moderation pending. The worker is not deployed or scheduled, the customer UI is not connected, and migration 095 remains unapplied. Staff moderation, maker-checker audit, signed access, retention and renderer/print integration remain future stages.
+
+## Stage 9.5.217 — Recipient Portrait Moderation and Approval
+
+Added a permission-gated staff moderation queue and independent maker-checker decisions for sanitized recipient portraits. The uploader cannot approve their own image. Decisions are recorded in an append-only database event log; rejection detaches the image from active card attachments. Approval does not expose the image: portraits remain private until a separate audited access workflow is implemented. Migration 096 and the moderation Edge Function are code-only and are not deployed or applied to hosted Supabase.
