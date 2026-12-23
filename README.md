@@ -269,3 +269,8 @@ Specified optional recipient-photo personalisation for both digital Rewario Gift
 ## Stage 9.5.214 — Optional recipient portrait composer
 
 Added optional recipient-photo selection, local preview, three layout presets, remove/replace controls, file-type/size/dimension validation, print-resolution advisory and permission confirmation to both digital Gifts and physical Surprises. The image remains local-only and is not uploaded or attached to a saved draft until the private storage and authorised rendering workflow is implemented. No migration or production deployment was performed. See [Stage 9.5.214](docs/STAGE-9.5.214-OPTIONAL-RECIPIENT-PORTRAIT-COMPOSER.md).
+
+
+## Stage 9.5.215 — Recipient Portrait Security Foundation
+
+The recipient portrait security foundation is documented in `docs/STAGE-9.5.215-RECIPIENT-PORTRAIT-SECURITY-FOUNDATION.md`. It adds a deferred schema migration and server-side JPEG/PNG/WebP signature and dimension validation. Portrait uploads remain disabled and local-preview-only until authenticated upload sessions, private storage, safe image re-encoding, metadata stripping, moderation, signed access and deletion workflows are complete. Migration 095 has not been applied.
