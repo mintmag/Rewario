@@ -152,12 +152,40 @@ function renderGift(payload) {
   currentRemainingValueMinor = gift.remaining_value_minor;
   revealFormPanel.hidden = true;
   giftPanel.hidden = false;
+  const envelopeStage = document.querySelector("#envelope-opening-stage");
+  const bookfoldScene = document.querySelector(".bookfold-scene");
   const bookfoldCard = document.querySelector("#bookfold-open-card");
-  if (bookfoldCard && typeof globalThis.requestAnimationFrame === "function") {
-    bookfoldCard.classList.remove("is-open");
-    globalThis.requestAnimationFrame(() => {
-      globalThis.requestAnimationFrame(() => bookfoldCard.classList.add("is-open"));
-    });
+  const showBookfoldCard = () => {
+    if (envelopeStage) envelopeStage.hidden = true;
+    if (bookfoldScene) {
+      bookfoldScene.classList.add("is-visible");
+      bookfoldScene.setAttribute("aria-hidden", "false");
+    }
+    if (bookfoldCard && typeof globalThis.requestAnimationFrame === "function") {
+      bookfoldCard.classList.remove("is-open");
+      globalThis.requestAnimationFrame(() => {
+        globalThis.requestAnimationFrame(() => bookfoldCard.classList.add("is-open"));
+      });
+    }
+  };
+  if (envelopeStage && bookfoldScene && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    bookfoldScene.classList.remove("is-visible");
+    envelopeStage.hidden = false;
+    envelopeStage.classList.remove("is-opening");
+    // Reflow restarts the CSS sequence when a recipient retries a valid reveal.
+    void envelopeStage.offsetWidth;
+    envelopeStage.classList.add("is-opening");
+    envelopeStage.addEventListener("animationend", (event) => {
+      if (event.target === envelopeStage && event.animationName === "rewario-envelope-exit") {
+        showBookfoldCard();
+      }
+    }, { once: true });
+    globalThis.setTimeout(() => {
+      if (!envelopeStage.hidden) showBookfoldCard();
+    }, 2600);
+  } else {
+    if (envelopeStage) envelopeStage.hidden = true;
+    showBookfoldCard();
   }
 
   const canRedeem = (gift.status === "opened" || gift.status === "partially_redeemed") &&
