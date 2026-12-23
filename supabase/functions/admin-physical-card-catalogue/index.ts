@@ -14,7 +14,7 @@ import { badRequestResponse, conflictResponse, successResponse } from "../_share
 
 const POLICY: RateLimitPolicy = { name: "admin-physical-card-catalogue", limit: 60, windowSeconds: 900 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ACTIONS = new Set(["set_specification_readiness", "set_print_option_visibility", "set_design_publication"]);
+const ACTIONS = new Set(["set_specification_readiness", "set_print_option_visibility", "set_print_option_availability", "set_design_publication"]);
 
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
@@ -37,7 +37,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .select("id,specification_code,specification_name,size_tier,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,bleed_required,safe_margin_mm,supports_front_personalisation,supports_inside_personalisation,supports_back_personalisation,is_active,production_ready,production_readiness_note,production_ready_by,production_ready_at")
         .order("specification_code", { ascending: true }).limit(200),
       service.from("surprise_print_options")
-        .select("id,option_code,option_name,description,print_method,finish_type,premium_option,estimated_production_hours,display_order,country_code,currency_code,is_active,is_customer_selectable,available_from,available_until,specification:surprise_print_specifications!inner(id,specification_code,specification_name,size_tier,production_ready,is_active)")
+        .select("id,option_code,option_name,description,print_method,finish_type,premium_option,estimated_production_hours,display_order,country_code,currency_code,is_active,is_customer_selectable,is_temporarily_unavailable,available_from,available_until,specification:surprise_print_specifications!inner(id,specification_code,specification_name,size_tier,production_ready,is_active)")
         .eq("country_code", "NG").eq("currency_code", "NGN")
         .order("display_order", { ascending: true }).limit(200),
     ]);
@@ -68,6 +68,8 @@ const handler = createEdgeHandler(async (request, context) => {
     ? (body.enabled ? "specification_readiness_enabled" : "specification_readiness_disabled")
     : body.action === "set_print_option_visibility"
     ? (body.enabled ? "print_option_visibility_enabled" : "print_option_visibility_disabled")
+    : body.action === "set_print_option_availability"
+    ? (body.enabled ? "print_option_resumed" : "print_option_paused")
     : (body.enabled ? "design_published" : "design_unpublished");
 
   const result = await service.rpc("apply_physical_card_catalogue_admin_action", {
