@@ -4,6 +4,7 @@ import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
 import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalEnvelopeCatalogue } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
+import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
 import { uploadGiftMediaRecording } from "./services/media.service.js";
 
@@ -157,6 +158,15 @@ function renderEnvelopeOptions(designs = []) {
     : "The signature envelope is available. More designs will appear as they are approved.";
 }
 
+const recipientPortrait = bindRecipientPortrait({
+  input: document.querySelector("#gift-recipient-portrait"),
+  preview: document.querySelector("#gift-recipient-portrait-preview"),
+  status: document.querySelector("#gift-recipient-portrait-status"),
+  removeButton: document.querySelector("#gift-recipient-portrait-remove"),
+  consent: document.querySelector("#gift-recipient-portrait-consent"),
+  layout: document.querySelector("#gift-portrait-layout"),
+});
+
 function optional(formData, key, payloadKey = key) {
   const value = String(formData.get(key) || "").trim();
   if (value) return { [payloadKey]: value };
@@ -226,6 +236,7 @@ if (form) {
     announce("Saving your gift details…");
     try {
       const payload = buildPayload();
+      if (!recipientPortrait.hasPermission()) throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
       const recording = getGiftMediaRecording();
       if (recording && !recording.sharingConsent) {
         throw new Error("Please confirm that you have permission to share this recording.");
