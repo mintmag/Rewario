@@ -74,6 +74,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const result = await service.rpc("decide_recipient_portrait_moderation",{
     p_media_id:value.mediaId,
     p_actor_user_id:user.id,
+    p_actor_role_snapshot:roleSnapshot,
     p_decision:value.decision,
     p_reason_code:value.reasonCode,
     p_reviewer_note:value.note.trim(),
