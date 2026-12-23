@@ -46,7 +46,7 @@ Deno.test("recipient reveal animates the envelope before the book-fold card", as
   }
   for (const selector of [
     ".animated-envelope__flap", ".animated-envelope__seal",
-    ".animated-envelope__card-slip", "@keyframes rewar io-envelope-flap",
+    ".animated-envelope__card-slip", "@keyframes rewario-envelope-flap",
   ]) {
     if (!styles.includes(selector)) throw new Error("Missing envelope animation component: " + selector);
   }
