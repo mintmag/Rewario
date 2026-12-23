@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
+import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalEnvelopeCatalogue } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
 import { uploadGiftMediaRecording } from "./services/media.service.js";
@@ -14,6 +14,8 @@ const status = document.querySelector("#gift-create-status");
 const PENDING_KEY = "rewario.pending-gift-checkout.v1";
 const DRAFT_KEY = "rewario.gift-draft-idempotency.v1";
 const pendingMediaStatus = document.querySelector("#pending-gift-media-status");
+const envelopeOptionsRoot = document.querySelector("#gift-envelope-options");
+const envelopeStatus = document.querySelector("#gift-envelope-status");
 const retryMediaButton = document.querySelector("#pending-gift-media-retry");
 let pendingMediaGiftId = null;
 
@@ -84,6 +86,77 @@ retryMediaButton?.addEventListener("click", async () => {
   }
 });
 
+function renderEnvelopeOptions(designs = []) {
+  if (!envelopeOptionsRoot) return;
+  envelopeOptionsRoot.replaceChildren();
+  const signature = document.createElement("label");
+  signature.className = "gift-envelope-option is-selected";
+  const defaultRadio = document.createElement("input");
+  defaultRadio.type = "radio";
+  defaultRadio.name = "envelopeDesignId";
+  defaultRadio.value = "";
+  defaultRadio.checked = true;
+  const defaultPreview = document.createElement("div");
+  defaultPreview.className = "gift-envelope-option__preview gift-envelope-option__preview--signature";
+  defaultPreview.textContent = "R";
+  const defaultDetails = document.createElement("span");
+  defaultDetails.className = "gift-envelope-option__details";
+  const defaultName = document.createElement("strong");
+  defaultName.textContent = "Rewario Signature";
+  const defaultCopy = document.createElement("small");
+  defaultCopy.textContent = "The signature Rewario envelope";
+  defaultDetails.append(defaultName, defaultCopy);
+  signature.append(defaultRadio, defaultPreview, defaultDetails);
+  envelopeOptionsRoot.append(signature);
+  defaultRadio.addEventListener("change", () => {
+    envelopeOptionsRoot.querySelectorAll(".gift-envelope-option").forEach(item => item.classList.toggle("is-selected", item === signature));
+    if (envelopeStatus) envelopeStatus.textContent = "Rewario Signature envelope selected.";
+  });
+  for (const design of designs) {
+    if (!design || typeof design.id !== "string" || typeof design.name !== "string") continue;
+    const label = document.createElement("label");
+    label.className = "gift-envelope-option";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "envelopeDesignId";
+    radio.value = design.id;
+    const preview = document.createElement("div");
+    preview.className = "gift-envelope-option__preview";
+    const asset = Array.isArray(design.assets)
+      ? design.assets.find(item => item.role === "envelope_preview") || design.assets.find(item => item.role === "envelope_exterior")
+      : null;
+    if (asset && typeof asset.url === "string") {
+      const image = document.createElement("img");
+      image.src = asset.url;
+      image.alt = design.name + " envelope preview";
+      image.loading = "lazy";
+      image.decoding = "async";
+      preview.append(image);
+    } else preview.textContent = "REWARIO";
+    const details = document.createElement("span");
+    details.className = "gift-envelope-option__details";
+    const name = document.createElement("strong");
+    name.textContent = design.name;
+    const description = document.createElement("small");
+    description.textContent = design.description || "A considered envelope design for your gift.";
+    details.append(name, description);
+    if (design.featured === true) {
+      const featured = document.createElement("em");
+      featured.textContent = "Featured";
+      details.append(featured);
+    }
+    label.append(radio, preview, details);
+    radio.addEventListener("change", () => {
+      envelopeOptionsRoot.querySelectorAll(".gift-envelope-option").forEach(item => item.classList.toggle("is-selected", item === label));
+      if (envelopeStatus) envelopeStatus.textContent = design.name + " envelope selected.";
+    });
+    envelopeOptionsRoot.append(label);
+  }
+  if (envelopeStatus) envelopeStatus.textContent = designs.length
+    ? "Choose a design or keep Rewario Signature."
+    : "The signature envelope is available. More designs will appear as they are approved.";
+}
+
 function optional(formData, key, payloadKey = key) {
   const value = String(formData.get(key) || "").trim();
   if (value) return { [payloadKey]: value };
@@ -115,6 +188,8 @@ function buildPayload() {
     ...optional(data, "recipient_whatsapp_phone"),
     ...optional(data, "recipient_sms_phone"),
   };
+  const envelopeDesignId = String(data.get("envelopeDesignId") || "").trim();
+  if (envelopeDesignId) payload.envelope_design_id = envelopeDesignId;
   if (mode !== "anonymous") Object.assign(payload, optional(data, "sender_display_name"));
   if (mode === "company") {
     Object.assign(payload, optional(data, "company_name"));
@@ -212,7 +287,16 @@ try {
     watchForSignOut(getSupabaseClient(), () => globalThis.location.replace("/auth/login.html"));
     const saved = readPending();
     if (saved) showPending(saved);
-    else if (formPanel) formPanel.hidden = false;
+    else {
+      try {
+        const designs = await listDigitalEnvelopeCatalogue();
+        renderEnvelopeOptions(designs);
+      } catch {
+        renderEnvelopeOptions([]);
+        if (envelopeStatus) envelopeStatus.textContent = "The additional envelope designs could not be loaded. You can continue with Rewario Signature.";
+      }
+      if (formPanel) formPanel.hidden = false;
+    }
   }
 } catch (error) {
   if (formPanel) formPanel.hidden = true;
