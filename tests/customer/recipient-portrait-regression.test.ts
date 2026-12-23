@@ -1,0 +1,39 @@
+function assertIncludes(source: string, value: string, label: string) {
+  if (!source.includes(value)) throw new Error(label + ": expected " + value);
+}
+
+Deno.test("recipient portrait is optional in both digital and physical card journeys", async () => {
+  const digital = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
+  const physical = await Deno.readTextFile(new URL("../../customer/surprises/index.html", import.meta.url));
+  for (const [source, label] of [[digital, "digital gift"], [physical, "physical card"]]) {
+    assertIncludes(source, 'type="file" accept="image/jpeg,image/png,image/webp"', label + " optional portrait picker");
+    assertIncludes(source, 'value="framed"', label + " portrait style presets");
+    assertIncludes(source, "No recipient photo selected. This is optional.", label + " optional default");
+    assertIncludes(source, "Remove photo", label + " removal control");
+  }
+});
+
+Deno.test("portrait preview validates real image types, size and dimensions without uploading", async () => {
+  const service = await Deno.readTextFile(new URL("../../js/services/recipient-portrait.service.js", import.meta.url));
+  const ui = await Deno.readTextFile(new URL("../../js/recipient-portrait-ui.js", import.meta.url));
+  assertIncludes(service, 'new Set(["image/jpeg", "image/png", "image/webp"])', "image type allow-list");
+  assertIncludes(service, "8 * 1024 * 1024", "8 MB upload ceiling");
+  assertIncludes(service, "createImageBitmap(file)", "actual image decoding");
+  assertIncludes(service, "MIN_DIMENSION = 320", "minimum image dimensions");
+  assertIncludes(service, "PRINT_RECOMMENDED_SHORT_EDGE = 1200", "print resolution advisory");
+  assertIncludes(ui, "URL.createObjectURL", "local preview URL lifecycle");
+  assertIncludes(ui, "URL.revokeObjectURL", "preview cleanup");
+  if (ui.includes("fetch(") || ui.includes("upload")) throw new Error("Portrait preview must not upload files.");
+});
+
+Deno.test("both card journeys require photo permission only when a portrait is selected", async () => {
+  const digital = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const physical = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
+  assertIncludes(digital, "recipientPortrait.hasPermission()", "digital photo permission gate");
+  assertIncludes(physical, "recipientPortrait.hasPermission()", "physical photo permission gate");
+  assertIncludes(digital, "bindRecipientPortrait", "digital portrait UI binding");
+  assertIncludes(physical, "bindRecipientPortrait", "physical portrait UI binding");
+  if (digital.includes("recipient_portrait_url") || physical.includes("recipient_portrait_url")) {
+    throw new Error("Client must not invent or persist public portrait URLs.");
+  }
+});
