@@ -330,3 +330,6 @@ verify_jwt = true
 
 [functions.admin-partner-services-directory]
 verify_jwt = true
+
+[functions.admin-partner-service-availability]
+verify_jwt = true
