@@ -86,7 +86,7 @@
           <div class="recipient-portrait-preview"><img id="gift-recipient-portrait-preview" alt="Recipient photo preview" hidden><p id="gift-recipient-portrait-status" class="field-note" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
           <button id="gift-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
           <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card.</span></label>
-          <p class="field-note">Your photo is previewed on this device only at this stage. It is not uploaded or attached to the saved gift draft yet.</p>
+          <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
         <div class="form-section"><h2>Recipient details <span class="optional-label">Optional</span></h2>
           <label for="recipient_name">Recipient's name</label>
@@ -132,6 +132,7 @@
       <p class="field-note">Checkout is not available just yet. Keep your gift reference if you need to contact our support team.</p>
       <p id="pending-gift-media-status" class="field-note" role="status" aria-live="polite"></p>
       <button id="pending-gift-media-retry" class="button button-secondary button-full" type="button" hidden>Retry adding recording</button>
+      <button id="pending-gift-portrait-retry" class="button button-secondary button-full" type="button" hidden>Retry recipient photo upload</button>
       <a class="button button-secondary button-full" href="/customer/dashboard.html">Return to dashboard</a>
     </section>
   </main>
