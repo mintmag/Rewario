@@ -274,3 +274,8 @@ Added optional recipient-photo selection, local preview, three layout presets, r
 ## Stage 9.5.215 — Recipient Portrait Security Foundation
 
 The recipient portrait security foundation is documented in `docs/STAGE-9.5.215-RECIPIENT-PORTRAIT-SECURITY-FOUNDATION.md`. It adds a deferred schema migration and server-side JPEG/PNG/WebP signature and dimension validation. The customer composers remain local-preview-only. An authenticated upload-session Edge Function and an internal ImageScript sanitisation worker are now in the codebase. The worker rejects animated or malformed images, creates a metadata-free WebP derivative with bounded dimensions, and keeps it private pending moderation. The function is not deployed, the UI is not connected, and migration 095 has not been applied. Moderation decisions, signed access, retention/deletion and renderer/print integration remain required.
+
+
+## Stage 9.5.216 — Private Recipient Portrait Sanitisation Worker
+
+See `docs/STAGE-9.5.216-PRIVATE-RECIPIENT-PORTRAIT-SANITISATION.md`. A secret-authenticated internal worker now sanitises queued portrait images into bounded WebP derivatives using pinned ImageScript. It rejects animated/malformed inputs, applies orientation, strips source metadata through fresh encoding, and leaves every derivative private with moderation pending. The worker is not deployed or scheduled, the customer UI is not connected, and migration 095 remains unapplied. Staff moderation, maker-checker audit, signed access, retention and renderer/print integration remain future stages.
