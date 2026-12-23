@@ -9,11 +9,24 @@ Deno.test("airtime and data page remains private and supports PWA installation",
   assertIncludes(html, '<script type="module" src="/js/pwa.js"></script>', "PWA registration");
 });
 
-Deno.test("unavailable airtime and data controls cannot submit provider requests", async () => {
+Deno.test("airtime request preview is interactive but never submits a provider transaction", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/value-services/index.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
-  assertIncludes(script, 'form?.querySelectorAll("input, select, button")', "disabled purchase controls");
-  assertIncludes(script, 'tab.disabled = true', "disabled service tabs");
-  if (script.includes("requestAirtimeTopup") || script.includes("requestDataBundle")) {
-    throw new Error("Unavailable services must not invoke provider adapters.");
-  }
+  assertIncludes(html, 'data-mode="airtime"', "airtime tab");
+  assertIncludes(html, 'data-mode="data"', "data tab");
+  assertIncludes(html, 'type="submit"', "preview form action");
+  assertIncludes(script, "Airtime request preview", "preview result");
+  assertIncludes(script, "No provider was contacted", "no provider call disclosure");
+  assertIncludes(script, "No payment was collected", "no payment disclosure");
+  assertIncludes(script, "Data bundles will appear after an approved provider catalogue", "no invented bundle catalogue");
+  if (script.includes("requestAirtimeTopup") || script.includes("requestDataBundle")) throw new Error("Preview mode must not call a provider.");
+});
+
+Deno.test("bill payment request preview is usable but cannot validate or pay a bill", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/value-services/bills.html", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../customer/value-services/bills.js", import.meta.url));
+  if (html.includes("<fieldset disabled>")) throw new Error("Preview fields should be interactive.");
+  assertIncludes(html, 'type="submit">Preview bill request', "preview action");
+  assertIncludes(script, "Preview only. No provider has been contacted", "no provider validation or payment");
+  assertIncludes(script, "no bill has been paid", "no paid status");
 });
