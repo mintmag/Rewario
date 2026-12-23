@@ -42,6 +42,8 @@ export function bindRecipientPortrait({ input, preview, status, removeButton, co
   });
   return {
     hasPhoto: () => Boolean(current),
+    getFile: () => current?.file || null,
+    getPresentationStyle: () => layout?.value || "framed",
     hasPermission: () => !current || consent?.checked === true,
     clear,
     destroy: clear,
