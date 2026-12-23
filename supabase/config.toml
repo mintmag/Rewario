@@ -298,3 +298,26 @@ verify_jwt = false
 # Global Super Admin-only aggregate support SLA reporting.
 [functions.admin-support-sla-report]
 verify_jwt = true
+
+# These legacy or future workflow entry points are deliberately fail-closed.
+# They remain JWT-protected by default; no anonymous callback is accepted.
+[functions.admin-actions]
+verify_jwt = true
+
+[functions.gift-circle]
+verify_jwt = true
+
+[functions.gift-this]
+verify_jwt = true
+
+[functions.partner-webhooks]
+verify_jwt = true
+
+[functions.process-delivery]
+verify_jwt = true
+
+[functions.process-notification-response]
+verify_jwt = true
+
+[functions.send-voice-call]
+verify_jwt = true
