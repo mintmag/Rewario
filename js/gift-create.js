@@ -6,7 +6,7 @@ import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalEnvelopeCatalog
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
-import { uploadGiftMediaRecording } from "./services/media.service.js";
+import { uploadGiftMediaRecording, uploadRecipientPortrait } from "./services/media.service.js";
 
 const form = document.querySelector("#gift-create-form");
 const formPanel = document.querySelector("#gift-form-panel");
@@ -254,6 +254,17 @@ if (form) {
       writePending(pending);
       sessionStorage.removeItem(DRAFT_KEY);
       showPending(pending);
+      if (recipientPortrait.hasPhoto()) {
+        try {
+          await uploadRecipientPortrait(recipientPortrait.getFile(), "digital_gift", gift.gift_id, {
+            permissionConsent: recipientPortrait.hasPermission(),
+            presentationStyle: recipientPortrait.getPresentationStyle(),
+          });
+          if (pendingMediaStatus) pendingMediaStatus.textContent = "Your recipient photo has been securely uploaded and queued for review. It will not appear until approved.";
+        } catch (portraitError) {
+          if (pendingMediaStatus) pendingMediaStatus.textContent = portraitError?.message || "Your gift is saved, but the recipient photo still needs to be uploaded.";
+        }
+      }
       if (recording) {
         try {
           await attachCurrentRecording(gift.gift_id);
