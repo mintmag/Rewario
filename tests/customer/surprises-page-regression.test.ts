@@ -57,3 +57,15 @@ Deno.test("physical Surprise sender can compare production-ready paper, finish a
   if (!parser.includes('"print_option_id"') || !endpoint.includes('is_temporarily_unavailable') || !endpoint.includes('production_ready')) throw new Error("Server-side print availability checks are missing.");
   if (!endpoint.includes("print_option: selectedPrintOption")) throw new Error("The chosen print specification is not snapshotted on the order.");
 });
+
+Deno.test("physical card quotes require the approved price rule for the exact selected print option", async () => {
+  const quote = await Deno.readTextFile(new URL("../../supabase/functions/calculate-order-price/index.ts", import.meta.url));
+  const admin = await Deno.readTextFile(new URL("../../admin/pricing/index.html", import.meta.url));
+  if (!quote.includes("card_personalisation_snapshot") || !quote.includes("SURPRISE_PRINT_") || !quote.includes("rule.rule_code !== requiredPrintRuleCode")) {
+    throw new Error("Quote calculation must select the rule mapped to the chosen print option.");
+  }
+  if (!quote.includes("SURPRISE_PRINT_OPTION_PRICE_NOT_CONFIGURED") || !quote.includes("is_temporarily_unavailable")) {
+    throw new Error("Quotes must fail closed when a print option is unavailable or has no approved price.");
+  }
+  if (!admin.includes("SURPRISE_PRINT_OPTION_CODE")) throw new Error("Admin pricing instructions must document the print-option price rule convention.");
+});
