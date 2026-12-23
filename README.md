@@ -244,7 +244,7 @@ Added a shared pure validation contract for Nigerian mobile numbers and airtime 
 
 - The governing delivery plan is `docs/IMPLEMENTATION-SEQUENCE-CODE-FIRST-PARTNER-READY.md`.
 - Current development branch: `feature/rewario-architecture-continuation`.
-- Current branch snapshot: 832 tracked files, 93 migrations, 86 Edge Function entry points, 97 test files and 187 stage/architecture documents.
+- Current branch snapshot: 895 tracked files, 96 migrations, 93 Edge Function entry points, 92 test/spec files and 207 stage/architecture documents.
 - The complete 93-migration chain passed the isolated local Supabase bootstrap at commit `03b4be90121a89155905f63067f4c5abdc485395`.
 - The hosted Supabase project has not been migrated. No production provider, scheduler, payment, courier or voice-call integration is activated.
 - Legacy and future Edge Function entry points that do not yet have a complete authorised workflow now return explicit fail-closed unavailable responses; they do not simulate successful transactions. Gift Circle remains deferred.
