@@ -212,7 +212,7 @@ const slaFields={
  first:document.getElementById("sla-first"),resolution:document.getElementById("sla-resolution"),clockMode:document.getElementById("sla-clock-mode"),active:document.getElementById("sla-active")
 };
 const slaCategories=["account","payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","technical","complaint","suggestion","other"];
-let slaPolicies=[];
+let slaPolicies=[];\nlet slaWarningPolicies=[];
 for(const value of slaCategories)slaCategory.append(option(value,statusLabel(value),false));
 async function slaRequest(method="GET",body){
  const response=await fetch(new URL("/functions/v1/admin-support-sla",config.supabaseUrl).href,{
@@ -247,7 +247,7 @@ function renderSlaPolicies(){
  }
 }
 async function loadSlaPolicies(){
- try{const data=await slaRequest();slaPolicies=data.policies||[];slaPanel.hidden=false;renderSlaPolicies();}
+ try{const data=await slaRequest();slaPolicies=data.policies||[];slaWarningPolicies=data.warningPolicies||[];slaPanel.hidden=false;renderSlaPolicies();renderSlaWarningPolicies();}
  catch(e){slaPanel.hidden=true;if(e.status!==403)announce(e.message,"error");}
 }
 document.getElementById("sla-sweep").addEventListener("click",async event=>{
@@ -268,5 +268,43 @@ slaForm.addEventListener("submit",async event=>{
  try{
   await slaRequest("POST",{action:"save",policyId:slaFields.id.value||null,policyCode:slaFields.code.value.trim().toLowerCase(),policyName:slaFields.name.value.trim(),countryCode:slaFields.country.value.trim().toUpperCase()||null,stateCode:slaFields.state.value.trim()||null,cityCode:slaFields.city.value.trim()||null,ticketCategory:slaFields.category.value||null,minimumPriority:slaFields.priority.value||null,firstResponseMinutes:first,resolutionMinutes:resolution,slaClockMode:slaFields.clockMode.value,isActive:slaFields.active.checked,idempotencyKey:crypto.randomUUID()});
   announce("Support SLA policy saved. Existing ticket deadlines were not changed.","success");resetSlaForm();await loadSlaPolicies();
+ }catch(e){announce(e.message,"error");}finally{button.disabled=false;}
+});
+
+const slaWarningList=document.getElementById("sla-warning-list");
+function renderSlaWarningPolicies(){
+ slaWarningList.replaceChildren();
+ for(const policy of slaWarningPolicies){
+  const card=node("article","sla-policy-card");
+  const heading=node("div","sla-policy-card__title");
+  heading.append(node("strong","",policy.event_type==="sla_first_response_warning"?"First-response warning":"Resolution warning"));
+  card.append(heading);
+  const thresholdLabel=node("label","","Warn before deadline (SLA minutes)");
+  const threshold=document.createElement("input");threshold.type="number";threshold.min="1";threshold.max="10080";threshold.required=true;threshold.value=String(policy.threshold_minutes);thresholdLabel.append(threshold);card.append(thresholdLabel);
+  const enabledLabel=node("label","","Enable warning");const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=policy.is_enabled===true;enabledLabel.prepend(enabled);card.append(enabledLabel);
+  const assignedLabel=node("label","","Notify assigned staff");const assigned=document.createElement("input");assigned.type="checkbox";assigned.checked=policy.notify_assigned_staff===true;assignedLabel.prepend(assigned);card.append(assignedLabel);
+  const leadsLabel=node("label","","Notify team leads");const leads=document.createElement("input");leads.type="checkbox";leads.checked=policy.notify_team_leads===true;leadsLabel.prepend(leads);card.append(leadsLabel);
+  const adminsLabel=node("label","","Notify global Super Admins");const admins=document.createElement("input");admins.type="checkbox";admins.checked=policy.notify_global_super_admins===true;adminsLabel.prepend(admins);card.append(adminsLabel);
+  const save=node("button","admin-button admin-button--secondary","Save warning settings");save.type="button";
+  save.addEventListener("click",async()=>{
+   const minutes=Number(threshold.value);
+   if(!Number.isInteger(minutes)||minutes<1||minutes>10080){announce("Enter a warning threshold between 1 and 10,080 SLA minutes.","error");return;}
+   save.disabled=true;
+   try{
+    await slaRequest("POST",{action:"warning-policy-save",eventType:policy.event_type,isEnabled:enabled.checked,
+     thresholdMinutes:minutes,notifyAssignedStaff:assigned.checked,notifyTeamLeads:leads.checked,
+     notifyGlobalSuperAdmins:admins.checked});
+    announce("SLA warning settings saved.","success");await loadSlaPolicies();
+   }catch(e){announce(e.message,"error");}finally{save.disabled=false;}
+  });
+  card.append(save);slaWarningList.append(card);
+ }
+}
+document.getElementById("sla-warning-sweep").addEventListener("click",async event=>{
+ const button=event.currentTarget;button.disabled=true;
+ try{
+  const result=await slaRequest("POST",{action:"warning-sweep"});
+  announce("Warning check complete: "+Number(result?.first_response_warnings||0)+" first-response and "+
+   Number(result?.resolution_warnings||0)+" resolution warning(s) recorded for staff.","success");
  }catch(e){announce(e.message,"error");}finally{button.disabled=false;}
 });
