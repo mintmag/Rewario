@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 91 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 92 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -92,6 +92,11 @@ SELECT
   EXISTS (SELECT 1 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
     WHERE c.relname='support_ticket_events' AND t.tgname='notify_support_sla_warning_staff_only' AND NOT t.tgisinternal)
     AS support_sla_warning_trigger_ok,
+
+  (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid='public.admin_support_sla_performance_report(uuid,timestamp with time zone,timestamp with time zone)'::regprocedure) AS support_sla_report_security_definer,
+  NOT has_function_privilege('anon','public.admin_support_sla_performance_report(uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')
+   AND NOT has_function_privilege('authenticated','public.admin_support_sla_performance_report(uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')
+   AS support_sla_report_private_execution,
   NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
     AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
     AS vtu_transaction_private_ok;
