@@ -251,3 +251,8 @@ Added a shared pure validation contract for Nigerian mobile numbers and airtime 
 - The landing-page envelope/card animation and temporary physical print-stock pause/resume controls are in the development branch; the latter requires migration 093 before it can operate against the hosted database.
 - Continue closing customer, corporate, merchant/supplier, administration and fulfilment application journeys before expanding the schema/migration programme. See the current audit and completion sequence documents for the remaining work.
 
+
+
+## Stage 9.5.211 — Shared bill preview validation
+
+Added shared, immutable preview-only validation for electricity, television and internet bill requests. The customer page uses the shared contract to validate account references, meter type and NGN amount before displaying a request summary. Provider/package values remain unverified until approved catalogues are available; no biller is contacted and no payment is initiated. Regression coverage added; CI verification is pending. See [Stage 9.5.211](docs/STAGE-9.5.211-SHARED-BILL-PREVIEW-VALIDATION.md).
