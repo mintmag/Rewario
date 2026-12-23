@@ -182,6 +182,9 @@ jobs:
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
 
+      - name: Verify private recipient portrait media schema and access boundaries
+        run: supabase db query --file tests/sql/095_recipient_portrait_media_foundation_smoke.sql --output json
+
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
           sudo apt-get update
