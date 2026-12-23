@@ -50,6 +50,8 @@ on:
       - "tests/admin/support-sla-customer-wait-pause-regression.test.ts"
       - "tests/admin/support-sla-breach-notifications-regression.test.ts"
       - "tests/admin/support-sla-warning-thresholds-regression.test.ts"
+      - "admin/support/**"
+      - "supabase/functions/admin-support-sla/**"
       - "supabase/migrations/091_support_sla_warning_thresholds.sql"
       - "docs/STAGE-9.5.197-SUPPORT-SLA-WARNING-THRESHOLDS.md"
       - "supabase/migrations/090_support_sla_staff_breach_notifications.sql"
