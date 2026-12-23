@@ -1,4 +1,4 @@
-import { listVtuDataBundles } from "/js/services/vtu.service.js";
+import { listVtuDataBundles, validateAirtimePreviewRequest } from "/js/services/vtu.service.js";
 
 const form = document.querySelector("#value-service-form");
 const status = document.querySelector("#value-form-status");
@@ -115,16 +115,17 @@ function showPreview(title, rows, noteText) {
 form?.addEventListener("submit", event => {
   event.preventDefault();
   preview.hidden = true;
-  const number = phone.value.trim().replace(/[\s().-]/g, "");
-  const normalized = number.startsWith("+234") ? "0" + number.slice(4) : number;
-  if (!["mtn", "airtel", "glo", "9mobile"].includes(network.value)) {
-    announce("Choose a supported mobile network.", "error");
-    network.focus();
-    return;
-  }
-  if (!/^0(?:70|80|81|90|91)\d{8}$/.test(normalized)) {
-    announce("Enter a valid 11-digit Nigerian mobile number.", "error");
-    phone.focus();
+  let normalized;
+  try {
+    normalized = validateAirtimePreviewRequest({
+      network: network.value,
+      phone: phone.value,
+      amountNaira: mode === "airtime" ? Number(amount.value) : 50
+    }).recipient;
+  } catch (error) {
+    announce(error.message || "Check your network and recipient details.", "error");
+    if (!network.value) network.focus();
+    else phone.focus();
     return;
   }
   const networkName = network.options[network.selectedIndex].text;
@@ -147,8 +148,10 @@ form?.addEventListener("submit", event => {
     return;
   }
   const naira = Number(amount.value);
-  if (!Number.isSafeInteger(naira) || naira < 50 || naira > 500000) {
-    announce("Enter an airtime amount between ₦50 and ₦500,000.", "error");
+  try {
+    validateAirtimePreviewRequest({ network: network.value, phone: phone.value, amountNaira: naira });
+  } catch (error) {
+    announce(error.message || "Enter a valid airtime amount.", "error");
     amount.focus();
     return;
   }
