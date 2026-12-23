@@ -72,7 +72,6 @@ Deno.test("corporate workspace read API authorises active membership and returns
   if (/select\(["'][^"']*(recipient_name|recipient_email|recipient_phone|recipient_whatsapp)/i.test(endpoint)) {
     throw new Error("Corporate workspace summaries must not return recipient personal data.");
   }
-  if (endpoint.includes("logo_storage_path:") || endpoint.includes("logo_storage_bucket:")) {
-    throw new Error("Private brand storage paths must not be returned to corporate browsers.");
-  }
+  includes(endpoint, "logo_storage_path: _path", "private logo path is removed from the public projection");
+  includes(endpoint, "return { ...safeBrand, logo_url: logoUrl }", "safe signed-logo projection");
 });
