@@ -324,3 +324,6 @@ verify_jwt = true
 
 [functions.corporate-workspace]
 verify_jwt = true
+
+[functions.admin-staff-directory]
+verify_jwt = true
