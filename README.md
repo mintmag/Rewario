@@ -265,3 +265,7 @@ Improved customer airtime/data history with manual refresh, explicit transaction
 ## Stage 9.5.213 — Recipient portrait personalisation architecture
 
 Specified optional recipient-photo personalisation for both digital Rewario Gifts and physical Rewario Surprises cards. The design includes portrait crop/reposition and layout presets, consistent digital and print previews, corporate appreciation support, print-resolution checks, private storage, sender permission confirmation, restricted access, proof revisions and retention/deletion controls. No photo-storage bucket, migration, provider integration or production workflow was activated; implementation follows the staged code-first sequence. See [Stage 9.5.213](docs/STAGE-9.5.213-RECIPIENT-PORTRAIT-PERSONALISATION.md).
+
+## Stage 9.5.214 — Optional recipient portrait composer
+
+Added optional recipient-photo selection, local preview, three layout presets, remove/replace controls, file-type/size/dimension validation, print-resolution advisory and permission confirmation to both digital Gifts and physical Surprises. The image remains local-only and is not uploaded or attached to a saved draft until the private storage and authorised rendering workflow is implemented. No migration or production deployment was performed. See [Stage 9.5.214](docs/STAGE-9.5.214-OPTIONAL-RECIPIENT-PORTRAIT-COMPOSER.md).
