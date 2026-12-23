@@ -74,7 +74,7 @@ on:
       - "admin/staff/**"
       - "tests/admin/admin-staff-directory-regression.test.ts"
       - "supabase/functions/admin-staff-directory/**"
-      - "tests/admin/admin-reports-regression.test.ts"
+      - "tests/admin/admin-reports-regression.test.ts tests/admin/admin-staff-directory-regression.test.ts"
       - "admin/support/**"
       - "supabase/functions/admin-support-sla/**"
       - "supabase/migrations/091_support_sla_warning_thresholds.sql"
