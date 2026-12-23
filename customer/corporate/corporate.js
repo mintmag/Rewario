@@ -4,7 +4,7 @@ import { watchForSignOut } from "/js/session-guard.js";
 import { listMyCorporateAccounts, getCorporateWorkspace, createCorporateCampaign } from "/js/services/corporate.service.js";
 import { getPublicErrorMessage } from "/js/error-handler.js";
 const status=document.querySelector("#corporate-status"),noAccount=document.querySelector("#corporate-no-account"),workspace=document.querySelector("#corporate-workspace"),accountSelect=document.querySelector("#corporate-account-select"),accountSummary=document.querySelector("#corporate-account-summary"),brandsRoot=document.querySelector("#corporate-brands"),campaignsRoot=document.querySelector("#corporate-campaigns"),brandSelect=document.querySelector("#campaign-brand"),brandPreview=document.querySelector("#corporate-brand-preview"),form=document.querySelector("#corporate-campaign-form"),submit=document.querySelector("#corporate-campaign-submit"),refresh=document.querySelector("#corporate-refresh"),logout=document.querySelector("#corporate-sign-out");
-let accounts=[],current=null,stopWatching,pendingCampaignIdempotencyKey=null;
+let accounts=[],brands=[],current=null,stopWatching,pendingCampaignIdempotencyKey=null;
 function node(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined&&value!==null)e.textContent=String(value);return e;}
 function announce(message,kind="info"){status.textContent=message;status.dataset.kind=kind;status.hidden=!message;}
 function label(value){return String(value||"").replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());}
