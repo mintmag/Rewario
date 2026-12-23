@@ -256,3 +256,8 @@ Added a shared pure validation contract for Nigerian mobile numbers and airtime 
 ## Stage 9.5.211 — Shared bill preview validation
 
 Added shared, immutable preview-only validation for electricity, television and internet bill requests. The customer page uses the shared contract to validate account references, meter type and NGN amount before displaying a request summary. Provider/package values remain unverified until approved catalogues are available; no biller is contacted and no payment is initiated. Regression coverage added; CI verification is pending. See [Stage 9.5.211](docs/STAGE-9.5.211-SHARED-BILL-PREVIEW-VALIDATION.md).
+
+
+## Stage 9.5.212 — Customer value transaction history and status experience
+
+Improved customer airtime/data history with manual refresh, explicit transaction-state explanations, safe completion timestamps, short references, overlapping-request protection and Nigerian recipient-number masking. Status requery remains limited to the authenticated customer's unresolved transactions; unknown outcomes are not represented as successful. Added regression coverage. No provider activation, payment flow, database migration or production deployment was introduced. See [Stage 9.5.212](docs/STAGE-9.5.212-CUSTOMER-VALUE-TRANSACTION-HISTORY-STATUS.md).
