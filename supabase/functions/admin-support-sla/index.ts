@@ -25,13 +25,15 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(request.method==="GET"){
   const result=await service.from("support_sla_policies").select("id,policy_code,policy_name,country_code,state_code,city_code,ticket_category,minimum_priority,first_response_minutes,resolution_minutes,sla_clock_mode,is_active,created_at,updated_at").order("updated_at",{ascending:false}).limit(200);
   if(result.error)throw new Error("Support SLA policies could not be loaded.");
-  return successResponse({policies:result.data??[]},"Support SLA policies loaded.",{requestId:context.requestId,cacheControl:"no-store"});
+  const warnings=await service.from("support_sla_warning_policies").select("event_type,is_enabled,threshold_minutes,notify_assigned_staff,notify_team_leads,notify_global_super_admins,updated_at").order("event_type");
+  if(warnings.error)throw new Error("Support SLA warning policies could not be loaded.");
+  return successResponse({policies:result.data??[],warningPolicies:warnings.data??[]},"Support SLA policies loaded.",{requestId:context.requestId,cacheControl:"no-store"});
  }
 
  let body:Record<string,unknown>;
  try{const value=await request.json();if(!value||typeof value!=="object"||Array.isArray(value))throw new Error();body=value as Record<string,unknown>;}
  catch{return badRequestResponse("Enter valid support SLA policy details.",{requestId:context.requestId});}
- const action=body.action==="deactivate"?"deactivate":body.action==="save"?"save":body.action==="sweep"?"sweep":"";
+ const action=body.action==="deactivate"?"deactivate":body.action==="save"?"save":body.action==="sweep"?"sweep":body.action==="warning-policy-save"?"warning-policy-save":body.action==="warning-sweep"?"warning-sweep":"";
  const policyId=body.policyId===null||body.policyId===undefined?null:typeof body.policyId==="string"?body.policyId:"";
  const policyCode=typeof body.policyCode==="string"?body.policyCode.trim().toLowerCase():"";
  const policyName=typeof body.policyName==="string"?body.policyName.trim():"";
@@ -45,6 +47,26 @@ const handler=createEdgeHandler(async(request,context)=>{
  const active=body.isActive===true;
  const clockMode=body.slaClockMode===undefined?"calendar_minutes":typeof body.slaClockMode==="string"?body.slaClockMode:"";
  const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:"";
+ if(action==="warning-sweep"){
+  const result=await service.rpc("admin_support_sla_warning_sweep_atomic",{p_actor_user_id:user.id,p_request_id:context.requestId});
+  if(result.error)throw new Error("The support SLA warning check could not be completed.");
+  return successResponse(result.data,"Support SLA warning check completed.",{requestId:context.requestId,cacheControl:"no-store"});
+ }
+ if(action==="warning-policy-save"){
+  const eventType=body.eventType==="sla_first_response_warning"||body.eventType==="sla_resolution_warning"?body.eventType:"";
+  const threshold=Number(body.thresholdMinutes);
+  if(!eventType||typeof body.isEnabled!=="boolean"||!Number.isInteger(threshold)||threshold<1||threshold>10080||
+    typeof body.notifyAssignedStaff!=="boolean"||typeof body.notifyTeamLeads!=="boolean"||typeof body.notifyGlobalSuperAdmins!=="boolean"){
+   return badRequestResponse("Check the warning type, threshold and staff notification settings.",{requestId:context.requestId});
+  }
+  const result=await service.rpc("admin_support_sla_warning_policy_save_atomic",{
+   p_actor_user_id:user.id,p_event_type:eventType,p_is_enabled:body.isEnabled,p_threshold_minutes:threshold,
+   p_notify_assigned_staff:body.notifyAssignedStaff,p_notify_team_leads:body.notifyTeamLeads,
+   p_notify_global_super_admins:body.notifyGlobalSuperAdmins,p_request_id:context.requestId
+  });
+  if(result.error)throw new Error("The support SLA warning policy could not be saved.");
+  return successResponse(result.data,"Support SLA warning policy saved.",{requestId:context.requestId,cacheControl:"no-store"});
+ }
  if(action==="sweep"){
   const result=await service.rpc("admin_support_sla_breach_sweep_atomic",{p_actor_user_id:user.id,p_request_id:context.requestId});
   if(result.error)throw new Error("The support SLA breach check could not be completed.");
