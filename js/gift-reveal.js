@@ -113,6 +113,42 @@ async function loadGiftMediaMessages() {
 
 refreshGiftMediaButton?.addEventListener("click", () => void loadGiftMediaMessages());
 
+function applyEnvelopeDesign(envelope) {
+  const scene = document.querySelector(".animated-envelope");
+  if (!scene || !envelope || !Array.isArray(envelope.assets)) return { enabled: true, durationMs: 2600 };
+  const assets = new Map(envelope.assets.filter(item => item && typeof item.role === "string" && typeof item.url === "string").map(item => [item.role, item]));
+  const background = (selector, role) => {
+    const asset = assets.get(role);
+    const target = scene.querySelector(selector);
+    if (!asset || !target) return;
+    target.style.backgroundImage = 'url("' + asset.url + '")';
+    target.style.backgroundSize = "cover";
+    target.style.backgroundPosition = "center";
+  };
+  background(".animated-envelope__back", "envelope_exterior");
+  background(".animated-envelope__flap", "envelope_flap");
+  background(".animated-envelope__pocket", "envelope_interior");
+  background(".animated-envelope", "envelope_texture");
+  const seal = assets.get("envelope_seal");
+  const sealImage = scene.querySelector(".animated-envelope__seal img");
+  if (seal && sealImage) sealImage.src = seal.url;
+  const decoration = assets.get("envelope_decoration");
+  const decorationImage = scene.querySelector(".animated-envelope__decoration");
+  if (decoration && decorationImage) {
+    decorationImage.src = decoration.url;
+    decorationImage.hidden = false;
+  }
+  const renderer = envelope.renderer && typeof envelope.renderer === "object" ? envelope.renderer : {};
+  const aspect = renderer.aspectRatio === "portrait" ? "1 / 1.35" : renderer.aspectRatio === "square" ? "1 / 1" : "1.62 / 1";
+  scene.style.aspectRatio = aspect;
+  const animation = renderer.animation && typeof renderer.animation === "object" ? renderer.animation : {};
+  const durationMs = Number.isInteger(animation.durationMs) ? Math.max(0, Math.min(2500, animation.durationMs)) : 1500;
+  const enabled = animation.enabled !== false && durationMs > 0;
+  scene.style.setProperty("--envelope-duration", durationMs + "ms");
+  scene.style.setProperty("--envelope-easing", ["ease", "ease-in-out", "linear"].includes(animation.easing) ? animation.easing : "ease-in-out");
+  return { enabled, durationMs: Math.max(500, durationMs) };
+}
+
 function renderGift(payload) {
   const gift = payload?.gift;
   if (payload?.session_scope !== "reveal" || typeof payload?.access_token !== "string" ||
@@ -140,6 +176,7 @@ function renderGift(payload) {
   const recipient = document.querySelector("#revealed-recipient");
   recipient.textContent = gift.recipient_name ? "A gift for " + gift.recipient_name : "A gift prepared with care";
   const state = document.querySelector("#revealed-state");
+  const envelopeAnimation = applyEnvelopeDesign(gift.envelope);
   state.textContent = gift.status === "redeemed"
     ? "This gift has already been fully redeemed."
     : gift.status === "partially_redeemed"
@@ -168,7 +205,7 @@ function renderGift(payload) {
       });
     }
   };
-  if (envelopeStage && bookfoldScene && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+  if (envelopeStage && bookfoldScene && envelopeAnimation.enabled && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
     bookfoldScene.classList.remove("is-visible");
     envelopeStage.hidden = false;
     envelopeStage.classList.remove("is-opening");
@@ -182,7 +219,7 @@ function renderGift(payload) {
     }, { once: true });
     globalThis.setTimeout(() => {
       if (!envelopeStage.hidden) showBookfoldCard();
-    }, 2600);
+    }, envelopeAnimation.durationMs + 350);
   } else {
     if (envelopeStage) envelopeStage.hidden = true;
     showBookfoldCard();
