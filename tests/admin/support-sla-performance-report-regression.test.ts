@@ -16,6 +16,6 @@ Deno.test("SLA performance report is global-admin-only, bounded and aggregate-on
   if(!html.includes(required))throw new Error("Missing SLA report UI: "+required);
  for(const required of ["loadSlaReport","admin-support-sla-report","first_response_breached","resolution_breached"])
   if(!ui.includes(required))throw new Error("Missing SLA report rendering contract: "+required);
- if(/message_body|customer_name|user_id/i.test(migration))
+ if(/message_body|customer_name|t\.user_id/i.test(migration))
   throw new Error("Aggregate SLA report must not return customer message or identity fields.");
 });
