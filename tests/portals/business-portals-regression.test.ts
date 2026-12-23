@@ -38,3 +38,23 @@ Deno.test("supplier portal is private and shows only authorised purchase orders"
   includes(endpoint, 'verification_status !== "verified"', "supplier verification gate");
   if (js.includes("service_role") || js.includes("innerHTML")) throw new Error("Supplier portal must not expose service credentials or inject HTML.");
 });
+
+Deno.test("corporate workspace safely previews approved brand logos and sender identity", async () => {
+  const service = await Deno.readTextFile(new URL("../../js/services/corporate.service.js", import.meta.url));
+  const page = await Deno.readTextFile(new URL("../../customer/corporate/corporate.js", import.meta.url));
+  if (!service.includes("createSignedUrl") || !service.includes("logo_storage_path")) throw new Error("Corporate brand logos must use short-lived signed URLs.");
+  if (!service.includes("logo_url")) throw new Error("Corporate workspace must return a safe logo URL.");
+  if (!page.includes("renderSelectedBrandPreview") || !page.includes("approved_sender_name")) throw new Error("Corporate campaign brand preview is incomplete.");
+  if (page.includes("innerHTML")) throw new Error("Corporate workspace must use safe DOM rendering.");
+});
+
+Deno.test("corporate campaign drafts preserve a bounded campaign brief without activating spending", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/corporate/index.html", import.meta.url));
+  const page = await Deno.readTextFile(new URL("../../customer/corporate/corporate.js", import.meta.url));
+  const service = await Deno.readTextFile(new URL("../../js/services/corporate.service.js", import.meta.url));
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/corporate-campaigns/index.ts", import.meta.url));
+  if (!html.includes('name="campaignDescription"') || !html.includes('maxlength="1000"')) throw new Error("Campaign brief input is missing or unbounded.");
+  if (!page.includes("campaignDescription:String(data.get") || !service.includes("campaign_description: campaignDescription")) throw new Error("Campaign brief is not sent to the trusted endpoint.");
+  if (!endpoint.includes('"campaign_description"') || !endpoint.includes("campaign_description: input.description")) throw new Error("Server campaign draft does not store the campaign brief.");
+  if (!page.includes("has not been approved, funded or sent")) throw new Error("Campaign draft must remain clearly non-transactional.");
+});
