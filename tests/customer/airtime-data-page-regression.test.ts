@@ -81,3 +81,26 @@ Deno.test("shared bill preview validator rejects invalid categories, references 
   assertIncludes(source, "accountReference.length < 4 || accountReference.length > 40", "bounded account reference validation");
   assertIncludes(source, "Object.freeze", "immutable preview request");
 });
+
+
+Deno.test("value transaction history is customer-scoped and masks Nigerian recipient numbers", async () => {
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/vtu-history/index.ts", import.meta.url));
+  const page = await Deno.readTextFile(new URL("../../customer/account/value-transactions.html", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../customer/account/value-transactions.js", import.meta.url));
+  assertIncludes(endpoint, '.eq("user_id", user.id)', "history is restricted to authenticated owner");
+  assertIncludes(endpoint, 'recipient_phone.replace(/^(?:\\+234|234)?(\\d{3})\\d{4}(\\d{4})$/', "local and international Nigerian phone masking");
+  assertIncludes(page, 'id="purchase-history-refresh"', "manual history refresh control");
+  assertIncludes(script, 'STATUS_EXPLANATIONS', "transaction state explanations");
+  assertIncludes(script, 'avoid making a duplicate purchase', "unknown outcomes warn against duplicate purchase");
+  assertIncludes(script, 'watchForSignOut', "history session guard");
+});
+
+Deno.test("value history does not infer purchase success and requery remains limited to unresolved states", async () => {
+  const script = await Deno.readTextFile(new URL("../../customer/account/value-transactions.js", import.meta.url));
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/vtu-requery/index.ts", import.meta.url));
+  assertIncludes(script, '["reserved", "processing", "unknown"]', "only unresolved purchases can be rechecked");
+  assertIncludes(script, 'STATUS_LABELS', "explicit state labels");
+  assertIncludes(endpoint, 'result.status === "success" ? "succeeded"', "success requires provider success response");
+  assertIncludes(endpoint, 'result.status === "failed" ? "failed"', "failure requires provider failure response");
+  assertIncludes(endpoint, '"unknown"', "uncertain provider outcomes remain unknown");
+});
