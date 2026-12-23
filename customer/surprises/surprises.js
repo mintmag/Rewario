@@ -240,6 +240,24 @@ function buildPayload() {
   return payload;
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });
+async function attachSurprisePortrait(orderId, statusNode, retryButton) {
+  const file = recipientPortrait.getFile();
+  if (!file) throw new Error("Please choose the recipient photo again before retrying.");
+  if (!recipientPortrait.hasPermission()) throw new Error("Please confirm permission to use this recipient photo.");
+  if (retryButton) retryButton.disabled = true;
+  if (statusNode) statusNode.textContent = "Uploading your recipient photo securely…";
+  try {
+    await uploadRecipientPortrait(file, "physical_surprise", orderId, {
+      permissionConsent: recipientPortrait.hasPermission(),
+      presentationStyle: recipientPortrait.getPresentationStyle(),
+    });
+    if (statusNode) statusNode.textContent = "Your recipient photo is uploaded and queued for review. It will not be sent to print until approved and included in a secure print proof.";
+    if (retryButton) retryButton.hidden = true;
+  } finally {
+    if (retryButton) retryButton.disabled = false;
+  }
+}
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (orderDraftCreated) return;
@@ -270,18 +288,27 @@ form.addEventListener("submit", async event => {
     quoteButton.addEventListener("click", () => void showPricePreview(order.order_id, quoteButton, quotePanel));
     result.append(quoteButton, quotePanel);
     if (recipientPortrait.hasPhoto()) {
+      const portraitStatus = document.createElement("p");
+      portraitStatus.setAttribute("role", "status");
+      portraitStatus.setAttribute("aria-live", "polite");
+      const portraitRetry = document.createElement("button");
+      portraitRetry.type = "button";
+      portraitRetry.className = "button button-secondary";
+      portraitRetry.textContent = "Retry recipient photo upload";
+      portraitRetry.hidden = true;
+      portraitRetry.addEventListener("click", async () => {
+        try { await attachSurprisePortrait(order.order_id, portraitStatus, portraitRetry); }
+        catch (error) {
+          portraitStatus.textContent = error?.message || "The photo could not be uploaded. Please try again.";
+          portraitRetry.hidden = false;
+        }
+      });
+      result.append(portraitStatus, portraitRetry);
       try {
-        await uploadRecipientPortrait(recipientPortrait.getFile(), "physical_surprise", order.order_id, {
-          permissionConsent: recipientPortrait.hasPermission(),
-          presentationStyle: recipientPortrait.getPresentationStyle(),
-        });
-        const portraitStatus = document.createElement("p");
-        portraitStatus.textContent = "Your recipient photo has been securely uploaded and queued for review. It will not be sent to print until approved.";
-        result.append(portraitStatus);
+        await attachSurprisePortrait(order.order_id, portraitStatus, portraitRetry);
       } catch (portraitError) {
-        const portraitStatus = document.createElement("p");
         portraitStatus.textContent = portraitError?.message || "Your card order is saved, but the recipient photo still needs to be uploaded.";
-        result.append(portraitStatus);
+        portraitRetry.hidden = false;
       }
     }
     if (recording) {
