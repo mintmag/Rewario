@@ -35,3 +35,32 @@ Deno.test("recipient voice and video playback uses the short-lived reveal sessio
   assertIncludes("player.preload = \"metadata\"", "no automatic media download before playback");
   assertExcludes("autoplay", "automatic playback");
 });
+
+
+Deno.test("recipient reveal animates the envelope before the book-fold card", async () => {
+  const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
+  const styles = await Deno.readTextFile(new URL("../css/gift-reveal.css", import.meta.url));
+  if (page.indexOf('id="envelope-opening-stage"') < 0 ||
+      page.indexOf('id="envelope-opening-stage"') > page.indexOf('class="bookfold-scene"')) {
+    throw new Error("The envelope opening scene must appear before the gift card.");
+  }
+  for (const selector of [
+    ".animated-envelope__flap", ".animated-envelope__seal",
+    ".animated-envelope__card-slip", "@keyframes rewar io-envelope-flap",
+  ]) {
+    if (!styles.includes(selector)) throw new Error("Missing envelope animation component: " + selector);
+  }
+  if (!styles.includes("@media(prefers-reduced-motion:reduce)")) {
+    throw new Error("Reduced-motion users need a direct reveal path.");
+  }
+  if (!source.includes("showBookfoldCard") || !source.includes("rewario-envelope-exit")) {
+    throw new Error("The book-fold card must follow the envelope animation.");
+  }
+});
+
+Deno.test("the animated envelope seal uses Rewario's official ribbon-R artwork", async () => {
+  const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
+  if (!page.includes('/assets/images/brand/envelope-seal.svg')) {
+    throw new Error("The envelope animation must use the official Rewario seal artwork.");
+  }
+});
