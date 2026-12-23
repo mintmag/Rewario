@@ -19,6 +19,12 @@ try {
         if (!element) throw new Error("Missing animation layer: " + selector);
         element.style.animationDuration = "4s";
         element.style.animationDelay = "0s";
+        // Reset the active CSS timeline after shortening the duration so the
+        // 38% and 55% checkpoints are deterministic on slower CI runners.
+        for (const animation of element.getAnimations()) {
+          animation.currentTime = 0;
+          animation.play();
+        }
       }
     });
 
