@@ -309,3 +309,59 @@ document.getElementById("sla-warning-sweep").addEventListener("click",async even
    Number(result?.resolution_warnings||0)+" resolution warning(s) recorded for staff.","success");
  }catch(e){announce(e.message,"error");}finally{button.disabled=false;}
 });
+
+const reportStatus=document.getElementById("sla-report-status");
+const reportMetrics=document.getElementById("sla-report-metrics");
+const reportDaily=document.getElementById("sla-report-daily");
+const reportFrom=document.getElementById("sla-report-from");
+const reportTo=document.getElementById("sla-report-to");
+function localDateInput(date){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+ const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+ return values.year+"-"+values.month+"-"+values.day;
+}
+function reportCard(label,value,note){
+ const card=node("article","sla-report__metric");
+ card.append(node("span","",label),node("strong","",Number.isFinite(Number(value))?new Intl.NumberFormat("en-NG",{maximumFractionDigits:2}).format(Number(value)):"—"));
+ if(note)card.append(node("small","",note));return card;
+}
+async function loadSlaReport(){
+ const from=reportFrom.value,to=reportTo.value;
+ if(!from||!to||from>to){announce("Choose a valid start and end date.","error");return;}
+ const fromDate=new Date(from+"T00:00:00+01:00"),toDate=new Date(to+"T00:00:00+01:00");toDate.setDate(toDate.getDate()+1);
+ if(toDate-fromDate>90*24*60*60*1000){announce("Reports can cover no more than 90 days.","error");return;}
+ const button=document.getElementById("sla-report-run");button.disabled=true;
+ reportStatus.textContent="Loading aggregate SLA performance…";reportMetrics.replaceChildren();reportDaily.replaceChildren();
+ try{
+  const url=new URL("/functions/v1/admin-support-sla-report",config.supabaseUrl);
+  url.searchParams.set("from",fromDate.toISOString());url.searchParams.set("to",toDate.toISOString());
+  const response=await fetch(url.href,{headers:{Authorization:"Bearer "+await token(),Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
+  let payload;try{payload=await response.json()}catch{throw new Error("The SLA report service returned an unreadable response.");}
+  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"The SLA report could not be loaded.");
+  const data=payload.data,summary=data?.summary;
+  if(!summary||!Array.isArray(data.daily))throw new Error("The SLA report returned incomplete aggregate data.");
+  const cards=[
+   ["Tickets created",summary.tickets_total,"Selected reporting period"],["SLA tracked",summary.sla_tracked,"Tickets with an SLA milestone"],
+   ["First-response breaches",summary.first_response_breached,"Recorded missed deadlines"],["Resolution breaches",summary.resolution_breached,"Recorded missed deadlines"],
+   ["Average first response",summary.avg_first_response_minutes??"—","Minutes from ticket creation"],["Average resolution",summary.avg_resolution_minutes??"—","Minutes from ticket creation"],
+   ["Currently open",summary.currently_open,"Tickets created in this period"],["Currently paused",summary.currently_paused,"Waiting for customer"],
+   ["First-response warnings",summary.first_response_warnings,"Staff-only warnings"],["Resolution warnings",summary.resolution_warnings,"Staff-only warnings"]
+  ];
+  for(const item of cards)reportMetrics.append(reportCard(...item));
+  reportDaily.append(node("h4","","Daily ticket and breach trend"));
+  if(!data.daily.length)reportDaily.append(node("p","support-empty-state","No tickets were created during this period."));
+  else{
+   const table=document.createElement("table");table.className="sla-report__table";
+   const thead=document.createElement("thead"),headRow=document.createElement("tr");
+   for(const label of ["Date (WAT)","Tickets","Response breaches","Resolution breaches"]){const th=document.createElement("th");th.scope="col";th.textContent=label;headRow.append(th);}
+   thead.append(headRow);const tbody=document.createElement("tbody");
+   for(const day of data.daily){const tr=document.createElement("tr");for(const value of [day.date,day.tickets,day.first_response_breaches,day.resolution_breaches]){const td=document.createElement("td");td.textContent=String(value);tr.append(td);}tbody.append(tr);}
+   table.append(thead,tbody);reportDaily.append(table);
+  }
+  reportStatus.textContent="Report generated: "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeZone:"Africa/Lagos"}).format(new Date(data.from))+" – "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeZone:"Africa/Lagos"}).format(new Date(new Date(data.to).getTime()-1))+" (WAT).";
+ }catch(error){reportStatus.textContent=error.message;announce(error.message,"error");}
+ finally{button.disabled=false;}
+}
+const today=new Date(),monthAgo=new Date(today);monthAgo.setDate(monthAgo.getDate()-29);
+reportFrom.value=localDateInput(monthAgo);reportTo.value=localDateInput(today);
+document.getElementById("sla-report-run").addEventListener("click",loadSlaReport);
