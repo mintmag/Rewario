@@ -39,13 +39,13 @@ The committed runtime config intentionally contains empty values. No live creden
 
 ## Controlled production release
 
-The live Supabase project is connected through the browser-safe publishable key in `js/runtime-config.js`. No service-role key or payment-provider secret is committed.
+The project URL is recorded in `js/runtime-config.js`, but the browser publishable key remains intentionally blank until the project API settings are verified. No service-role key or payment-provider secret is committed.
 
 The production migration release is manual and guarded:
 1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
 2. Open Actions → Rewario Production Supabase Migration Release.
 3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
-4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies all 58 migration records, core tables, NGN, public-table RLS and disabled-by-default service launch states. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies the current repository migration count, core tables, NGN, public-table RLS and disabled-by-default service launch states. The development branch currently contains 93 migrations; verify the workflow and target branch before any production release. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
 
 Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
 
@@ -62,7 +62,7 @@ Sender gift history refresh is resilient to temporary network failures and keeps
 
 Sender gift history refresh now has regression tests for failed-refresh recovery, pagination restoration, successful page replacement and status-filter isolation.
 
-The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the full migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The latest full bootstrap completed successfully on the customer-profile foundation commit.
+The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the full migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The latest full bootstrap completed successfully against the current development branch at commit `03b4be90121a89155905f63067f4c5abdc485395`, applying all 93 migrations to an isolated local Supabase stack. This does not apply anything to the hosted project.
 
 The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
 
@@ -234,3 +234,16 @@ Verified merchant partners can now submit new store locations and create/edit th
 ## Stage 9.5.131 — Private supplier onboarding and governance
 
 Added a private supplier register at /admin/suppliers/ and a controlled onboarding workflow. Supplier records begin pending, unverified and not contracted, with an associated private verification case. Supplier and procurement identities remain separate from customer-facing merchants. The register omits tax identifiers, registration numbers, business contacts, private addresses, internal notes, commission terms and procurement costs. Supplier creation is atomic, idempotent and audited. Direct service-role table writes to suppliers, supplier members, supplier offers, supplier submissions and supplier price history are revoked; future mutations must use tenant-checked RPCs. Supplier verification/evidence, agreement lifecycle, activation, member invitations, portal access, offers and catalogue imports remain future stages. The 69-migration CI verification is pending. No supplier records were seeded and no production migration or deployment was performed.
+
+
+## Code-first completion status — 23 December 2026
+
+- The governing delivery plan is `docs/IMPLEMENTATION-SEQUENCE-CODE-FIRST-PARTNER-READY.md`.
+- Current development branch: `feature/rewario-architecture-continuation`.
+- Current branch snapshot: 832 tracked files, 93 migrations, 86 Edge Function entry points, 97 test files and 187 stage/architecture documents.
+- The complete 93-migration chain passed the isolated local Supabase bootstrap at commit `03b4be90121a89155905f63067f4c5abdc485395`.
+- The hosted Supabase project has not been migrated. No production provider, scheduler, payment, courier or voice-call integration is activated.
+- Legacy and future Edge Function entry points that do not yet have a complete authorised workflow now return explicit fail-closed unavailable responses; they do not simulate successful transactions. Gift Circle remains deferred.
+- The landing-page envelope/card animation and temporary physical print-stock pause/resume controls are in the development branch; the latter requires migration 093 before it can operate against the hosted database.
+- Continue closing customer, corporate, merchant/supplier, administration and fulfilment application journeys before expanding the schema/migration programme. See the current audit and completion sequence documents for the remaining work.
+
