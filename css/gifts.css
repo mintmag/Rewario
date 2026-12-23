@@ -22,3 +22,16 @@
 .pending-card p{color:var(--rw-muted)}
 .pending-card strong{color:var(--rw-ink)}
 @media(max-width:620px){.gift-page{padding:2rem 0 3rem}.gift-form-grid{grid-template-columns:1fr}.gift-form-card{border-radius:16px}}
+
+/* Sender-facing digital envelope catalogue. */
+.gift-envelope-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:.8rem 0}
+.gift-envelope-option{display:grid;grid-template-columns:22px 104px minmax(0,1fr);align-items:center;gap:.7rem;padding:.7rem;border:1px solid var(--rw-line);border-radius:13px;background:#fff;cursor:pointer}
+.gift-envelope-option input{accent-color:#720d25;width:18px;height:18px}
+.gift-envelope-option.is-selected{border-color:#b28c52;background:#fbf6ee;box-shadow:inset 0 0 0 1px #d4af68}
+.gift-envelope-option__preview{display:grid;place-items:center;aspect-ratio:1.45/1;overflow:hidden;border-radius:9px;background:linear-gradient(145deg,#8b1734,#3e0818);color:#f6d98b;font:500 2rem Georgia,serif}
+.gift-envelope-option__preview img{width:100%;height:100%;object-fit:cover}
+.gift-envelope-option__details{display:grid;gap:.3rem;min-width:0}
+.gift-envelope-option__details strong{color:#5b1024;font:500 1rem Georgia,serif}
+.gift-envelope-option__details small{color:var(--rw-muted);font-size:.76rem;line-height:1.4}
+.gift-envelope-option__details em{justify-self:start;color:#8a6837;font-size:.68rem;font-style:normal}
+@media(max-width:620px){.gift-envelope-options{grid-template-columns:1fr}.gift-envelope-option{grid-template-columns:20px 92px minmax(0,1fr)}}
