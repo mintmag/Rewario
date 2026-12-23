@@ -36,7 +36,17 @@
     <section id="gift-revealed-panel" class="reveal-card revealed-card" hidden>
       <p class="eyebrow">YOUR GIFT HAS BEEN REVEALED</p>
       <p id="revealed-recipient" class="revealed-recipient"></p>
-      <div class="bookfold-scene" aria-label="Your Rewario gift card, opened like a book">
+      <div id="envelope-opening-stage" class="envelope-opening-stage" role="img" aria-label="Your sealed Rewario envelope is opening">
+        <div class="animated-envelope">
+          <div class="animated-envelope__back"></div>
+          <div class="animated-envelope__card-slip"></div>
+          <div class="animated-envelope__pocket"></div>
+          <div class="animated-envelope__flap"></div>
+          <div class="animated-envelope__seal"><img src="/assets/images/brand/envelope-seal.svg" alt="" width="100" height="100"></div>
+        </div>
+        <p class="envelope-opening-caption">A thoughtful gift, being opened just for you</p>
+      </div>
+      <div class="bookfold-scene" aria-label="Your Rewario gift card, opened like a book" aria-hidden="true">
         <div id="bookfold-open-card" class="bookfold-open-card">
           <div class="bookfold-interior">
             <section class="bookfold-panel bookfold-message-panel" aria-labelledby="revealed-sender">
