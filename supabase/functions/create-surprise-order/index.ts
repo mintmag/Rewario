@@ -138,6 +138,59 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("Unable to verify the surprise order record.");
     }
 
+
+    let selectedPrintOption: Record<string, unknown> | null = null;
+    if (input.printOptionId) {
+      const optionResult = await serviceClient.from("surprise_print_options")
+        .select("id,option_code,option_name,description,print_method,finish_type,premium_option,available_from,available_until,specification:surprise_print_specifications!inner(id,specification_code,specification_name,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,size_tier,production_ready,is_active)")
+        .eq("id", input.printOptionId)
+        .eq("country_code", "NG")
+        .eq("currency_code", "NGN")
+        .eq("is_customer_selectable", true)
+        .eq("is_temporarily_unavailable", false)
+        .eq("is_active", true)
+        .eq("specification.is_active", true)
+        .eq("specification.production_ready", true)
+        .maybeSingle();
+      if (optionResult.error || !optionResult.data) {
+        throw new ValidationError("That paper or finish is no longer available. Refresh the collection and choose another option.");
+      }
+      const option = optionResult.data as Record<string, unknown>;
+      const availableFrom = typeof option.available_from === "string" ? Date.parse(option.available_from) : Number.NEGATIVE_INFINITY;
+      const availableUntil = typeof option.available_until === "string" ? Date.parse(option.available_until) : Number.POSITIVE_INFINITY;
+      if ((Number.isFinite(availableFrom) && availableFrom > Date.now()) ||
+          (Number.isFinite(availableUntil) && availableUntil <= Date.now())) {
+        throw new ValidationError("That paper or finish is outside its current availability period. Choose another option.");
+      }
+      const relation = option.specification;
+      const specification = Array.isArray(relation) ? relation[0] : relation;
+      if (!specification || typeof specification !== "object") {
+        throw new ValidationError("The selected print specification is not ready. Choose another option.");
+      }
+      selectedPrintOption = {
+        id: option.id,
+        code: option.option_code,
+        name: option.option_name,
+        description: option.description,
+        print_method: option.print_method,
+        finish: option.finish_type,
+        premium: option.premium_option === true,
+        size: {
+          specification_code: specification.specification_code,
+          specification_name: specification.specification_name,
+          width_mm: specification.card_width_mm,
+          height_mm: specification.card_height_mm,
+          orientation: specification.card_orientation,
+          paper_type: specification.paper_type,
+          paper_weight_gsm: specification.paper_weight_gsm,
+          print_sides: specification.print_sides,
+          finish: specification.finish_type,
+          fold_type: specification.fold_type,
+          size_tier: specification.size_tier,
+        },
+      };
+    }
+
     let order: CreatedOrder;
     if (existingResult.data) {
       order = existingResult.data as CreatedOrder;
@@ -182,6 +235,7 @@ const handler = createEdgeHandler(async (request, context) => {
           card_personalisation_snapshot: {
             sender_display_name: input.cardSenderDisplayName ?? null,
             recipient_display_name: input.cardRecipientDisplayName ?? null,
+            print_option: selectedPrintOption,
           },
           pricing_snapshot: {
             status: "not_yet_calculated",
