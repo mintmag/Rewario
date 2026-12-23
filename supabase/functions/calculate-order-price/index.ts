@@ -24,11 +24,47 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({ policy: POLICY, identifier: getUserRateLimitIdentifier(user.id), store: createSupabaseRateLimitStore(service) });
 
   const { data: order, error: orderError } = await service.from("surprise_orders")
-    .select("id,order_reference,sender_user_id,order_type,order_status,payment_status,currency_code,delivery_state,delivery_city")
+    .select("id,order_reference,sender_user_id,order_type,order_status,payment_status,currency_code,delivery_state,delivery_city,card_personalisation_snapshot")
     .eq("id", orderId).eq("sender_user_id", user.id).maybeSingle();
   if (orderError || !order) throw Object.assign(new Error("We could not find that order in your account."), { status: 404, code: "SURPRISE_ORDER_NOT_FOUND" });
   if (order.order_type !== "card_only" || order.order_status !== "draft" || order.payment_status !== "unpaid" || order.currency_code !== "NGN") {
     throw new ValidationError("A price can only be requested for an unpaid physical card order.");
+  }
+
+  let requiredPrintRuleCode: string | null = null;
+  const personalisation = order.card_personalisation_snapshot && typeof order.card_personalisation_snapshot === "object"
+    ? order.card_personalisation_snapshot as Record<string, unknown>
+    : {};
+  const selectedPrint = personalisation.print_option && typeof personalisation.print_option === "object"
+    ? personalisation.print_option as Record<string, unknown>
+    : null;
+  if (selectedPrint) {
+    const optionId = typeof selectedPrint.id === "string" ? selectedPrint.id : "";
+    if (!UUID.test(optionId)) throw new ValidationError("The selected print option is invalid. Please contact Rewario Support.");
+    const optionResult = await service.from("surprise_print_options")
+      .select("id,option_code,available_from,available_until,specification:surprise_print_specifications!inner(is_active,production_ready)")
+      .eq("id", optionId)
+      .eq("country_code", "NG")
+      .eq("currency_code", "NGN")
+      .eq("is_active", true)
+      .eq("is_customer_selectable", true)
+      .eq("is_temporarily_unavailable", false)
+      .eq("specification.is_active", true)
+      .eq("specification.production_ready", true)
+      .maybeSingle();
+    if (optionResult.error || !optionResult.data) {
+      throw Object.assign(new Error("The selected paper or finish is no longer available. Refresh your card selection before requesting a quote."), { status: 409, code: "SURPRISE_PRINT_OPTION_UNAVAILABLE" });
+    }
+    const option = optionResult.data;
+    const from = option.available_from ? Date.parse(option.available_from) : Number.NEGATIVE_INFINITY;
+    const until = option.available_until ? Date.parse(option.available_until) : Number.POSITIVE_INFINITY;
+    if (!Number.isFinite(from) || !Number.isFinite(until) || from > Date.now() || until <= Date.now()) {
+      throw Object.assign(new Error("The selected paper or finish is outside its availability period. Refresh your card selection."), { status: 409, code: "SURPRISE_PRINT_OPTION_UNAVAILABLE" });
+    }
+    if (typeof option.option_code !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,64}$/.test(option.option_code)) {
+      throw Object.assign(new Error("The selected print option is not configured for pricing."), { status: 503, code: "SURPRISE_PRINT_OPTION_PRICE_NOT_CONFIGURED" });
+    }
+    requiredPrintRuleCode = "SURPRISE_PRINT_" + option.option_code.toUpperCase();
   }
 
   const { data: categoryRows, error: categoryError } = await service.from("pricing_categories")
@@ -67,6 +103,7 @@ const handler = createEdgeHandler(async (request, context) => {
     if (from > now.getTime() || until <= now.getTime()) return false;
     if (rule.state_code && rule.state_code !== stateCode) return false;
     if (rule.city_code && rule.city_code !== cityCode) return false;
+    if (requiredPrintRuleCode && rule.rule_code !== requiredPrintRuleCode) return false;
     return true;
   }).sort((a, b) => {
     const specificity = (rule: Record<string, unknown>) => rule.city_code ? 3 : rule.state_code ? 2 : 1;
@@ -74,6 +111,9 @@ const handler = createEdgeHandler(async (request, context) => {
       Date.parse(String(b.updated_at)) - Date.parse(String(a.updated_at));
   });
   const rule = matchingRules[0];
+  if (!rule && requiredPrintRuleCode) {
+    throw Object.assign(new Error("Pricing for this paper and finish is being prepared. Please choose another available finish or try again later."), { status: 503, code: "SURPRISE_PRINT_OPTION_PRICE_NOT_CONFIGURED" });
+  }
   if (!rule || !["fixed","per_unit"].includes(rule.pricing_method)) {
     throw Object.assign(new Error("The price for delivery to this location is not available yet."), { status: 503, code: "SURPRISE_LOCATION_PRICE_NOT_CONFIGURED" });
   }
