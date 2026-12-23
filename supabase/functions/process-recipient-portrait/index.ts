@@ -1,6 +1,6 @@
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { buildMediaStoragePath } from "../_shared/media.ts";
-import { sanitizeRecipientPortrait } from "../_shared/recipient-portrait-sanitizer.ts";
+import { sanitizeRecipientPortrait, type SanitizedPortrait } from "../_shared/recipient-portrait-sanitizer.ts";
 
 const BUCKET = "rewario-recipient-portraits-private";
 const BATCH_LIMIT = 1;
@@ -42,14 +42,13 @@ Deno.serve(async (request) => {
 
   // The conditional update is the job claim. Concurrent workers can read the
   // same candidate, but only one can move it from queued to processing.
-  const claim = await service.from("media_processing_jobs")
-    .update({ status: "processing", started_at: new Date().toISOString(), attempts: Number(candidate.attempts) + 1 })
-    .eq("id", candidate.id).eq("status", "queued").select("id,media_id").maybeSingle();
+  const claim = await service.rpc("claim_recipient_portrait_processing_job", { p_job_id: candidate.id });
   if (claim.error) return response(500, { success: false, message: "Portrait job could not be claimed." });
-  if (!claim.data) return response(200, { success: true, data: { processed: 0, message: "Another worker claimed the waiting job." } });
+  const claimed = Array.isArray(claim.data) ? claim.data[0] : null;
+  if (!claimed) return response(200, { success: true, data: { processed: 0, message: "Another worker claimed the waiting job." } });
 
-  const jobId = claim.data.id;
-  const mediaId = claim.data.media_id;
+  const jobId = claimed.id;
+  const mediaId = claimed.media_id;
   const assetResult = await service.from("media_assets")
     .select("id,owner_user_id,storage_bucket,storage_path,mime_type,file_size_bytes,metadata,processing_status,purpose")
     .eq("id", mediaId).maybeSingle();
@@ -68,7 +67,7 @@ Deno.serve(async (request) => {
     return response(500, { success: false, message: "Portrait source could not be read." });
   }
 
-  let sanitised;
+  let sanitised: SanitizedPortrait;
   try {
     const source = new Uint8Array(await downloaded.data.arrayBuffer());
     if (source.byteLength !== Number(asset.file_size_bytes)) throw new Error("Uploaded portrait size does not match its recorded size.");
