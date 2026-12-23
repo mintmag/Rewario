@@ -60,10 +60,10 @@ async function loadReport(){
   let payload;try{payload=await response.json();}catch{throw new Error("The report service returned an unreadable response.");}
   if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"The report could not be loaded.");error.status=response.status;throw error;}
   if(!payload.data?.summary||!Array.isArray(payload.data.daily))throw new Error("The report returned incomplete aggregate data.");
-  lastReport=payload.data;renderReport(lastReport);status.textContent="Report generated successfully.";announce("Global Super Admin report loaded.","success");
+  lastReport=payload.data;renderReport(lastReport);identity.textContent="Global Super Admin";status.textContent="Report generated successfully.";announce("Global Super Admin report loaded.","success");
  }catch(error){
   lastReport=null;exportButton.disabled=true;status.textContent=error.message;
-  announce(error.status===403?"This report is restricted to the global Super Admin.":error.message,"error");
+  if(error.status===403)identity.textContent="Access restricted";announce(error.status===403?"This report is restricted to the global Super Admin.":error.message,"error");
  }finally{runButton.disabled=false;}
 }
 function exportCsv(){
@@ -76,7 +76,7 @@ function exportCsv(){
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob);
  const link=document.createElement("a");link.href=url;link.download="rewario-support-sla-"+fromInput.value+"-to-"+toInput.value+".csv";
- document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function init(){
  try{
