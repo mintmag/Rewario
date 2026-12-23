@@ -23,10 +23,11 @@ function getIdempotencyKey(request: Request) {
 
 function parseInput(value: unknown) {
   assertObject(value);
-  assertAllowedKeys(value, ["corporate_account_id","campaign_name","campaign_type","gifting_service","brand_profile_id","starts_at","ends_at","planned_recipient_count"]);
+  assertAllowedKeys(value, ["corporate_account_id","campaign_name","campaign_description","campaign_type","gifting_service","brand_profile_id","starts_at","ends_at","planned_recipient_count"]);
   const accountId = requiredString(value, "corporate_account_id", { minLength: 36, maxLength: 36 });
   if (!UUID.test(accountId)) throw new ValidationError("Choose a valid business account.");
   const name = requiredString(value, "campaign_name", { minLength: 2, maxLength: 140 });
+  const description = optionalString(value, "campaign_description", { maxLength: 1000 }) ?? null;
   const type = optionalString(value, "campaign_type", { maxLength: 40 }) ?? "custom";
   const service = optionalString(value, "gifting_service", { maxLength: 30 }) ?? "mixed";
   if (!CAMPAIGN_TYPES.has(type)) throw new ValidationError("Choose a valid campaign type.");
@@ -47,7 +48,7 @@ function parseInput(value: unknown) {
   if (start && end && Date.parse(end) <= Date.parse(start)) throw new ValidationError("The campaign end must be after its start.");
   const countValue: unknown = value.planned_recipient_count ?? 0;
   if (typeof countValue !== "number" || !Number.isSafeInteger(countValue) || countValue < 0 || countValue > 10000) throw new ValidationError("Enter a planned recipient count from 0 to 10,000.");
-  return { accountId, name, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue };
+  return { accountId, name, description, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
@@ -97,7 +98,7 @@ const handler = createEdgeHandler(async (request, context) => {
     }
 
     const existing = await service.from("corporate_gifting_campaigns")
-      .select("id,campaign_reference,campaign_name,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id")
+      .select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id")
       .eq("campaign_reference", reference).maybeSingle();
     if (existing.error) throw new Error("The campaign request could not be checked.");
     let campaign = existing.data;
@@ -107,7 +108,7 @@ const handler = createEdgeHandler(async (request, context) => {
     } else {
       const { data, error } = await service.from("corporate_gifting_campaigns").insert({
         corporate_account_id: input.accountId, campaign_reference: reference, campaign_name: input.name,
-        campaign_type: input.type, gifting_service: input.service, brand_profile_id: input.brandId,
+        campaign_description: input.description, campaign_type: input.type, gifting_service: input.service, brand_profile_id: input.brandId,
         currency_code: account.default_currency_code || "NGN", starts_at: input.startsAt, ends_at: input.endsAt,
         planned_recipient_count: input.plannedRecipientCount, campaign_status: "draft", created_by: user.id,
       }).select("id,campaign_reference,campaign_name,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id").single();
