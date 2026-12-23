@@ -346,3 +346,8 @@ verify_jwt = true
 # Independent staff moderation of recipient portraits; JWT and Rewario permission checks are required.
 [functions.admin-recipient-portrait-moderation]
 verify_jwt = true
+
+
+# Authenticated recipient portrait moderation workspace.
+[functions.admin-recipient-portrait-moderation]
+verify_jwt = true
