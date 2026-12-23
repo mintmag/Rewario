@@ -156,17 +156,18 @@ const handler = createEdgeHandler(async (request, context) => {
         throw new ValidationError("That paper or finish is no longer available. Refresh the collection and choose another option.");
       }
       const option = optionResult.data as Record<string, unknown>;
-      const availableFrom = typeof option.available_from === "string" ? Date.parse(option.available_from) : Number.NEGATIVE_INFINITY;
-      const availableUntil = typeof option.available_until === "string" ? Date.parse(option.available_until) : Number.POSITIVE_INFINITY;
-      if ((Number.isFinite(availableFrom) && availableFrom > Date.now()) ||
-          (Number.isFinite(availableUntil) && availableUntil <= Date.now())) {
+      const availableFrom = option.available_from === null ? Number.NEGATIVE_INFINITY : Date.parse(String(option.available_from));
+      const availableUntil = option.available_until === null ? Number.POSITIVE_INFINITY : Date.parse(String(option.available_until));
+      if (!Number.isFinite(availableFrom) || !Number.isFinite(availableUntil) ||
+          availableFrom > Date.now() || availableUntil <= Date.now()) {
         throw new ValidationError("That paper or finish is outside its current availability period. Choose another option.");
       }
       const relation = option.specification;
-      const specification = Array.isArray(relation) ? relation[0] : relation;
-      if (!specification || typeof specification !== "object") {
+      const specificationValue = Array.isArray(relation) ? relation[0] : relation;
+      if (!specificationValue || typeof specificationValue !== "object") {
         throw new ValidationError("The selected print specification is not ready. Choose another option.");
       }
+      const specification = specificationValue as Record<string, unknown>;
       selectedPrintOption = {
         id: option.id,
         code: option.option_code,
