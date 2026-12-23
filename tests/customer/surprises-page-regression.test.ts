@@ -26,3 +26,21 @@ Deno.test("Rewario Surprises requires recipient permission for advance contact",
   assertIncludes(html, 'name="recipientContactAuthorised"', "recipient contact consent");
   assertIncludes(script, "Please confirm the recipient has authorised a pre-delivery call", "consent validation");
 });
+
+
+Deno.test("physical surprise card selection includes front, inside and back live previews", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/surprises/index.html", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
+  const css = await Deno.readTextFile(new URL("../../css/surprises.css", import.meta.url));
+  for (const view of ["front", "inside", "back"]) {
+    if (!html.includes('data-card-view="' + view + '"') || !css.includes(".surprise-card-mockup__" + view)) {
+      throw new Error("Missing physical card preview side: " + view);
+    }
+  }
+  if (!js.includes("updateCardPreview") || !js.includes("previewMessageInput")) {
+    throw new Error("Card preview must update when the sender edits their message.");
+  }
+  if (!html.includes("final print proof for your approval")) {
+    throw new Error("The preview must be clearly distinguished from the final print proof.");
+  }
+});
