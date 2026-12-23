@@ -12,11 +12,12 @@ Deno.test("admin reports workspace is private and linked from the admin navigati
 
 Deno.test("reports page uses the global Super Admin SLA endpoint and bounded no-store requests", async () => {
   const script = await Deno.readTextFile(new URL("../../admin/reports/reports.js", import.meta.url));
+  const page = await Deno.readTextFile(new URL("../../admin/reports/index.html", import.meta.url));
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-support-sla-report/index.ts", import.meta.url));
   assertIncludes(script, "/functions/v1/admin-support-sla-report", "aggregate report endpoint");
   assertIncludes(script, 'cache:"no-store"', "uncached reporting request");
   assertIncludes(script, "90*24*60*60*1000", "90-day reporting bound");
-  assertIncludes(script, "Export CSV", "CSV export control");
+  assertIncludes(page, "Export CSV", "CSV export control");
   assertIncludes(endpoint, 'r.role_key==="super_admin"', "global Super Admin role");
   assertIncludes(endpoint, 'r.scope_type==="global"', "global role scope");
   assertIncludes(endpoint, 'r.scope_id==="*"', "global wildcard scope");
