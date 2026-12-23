@@ -95,7 +95,7 @@ BEGIN
     END IF;
     v_before:=pg_catalog.jsonb_build_object('offer_status',v_status,'updated_at',v_updated_at);
     IF p_action_code='offer_paused' THEN
-      IF v_status NOT IN ('published','pending_review') THEN
+      IF v_status<>'published' THEN
         RAISE EXCEPTION 'Only a published or pending offer can be paused.' USING ERRCODE='55000';
       END IF;
       UPDATE public.partner_service_offers SET offer_status='paused',updated_at=v_now WHERE id=p_target_id;
