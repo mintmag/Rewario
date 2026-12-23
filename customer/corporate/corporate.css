@@ -10,3 +10,10 @@
 .corporate-brand-preview__details span,.corporate-brand-preview__details small{color:var(--rw-muted);font-size:.78rem}
 .corporate-panel textarea{width:100%;min-height:90px;padding:.7rem .8rem;border:1px solid var(--rw-line);border-radius:9px;background:#fff;font:inherit;resize:vertical}
 .corporate-campaign-description{white-space:pre-wrap}
+
+.corporate-operations-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.corporate-operations-grid>.corporate-panel{min-width:0}
+.corporate-operation-line{margin:.25rem 0;padding:.5rem .65rem;border-radius:8px;background:#faf6ef;color:var(--rw-ink)}
+.corporate-operations-grid .corporate-list-item{padding:.7rem 0;border-bottom:1px solid var(--rw-line)}
+.corporate-operations-grid .corporate-list-item:last-child{border-bottom:0}
+@media(max-width:760px){.corporate-operations-grid{grid-template-columns:1fr}}
