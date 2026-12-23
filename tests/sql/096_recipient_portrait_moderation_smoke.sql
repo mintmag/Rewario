@@ -8,7 +8,7 @@ BEGIN
     SELECT 1 FROM public.permissions WHERE permission_key = 'review_recipient_portraits'
   ) THEN RAISE EXCEPTION 'Portrait review permission is missing.'; END IF;
   IF pg_catalog.has_function_privilege('anon',
-    'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text)','EXECUTE')
+    'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text,text)','EXECUTE')
     OR pg_catalog.has_function_privilege('authenticated',
     'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text)','EXECUTE')
     OR NOT pg_catalog.has_function_privilege('service_role',
