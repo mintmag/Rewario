@@ -19,6 +19,11 @@ on:
       - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
       - "tests/sql/091_support_sla_warning_thresholds_smoke.sql"
       - "tests/sql/092_support_sla_performance_reporting_smoke.sql"
+      - "tests/sql/093_physical_card_print_option_availability_smoke.sql"
+      - "tests/admin/physical-card-catalogue-availability-regression.test.ts"
+      - "admin/physical-cards.js"
+      - "supabase/functions/admin-physical-card-catalogue/**"
+      - "supabase/functions/list-physical-card-catalogue/**"
       - "tests/admin/support-sla-performance-report-regression.test.ts"
       - "supabase/functions/admin-support-sla-report/**"
       - "admin/support/**"
@@ -168,6 +173,9 @@ jobs:
 
       - name: Verify Stage 9.5.198 private support SLA performance reporting
         run: supabase db query --file tests/sql/092_support_sla_performance_reporting_smoke.sql --output json
+
+      - name: Verify administrator pause and resume of temporarily unavailable print stocks
+        run: supabase db query --file tests/sql/093_physical_card_print_option_availability_smoke.sql --output json
 
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
