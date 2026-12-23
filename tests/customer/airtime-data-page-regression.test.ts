@@ -1,4 +1,4 @@
-function assertIncludes(source, value, label) {
+function assertIncludes(source: string, value: string, label: string) {
   if (!source.includes(value)) throw new Error(label + ": expected " + value);
 }
 
