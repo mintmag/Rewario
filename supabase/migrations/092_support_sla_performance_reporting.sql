@@ -36,7 +36,7 @@ BEGIN
  END IF;
 
  WITH selected AS (
-  SELECT t.id,t.created_at,t.first_response_at,t.resolved_at,t.ticket_status,
+  SELECT t.id,t.created_at,t.first_response_at,t.resolved_at,t.ticket_status,s.ticket_id AS sla_ticket_id,
    s.first_response_met_at,s.resolution_met_at,
    s.first_response_breached_at,s.resolution_breached_at
   FROM public.support_tickets t
@@ -53,8 +53,7 @@ BEGIN
     FILTER(WHERE first_response_at IS NOT NULL)::NUMERIC,2) AS avg_first_response_minutes,
    round(avg(EXTRACT(EPOCH FROM(resolved_at-created_at))/60.0)
     FILTER(WHERE resolved_at IS NOT NULL)::NUMERIC,2) AS avg_resolution_minutes,
-   count(*) FILTER(WHERE first_response_met_at IS NOT NULL OR first_response_breached_at IS NOT NULL
-     OR resolution_met_at IS NOT NULL OR resolution_breached_at IS NOT NULL)::BIGINT AS sla_tracked
+   count(*) FILTER(WHERE sla_ticket_id IS NOT NULL)::BIGINT AS sla_tracked
   FROM selected
  ), events AS (
   SELECT count(*) FILTER(WHERE event_type='sla_first_response_warning')::BIGINT AS first_response_warnings,
