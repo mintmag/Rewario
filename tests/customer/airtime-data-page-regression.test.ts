@@ -88,10 +88,10 @@ Deno.test("value transaction history is customer-scoped and masks Nigerian recip
   const page = await Deno.readTextFile(new URL("../../customer/account/value-transactions.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../customer/account/value-transactions.js", import.meta.url));
   assertIncludes(endpoint, '.eq("user_id", user.id)', "history is restricted to authenticated owner");
-  assertIncludes(endpoint, 'recipient_phone.replace(/^(?:\\+234|234)?(\\d{3})\\d{4}(\\d{4})$/', "local and international Nigerian phone masking");
+  assertIncludes(endpoint, 'recipient_phone.replace(/^(?:\\+234|234|0)?(\\d{2})\\d{4}(\\d{4})$/', "local and international Nigerian phone masking");
   assertIncludes(page, 'id="purchase-history-refresh"', "manual history refresh control");
   assertIncludes(script, 'STATUS_EXPLANATIONS', "transaction state explanations");
-  assertIncludes(script, 'avoid making a duplicate purchase', "unknown outcomes warn against duplicate purchase");
+  assertIncludes(script, 'Avoid making a duplicate purchase', "unknown outcomes warn against duplicate purchase");
   assertIncludes(script, 'watchForSignOut', "history session guard");
 });
 
