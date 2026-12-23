@@ -347,7 +347,3 @@ verify_jwt = true
 [functions.admin-recipient-portrait-moderation]
 verify_jwt = true
 
-
-# Authenticated recipient portrait moderation workspace.
-[functions.admin-recipient-portrait-moderation]
-verify_jwt = true
