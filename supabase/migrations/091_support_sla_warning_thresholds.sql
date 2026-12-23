@@ -184,27 +184,26 @@ BEGIN
  END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('rewario-support-sla-warning-sweep'));
 
- WITH candidates AS (
-  SELECT s.ticket_id,
+ WITH flagged AS (
+  SELECT s.ticket_id,s.first_response_due_at,s.resolution_due_at,
    (s.first_response_met_at IS NULL AND s.first_response_breached_at IS NULL
-    AND fp.is_enabled AND (
+    AND s.first_response_due_at>v_now AND fp.is_enabled AND (
       (s.sla_clock_mode='business_minutes' AND s.regional_setting_id IS NOT NULL
-       AND s.first_response_due_at>v_now\n       AND private.support_sla_business_seconds_between(v_now,s.first_response_due_at,s.regional_setting_id)
+       AND private.support_sla_business_seconds_between(v_now,s.first_response_due_at,s.regional_setting_id)
          <= fp.threshold_minutes::BIGINT*60)
       OR (s.sla_clock_mode<>'business_minutes'
-       AND s.first_response_due_at>v_now
        AND s.first_response_due_at<=v_now+pg_catalog.make_interval(mins=>fp.threshold_minutes))
     )
     AND NOT EXISTS(SELECT 1 FROM public.support_ticket_events e
       WHERE e.ticket_id=s.ticket_id AND e.event_type='sla_first_response_warning')) AS warn_response,
    (s.resolution_met_at IS NULL AND s.resolution_breached_at IS NULL
     AND t.ticket_status NOT IN ('resolved','closed','cancelled','waiting_for_customer')
-    AND s.resolution_due_at<>'infinity'::TIMESTAMPTZ AND rp.is_enabled AND (
+    AND s.resolution_due_at<>'infinity'::TIMESTAMPTZ AND s.resolution_due_at>v_now
+    AND rp.is_enabled AND (
       (s.sla_clock_mode='business_minutes' AND s.regional_setting_id IS NOT NULL
-       AND s.resolution_due_at>v_now\n       AND private.support_sla_business_seconds_between(v_now,s.resolution_due_at,s.regional_setting_id)
+       AND private.support_sla_business_seconds_between(v_now,s.resolution_due_at,s.regional_setting_id)
          <= rp.threshold_minutes::BIGINT*60)
       OR (s.sla_clock_mode<>'business_minutes'
-       AND s.resolution_due_at>v_now
        AND s.resolution_due_at<=v_now+pg_catalog.make_interval(mins=>rp.threshold_minutes))
     )
     AND NOT EXISTS(SELECT 1 FROM public.support_ticket_events e
@@ -214,10 +213,13 @@ BEGIN
   JOIN public.support_sla_warning_policies fp ON fp.event_type='sla_first_response_warning'
   JOIN public.support_sla_warning_policies rp ON rp.event_type='sla_resolution_warning'
   WHERE s.first_response_met_at IS NULL OR s.resolution_met_at IS NULL
-  ORDER BY LEAST(s.first_response_due_at,s.resolution_due_at)
+ ), candidates AS (
+  SELECT f.* FROM flagged f
+  JOIN public.support_ticket_sla s ON s.ticket_id=f.ticket_id
+  WHERE f.warn_response OR f.warn_resolution
+  ORDER BY LEAST(f.first_response_due_at,f.resolution_due_at)
   LIMIT 500
-  FOR UPDATE OF s SKIP LOCKED
- ), emitted AS (
+  FOR UPDATE OF s SKIP LOCKED ), emitted AS (
   INSERT INTO public.support_ticket_events(ticket_id,event_type,event_description,
     actor_user_id,event_metadata,created_at)
   SELECT c.ticket_id,x.event_type,x.description,p_actor_user_id,
