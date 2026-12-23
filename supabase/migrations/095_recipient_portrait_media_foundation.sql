@@ -73,3 +73,32 @@ COMMENT ON TABLE public.media_assets IS
 -- No grants are added. Existing backend-only access boundaries remain.
 -- Existing storage policies remain private; bucket provisioning and
 -- deployment are deliberately deferred until the upload pipeline is ready.
+
+
+-- Atomic, service-role-only claim for the portrait sanitisation worker.
+-- SECURITY INVOKER preserves the caller's table privileges and RLS context.
+CREATE OR REPLACE FUNCTION public.claim_recipient_portrait_processing_job(p_job_id UUID)
+RETURNS SETOF public.media_processing_jobs
+LANGUAGE SQL
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+  UPDATE public.media_processing_jobs
+     SET status = 'processing',
+         attempts = attempts + 1,
+         started_at = pg_catalog.now(),
+         error_message = NULL
+   WHERE id = p_job_id
+     AND job_type = 'sanitize_image'
+     AND status = 'queued'
+     AND attempts < max_attempts
+  RETURNING *;
+$function$;
+
+REVOKE ALL ON FUNCTION public.claim_recipient_portrait_processing_job(UUID)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_recipient_portrait_processing_job(UUID)
+  TO service_role;
+
+COMMENT ON FUNCTION public.claim_recipient_portrait_processing_job(UUID) IS
+  'Atomically claims one queued recipient-portrait sanitisation job. Service-role worker only.';
