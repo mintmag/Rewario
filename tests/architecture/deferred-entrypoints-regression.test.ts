@@ -8,7 +8,8 @@ async function source(path: string): Promise<string> {
 Deno.test("empty legacy and future Edge Function entrypoints are explicit and fail closed", async () => {
   const shared = await source("supabase/functions/_shared/unavailable-endpoint.ts");
   assertStringIncludes(shared, "serviceUnavailableResponse");
-  assertStringIncludes(shared, "FEATURE_NOT_CONFIGURED");
+  assertStringIncludes(shared, "featureCode");
+  assertStringIncludes(shared, "serviceUnavailableResponse(options.message");
   const cases: Array<[string, string]> = [
     ["gift-circle", "GIFT_CIRCLE_DEFERRED"],
     ["gift-this", "GIFT_PRODUCT_RESTRICTION_NOT_AVAILABLE"],
