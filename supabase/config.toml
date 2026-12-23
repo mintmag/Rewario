@@ -210,6 +210,10 @@ verify_jwt = true
 [functions.upload-gift-media]
 verify_jwt = true
 
+# Authenticated sender portrait uploads are JWT-protected and bound to owned draft gifts/orders.
+[functions.upload-recipient-portrait]
+verify_jwt = true
+
 # Account-free recipient playback uses the short-lived reveal session
 # issued after the sender-shared reveal PIN has been verified.
 [functions.recipient-gift-media]
