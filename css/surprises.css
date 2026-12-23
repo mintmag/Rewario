@@ -51,3 +51,7 @@
 .recipient-portrait-panel h3{margin:0;color:#720d25;font:500 1.25rem Georgia,serif}
 .recipient-portrait-panel h3 span{font:500 .8rem system-ui;color:#887d77}
 .recipient-portrait-panel input[type=file]{width:100%;padding:.65rem;border:1px solid #d9d0c8;border-radius:9px;background:#fff}
+
+.surprise-card-portrait{display:block;width:min(44%,150px);height:150px;object-fit:cover;object-position:center;border:3px solid #fff0b5;box-shadow:0 4px 14px rgba(0,0,0,.16);margin:.35rem auto .65rem;border-radius:12px}
+.surprise-card-portrait[data-layout=circle]{width:118px;height:118px;border-radius:50%}
+.surprise-card-portrait[data-layout=editorial]{width:82%;height:100px;max-width:250px;border-radius:7px}
