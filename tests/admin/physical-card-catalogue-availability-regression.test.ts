@@ -1,4 +1,4 @@
-import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 Deno.test("physical card catalogue supports audited temporary stock pause and resume", async () => {
   const migration = await Deno.readTextFile(new URL("../../supabase/migrations/093_physical_card_print_option_availability.sql", import.meta.url));
