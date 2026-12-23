@@ -1,6 +1,7 @@
 import { getSupabaseClient } from "../supabase.js";
 
 const NETWORKS = new Set(["mtn", "airtel", "glo", "9mobile"]);
+const NIGERIAN_MOBILE = /^0(?:70|80|81|90|91)\d{8}$/;
 
 function safeError(error) {
   let message = "The data bundle catalogue is temporarily unavailable.";
@@ -13,6 +14,33 @@ function safeError(error) {
     ).catch(() => message);
   }
   return Promise.resolve(message);
+}
+
+/** Normalises and validates a Nigerian mobile number without contacting a provider. */
+export function normaliseNigerianMobileNumber(value) {
+  if (typeof value !== "string") throw new TypeError("Enter a valid Nigerian mobile number.");
+  let number = value.trim().replace(/[\s().-]/g, "");
+  if (number.startsWith("+234")) number = "0" + number.slice(4);
+  else if (number.startsWith("234")) number = "0" + number.slice(3);
+  if (!NIGERIAN_MOBILE.test(number)) {
+    throw new TypeError("Enter a valid 11-digit Nigerian mobile number.");
+  }
+  return number;
+}
+
+/** Builds a display-safe airtime preview. This function never initiates a purchase. */
+export function validateAirtimePreviewRequest(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("Airtime request details are required.");
+  }
+  const network = String(input.network ?? "").trim().toLowerCase();
+  if (!NETWORKS.has(network)) throw new TypeError("Choose a supported mobile network.");
+  const recipient = normaliseNigerianMobileNumber(input.phone);
+  const amountNaira = input.amountNaira;
+  if (!Number.isSafeInteger(amountNaira) || amountNaira < 50 || amountNaira > 500000) {
+    throw new RangeError("Enter an airtime amount between ₦50 and ₦500,000.");
+  }
+  return Object.freeze({ network, recipient, amountNaira, currency: "NGN", mode: "preview_only" });
 }
 
 export async function listVtuDataBundles(network) {
