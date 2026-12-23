@@ -18,7 +18,8 @@ Deno.test("airtime request preview is interactive but never submits a provider t
   assertIncludes(script, "Airtime request preview", "preview result");
   assertIncludes(script, "No provider was contacted", "no provider call disclosure");
   assertIncludes(html, "no payment is collected", "no payment disclosure");
-  assertIncludes(script, "Data bundles will appear after an approved provider catalogue", "no invented bundle catalogue");
+  assertIncludes(script, "listVtuDataBundles", "authenticated provider catalogue lookup");
+  assertIncludes(script, "No bundle or price has been invented", "no invented bundle catalogue");
   if (script.includes("requestAirtimeTopup") || script.includes("requestDataBundle")) throw new Error("Preview mode must not call a provider.");
 });
 
