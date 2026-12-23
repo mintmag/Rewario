@@ -189,7 +189,7 @@ BEGIN
    (s.first_response_met_at IS NULL AND s.first_response_breached_at IS NULL
     AND fp.is_enabled AND (
       (s.sla_clock_mode='business_minutes' AND s.regional_setting_id IS NOT NULL
-       AND private.support_sla_business_seconds_between(v_now,s.first_response_due_at,s.regional_setting_id)
+       AND s.first_response_due_at>v_now\n       AND private.support_sla_business_seconds_between(v_now,s.first_response_due_at,s.regional_setting_id)
          <= fp.threshold_minutes::BIGINT*60)
       OR (s.sla_clock_mode<>'business_minutes'
        AND s.first_response_due_at>v_now
@@ -201,7 +201,7 @@ BEGIN
     AND t.ticket_status NOT IN ('resolved','closed','cancelled','waiting_for_customer')
     AND s.resolution_due_at<>'infinity'::TIMESTAMPTZ AND rp.is_enabled AND (
       (s.sla_clock_mode='business_minutes' AND s.regional_setting_id IS NOT NULL
-       AND private.support_sla_business_seconds_between(v_now,s.resolution_due_at,s.regional_setting_id)
+       AND s.resolution_due_at>v_now\n       AND private.support_sla_business_seconds_between(v_now,s.resolution_due_at,s.regional_setting_id)
          <= rp.threshold_minutes::BIGINT*60)
       OR (s.sla_clock_mode<>'business_minutes'
        AND s.resolution_due_at>v_now
