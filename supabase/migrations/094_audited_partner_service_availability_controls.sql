@@ -44,9 +44,10 @@ DECLARE
   v_integration_id uuid;
   v_auth_method text;
   v_secret_name text;
+  v_actor_role text;
 BEGIN
-  IF p_actor_user_id IS NULL OR p_target_type NOT IN ('offer','integration')
-    OR p_target_id IS NULL
+  IF p_actor_user_id IS NULL OR p_target_type IS NULL OR p_target_type NOT IN ('offer','integration')
+    OR p_target_id IS NULL OR p_action_code IS NULL
     OR p_action_code NOT IN ('offer_paused','offer_resumed','integration_disabled','integration_enabled')
     OR (p_target_type='offer' AND p_action_code NOT IN ('offer_paused','offer_resumed'))
     OR (p_target_type='integration' AND p_action_code NOT IN ('integration_disabled','integration_enabled'))
@@ -57,20 +58,19 @@ BEGIN
     RAISE EXCEPTION 'Invalid partner service availability action.' USING ERRCODE='22023';
   END IF;
 
-  IF NOT (
-    EXISTS (
-      SELECT 1 FROM public.user_roles ur
-      JOIN public.role_permissions rp ON rp.role_key=ur.role_key
-      WHERE ur.user_id=p_actor_user_id AND ur.scope_type='global' AND ur.scope_id='*'
-        AND rp.permission_key='manage_partner_services'
-    )
-    OR EXISTS (
-      SELECT 1 FROM public.user_permissions up
-      WHERE up.user_id=p_actor_user_id AND up.permission_key='manage_partner_services'
-        AND up.scope_type='global' AND up.scope_id='*'
-        AND (up.expires_at IS NULL OR up.expires_at>v_now)
-    )
+  SELECT ur.role_key INTO v_actor_role FROM public.user_roles ur
+    JOIN public.role_permissions rp ON rp.role_key=ur.role_key
+    WHERE ur.user_id=p_actor_user_id AND ur.scope_type='global' AND ur.scope_id='*'
+      AND rp.permission_key='manage_partner_services'
+    ORDER BY CASE WHEN ur.role_key='super_admin' THEN 0 ELSE 1 END LIMIT 1;
+  IF v_actor_role IS NULL AND EXISTS (
+    SELECT 1 FROM public.user_permissions up WHERE up.user_id=p_actor_user_id
+      AND up.permission_key='manage_partner_services' AND up.scope_type='global' AND up.scope_id='*'
+      AND (up.expires_at IS NULL OR up.expires_at>v_now)
   ) THEN
+    v_actor_role:='delegated_partner_manager';
+  END IF;
+  IF v_actor_role IS NULL THEN
     RAISE EXCEPTION 'Not authorised to manage partner services.' USING ERRCODE='42501';
   END IF;
 
@@ -167,7 +167,7 @@ BEGIN
   ) VALUES (
     'partner_services','partner_services.'||p_action_code,
     'Administrator changed partner service availability.',
-    'admin',p_actor_user_id,'partner_service_manager','{"scope":"global"}'::jsonb,
+    'admin',p_actor_user_id,v_actor_role,'{"scope":"global"}'::jsonb,
     'partner_service_'||p_target_type,p_target_id::text,'success',p_request_id,
     pg_catalog.jsonb_build_object('reason',pg_catalog.btrim(p_reason)),v_now,v_now
   ) RETURNING id INTO v_audit_id;
@@ -177,7 +177,7 @@ BEGIN
     module_name,target_type,target_id,change_summary,before_snapshot,after_snapshot,
     request_id,metadata,occurred_at,recorded_at
   ) VALUES (
-    v_audit_id,p_actor_user_id,'partner_service_manager','{"scope":"global"}'::jsonb,
+    v_audit_id,p_actor_user_id,v_actor_role,'{"scope":"global"}'::jsonb,
     'update','partner_services','partner_service_'||p_target_type,p_target_id::text,
     'Partner service availability changed: '||p_action_code,v_before,v_after,p_request_id,
     pg_catalog.jsonb_build_object('reason',pg_catalog.btrim(p_reason)),v_now,v_now
