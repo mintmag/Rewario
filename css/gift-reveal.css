@@ -329,10 +329,10 @@
 .animated-envelope__seal img{display:block;width:100%;height:100%}
 .animated-envelope__card-slip{position:absolute;z-index:4;left:12%;right:12%;top:16%;height:65%;border:1px solid #d4af68;border-radius:9px;background:linear-gradient(145deg,#fffdf7,#efe0c8);box-shadow:0 8px 18px rgba(30,8,14,.16);transform:translateY(0);opacity:.0}
 .envelope-opening-caption{margin:.9rem 0 0;color:#765b43;font-family:Georgia,"Times New Roman",serif;font-size:clamp(.85rem,2vw,1rem);letter-spacing:.04em}
-.envelope-opening-stage.is-opening .animated-envelope__seal{animation:rewario-seal-release .38s ease .18s both}
-.envelope-opening-stage.is-opening .animated-envelope__flap{animation:rewario-envelope-flap 1.05s cubic-bezier(.2,.7,.2,1) .35s both}
-.envelope-opening-stage.is-opening .animated-envelope__card-slip{animation:rewario-card-emerge 1.15s cubic-bezier(.18,.72,.25,1) .78s both}
-.envelope-opening-stage.is-opening{animation:rewario-envelope-exit .35s ease 2.25s both}
+.envelope-opening-stage.is-opening .animated-envelope__seal{animation:rewario-seal-release calc(var(--envelope-duration,1500ms)*.25) var(--envelope-easing,ease-in-out) calc(var(--envelope-duration,1500ms)*.12) both}
+.envelope-opening-stage.is-opening .animated-envelope__flap{animation:rewario-envelope-flap calc(var(--envelope-duration,1500ms)*.7) var(--envelope-easing,ease-in-out) calc(var(--envelope-duration,1500ms)*.23) both}
+.envelope-opening-stage.is-opening .animated-envelope__card-slip{animation:rewario-card-emerge calc(var(--envelope-duration,1500ms)*.77) var(--envelope-easing,ease-in-out) calc(var(--envelope-duration,1500ms)*.48) both}
+.envelope-opening-stage.is-opening{animation:rewario-envelope-exit calc(var(--envelope-duration,1500ms)*.23) ease calc(var(--envelope-duration,1500ms)*.9) both}
 @keyframes rewario-seal-release{to{opacity:0;transform:translate(-50%,-50%) scale(.55)}}
 @keyframes rewario-envelope-flap{0%{transform:rotateX(0deg)}100%{transform:rotateX(178deg);z-index:1}}
 @keyframes rewario-card-emerge{0%{opacity:0;transform:translateY(0) scale(.96)}15%{opacity:1}100%{opacity:1;transform:translateY(-54%) scale(1.02)}}
@@ -340,3 +340,6 @@
 .bookfold-scene{opacity:0;transform:translateY(18px) scale(.97);transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 .bookfold-scene.is-visible{opacity:1;transform:translateY(0) scale(1)}
 @media(prefers-reduced-motion:reduce){.envelope-opening-stage,.animated-envelope__seal,.animated-envelope__flap,.animated-envelope__card-slip,.bookfold-scene{animation:none!important;transition:none!important}.bookfold-scene{opacity:1;transform:none}.envelope-opening-stage{display:none}}
+
+.animated-envelope__decoration{position:absolute;z-index:7;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.animated-envelope__back,.animated-envelope__flap,.animated-envelope__pocket{background-repeat:no-repeat}
