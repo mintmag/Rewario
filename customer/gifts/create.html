@@ -76,6 +76,18 @@
           </div>
           <p id="gift-envelope-status" class="field-note" role="status" aria-live="polite"></p>
         </div>
+        <section class="form-section recipient-portrait-section" aria-labelledby="gift-portrait-title">
+          <h2 id="gift-portrait-title">Add a recipient photo <span class="optional-label">Optional</span></h2>
+          <p class="field-note">Make the card feel unmistakably theirs. Choose a portrait, preview its placement and remove it whenever you wish.</p>
+          <label for="gift-recipient-portrait">Choose recipient photo</label>
+          <input id="gift-recipient-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+          <label for="gift-portrait-layout">Portrait style</label>
+          <select id="gift-portrait-layout"><option value="framed">Elegant framed portrait</option><option value="circle">Classic circular portrait</option><option value="editorial">Editorial portrait panel</option></select>
+          <div class="recipient-portrait-preview"><img id="gift-recipient-portrait-preview" alt="Recipient photo preview" hidden><p id="gift-recipient-portrait-status" class="field-note" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
+          <button id="gift-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
+          <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card.</span></label>
+          <p class="field-note">Your photo is previewed on this device only at this stage. It is not uploaded or attached to the saved gift draft yet.</p>
+        </section>
         <div class="form-section"><h2>Recipient details <span class="optional-label">Optional</span></h2>
           <label for="recipient_name">Recipient's name</label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
