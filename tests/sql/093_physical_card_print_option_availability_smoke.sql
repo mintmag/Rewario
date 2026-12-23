@@ -1,7 +1,6 @@
 -- Stage 9.5.201: temporary print-stock availability controls.
 DO $test$
 DECLARE
-  v_default boolean;
   v_function text;
 BEGIN
   SELECT column_default::text INTO v_function
