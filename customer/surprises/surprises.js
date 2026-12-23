@@ -6,6 +6,8 @@ import { uploadServiceMediaRecording } from "/js/services/media.service.js";
 
 const form = document.querySelector("#surprise-order-form");
 const designsRoot = document.querySelector("#surprise-designs");
+const printOptionsRoot = document.querySelector("#surprise-print-options");
+const printSelectionStatus = document.querySelector("#surprise-print-selection-status");
 const status = document.querySelector("#surprise-form-status");
 const submit = document.querySelector("#surprise-submit");
 const result = document.querySelector("#surprise-order-result");
@@ -59,6 +61,53 @@ function announce(message, error = false) {
   status.textContent = message;
   status.dataset.kind = error ? "error" : "info";
 }
+
+function renderPrintOptions(data) {
+  if (!printOptionsRoot) return;
+  printOptionsRoot.replaceChildren();
+  const options = Array.isArray(data.print_options) ? data.print_options : [];
+  if (!options.length) {
+    const empty = document.createElement("p");
+    empty.className = "surprise-muted";
+    empty.textContent = "No production-ready paper or finish options are currently available. Please check back when stock is confirmed.";
+    printOptionsRoot.append(empty);
+    if (printSelectionStatus) printSelectionStatus.textContent = "Order submission is unavailable until a print option is ready.";
+    if (submit) submit.disabled = true;
+    return;
+  }
+  for (const option of options) {
+    const label = document.createElement("label");
+    label.className = "surprise-print-option";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "printOptionId";
+    radio.value = option.id;
+    radio.required = true;
+    radio.addEventListener("change", () => {
+      printOptionsRoot.querySelectorAll(".surprise-print-option").forEach(item => item.classList.toggle("is-selected", item === label));
+      if (printSelectionStatus) printSelectionStatus.textContent = "Selected: " + option.name + " · " + (option.size?.label || "Card size") + ". Final price will be confirmed in your quote.";
+      if (submit) submit.disabled = false;
+    });
+    const details = document.createElement("span");
+    details.className = "surprise-print-option__details";
+    const heading = document.createElement("strong");
+    heading.textContent = option.name;
+    const meta = document.createElement("small");
+    meta.textContent = [option.size?.label, option.size?.paper_type, option.size?.paper_weight_gsm ? option.size.paper_weight_gsm + " gsm" : null, option.finish || option.size?.finish, option.print_method?.replaceAll("_", " ")].filter(Boolean).join(" · ");
+    const description = document.createElement("span");
+    description.textContent = option.description || (option.premium ? "Premium print finish." : "Rewario print finish.");
+    const dimensions = document.createElement("small");
+    dimensions.textContent = option.size?.width_mm + " × " + option.size?.height_mm + " mm · " + (option.size?.print_sides || "Print specification");
+    const tag = document.createElement("em");
+    tag.textContent = option.premium ? "Premium finish" : "Signature finish";
+    details.append(heading, meta, description, dimensions, tag);
+    label.append(radio, details);
+    printOptionsRoot.append(label);
+  }
+  if (submit) submit.disabled = true;
+  if (printSelectionStatus) printSelectionStatus.textContent = "Choose one available paper and finish option to continue.";
+}
+
 function renderDesigns(data) {
   if (!data.designs.length) {
     designsRoot.textContent = "No physical card designs are currently available. You can review this service, but cannot submit an order until a design is available.";
@@ -174,6 +223,9 @@ function buildPayload() {
     if (value) payload[target] = value;
   }
   const design = form.querySelector('input[name="cardDesignId"]:checked')?.value;
+  const printOption = form.querySelector('input[name="printOptionId"]:checked')?.value;
+  if (!printOption || !catalogue?.print_options?.some(item => item.id === printOption)) throw new Error("Please choose an available paper and finish option.");
+  payload.printOptionId = printOption;
   if (design) payload.cardDesignId = design;
   if (payload.cardDesignId && !catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
   return payload;
@@ -228,6 +280,6 @@ form.addEventListener("submit", async event => {
   }
 });
 (async function initialise() {
-  try { catalogue = await listPhysicalCardCatalogue(); renderDesigns(catalogue); if (catalogue.designs.length) submit.disabled = false; }
+  try { catalogue = await listPhysicalCardCatalogue(); renderDesigns(catalogue); renderPrintOptions(catalogue); if (catalogue.designs.length && catalogue.print_options.length) submit.disabled = true; }
   catch (error) { designsRoot.textContent = "Our card designs are not available just yet. Please try again later."; submit.disabled = true; }
 })();
