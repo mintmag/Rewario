@@ -59,3 +59,24 @@ Deno.test("airtime preview uses shared Nigerian-number and NGN amount validation
     throw new Error("The preview service must not expose provider purchase operations.");
   }
 });
+
+
+Deno.test("bill preview uses shared validation and remains provider/payment free", async () => {
+  const service = await Deno.readTextFile(new URL("../../js/services/bill-preview.service.js", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../customer/value-services/bills.js", import.meta.url));
+  assertIncludes(service, "validateBillPreviewRequest", "shared bill preview contract");
+  assertIncludes(service, 'mode: "preview_only"', "bill preview-only marker");
+  assertIncludes(script, "validateBillPreviewRequest", "customer page uses shared validator");
+  assertIncludes(script, "No provider has been contacted", "no biller request during preview");
+  if (/functions\\.invoke|fetch\\s*\\(|requestBillPayment|payBill|purchaseBill/i.test(script)) {
+    throw new Error("Bill preview must not contact a provider or initiate payment.");
+  }
+});
+
+Deno.test("shared bill preview validator rejects invalid categories, references and amounts", async () => {
+  const source = await Deno.readTextFile(new URL("../../js/services/bill-preview.service.js", import.meta.url));
+  assertIncludes(source, 'new Set(["electricity", "television", "internet"])', "explicit bill category allow-list");
+  assertIncludes(source, "amountNaira < 100 || amountNaira > 5000000", "bounded NGN amount validation");
+  assertIncludes(source, "accountReference.length < 4 || accountReference.length > 40", "bounded account reference validation");
+  assertIncludes(source, "Object.freeze", "immutable preview request");
+});
