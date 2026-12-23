@@ -212,7 +212,8 @@ const slaFields={
  first:document.getElementById("sla-first"),resolution:document.getElementById("sla-resolution"),clockMode:document.getElementById("sla-clock-mode"),active:document.getElementById("sla-active")
 };
 const slaCategories=["account","payments","digital_gifts","physical_surprises","marketplace","delivery","rewards","referrals","travel","mobility","merchant","partner","technical","complaint","suggestion","other"];
-let slaPolicies=[];\nlet slaWarningPolicies=[];
+let slaPolicies=[];
+let slaWarningPolicies=[];
 for(const value of slaCategories)slaCategory.append(option(value,statusLabel(value),false));
 async function slaRequest(method="GET",body){
  const response=await fetch(new URL("/functions/v1/admin-support-sla",config.supabaseUrl).href,{
