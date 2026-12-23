@@ -43,6 +43,7 @@ function showPending(value) {
   pendingPanel.hidden = false;
   pendingMediaGiftId = value.giftId;
   if (retryMediaButton) retryMediaButton.hidden = true;
+  if (retryPortraitButton) retryPortraitButton.hidden = true;
   if (pendingMediaStatus) pendingMediaStatus.textContent = "";
   const reference = document.querySelector("#pending-gift-reference");
   const amount = document.querySelector("#pending-gift-amount");
@@ -70,6 +71,34 @@ async function attachCurrentRecording(giftId) {
     if (retryMediaButton) retryMediaButton.disabled = false;
   }
 }
+
+const retryPortraitButton = document.querySelector("#pending-gift-portrait-retry");
+async function attachCurrentPortrait(giftId) {
+  const file = recipientPortrait.getFile();
+  if (!file) throw new Error("Please choose the recipient photo again before retrying.");
+  if (!recipientPortrait.hasPermission()) throw new Error("Please confirm permission to use this recipient photo.");
+  if (retryPortraitButton) retryPortraitButton.disabled = true;
+  if (pendingMediaStatus) pendingMediaStatus.textContent = "Uploading your recipient photo securely…";
+  try {
+    await uploadRecipientPortrait(file, "digital_gift", giftId, {
+      permissionConsent: recipientPortrait.hasPermission(),
+      presentationStyle: recipientPortrait.getPresentationStyle(),
+    });
+    if (pendingMediaStatus) pendingMediaStatus.textContent = "Your recipient photo is uploaded and queued for review. It will appear only after approval and card-rendering access are enabled.";
+    if (retryPortraitButton) retryPortraitButton.hidden = true;
+  } finally {
+    if (retryPortraitButton) retryPortraitButton.disabled = false;
+  }
+}
+retryPortraitButton?.addEventListener("click", async () => {
+  if (!pendingMediaGiftId) return;
+  try {
+    await attachCurrentPortrait(pendingMediaGiftId);
+  } catch (error) {
+    if (pendingMediaStatus) pendingMediaStatus.textContent = error?.message || "The photo could not be uploaded. Please try again.";
+    retryPortraitButton.hidden = false;
+  }
+});
 
 retryMediaButton?.addEventListener("click", async () => {
   if (!pendingMediaGiftId || !getGiftMediaRecording()) {
@@ -263,6 +292,7 @@ if (form) {
           if (pendingMediaStatus) pendingMediaStatus.textContent = "Your recipient photo has been securely uploaded and queued for review. It will not appear until approved.";
         } catch (portraitError) {
           if (pendingMediaStatus) pendingMediaStatus.textContent = portraitError?.message || "Your gift is saved, but the recipient photo still needs to be uploaded.";
+          if (retryPortraitButton) retryPortraitButton.hidden = false;
         }
       }
       if (recording) {
