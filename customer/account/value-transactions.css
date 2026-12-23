@@ -17,3 +17,11 @@
 .purchase-history-help a { color:var(--rw-burgundy); font-weight:700; }
 .purchase-history-empty { text-align:center; }
 @media(max-width:560px) { .purchase-history-item-top,.purchase-history-item-bottom { align-items:flex-start; flex-direction:column; gap:.4rem; } .purchase-history-pagination { gap:.6rem; } }
+
+.purchase-history-toolbar { display:flex; align-items:center; gap:.8rem; justify-content:space-between; }
+.purchase-history-toolbar .account-service-notice { flex:1; }
+.purchase-history-state-copy { margin:.55rem 0 0; color:var(--rw-muted); font-size:.88rem; line-height:1.5; }
+.purchase-history-reference { color:var(--rw-muted); font-size:.78rem; overflow-wrap:anywhere; }
+.purchase-history-completed { margin:.45rem 0 0; color:var(--rw-muted); font-size:.82rem; }
+.purchase-history-check { margin-top:.8rem; }
+@media(max-width:560px) { .purchase-history-toolbar { align-items:stretch; flex-direction:column; } }
