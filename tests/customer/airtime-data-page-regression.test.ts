@@ -45,3 +45,17 @@ Deno.test("data-bundle catalogue is loaded from the authenticated server endpoin
   assertIncludes(html, 'id="value-bundle-status"', "accessible catalogue status");
   assertIncludes(html, 'id="value-bundle"', "data bundle selector");
 });
+
+
+Deno.test("airtime preview uses shared Nigerian-number and NGN amount validation", async () => {
+  const service = await Deno.readTextFile(new URL("../../js/services/vtu.service.js", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
+  assertIncludes(service, "normaliseNigerianMobileNumber", "shared Nigerian number normaliser");
+  assertIncludes(service, "validateAirtimePreviewRequest", "shared airtime preview contract");
+  assertIncludes(service, "mode: \"preview_only\"", "preview-only contract marker");
+  assertIncludes(script, "normaliseNigerianMobileNumber", "customer phone validation uses shared helper");
+  assertIncludes(script, "validateAirtimePreviewRequest", "customer amount validation uses shared helper");
+  if (service.includes("requestAirtimeTopup") || service.includes("requestDataBundle")) {
+    throw new Error("The preview service must not expose provider purchase operations.");
+  }
+});
