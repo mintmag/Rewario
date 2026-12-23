@@ -75,6 +75,8 @@ on:
       - "admin/partner-services/**"
       - "tests/admin/admin-partner-services-regression.test.ts"
       - "supabase/functions/admin-partner-services-directory/**"
+      - "supabase/functions/admin-partner-service-availability/**"
+      - "supabase/migrations/094_audited_partner_service_availability_controls.sql"
       - "tests/admin/admin-staff-directory-regression.test.ts tests/admin/admin-partner-services-regression.test.ts"
       - "supabase/functions/admin-staff-directory/**"
       - "tests/admin/admin-reports-regression.test.ts tests/admin/admin-staff-directory-regression.test.ts"
@@ -352,6 +354,9 @@ jobs:
 
       - name: Type-check global Super Admin partner services directory endpoint
         run: deno check supabase/functions/admin-partner-services-directory/index.ts
+
+      - name: Type-check partner service availability endpoint
+        run: deno check supabase/functions/admin-partner-service-availability/index.ts
 
       - name: Type-check global Super Admin staff directory endpoint
         run: deno check supabase/functions/admin-staff-directory/index.ts
