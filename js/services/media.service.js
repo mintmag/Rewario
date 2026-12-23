@@ -145,3 +145,53 @@ export async function uploadServiceMediaRecording(blob, contextType, contextId, 
     confirmation_token: upload.confirmation_token,
   });
 }
+
+
+const PORTRAIT_MAX_BYTES = 8 * 1024 * 1024;
+const PORTRAIT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export async function uploadRecipientPortrait(file, contextType, contextId, options = {}) {
+  if (!(file instanceof File) || !PORTRAIT_TYPES.has(file.type) ||
+      file.size <= 0 || file.size > PORTRAIT_MAX_BYTES) {
+    throw new TypeError("Choose a valid JPEG, PNG or WebP photo no larger than 8 MB.");
+  }
+  if (!["digital_gift", "physical_surprise"].includes(contextType) ||
+      typeof contextId !== "string" || !/^[0-9a-f-]{36}$/i.test(contextId)) {
+    throw new TypeError("A valid gift or card order is required for the photo.");
+  }
+  if (options.permissionConsent !== true) {
+    throw new TypeError("Please confirm that you have permission to use this person's photo.");
+  }
+  const client = getSupabaseClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !sessionData?.session?.access_token) {
+    throw new Error("Please sign in again before adding the recipient photo.");
+  }
+  const style = ["framed", "circle", "editorial"].includes(options.presentationStyle)
+    ? options.presentationStyle : "framed";
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+  const prepared = await invokeAuthenticatedFunction("upload-recipient-portrait", {
+    action: "create",
+    context_type: contextType,
+    context_id: contextId,
+    mime_type: file.type,
+    size_bytes: file.size,
+    file_name: "rewario-recipient-portrait." + extension,
+    presentation_style: style,
+    permission_consent: true,
+  });
+  if (!prepared?.bucket || !prepared?.path || !prepared?.upload_token ||
+      !prepared?.confirmation_token || !prepared?.media_id) {
+    throw new Error("The secure photo upload could not be prepared.");
+  }
+  const stored = await client.storage.from(prepared.bucket).uploadToSignedUrl(
+    prepared.path, prepared.upload_token, file,
+    { contentType: file.type, upsert: false },
+  );
+  if (stored.error) throw new Error("The recipient photo could not be uploaded. Please try again.");
+  return invokeAuthenticatedFunction("upload-recipient-portrait", {
+    action: "complete",
+    media_id: prepared.media_id,
+    confirmation_token: prepared.confirmation_token,
+  });
+}
