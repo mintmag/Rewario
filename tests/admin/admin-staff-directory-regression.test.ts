@@ -19,6 +19,7 @@ Deno.test("staff directory is server-restricted to the sole global Super Admin a
   assertIncludes(endpoint, 'eq("scope_type", "global")', "global scope check");
   assertIncludes(endpoint, 'eq("scope_id", "*")', "global wildcard check");
   assertIncludes(endpoint, "role_permissions", "role permission mapping");
+  assertIncludes(endpoint, '.neq("role_key", "customer")', "exclude customer accounts from staff assignment counts");
   assertIncludes(endpoint, "assignments", "scope assignment summary");
   assertIncludes(page, "/functions/v1/admin-staff-directory", "server-authorised directory request");
   if (/select\(["'][^"']*user_id|email|phone/i.test(endpoint)) throw new Error("Staff directory must not expose user identities or contact details.");
