@@ -26,16 +26,15 @@
     <section class="value-hero">
       <p class="eyebrow">EVERYDAY VALUE, THE REWARIO WAY</p>
       <h1>Bill payments.</h1>
-      <p>Pay electricity, television and internet bills from one convenient place. Bill payments are coming soon.</p>
+      <p>Prepare an electricity, television or internet bill request preview. Provider validation and payment will become available after partner approval.</p>
     </section>
     <div class="value-notice" role="status">
-      <strong>Coming soon</strong>
-      <span>We are preparing bill payments for electricity, TV subscriptions and internet services. You will be able to review your account details and total amount before confirming payment.</span>
+      <strong>Preview mode — bill payments are not enabled</strong>
+      <span>You can review the information you intend to submit. No provider is contacted, no account is validated and no bill is paid in preview mode.</span>
     </div>
     <section class="bill-panel" aria-labelledby="bill-form-title">
-      <h2 id="bill-form-title">Services coming soon</h2>
+      <h2 id="bill-form-title">Prepare a bill request preview</h2>
       <form id="bill-preview-form" novalidate>
-        <fieldset disabled>
         <div class="value-field">
           <label for="bill-category">Bill category</label>
           <select id="bill-category" required>
@@ -69,8 +68,7 @@
           <input id="bill-amount" type="number" inputmode="numeric" min="100" max="5000000" step="1" placeholder="e.g. 5000" required>
           <small>You will see the full amount and any applicable fees before you pay.</small>
         </div>
-        <button class="button button-primary value-submit" type="button" disabled>Coming soon</button>
-        </fieldset>
+        <button class="button button-primary value-submit" type="submit">Preview bill request</button>
       </form>
       <div id="bill-preview" class="bill-preview" hidden aria-live="polite"></div>
       <p id="bill-preview-status" class="value-form-status" role="status" aria-live="polite"></p>
