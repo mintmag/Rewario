@@ -324,10 +324,10 @@
 .animated-envelope__back{position:absolute;inset:8% 3% 5%;border:2px solid #d4af68;border-radius:12px;background:linear-gradient(145deg,#8b1734,#4b0d1d 72%,#300914)}
 .animated-envelope__pocket{position:absolute;z-index:3;inset:28% 3% 5%;border:2px solid #d4af68;border-top:0;border-radius:0 0 12px 12px;background:linear-gradient(145deg,#7b1730,#430c1b);clip-path:polygon(0 0,50% 66%,100% 0,100% 100%,0 100%)}
 .animated-envelope__pocket::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,rgba(246,217,139,.22),transparent 45%)}
-.animated-envelope__flap{position:absolute;z-index:4;top:8%;left:3%;width:94%;height:68%;border:2px solid #d4af68;border-radius:10px 10px 4px 4px;background:linear-gradient(155deg,#a32945,#720d25 70%,#4a0b1b);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:rotateX(0deg);backface-visibility:visible}
-.animated-envelope__seal{position:absolute;z-index:5;top:34%;left:50%;width:clamp(54px,13vw,78px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 5px 16px rgba(24,4,10,.3);transition:opacity .25s ease,transform .25s ease}
+.animated-envelope__flap{position:absolute;z-index:5;top:8%;left:3%;width:94%;height:68%;border:2px solid #d4af68;border-radius:10px 10px 4px 4px;background:linear-gradient(155deg,#a32945,#720d25 70%,#4a0b1b);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:rotateX(0deg);backface-visibility:visible}
+.animated-envelope__seal{position:absolute;z-index:6;top:34%;left:50%;width:clamp(54px,13vw,78px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 5px 16px rgba(24,4,10,.3);transition:opacity .25s ease,transform .25s ease}
 .animated-envelope__seal img{display:block;width:100%;height:100%}
-.animated-envelope__card-slip{position:absolute;z-index:2;left:12%;right:12%;top:16%;height:65%;border:1px solid #d4af68;border-radius:9px;background:linear-gradient(145deg,#fffdf7,#efe0c8);box-shadow:0 8px 18px rgba(30,8,14,.16);transform:translateY(0);opacity:.0}
+.animated-envelope__card-slip{position:absolute;z-index:4;left:12%;right:12%;top:16%;height:65%;border:1px solid #d4af68;border-radius:9px;background:linear-gradient(145deg,#fffdf7,#efe0c8);box-shadow:0 8px 18px rgba(30,8,14,.16);transform:translateY(0);opacity:.0}
 .envelope-opening-caption{margin:.9rem 0 0;color:#765b43;font-family:Georgia,"Times New Roman",serif;font-size:clamp(.85rem,2vw,1rem);letter-spacing:.04em}
 .envelope-opening-stage.is-opening .animated-envelope__seal{animation:rewario-seal-release .38s ease .18s both}
 .envelope-opening-stage.is-opening .animated-envelope__flap{animation:rewario-envelope-flap 1.05s cubic-bezier(.2,.7,.2,1) .35s both}
