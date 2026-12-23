@@ -184,6 +184,7 @@ jobs:
 
       - name: Verify private recipient portrait media schema and access boundaries
         run: supabase db query --file tests/sql/095_recipient_portrait_media_foundation_smoke.sql --output json
+        run: supabase db query --file tests/sql/096_recipient_portrait_moderation_smoke.sql --output json
 
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
