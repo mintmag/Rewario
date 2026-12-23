@@ -333,10 +333,10 @@
 .envelope-opening-stage.is-opening .animated-envelope__flap{animation:rewario-envelope-flap 1.05s cubic-bezier(.2,.7,.2,1) .35s both}
 .envelope-opening-stage.is-opening .animated-envelope__card-slip{animation:rewario-card-emerge 1.15s cubic-bezier(.18,.72,.25,1) .78s both}
 .envelope-opening-stage.is-opening{animation:rewario-envelope-exit .35s ease 2.25s both}
-@keyframes rewar io-seal-release{to{opacity:0;transform:translate(-50%,-50%) scale(.55)}}
-@keyframes rewar io-envelope-flap{0%{transform:rotateX(0deg)}100%{transform:rotateX(178deg);z-index:1}}
-@keyframes rewar io-card-emerge{0%{opacity:0;transform:translateY(0) scale(.96)}15%{opacity:1}100%{opacity:1;transform:translateY(-54%) scale(1.02)}}
-@keyframes rewar io-envelope-exit{to{opacity:0;transform:translateY(12px) scale(.96);visibility:hidden}}
+@keyframes rewario-seal-release{to{opacity:0;transform:translate(-50%,-50%) scale(.55)}}
+@keyframes rewario-envelope-flap{0%{transform:rotateX(0deg)}100%{transform:rotateX(178deg);z-index:1}}
+@keyframes rewario-card-emerge{0%{opacity:0;transform:translateY(0) scale(.96)}15%{opacity:1}100%{opacity:1;transform:translateY(-54%) scale(1.02)}}
+@keyframes rewario-envelope-exit{to{opacity:0;transform:translateY(12px) scale(.96);visibility:hidden}}
 .bookfold-scene{opacity:0;transform:translateY(18px) scale(.97);transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 .bookfold-scene.is-visible{opacity:1;transform:translateY(0) scale(1)}
 @media(prefers-reduced-motion:reduce){.envelope-opening-stage,.animated-envelope__seal,.animated-envelope__flap,.animated-envelope__card-slip,.bookfold-scene{animation:none!important;transition:none!important}.bookfold-scene{opacity:1;transform:none}.envelope-opening-stage{display:none}}
