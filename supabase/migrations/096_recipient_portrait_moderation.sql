@@ -103,7 +103,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.decide_recipient_portrait_moderation(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.decide_recipient_portrait_moderation(UUID,UUID,TEXT,TEXT,TEXT,TEXT)
+GRANT EXECUTE ON FUNCTION public.decide_recipient_portrait_moderation(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT)
   TO service_role;
 
 CREATE OR REPLACE FUNCTION private.prevent_recipient_portrait_moderation_event_mutation()
