@@ -15,6 +15,10 @@ BEGIN
   AND indexname='idx_support_ticket_events_sla_report') THEN
   RAISE EXCEPTION 'SLA event reporting index is missing.';
  END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_catalog.pg_indexes WHERE schemaname='public'
+  AND indexname='idx_support_tickets_created_at_report') THEN
+  RAISE EXCEPTION 'SLA report ticket date index is missing.';
+ END IF;
  BEGIN
   PERFORM public.admin_support_sla_performance_report(
    gen_random_uuid(),now()-INTERVAL '91 days',now());
