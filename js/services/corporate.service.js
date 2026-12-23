@@ -58,14 +58,25 @@ export async function getCorporateWorkspace(accountId) {
   const { supabase, account, membership } = await requireCorporateMember(accountId);
   const [brands, campaigns] = await Promise.all([
     supabase.from("corporate_brand_profiles")
-      .select("id,brand_name,primary_color,secondary_color,accent_color,approved_sender_name,approved_signature,is_default,is_active,approved_at")
+      .select("id,brand_name,logo_storage_bucket,logo_storage_path,primary_color,secondary_color,accent_color,approved_sender_name,approved_signature,is_default,is_active,approved_at")
       .eq("corporate_account_id", accountId).eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("corporate_gifting_campaigns")
-      .select("id,campaign_reference,campaign_name,campaign_type,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at")
+      .select("id,campaign_reference,campaign_name,campaign_description,campaign_type,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at")
       .eq("corporate_account_id", accountId).order("created_at", { ascending: false }).limit(50)
   ]);
   if (brands.error || campaigns.error) throw new Error("Your corporate workspace could not be loaded.");
-  return { account, membership: membership || { member_role: "owner" }, brands: brands.data || [], campaigns: campaigns.data || [] };
+  const safeBrands = await Promise.all((brands.data || []).map(async brand => {
+    const { logo_storage_bucket: bucket, logo_storage_path: path, ...publicBrand } = brand;
+    let logo_url = null;
+    if (typeof bucket === "string" && typeof path === "string" &&
+        /^[a-z0-9][a-z0-9._-]{0,62}$/.test(bucket) &&
+        /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,511}$/.test(path)) {
+      const { data: signed, error } = await supabase.storage.from(bucket).createSignedUrl(path, 600);
+      if (!error && signed?.signedUrl) logo_url = signed.signedUrl;
+    }
+    return { ...publicBrand, logo_url };
+  }));
+  return { account, membership: membership || { member_role: "owner" }, brands: safeBrands, campaigns: campaigns.data || [] };
 }
 
 export async function createCorporateCampaign(accountId, input) {
@@ -76,11 +87,14 @@ export async function createCorporateCampaign(accountId, input) {
   const allowedServices = new Set(["digital_gifts","physical_surprises","mixed"]);
   const campaignType = input.campaignType || "custom";
   const giftingService = input.giftingService || "mixed";
+  const campaignDescription = String(input.campaignDescription || "").trim();
+  if (campaignDescription.length > 1000) throw new TypeError("Campaign description must be 1,000 characters or fewer.");
   if (!allowedTypes.has(campaignType) || !allowedServices.has(giftingService)) throw new TypeError("Choose a valid campaign type and gifting service.");
   await requireCorporateMember(accountId);
   return invokeAuthenticatedFunction("corporate-campaigns", {
     corporate_account_id: accountId,
     campaign_name: campaignName,
+    campaign_description: campaignDescription || null,
     campaign_type: campaignType,
     gifting_service: giftingService,
     brand_profile_id: input.brandProfileId || null,
