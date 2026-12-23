@@ -68,7 +68,8 @@ Deno.test("bill preview uses shared validation and remains provider/payment free
   assertIncludes(service, 'mode: "preview_only"', "bill preview-only marker");
   assertIncludes(script, "validateBillPreviewRequest", "customer page uses shared validator");
   assertIncludes(script, "No provider has been contacted", "no biller request during preview");
-  if (/functions\\.invoke|fetch\\s*\\(|requestBillPayment|payBill|purchaseBill/i.test(script)) {
+  if (script.includes("functions.invoke(") || script.includes("fetch(") ||
+      script.includes("requestBillPayment") || script.includes("payBill") || script.includes("purchaseBill")) {
     throw new Error("Bill preview must not contact a provider or initiate payment.");
   }
 });
