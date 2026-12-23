@@ -42,8 +42,9 @@ Deno.test("supplier portal is private and shows only authorised purchase orders"
 Deno.test("corporate workspace safely previews approved brand logos and sender identity", async () => {
   const service = await Deno.readTextFile(new URL("../../js/services/corporate.service.js", import.meta.url));
   const page = await Deno.readTextFile(new URL("../../customer/corporate/corporate.js", import.meta.url));
-  if (!service.includes("createSignedUrl") || !service.includes("logo_storage_path")) throw new Error("Corporate brand logos must use short-lived signed URLs.");
-  if (!service.includes("logo_url")) throw new Error("Corporate workspace must return a safe logo URL.");
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/corporate-workspace/index.ts", import.meta.url));
+  if (!service.includes('"corporate-workspace"') || !endpoint.includes("createSignedUrl")) throw new Error("Corporate brand logos must use short-lived signed URLs from the authorised workspace endpoint.");
+  if (!endpoint.includes("logo_url")) throw new Error("Corporate workspace must return a safe logo URL.");
   if (!page.includes("renderSelectedBrandPreview") || !page.includes("approved_sender_name")) throw new Error("Corporate campaign brand preview is incomplete.");
   if (page.includes("innerHTML")) throw new Error("Corporate workspace must use safe DOM rendering.");
 });
