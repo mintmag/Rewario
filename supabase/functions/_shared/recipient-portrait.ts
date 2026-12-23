@@ -9,7 +9,7 @@
 export const PORTRAIT_MAX_BYTES = 8 * 1024 * 1024;
 export const PORTRAIT_MIN_DIMENSION = 320;
 export const PORTRAIT_MAX_DIMENSION = 12000;
-export const PORTRAIT_MAX_PIXELS = 40_000_000;
+export const PORTRAIT_MAX_PIXELS = 16_000_000;
 
 export type PortraitMime = "image/jpeg" | "image/png" | "image/webp";
 export interface PortraitInspection {
@@ -65,6 +65,9 @@ function inspectWebp(b: Uint8Array): PortraitInspection {
   if (kind === "VP8X") {
     width = u24le(b, 24) + 1;
     height = u24le(b, 27) + 1;
+  } else if (kind === "VP8 " && b.length >= 30 && b[23] === 0x9d && b[24] === 0x01 && b[25] === 0x2a) {
+    width = u16be(new Uint8Array([b[27], b[26]]), 0) & 0x3fff;
+    height = u16be(new Uint8Array([b[29], b[28]]), 0) & 0x3fff;
   } else if (kind === "VP8L" && b[20] === 0x2f) {
     width = 1 + (((b[22] & 0x3f) << 8) | b[21]);
     height = 1 + (((b[24] & 0x0f) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6));
