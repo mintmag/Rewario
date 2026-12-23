@@ -31,7 +31,7 @@ Deno.test("marketplace exposes verified retail merchants but never private procu
 Deno.test("marketplace discovery does not reserve stock or claim to place an order", async () => {
   const html = await Deno.readTextFile(new URL("../../customer/marketplace/index.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../js/customer-marketplace.js", import.meta.url));
-  assertIncludes(html, "does not reserve stock or place an order", "non-transactional discovery disclosure");
+  assertIncludes(script, "does not reserve stock or place an order", "non-transactional discovery disclosure");
   if (/createMarketplaceOrder|reserveMarketplaceStock|checkoutMarketplaceProduct/.test(script)) {
     throw new Error("Marketplace browsing must not create an order or reserve stock before fulfilment is ready.");
   }
