@@ -321,3 +321,6 @@ verify_jwt = true
 
 [functions.send-voice-call]
 verify_jwt = true
+
+[functions.corporate-workspace]
+verify_jwt = true
