@@ -31,5 +31,5 @@ Deno.test("recipient reveal signs only approved envelope assets and applies the 
   assertIncludes(endpoint, "design_snapshot", "saved gift design snapshot");
   assertIncludes(page, "animated-envelope__decoration", "envelope decoration layer");
   assertIncludes(script, "applyEnvelopeDesign", "recipient envelope renderer");
-  assertIncludes(script, "envelope.animation", "configured envelope animation");
+  assertIncludes(script, "renderer.animation", "configured envelope animation");
 });
