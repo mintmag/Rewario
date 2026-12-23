@@ -31,6 +31,15 @@ BEGIN
     RAISE EXCEPTION 'Media tables must retain row-level security.';
   END IF;
 
+  IF pg_catalog.to_regprocedure('public.claim_recipient_portrait_processing_job(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Atomic portrait job claim function is missing.';
+  END IF;
+
+  IF has_function_privilege('anon','public.claim_recipient_portrait_processing_job(uuid)','EXECUTE')
+    OR has_function_privilege('authenticated','public.claim_recipient_portrait_processing_job(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Portrait job claim must not be executable by client roles.';
+  END IF;
+
   IF has_table_privilege('anon','public.media_assets','SELECT')
     OR has_table_privilege('authenticated','public.media_assets','SELECT')
     OR has_table_privilege('anon','public.media_attachments','SELECT')
