@@ -28,7 +28,7 @@
       <section class="admin-panel pricing-proposal-panel">
         <p class="admin-eyebrow">MAKER WORKSPACE</p>
         <h2>Propose a new pricing rule</h2>
-        <p class="pricing-note">New prices remain pending until another authorised administrator reviews them. You cannot approve your own proposal.</p>
+        <p class="pricing-note">New prices remain pending until another authorised administrator reviews them. You cannot approve your own proposal. For each physical card print option, create a separate rule using <strong>SURPRISE_PRINT_OPTION_CODE</strong> (replace OPTION_CODE with the exact catalogue option code). Quotes use only the matching approved rule and fail closed if it is missing.</p>
         <form id="pricing-proposal-form" class="pricing-proposal-form">
           <label>Pricing category<select id="proposal-category" required><option value="">Choose a category</option></select></label>
           <label>Rule code<input id="proposal-code" required maxlength="80" pattern="[A-Z0-9][A-Z0-9_-]{1,79}" placeholder="PHYSICAL_CARD_ABUJA"></label>
