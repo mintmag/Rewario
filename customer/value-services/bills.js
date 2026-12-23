@@ -1,3 +1,5 @@
+import { validateBillPreviewRequest } from "../../js/services/bill-preview.service.js";
+
 const form = document.querySelector("#bill-preview-form");
 const category = document.querySelector("#bill-category");
 const provider = document.querySelector("#bill-provider");
@@ -34,27 +36,31 @@ category.addEventListener("change", setCategory);
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   preview.hidden = true;
-  const accountReference = referenceInput.value.trim();
-  const amount = Number(amountInput.value);
-  if (accountReference.length < 4 || accountReference.length > 40) {
-    status.textContent = "Enter a valid customer or meter reference.";
+  let request;
+  try {
+    request = validateBillPreviewRequest({
+      category: category.value,
+      providerCode: provider.value || null,
+      accountReference: referenceInput.value,
+      meterType: document.querySelector("#meter-type").value,
+      packageCode: document.querySelector("#bill-package").value || null,
+      amountNaira: Number(amountInput.value)
+    });
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : "Check the bill request details.";
     status.dataset.kind = "error";
-    referenceInput.focus();
+    if (error?.message?.includes("amount")) amountInput.focus();
+    else referenceInput.focus();
     return;
   }
-  if (!Number.isSafeInteger(amount) || amount < 100 || amount > 5000000) {
-    status.textContent = "Enter an amount between ₦100 and ₦5,000,000.";
-    status.dataset.kind = "error";
-    amountInput.focus();
-    return;
-  }
-  const copy = CATEGORY_COPY[category.value];
+
+  const copy = CATEGORY_COPY[request.category];
   const rows = [
     ["Bill category", category.options[category.selectedIndex].text],
-    ["Provider", "Awaiting approved provider catalogue"],
-    [copy.label, accountReference],
-    ...(category.value === "electricity" ? [["Meter type", document.querySelector("#meter-type").value]] : [["Package", "Awaiting provider catalogue"]]),
-    ["Requested amount", formatNaira(amount)]
+    ["Provider", request.providerCode || "Awaiting approved provider catalogue"],
+    [copy.label, request.accountReference],
+    ...(request.category === "electricity" ? [["Meter type", request.meterType]] : [["Package", request.packageCode || "Awaiting provider catalogue"]]),
+    ["Requested amount", formatNaira(request.amountNaira)]
   ];
   preview.replaceChildren();
   const heading = document.createElement("h3");
