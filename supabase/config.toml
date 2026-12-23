@@ -294,3 +294,7 @@ verify_jwt = true
 # SUPPORT_SLA_SCHEDULER_SECRET is configured only as an Edge Function secret.
 [functions.support-sla-scheduler]
 verify_jwt = false
+
+# Global Super Admin-only aggregate support SLA reporting.
+[functions.admin-support-sla-report]
+verify_jwt = true
