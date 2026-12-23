@@ -58,3 +58,21 @@ Deno.test("corporate campaign drafts preserve a bounded campaign brief without a
   if (!endpoint.includes('"campaign_description"') || !endpoint.includes("campaign_description: input.description")) throw new Error("Server campaign draft does not store the campaign brief.");
   if (!page.includes("has not been approved, funded or sent")) throw new Error("Campaign draft must remain clearly non-transactional.");
 });
+
+Deno.test("corporate workspace read API authorises active membership and returns safe operational summaries", async () => {
+  const service = await Deno.readTextFile(new URL("../../js/services/corporate.service.js", import.meta.url));
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/corporate-workspace/index.ts", import.meta.url));
+  includes(service, '"corporate-workspace"', "server-authorised corporate workspace");
+  includes(endpoint, "requireAuthenticatedUser", "authenticated corporate workspace");
+  includes(endpoint, '.eq("member_status", "active")', "active corporate membership");
+  includes(endpoint, "FINANCE_ROLES", "financial visibility roles");
+  includes(endpoint, "APPROVAL_ROLES", "approval visibility roles");
+  includes(endpoint, "createSignedUrl", "private logo signing");
+  includes(endpoint, "recipient_status_counts", "recipient progress aggregation");
+  if (/select\(["'][^"']*(recipient_name|recipient_email|recipient_phone|recipient_whatsapp)/i.test(endpoint)) {
+    throw new Error("Corporate workspace summaries must not return recipient personal data.");
+  }
+  if (endpoint.includes("logo_storage_path:") || endpoint.includes("logo_storage_bucket:")) {
+    throw new Error("Private brand storage paths must not be returned to corporate browsers.");
+  }
+});
