@@ -34,7 +34,7 @@ const handler = createEdgeHandler(async (request, context) => {
     service.from("app_roles").select("role_key,role_name,description,is_system_role").order("role_name"),
     service.from("permissions").select("permission_key,description").order("permission_key"),
     service.from("role_permissions").select("role_key,permission_key"),
-    service.from("user_roles").select("role_key,scope_type,scope_id,created_at").order("created_at", { ascending: false }).limit(5000),
+    service.from("user_roles").select("role_key,scope_type,scope_id,created_at").neq("role_key", "customer").order("created_at", { ascending: false }).limit(5000),
   ]);
   if (rolesResult.error || permissionsResult.error || mappingsResult.error || assignmentsResult.error) {
     throw Object.assign(new Error("Staff role information could not be loaded."), { status: 503, code: "ADMIN_STAFF_DIRECTORY_UNAVAILABLE" });
@@ -67,7 +67,7 @@ const handler = createEdgeHandler(async (request, context) => {
     success: true,
     message: "Staff role directory loaded.",
     data: {
-      roles: (rolesResult.data ?? []).map(role => ({
+      roles: (rolesResult.data ?? []).filter(role => role.role_key !== "customer").map(role => ({
         ...role,
         permissions: permissionsByRole[role.role_key] ?? [],
         permission_count: (permissionsByRole[role.role_key] ?? []).length,
