@@ -29,9 +29,9 @@ function u16be(bytes: Uint8Array, offset: number): number {
 function u24le(bytes: Uint8Array, offset: number): number {
   return bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16);
 }
-function u32le(bytes: Uint8Array, offset: number): number {
-  return (bytes[offset] | (bytes[offset + 1] << 8) |
-    (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0;
+function u32be(bytes: Uint8Array, offset: number): number {
+  return ((bytes[offset] * 0x1000000) + (bytes[offset + 1] << 16) +
+    (bytes[offset + 2] << 8) + bytes[offset + 3]) >>> 0;
 }
 
 function dimensions(width: number, height: number): { width: number; height: number } {
@@ -50,8 +50,8 @@ function inspectPng(b: Uint8Array): PortraitInspection {
       String.fromCharCode(...b.slice(12, 16)) !== "IHDR") {
     return fail("The uploaded file is not a valid PNG image.");
   }
-  const width = u32le(new Uint8Array([b[19], b[18], b[17], b[16]]), 0);
-  const height = u32le(new Uint8Array([b[23], b[22], b[21], b[20]]), 0);
+  const width = u32be(b, 16);
+  const height = u32be(b, 20);
   return { mimeType: "image/png", extension: "png", ...dimensions(width, height) };
 }
 
