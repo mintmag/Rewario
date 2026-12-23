@@ -342,3 +342,7 @@ verify_jwt = true
 
 [functions.admin-partner-service-availability]
 verify_jwt = true
+
+# Independent staff moderation of recipient portraits; JWT and Rewario permission checks are required.
+[functions.admin-recipient-portrait-moderation]
+verify_jwt = true
