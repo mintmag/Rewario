@@ -236,6 +236,10 @@ Verified merchant partners can now submit new store locations and create/edit th
 Added a private supplier register at /admin/suppliers/ and a controlled onboarding workflow. Supplier records begin pending, unverified and not contracted, with an associated private verification case. Supplier and procurement identities remain separate from customer-facing merchants. The register omits tax identifiers, registration numbers, business contacts, private addresses, internal notes, commission terms and procurement costs. Supplier creation is atomic, idempotent and audited. Direct service-role table writes to suppliers, supplier members, supplier offers, supplier submissions and supplier price history are revoked; future mutations must use tenant-checked RPCs. Supplier verification/evidence, agreement lifecycle, activation, member invitations, portal access, offers and catalogue imports remain future stages. The 69-migration CI verification is pending. No supplier records were seeded and no production migration or deployment was performed.
 
 
+## Stage 9.5.210 — Standalone airtime preview validation
+
+Added a shared pure validation contract for Nigerian mobile numbers and airtime preview requests. The customer airtime/data page now uses the shared mobile-number and amount validators. The contract returns a preview-only descriptor and does not initiate payment or provider fulfilment. Data bundle choices continue to come from the authenticated server catalogue; no bundle or price is fabricated. Regression coverage was extended. CI verification is pending. See [Stage 9.5.210](docs/STAGE-9.5.210-STANDALONE-AIRTIME-PREVIEW-VALIDATION.md).
+
 ## Code-first completion status — 23 December 2026
 
 - The governing delivery plan is `docs/IMPLEMENTATION-SEQUENCE-CODE-FIRST-PARTNER-READY.md`.
