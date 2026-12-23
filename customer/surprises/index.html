@@ -52,6 +52,18 @@
             <p class="surprise-card-preview__note">This is a live layout mockup. Rewario will provide the final print proof for your approval before production.</p>
           </div>
 
+          <section class="recipient-portrait-panel" aria-labelledby="surprise-portrait-title">
+            <h3 id="surprise-portrait-title">Make it personal with their photo <span>(optional)</span></h3>
+            <p class="surprise-help">Add a recipient portrait to the printed card. You can preview it, change its style or remove it.</p>
+            <label for="surprise-recipient-portrait">Choose recipient photo</label>
+            <input id="surprise-recipient-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+            <label for="surprise-portrait-layout">Portrait style</label>
+            <select id="surprise-portrait-layout"><option value="framed">Elegant framed portrait</option><option value="circle">Classic circular portrait</option><option value="editorial">Editorial portrait panel</option></select>
+            <div class="recipient-portrait-preview"><img id="surprise-recipient-portrait-preview" alt="Recipient photo preview" hidden><p id="surprise-recipient-portrait-status" class="surprise-help" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
+            <button id="surprise-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
+            <label class="surprise-check"><input id="surprise-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their printed card.</span></label>
+            <p class="surprise-help">Local preview only for now. The image is not uploaded, stored or sent to print at this stage. Final print proof and private upload will be implemented before production.</p>
+          </section>
           <label for="surprise-card-message">Your message inside the card</label>
           <textarea id="surprise-card-message" name="cardMessage" rows="6" maxlength="5000" required placeholder="Write the words you want them to keep."></textarea>
           <section class="message-studio" aria-labelledby="surprise-message-studio-title">
