@@ -44,3 +44,16 @@ Deno.test("physical surprise card selection includes front, inside and back live
     throw new Error("The preview must be clearly distinguished from the final print proof.");
   }
 });
+
+Deno.test("physical Surprise sender can compare production-ready paper, finish and size options", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/surprises/index.html", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
+  const service = await Deno.readTextFile(new URL("../../js/services/surprise.service.js", import.meta.url));
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/create-surprise-order/index.ts", import.meta.url));
+  const parser = await Deno.readTextFile(new URL("../../supabase/functions/_shared/surprise-creation.ts", import.meta.url));
+  if (!html.includes('id="surprise-print-options"') || !js.includes("renderPrintOptions")) throw new Error("Print option chooser is missing.");
+  if (!js.includes("paper_type") || !js.includes("paper_weight_gsm") || !js.includes("size?.label")) throw new Error("Print option comparison omits material or size details.");
+  if (!service.includes("print_option_id: input.printOptionId")) throw new Error("Selected print option is not sent with the order draft.");
+  if (!parser.includes('"print_option_id"') || !endpoint.includes('is_temporarily_unavailable') || !endpoint.includes('production_ready')) throw new Error("Server-side print availability checks are missing.");
+  if (!endpoint.includes("print_option: selectedPrintOption")) throw new Error("The chosen print specification is not snapshotted on the order.");
+});
