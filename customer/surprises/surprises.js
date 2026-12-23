@@ -3,6 +3,7 @@ import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrd
 import { bindMessageStudio } from "/js/message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
 import { uploadServiceMediaRecording } from "/js/services/media.service.js";
+import { bindRecipientPortrait } from "/js/recipient-portrait-ui.js";
 
 const form = document.querySelector("#surprise-order-form");
 const designsRoot = document.querySelector("#surprise-designs");
@@ -18,6 +19,14 @@ const mediaRetryButton = document.querySelector("#surprise-media-retry");
 let catalogue = null;
 let pendingMediaOrderId = null;
 let orderDraftCreated = false;
+const recipientPortrait = bindRecipientPortrait({
+  input: document.querySelector("#surprise-recipient-portrait"),
+  preview: document.querySelector("#surprise-recipient-portrait-preview"),
+  status: document.querySelector("#surprise-recipient-portrait-status"),
+  removeButton: document.querySelector("#surprise-recipient-portrait-remove"),
+  consent: document.querySelector("#surprise-recipient-portrait-consent"),
+  layout: document.querySelector("#surprise-portrait-layout"),
+});
 
 
 bindMessageStudio({
@@ -242,6 +251,7 @@ form.addEventListener("submit", async event => {
   try {
     const user = await getVerifiedUser();
     if (!user) throw new Error("Please sign in to prepare a Rewario Surprises order.");
+    if (!recipientPortrait.hasPermission()) throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
     const recording = getGiftMediaRecording();
     if (recording && !recording.sharingConsent) throw new Error("Please confirm that you have permission to share this recording.");
     const order = await createPhysicalCardOrderDraft(buildPayload(), newSurpriseOrderIdempotencyKey());
