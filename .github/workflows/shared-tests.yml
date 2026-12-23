@@ -136,6 +136,7 @@ on:
       - "supabase/functions/process-recipient-portrait/**"
       - "supabase/functions/_shared/recipient-portrait*.ts"
       - "supabase/migrations/095_recipient_portrait_media_foundation.sql"
+      - "tests/sql/095_recipient_portrait_media_foundation_smoke.sql"
       - "docs/STAGE-9.5.215-RECIPIENT-PORTRAIT-SECURITY-FOUNDATION.md"
       - "supabase/functions/upload-service-media/**"
       - "docs/STAGE-9.5.152-SERVICE-MEDIA-UPLOADS.md"
