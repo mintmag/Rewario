@@ -18,6 +18,10 @@ on:
       - "tests/sql/089_support_sla_customer_wait_pause_resume_smoke.sql"
       - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
       - "tests/sql/091_support_sla_warning_thresholds_smoke.sql"
+      - "tests/sql/092_support_sla_performance_reporting_smoke.sql"
+      - "tests/admin/support-sla-performance-report-regression.test.ts"
+      - "supabase/functions/admin-support-sla-report/**"
+      - "admin/support/**"
       - "tests/admin/support-sla-warning-thresholds-regression.test.ts"
       - "admin/support/**"
       - "supabase/functions/admin-support-sla/**"
@@ -160,6 +164,9 @@ jobs:
 
       - name: Verify Stage 9.5.197 configurable staff-only SLA warnings
         run: supabase db query --file tests/sql/091_support_sla_warning_thresholds_smoke.sql --output json
+
+      - name: Verify Stage 9.5.198 private support SLA performance reporting
+        run: supabase db query --file tests/sql/092_support_sla_performance_reporting_smoke.sql --output json
 
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
