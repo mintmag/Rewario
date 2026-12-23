@@ -41,3 +41,14 @@ Deno.test("both card journeys require photo permission only when a portrait is s
     throw new Error("Client must not invent or persist public portrait URLs.");
   }
 });
+
+Deno.test("failed recipient portrait uploads can be retried without recreating the gift or card order", async () => {
+  const digitalHtml = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
+  const digitalJs = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const physicalJs = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
+  assertIncludes(digitalHtml, 'id="pending-gift-portrait-retry"', "digital portrait retry control");
+  assertIncludes(digitalJs, "attachCurrentPortrait(pendingMediaGiftId)", "digital retry reuses saved gift id");
+  assertIncludes(digitalJs, "recipientPortrait.getFile()", "digital retry reuses selected file");
+  assertIncludes(physicalJs, "attachSurprisePortrait(order.order_id", "physical retry reuses saved order id");
+  assertIncludes(physicalJs, 'portraitRetry.textContent = "Retry recipient photo upload"', "physical retry control");
+});
