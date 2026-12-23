@@ -34,6 +34,23 @@
           <p class="eyebrow">01 · THE CARD</p><h2>Choose a card design</h2>
           <p class="surprise-help">Rewario's signature physical card is a folded, book-style card that opens to reveal your message.</p>
           <div id="surprise-designs" class="surprise-designs"><p class="surprise-muted">Loading available card designs…</p></div>
+          <div class="surprise-card-preview" aria-labelledby="surprise-card-preview-title">
+            <div class="surprise-card-preview__heading"><div><p class="eyebrow">YOUR CARD, BEFORE IT IS PRINTED</p><h3 id="surprise-card-preview-title">Explore the card</h3></div><span>Live layout preview</span></div>
+            <div class="surprise-card-preview__stage">
+              <div id="surprise-card-mockup" class="surprise-card-mockup" data-view="front">
+                <div class="surprise-card-mockup__front"><img src="/assets/images/brand/envelope-seal.svg" alt="" width="58" height="58"><strong id="surprise-preview-design">REWARIO</strong><small>THOUGHTFULLY GIVEN</small></div>
+                <div class="surprise-card-mockup__inside"><small>A NOTE FROM THE HEART</small><p id="surprise-preview-message">Your personal message will appear here.</p><span id="surprise-preview-sender">With love</span></div>
+                <div class="surprise-card-mockup__back"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="132"><small>THOUGHTFULLY GIVEN. FREELY CHOSEN.</small></div>
+              </div>
+            </div>
+            <div class="surprise-card-preview__controls" role="group" aria-label="Card preview side">
+              <button type="button" data-card-view="front" aria-pressed="true">Front</button>
+              <button type="button" data-card-view="inside" aria-pressed="false">Inside</button>
+              <button type="button" data-card-view="back" aria-pressed="false">Back</button>
+            </div>
+            <p class="surprise-card-preview__note">This is a live layout mockup. Rewario will provide the final print proof for your approval before production.</p>
+          </div>
+
           <label for="surprise-card-message">Your message inside the card</label>
           <textarea id="surprise-card-message" name="cardMessage" rows="6" maxlength="5000" required placeholder="Write the words you want them to keep."></textarea>
           <section class="message-studio" aria-labelledby="surprise-message-studio-title">
