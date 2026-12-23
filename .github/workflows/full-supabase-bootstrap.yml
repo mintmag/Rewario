@@ -19,6 +19,8 @@ on:
       - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
       - "tests/sql/091_support_sla_warning_thresholds_smoke.sql"
       - "tests/admin/support-sla-warning-thresholds-regression.test.ts"
+      - "admin/support/**"
+      - "supabase/functions/admin-support-sla/**"
       - "docs/STAGE-9.5.197-SUPPORT-SLA-WARNING-THRESHOLDS.md"
       - "tests/admin/support-sla-breach-notifications-regression.test.ts"
       - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
