@@ -127,6 +127,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("country_code", "NG")
       .eq("currency_code", "NGN")
       .eq("is_customer_selectable", true)
+      .eq("is_temporarily_unavailable", false)
       .eq("is_active", true)
       .eq("specification.is_active", true)
       .eq("specification.production_ready", true)
