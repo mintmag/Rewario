@@ -54,3 +54,9 @@
 .surprise-card-portrait{display:block;width:min(42%,132px);max-height:132px;object-fit:cover;object-position:center;border:2px solid #d4af68;box-shadow:0 4px 14px rgba(0,0,0,.12);margin:0 auto .45rem;border-radius:50%}
 .surprise-card-portrait[data-layout="framed"]{border-radius:10px}
 .surprise-card-portrait[data-layout="editorial"]{width:82%;max-width:210px;height:85px;border-radius:7px}
+
+/* Keep optional portrait thumbnail sized inside the artwork; the base SVG alone fills the card. */
+.surprise-card-inside-content .surprise-card-portrait{width:min(42%,132px);height:132px;max-height:24%;object-fit:cover;flex:0 0 auto}
+.surprise-card-inside-content .surprise-card-portrait[data-layout="circle"]{width:108px;height:108px;border-radius:50%}
+.surprise-card-inside-content .surprise-card-portrait[data-layout="editorial"]{width:82%;height:80px;max-width:210px;border-radius:7px}
+.surprise-card-mockup [hidden]{display:none!important}
