@@ -32,26 +32,31 @@ function dataUri(bytes: Uint8Array, mime: string): string {
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
   return "data:" + mime + ";base64," + btoa(binary);
 }
-function proofSheet(cardSvg: string, geometry: ReturnType<typeof buildPhysicalCardProofGeometry>, reference: string, revision: number): string {
-  const encoded = dataUri(new TextEncoder().encode(cardSvg), "image/svg+xml");
+function proofSheet(cardSvgs: string[], geometry: ReturnType<typeof buildPhysicalCardProofGeometry>, reference: string, revision: number): string {
+  if (cardSvgs.length !== 3) throw new Error("All three signature-card faces are required.");
   const w = geometry.canvasWidthPx, h = geometry.canvasHeightPx;
   const trim = geometry.trimBoxPx, safe = geometry.safeBoxPx;
-  const gap = Math.max(36, Math.round(w * 0.08));
+  const gap = Math.max(48, Math.round(w * 0.08));
   const header = 120, footer = 90;
-  const sheetWidth = w + 100, sheetHeight = h + header + footer;
-  const x = 50, y = header;
-  const marks = [
-    `<path d="M ${x - 24} ${y + trim.y} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y} h 18 M ${x - 24} ${y + trim.y + trim.height} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y + trim.height} h 18 M ${x + trim.x} ${y - 24} v 18 M ${x + trim.x + trim.width} ${y - 24} v 18 M ${x + trim.x} ${y + trim.y + trim.height + 6} v 18 M ${x + trim.x + trim.width} ${y + trim.y + trim.height + 6} v 18" fill="none" stroke="#B88635" stroke-width="2"/>`,
-    `<rect x="${x + safe.x}" y="${y + safe.y}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>`,
-    `<rect x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" fill="none" stroke="#B88635" stroke-width="2" stroke-dasharray="8 6"/>`,
-  ].join("");
+  const sheetWidth = w + 100, sheetHeight = h * 3 + gap * 2 + header + footer;
+  const x = 50;
+  const panels = cardSvgs.map((svg, index) => {
+    const bytes = new TextEncoder().encode(svg);
+    const encoded = dataUri(bytes, "image/svg+xml");
+    const y = header + index * (h + gap);
+    const label = ["FRONT", "INSIDE", "BACK"][index];
+    return `<text x="50" y="${y - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">${label}</text>
+      <image href="${encoded}" x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="xMidYMid meet"/>
+      <path d="M ${x - 24} ${y + trim.y} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y} h 18 M ${x - 24} ${y + trim.y + trim.height} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y + trim.height} h 18 M ${x + trim.x} ${y - 24} v 18 M ${x + trim.x + trim.width} ${y - 24} v 18 M ${x + trim.x} ${y + trim.y + trim.height + 6} v 18 M ${x + trim.x + trim.width} ${y + trim.y + trim.height + 6} v 18" fill="none" stroke="#B88635" stroke-width="2"/>
+      <rect x="${x + safe.x}" y="${y + safe.y}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
+      <rect x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" fill="none" stroke="#B88635" stroke-width="2" stroke-dasharray="8 6"/>`;
+  }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetWidth}" height="${sheetHeight}" viewBox="0 0 ${sheetWidth} ${sheetHeight}">
   <rect width="100%" height="100%" fill="#F5F0E7"/>
   <text x="50" y="48" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#400615">REWARIO — PRIVATE CARD PROOF</text>
   <text x="50" y="82" font-family="Arial,sans-serif" font-size="13" fill="#51483F">${escapeXml(reference)} · Revision ${revision} · Review only — not approved for printing</text>
-  <image href="${encoded}" x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="none"/>
-  ${marks}
-  <text x="50" y="${sheetHeight - 42}" font-family="Arial,sans-serif" font-size="12" fill="#51483F">Gold: trim/crop guide · Green: safe area · Remove proof guides before production artwork.</text>
+  ${panels}
+  <text x="50" y="${sheetHeight - 42}" font-family="Arial,sans-serif" font-size="12" fill="#51483F">Gold: trim/crop guide · Green: safe area · Proof sheet only; not production artwork.</text>
   </svg>`;
 }
 async function ensurePrivateBucket(service: ReturnType<typeof createSupabaseServiceRoleClient>) {
@@ -103,6 +108,7 @@ const handler = createEdgeHandler(async (request, context) => {
     dpi: 300,
   };
   const geometry = buildPhysicalCardProofGeometry(specification);
+  if (geometry.canvasWidthPx > 6000 || geometry.canvasHeightPx > 6000) throw new ValidationError("This card size exceeds the safe proof-preview dimensions.", [{ path: "print_job_id", message: "Use a supported physical print size." }]);
   const revisions = await service.from("surprise_print_revisions").select("revision_number")
     .eq("print_job_id", job.id).order("revision_number", { ascending: false }).limit(1);
   if (revisions.error) throw new Error("The current proof revision could not be checked.");
@@ -148,7 +154,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const [front, inside, back] = await Promise.all([renderSide("front"), renderSide("inside"), renderSide("back")]);
   const artworkSha256 = await sha256(new TextEncoder().encode(front + "\n" + inside + "\n" + back));
   // The proof sheet is a review artefact, not a printer production file.
-  const sheet = proofSheet(inside, geometry, job.print_job_reference, revisionNumber);
+  const sheet = proofSheet([front, inside, back], geometry, job.print_job_reference, revisionNumber);
   const bytes = new TextEncoder().encode(sheet);
   if (bytes.byteLength > MAX_PROOF_BYTES) throw new Error("The private proof exceeds its storage limit.");
   const renderedProofSha256 = await sha256(bytes);
