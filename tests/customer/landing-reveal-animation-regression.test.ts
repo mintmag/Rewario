@@ -6,8 +6,12 @@ Deno.test("landing hero displays the closed decorated Rewario envelope with gift
   assertStringIncludes(html, 'src="/assets/images/brand/landing-envelope-art.svg"');
   assertStringIncludes(html, 'class="landing-envelope-art"');
   assertStringIncludes(html, 'class="gift-spark gift-spark--one"');
+  assertStringIncludes(html, 'class="gift-spark gift-spark--six"');
   assertStringIncludes(css, "@keyframes landing-gift-bounce");
   assertStringIncludes(css, "@keyframes gift-spark-float");
+  assertStringIncludes(css, "@keyframes gift-splash-ring");
+  assertStringIncludes(css, "width:min(100%,390px)");
+  assertStringIncludes(css, "width:min(82vw,280px)");
   assertStringIncludes(css, "prefers-reduced-motion:reduce");
   assertStringExcludes(html, 'class="landing-envelope__card"');
   assertStringExcludes(html, 'class="landing-envelope__flap"');
