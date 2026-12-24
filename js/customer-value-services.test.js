@@ -26,12 +26,15 @@ async function assertRejectsCode(promise, code) {
 Deno.test("Rewario Credit exposes no direct browser financial-table access", () => {
   const status = getWalletServiceStatus();
   assertEquals(status.directTableAccess, false);
-  assertEquals(status.overviewEnabled, false);
+  assertEquals(status.status, "read_only");
+  assertEquals(status.overviewEnabled, true);
+  assertEquals(status.ledgerEnabled, true);
   assertEquals(status.topUpEnabled, false);
 });
-Deno.test("wallet overview, ledger and top-up fail closed", async () => {
-  await assertRejectsCode(loadWalletOverview(), "WALLET_API_NOT_CONFIGURED");
-  await assertRejectsCode(listWalletTransactions(), "WALLET_LEDGER_API_NOT_CONFIGURED");
+Deno.test("wallet top-up remains disabled while read-only overview and ledger APIs are enabled", async () => {
+  const status = getWalletServiceStatus();
+  assertEquals(status.overviewEnabled, true);
+  assertEquals(status.ledgerEnabled, true);
   await assertRejectsCode(createWalletTopUp(1000), "WALLET_TOPUP_NOT_CONFIGURED");
 });
 Deno.test("wallet requests validate page bounds and top-up amount", async () => {
