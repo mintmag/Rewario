@@ -12,7 +12,7 @@ Deno.test("all three canonical Rewario card faces retain the exact 5:7 artboard"
   for (const path of paths) {
     const source = await read(path);
     assertStringIncludes(source, 'viewBox="0 0 600 840"');
-    assert(!/<script\\b|<foreignObject\\b|<!DOCTYPE|javascript:/i.test(source));
+    assert(!/<script\b|<foreignObject\b|<!DOCTYPE|javascript:/i.test(source));
   }
 });
 
@@ -21,8 +21,8 @@ Deno.test("the back-face linked logo is the sole documented artwork dependency",
   assertStringIncludes(back, 'href="/assets/images/brand/logo-light.svg"');
   const front = await read("assets/images/cards/rewario-signature-card.svg");
   const inside = await read("assets/images/cards/rewario-signature-card-inside.svg");
-  assert(!/\\bhref=/i.test(front));
-  assert(!/\\bhref=/i.test(inside));
+  assert(!/\bhref=/i.test(front));
+  assert(!/\bhref=/i.test(inside));
 });
 
 Deno.test("artwork preflight is review-only and cannot authorise a print release", async () => {
