@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 97 THEN
+  IF v_migration_count <> 98 THEN
     RAISE EXCEPTION
-      'Expected all 97 ordered migrations to be recorded; found %.',
+      'Expected all 98 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -59,6 +59,7 @@ BEGIN
       ('marketplace_merchant_agreements'),
       ('marketplace_merchant_agreement_upload_sessions'),
       ('recipient_portrait_access_events'),
+      ('payment_provider_routing_audit'),
       ('service_media_verification_challenges'),
       ('pricing_rule_change_requests'),
       ('support_ticket_action_requests'),
@@ -238,5 +239,24 @@ BEGIN
 
   RAISE NOTICE
     'Rewario full bootstrap passed: 97 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+
+  IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
+    RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';
+  END IF;
+  IF has_table_privilege('anon','public.payment_provider_routing_audit','SELECT')
+     OR has_table_privilege('authenticated','public.payment_provider_routing_audit','SELECT')
+     OR has_table_privilege('anon','public.payment_provider_routing_audit','INSERT')
+     OR has_table_privilege('authenticated','public.payment_provider_routing_audit','INSERT') THEN
+    RAISE EXCEPTION 'Payment provider routing audit is exposed to client roles.';
+  END IF;
+  IF has_function_privilege('anon','public.admin_set_primary_payment_route(uuid,uuid,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_set_primary_payment_route(uuid,uuid,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_set_payment_route_enabled(uuid,uuid,boolean,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_set_payment_route_enabled(uuid,uuid,boolean,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_register_payment_gateway_route(uuid,text,text,text,uuid,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_register_payment_gateway_route(uuid,text,text,text,uuid,text,text,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Payment gateway administration RPC is exposed to client roles.';
+  END IF;
+
 END;
 $bootstrap$;
