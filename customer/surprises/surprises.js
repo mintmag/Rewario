@@ -53,7 +53,7 @@ function updateCardPreview() {
   if (previewSender && previewSenderInput) previewSender.textContent = previewSenderInput.value.trim() || "With love";
   const selected = form?.querySelector('input[name="cardDesignId"]:checked');
   const chosen = catalogue?.designs?.find(item => item.id === selected?.value);
-  if (previewDesign) previewDesign.textContent = chosen?.name || "REWARIO";
+  if (previewDesign) previewDesign.textContent = chosen?.name || "SIGNATURE COLLECTION";
 }
 document.querySelectorAll("[data-card-view]").forEach(button => {
   button.addEventListener("click", () => {
