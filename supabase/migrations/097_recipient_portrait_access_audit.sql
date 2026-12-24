@@ -5,7 +5,7 @@
 
 CREATE TABLE IF NOT EXISTS public.recipient_portrait_access_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  media_id UUID REFERENCES public.media_assets(id) ON DELETE SET NULL,
+  media_id UUID, -- Nullable and intentionally not FK-bound so denied unknown IDs can also be audited.
   context_type TEXT NOT NULL CHECK (context_type IN ('digital_gift','physical_surprise')),
   context_id UUID NOT NULL,
   access_purpose TEXT NOT NULL CHECK (access_purpose IN (
