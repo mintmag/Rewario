@@ -8,6 +8,8 @@ on:
       - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
       - "tests/sql/103_physical_card_production_artifact_integrity_smoke.sql"
       - "tests/sql/104_physical_card_preprint_release_gate_smoke.sql"
+      - "supabase/migrations/105_rewards_points_never_expire.sql"
+      - "tests/sql/105_rewards_points_never_expire_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
