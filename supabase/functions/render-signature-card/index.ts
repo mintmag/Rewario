@@ -137,6 +137,12 @@ const handler = createEdgeHandler(async (request, context) => {
     portraitStyle = portrait.presentationStyle;
   }
 
+  const publicOrigin = Deno.env.get("REWARIO_PUBLIC_ORIGIN")?.trim() ?? "";
+  if (!publicOrigin) throw new Error("The public card artwork origin is not configured.");
+  const artworkOrigin = new URL(publicOrigin);
+  if (artworkOrigin.protocol !== "https:" || artworkOrigin.username || artworkOrigin.password || artworkOrigin.pathname !== "/" || artworkOrigin.search || artworkOrigin.hash) {
+    throw new Error("The public card artwork origin is invalid.");
+  }
   const svg = composeSignatureCardSvg({
     side: side as SignatureCardSide,
     message: optionalText("message", 5000),
@@ -146,13 +152,14 @@ const handler = createEdgeHandler(async (request, context) => {
     remainingValueLabel: optionalText("remaining_value_label", 80),
     portraitDataUri,
     portraitStyle,
+    artworkBaseUrl: artworkOrigin.origin,
   });
   return new Response(svg, {
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "no-store, private, max-age=0",
-      "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'none'; sandbox",
+      "Content-Security-Policy": `default-src 'none'; img-src data: ${artworkOrigin.origin}; style-src 'none'; sandbox`,
       "Content-Disposition": 'inline; filename="rewario-signature-card.svg"',
       "X-Request-ID": context.requestId,
       "X-Content-Type-Options": "nosniff",
