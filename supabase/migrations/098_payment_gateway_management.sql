@@ -123,7 +123,7 @@ BEGIN
   WHERE actor_user_id = p_actor_user_id AND request_id = p_request_id;
   IF FOUND THEN
     IF v_existing.provider_config_id <> p_provider_config_id OR v_existing.reason <> pg_catalog.btrim(p_reason)
-       OR v_existing.action_code <> CASE WHEN p_enabled THEN 'route_enabled' ELSE 'route_disabled' END THEN
+       OR v_existing.action_code <> (CASE WHEN p_enabled THEN 'route_enabled' ELSE 'route_disabled' END) THEN
       RAISE EXCEPTION 'Request identifier was reused for a different payment route change.' USING ERRCODE = '23505';
     END IF;
     RETURN pg_catalog.jsonb_build_object('provider_config_id',v_existing.provider_config_id,'already_applied',true,'is_enabled',v_existing.new_enabled);
