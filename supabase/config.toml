@@ -357,3 +357,9 @@ verify_jwt = false
 # Permission-protected payment gateway registry and primary-route administration.
 [functions.admin-payment-providers]
 verify_jwt = true
+
+# Private trusted print-converter callback. JWT verification is disabled only
+# because the service authenticates with REWARIO_PRODUCTION_EXPORT_SECRET.
+# The callback accepts no browser/user session and never dispatches printing.
+[functions.register-physical-card-production-artifact]
+verify_jwt = false
