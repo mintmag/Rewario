@@ -4,4 +4,3 @@ Disallow: /customer/
 Disallow: /admin/
 Disallow: /supplier-portal/
 Disallow: /merchant-portal/
-Sitemap: https://rewario.vercel.app/sitemap.xml
