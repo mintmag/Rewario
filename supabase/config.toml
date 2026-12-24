@@ -367,3 +367,7 @@ verify_jwt = false
 # Staff-only metadata inspection for private physical-card production artifacts.
 [functions.inspect-physical-card-production-artifact]
 verify_jwt = true
+
+# Staff-only byte-level verification of private production PDFs; mismatches are quarantined.
+[functions.verify-physical-card-production-artifact-integrity]
+verify_jwt = true
