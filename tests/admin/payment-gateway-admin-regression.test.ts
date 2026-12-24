@@ -1,12 +1,16 @@
 const read = (path: string) => Deno.readTextFile(new URL(path, import.meta.url));
 Deno.test("payment gateway workspace exposes registration, activation and primary switching", async () => {
-  const [html, js, endpoint] = await Promise.all([
+  const [html, js, endpoint, paymentService] = await Promise.all([
     read("../../admin/payments/index.html"),
     read("../../admin/payments/providers.js"),
     read("../../supabase/functions/admin-payment-providers/index.ts"),
+    read("../../js/services/payment.service.js"),
   ]);
   for (const text of ["register_gateway_route", "set_primary", "set_enabled"]) {
     if (!endpoint.includes(text) && !js.includes(text)) throw new Error("Missing gateway action: " + text);
+  }
+  if (!paymentService.includes("provider = null") || !paymentService.includes("if (provider !== null && provider !== undefined) request.provider = provider;")) {
+    throw new Error("Customer checkout must defer provider choice to the configured primary unless explicitly selected.");
   }
   if (!html.includes("Register disabled gateway route") || !html.includes("Make primary")) {
     throw new Error("Gateway administration controls are missing.");
