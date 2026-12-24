@@ -193,6 +193,12 @@ function renderGift(payload) {
   const portraitScene = document.querySelector(".portrait-card-scene");
   const portraitCard = document.querySelector("#portrait-gift-card");
   const showGreetingCard = () => {
+    // Move the same card node from the envelope into its full-size reading scene.
+    // This makes the card itself emerge; the small slip is not a separate fake card.
+    if (portraitCard && portraitScene && portraitCard.parentElement !== portraitScene) {
+      portraitCard.classList.remove("is-emerging");
+      portraitScene.append(portraitCard);
+    }
     if (envelopeStage) envelopeStage.hidden = true;
     if (portraitScene) portraitScene.setAttribute("aria-hidden", "false");
     if (portraitCard) {
@@ -205,7 +211,10 @@ function renderGift(payload) {
     }
   };
   if (envelopeStage && portraitScene && envelopeAnimation.enabled && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
-    if (portraitCard) portraitCard.classList.remove("is-visible");
+    if (portraitCard) {
+      portraitCard.classList.remove("is-visible");
+      portraitCard.classList.add("is-emerging");
+    }
     envelopeStage.hidden = false;
     envelopeStage.classList.remove("is-opening");
     // Reflow restarts the CSS sequence when a recipient retries a valid reveal.
@@ -218,7 +227,7 @@ function renderGift(payload) {
     }, { once: true });
     globalThis.setTimeout(() => {
       if (!envelopeStage.hidden) showGreetingCard();
-    }, envelopeAnimation.durationMs + 350);
+    }, Math.round(envelopeAnimation.durationMs * 1.6) + 350);
   } else {
     if (envelopeStage) envelopeStage.hidden = true;
     showGreetingCard();
