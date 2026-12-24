@@ -121,14 +121,22 @@ BEGIN
      ORDER BY j.available_at,j.created_at
      FOR UPDATE OF j SKIP LOCKED
      LIMIT v_limit
+  ), claimed AS (
+    UPDATE public.reward_redemption_fulfilment_jobs j
+       SET job_status='processing', attempt_count=j.attempt_count+1,
+           claim_token=gen_random_uuid(),
+           lease_expires_at=pg_catalog.clock_timestamp()+INTERVAL '5 minutes',
+           last_error_code=NULL, updated_at=pg_catalog.clock_timestamp()
+      FROM candidates c WHERE j.id=c.id
+    RETURNING j.*
+  ), moved_redemptions AS (
+    UPDATE public.reward_redemptions r
+       SET redemption_status='processing', updated_at=pg_catalog.clock_timestamp()
+      FROM claimed c WHERE r.id=c.redemption_id
+    RETURNING r.id
   )
-  UPDATE public.reward_redemption_fulfilment_jobs j
-     SET job_status='processing', attempt_count=j.attempt_count+1,
-         claim_token=gen_random_uuid(),
-         lease_expires_at=pg_catalog.clock_timestamp()+INTERVAL '5 minutes',
-         last_error_code=NULL, updated_at=pg_catalog.clock_timestamp()
-    FROM candidates c WHERE j.id=c.id
-  RETURNING j.*;
+  SELECT c.* FROM claimed c
+   JOIN moved_redemptions m ON m.id=c.redemption_id;
 END;
 $$;
 
