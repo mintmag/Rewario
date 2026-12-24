@@ -3,6 +3,7 @@ import { getSupabaseEnvironment } from "../_shared/supabase.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { composeSignatureCardSvg, type SignatureCardSide } from "../_shared/signature-card-compositor.ts";
+import { preflightSignatureCardArtwork } from "../_shared/signature-card-artwork-preflight.ts";
 
 const MAX_BODY_BYTES = 24 * 1024;
 const MAX_PORTRAIT_BYTES = 4 * 1024 * 1024;
@@ -38,6 +39,7 @@ async function fetchBrandArtwork(origin: string, side: SignatureCardSide): Promi
   const declaredLength = Number(response.headers.get("content-length") ?? "0");
   if (declaredLength > 512_000) throw new Error("The approved card artwork exceeds its size limit.");
   let source = await response.text();
+  await preflightSignatureCardArtwork({ side, svg: source });
   if (!source.trimStart().startsWith("<svg") || source.length > 512_000 || /<script\b|<foreignObject\b|<!DOCTYPE|javascript:/i.test(source) || /\son[a-z]+\s*=/i.test(source)) throw new Error("The approved card artwork did not pass safe SVG checks.");
   if (side === "back" && source.includes('href="/assets/images/brand/logo-light.svg"')) {
     const logoResponse = await fetch(origin + "/assets/images/brand/logo-light.svg", {
