@@ -5,7 +5,7 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
-import { conflictResponse, createdResponse } from "../_shared/response.ts";
+import { conflictResponse, createdResponse, jsonResponse } from "../_shared/response.ts";
 import {
   validatePhysicalCardProductionExport,
   type PhysicalCardProductionExportAttestation,
@@ -61,7 +61,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const expectedSecret = Deno.env.get("REWARIO_PRODUCTION_EXPORT_SECRET")?.trim() ?? "";
   const suppliedSecret = request.headers.get("x-rewario-production-export")?.trim() ?? "";
   if (!await secretMatches(suppliedSecret, expectedSecret)) {
-    return conflictResponse("The trusted production converter is not authorised.", { requestId: context.requestId });
+    return jsonResponse({ success: false, message: "Not authorised." }, { status: 401, requestId: context.requestId });
   }
 
   const body = await parseJsonRequest(request, MAX_BODY_BYTES);
