@@ -173,7 +173,7 @@ const handler = createEdgeHandler(async (request, context) => {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "no-store, private, max-age=0",
-      "Content-Security-Policy": default-src 'none'; img-src data:; style-src 'none'; sandbox,
+      "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'none'; sandbox",
       "Content-Disposition": 'inline; filename="rewario-signature-card.svg"',
       "X-Request-ID": context.requestId,
       "X-Content-Type-Options": "nosniff",
