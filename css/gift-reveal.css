@@ -63,6 +63,7 @@
 
 
 /* Sequential luxury envelope opening, followed by the portrait signature card. */
+@media(prefers-reduced-motion:reduce){.envelope-opening-stage,.animated-envelope__seal,.animated-envelope__flap,.animated-envelope__card-slip{animation:none!important;transition:none!important}.envelope-opening-stage{display:none}}
 .envelope-opening-stage{position:relative;width:min(100%,520px);margin:1.5rem auto 1rem;padding:1rem 0 0;text-align:center;perspective:1200px}
 .animated-envelope{position:relative;width:100%;aspect-ratio:1.62/1;max-height:310px;margin:auto;transform-style:preserve-3d;filter:drop-shadow(0 22px 28px rgba(48,8,20,.2))}
 .animated-envelope__back{position:absolute;inset:8% 3% 5%;border:2px solid #d4af68;border-radius:12px;background:linear-gradient(145deg,#8b1734,#4b0d1d 72%,#300914)}
