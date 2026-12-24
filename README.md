@@ -394,3 +394,8 @@ A fresh repository-tree audit confirmed that all 34 non-marker files from the ea
 ## Stage 9.5.238 — Rewario Credit overview and ledger reads
 
 Connected the customer Rewario Credit page to authenticated, read-only overview and paginated ledger endpoints. The server derives account ownership from verified Supabase Auth, applies persistent per-user rate limits, restricts queries to the caller's general NGN account, and returns monetary BIGINT values as decimal strings without private ledger metadata. Existing migration 005 already provides the required RLS and service-role read boundary, so no migration was added. Top-ups remain disabled pending approved payment verification and reconciliation integration. See [Stage 9.5.238](docs/STAGE-9.5.238-REWARIO-CREDIT-OVERVIEW-AND-LEDGER-READS.md).
+
+
+## Stage 9.5.239 — Permanent Rewario Rewards points and customer reads
+
+Migration 105 enforces that Rewario Rewards points never expire: ledger expiry timestamps and expiration entries are prohibited, and earning rules/campaigns cannot configure point expiry. The migration stops for review rather than silently changing any existing expiry data. Added authenticated read-only balance and activity endpoints plus a customer Rewards page showing current points and lifetime totals. Points remain separate from naira and Rewario Credit; redemption remains disabled until fulfilment and reversal controls are ready. See [Stage 9.5.239](docs/STAGE-9.5.239-PERMANENT-REWARDS-POINTS-AND-CUSTOMER-READS.md).
