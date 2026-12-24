@@ -43,7 +43,7 @@ try {
 
     // At 38% the envelope is open, the seal is released, and the card must
     // have physically cleared the envelope before its own cover starts opening.
-    await page.waitForTimeout(1550);
+    await page.waitForTimeout(1760);
     const emergence = await page.evaluate(() => {
       const envelope = document.querySelector(".landing-envelope").getBoundingClientRect();
       const card = document.querySelector(".landing-envelope__card");
