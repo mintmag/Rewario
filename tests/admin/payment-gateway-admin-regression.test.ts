@@ -12,7 +12,7 @@ Deno.test("payment gateway workspace exposes registration, activation and primar
   if (!paymentService.includes("provider = null") || !paymentService.includes("if (provider !== null && provider !== undefined) request.provider = provider;")) {
     throw new Error("Customer checkout must defer provider choice to the configured primary unless explicitly selected.");
   }
-  if (!html.includes("Register disabled gateway route") || !html.includes("Make primary")) {
+  if (!html.includes("Register disabled gateway route") || !js.includes("Make primary")) {
     throw new Error("Gateway administration controls are missing.");
   }
   if (!endpoint.includes('requirePermission(user.id, "manage_payment_integrations"')) {
