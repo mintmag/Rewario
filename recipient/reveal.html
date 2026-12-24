@@ -23,7 +23,7 @@
     </section>
     <p id="gift-reveal-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
     <section id="gift-reveal-form-panel" class="reveal-card">
-      <img class="reveal-envelope-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="A sealed Rewario gift envelope in deep wine red with champagne-gold ribbon and a plain wax seal" width="1000" height="680">
+      <img class="reveal-envelope-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="A sealed Rewario signature envelope in burgundy and champagne gold, bearing the integrated ribbon-R seal" width="1000" height="680">
       <form id="gift-reveal-form">
         <label for="gift_reference">Gift reference</label>
         <input id="gift_reference" name="gift_reference" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="RW…" required>
@@ -47,34 +47,22 @@
         </div>
         <p class="envelope-opening-caption">A thoughtful gift, being opened just for you</p>
       </div>
-      <div class="bookfold-scene" aria-label="Your Rewario folded greeting card, opened flat to reveal its message and gift value" aria-hidden="true">
-        <div id="bookfold-open-card" class="bookfold-open-card">
-          <div class="bookfold-interior">
-            <section class="bookfold-panel bookfold-message-panel" aria-labelledby="revealed-sender">
-              <p class="bookfold-kicker">A THOUGHT FOR YOU</p>
-              <div class="bookfold-rule"></div>
-              <p class="revealed-sender-label">A message from</p>
-              <h2 id="revealed-sender"></h2>
-              <blockquote id="revealed-message" class="revealed-message"></blockquote>
-            </section>
-            <section class="bookfold-panel bookfold-gift-panel" aria-label="Gift value and reference">
-              <p class="bookfold-kicker">YOUR GIFT AWAITS</p>
-              <div class="bookfold-gift-emblem" aria-hidden="true"><span></span></div>
-              <div class="revealed-values">
-                <div><span>Gift value</span><strong id="revealed-value"></strong></div>
-                <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
-              </div>
-              <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
-              <p id="revealed-state" class="revealed-state"></p>
-            </section>
+      <div class="portrait-card-scene" aria-label="Your Rewario portrait greeting card" aria-hidden="true">
+        <article id="portrait-gift-card" class="portrait-gift-card">
+          <img class="portrait-gift-card__artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="600" height="840">
+          <div class="portrait-gift-card__content">
+            <p class="portrait-gift-card__kicker">A THOUGHT FOR YOU</p>
+            <p class="revealed-sender-label">A message from</p>
+            <h2 id="revealed-sender"></h2>
+            <blockquote id="revealed-message" class="revealed-message"></blockquote>
+            <div class="revealed-values">
+              <div><span>Gift value</span><strong id="revealed-value"></strong></div>
+              <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+            </div>
+            <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
+            <p id="revealed-state" class="revealed-state"></p>
           </div>
-          <div class="bookfold-cover" aria-hidden="true">
-            <img src="/assets/images/brand/logo.svg" alt="" width="304" height="76">
-            <span class="bookfold-cover-caption">A GIFT, JUST FOR YOU</span>
-            <span class="bookfold-cover-rule"></span>
-            <span class="bookfold-cover-subtitle">Thoughtfully given. Freely chosen.</span>
-          </div>
-        </div>
+        </article>
       </div>
       <section id="revealed-media-messages" class="revealed-media-messages" hidden aria-labelledby="revealed-media-title">
         <div class="revealed-media-heading">
