@@ -101,6 +101,7 @@ export async function validatePhysicalCardProductionExport(
       fail("A valid " + label + " is required.");
     }
   }
+  const sourceHashes = attestation.source_artwork_sha256.map((value) => value.toLowerCase());
   return {
     pdfSha256: actualHash,
     revisionSha256: expected.revisionSha256,
@@ -116,7 +117,7 @@ export async function validatePhysicalCardProductionExport(
     bleedMm: 3,
     trimWidthMm: expected.trimWidthMm,
     trimHeightMm: expected.trimHeightMm,
-    sourceArtworkSha256: attestation.source_artwork_sha256.map((value) => value.toLowerCase()) as [string, string, string],
+    sourceArtworkSha256: [sourceHashes[0], sourceHashes[1], sourceHashes[2]],
     converterName: attestation.converter_name.trim(),
     converterVersion: attestation.converter_version.trim(),
     pdfBytes: pdf.byteLength,
