@@ -62,19 +62,25 @@ Deno.test("feature pages load route-specific styles rather than unrelated featur
   assertExcludes(admin, 'href="/css/gift-reveal.css"', "reveal styles on admin");
 });
 
-Deno.test("recipient gift reveal presents a book-fold card only after successful reveal and respects reduced motion", async () => {
+Deno.test("recipient reveal opens the envelope and lifts one 5:7 portrait card only after successful verification", async () => {
   const [html, script, styles] = await Promise.all([
     read("../recipient/reveal.html"),
     read("../js/gift-reveal.js"),
     read("../css/gift-reveal.css"),
   ]);
-  assertIncludes(html, 'id="bookfold-open-card"', "book-fold gift card presentation");
-  assertIncludes(html, 'id="revealed-message"', "sender message inside the opened card");
-  assertIncludes(html, 'id="revealed-remaining"', "remaining gift value inside the opened card");
+  assertIncludes(html, 'id="portrait-gift-card"', "single portrait greeting card");
+  assertIncludes(html, 'class="portrait-card-scene"', "full-size card destination");
+  assertIncludes(html, 'id="revealed-message"', "sender message on the card");
+  assertIncludes(html, 'id="revealed-remaining"', "remaining gift value on the card");
   assertIncludes(script, 'giftPanel.hidden = false;', "revealed content visibility after server verification");
-  assertIncludes(script, 'bookfoldCard.classList.add("is-open")', "book-fold opening after successful reveal");
-  assertIncludes(styles, '@media (prefers-reduced-motion: reduce)', "reduced-motion fallback");
-  assertIncludes(styles, '.bookfold-open-card.is-open .bookfold-cover', "book-fold cover opening transition");
+  assertIncludes(script, 'portraitCard.classList.add("is-emerging")', "real card emerges from the envelope");
+  assertIncludes(script, 'portraitScene.append(portraitCard)', "the same card node moves into the reading scene");
+  assertIncludes(script, 'event.animationName === "rewario-envelope-exit"', "card follows the envelope-opening sequence");
+  assertIncludes(styles, "@media(prefers-reduced-motion:reduce)", "reduced-motion fallback");
+  assertIncludes(styles, "@keyframes rewario-card-emerge", "card emergence animation");
+  assertIncludes(styles, "aspect-ratio:5/7", "approved portrait card proportions");
+  assertExcludes(html, "bookfold-open-card", "no landscape book-fold card");
+  assertExcludes(script, "bookfoldCard", "no legacy book-fold reveal logic");
 });
 
 
@@ -172,7 +178,7 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
   assertExcludes(envelopeArtwork, "rotate(45)", "envelope seal has no flower rosette");
   assertIncludes(svg, "fill=\"url(#green)\"", "emerald detail retained in the seal mark");
   assertIncludes(svg, "REWARIO", "Rewario envelope wordmark");
-  assertIncludes(styles, ".reveal-envelope-art", "responsive envelope styling");
+  assertIncludes(styles, ".animated-envelope", "responsive opening-envelope styling");
 });
 
 
