@@ -91,12 +91,23 @@ DECLARE v_limit INTEGER := GREATEST(1,LEAST(COALESCE(p_limit,5),10));
 BEGIN
   -- An expired lease at the attempt ceiling is not silently refunded:
   -- the provider outcome may be unknown, so it is isolated for staff review.
-  UPDATE public.reward_redemption_fulfilment_jobs
-     SET job_status='manual_review', claim_token=NULL, lease_expires_at=NULL,
-         last_error_code='FULFILMENT_ATTEMPTS_EXHAUSTED', updated_at=pg_catalog.clock_timestamp()
-   WHERE attempt_count >= 8
-     AND ((job_status IN ('queued','retry_wait') AND available_at <= pg_catalog.clock_timestamp())
-       OR (job_status='processing' AND lease_expires_at <= pg_catalog.clock_timestamp()));
+  WITH exhausted AS (
+    UPDATE public.reward_redemption_fulfilment_jobs
+       SET job_status='manual_review', claim_token=NULL, lease_expires_at=NULL,
+           last_error_code='FULFILMENT_ATTEMPTS_EXHAUSTED', updated_at=pg_catalog.clock_timestamp()
+     WHERE attempt_count >= 8
+       AND ((job_status IN ('queued','retry_wait') AND available_at <= pg_catalog.clock_timestamp())
+         OR (job_status='processing' AND lease_expires_at <= pg_catalog.clock_timestamp()))
+     RETURNING redemption_id
+  ), reset_redemptions AS (
+    UPDATE public.reward_redemptions r
+       SET redemption_status='approved', updated_at=pg_catalog.clock_timestamp()
+      FROM exhausted e WHERE r.id=e.redemption_id AND r.redemption_status='processing'
+     RETURNING r.id
+  )
+  INSERT INTO public.reward_redemption_events(redemption_id,event_type,event_data)
+  SELECT id,'manual_review',pg_catalog.jsonb_build_object('reason','fulfilment_attempts_exhausted')
+    FROM reset_redemptions;
 
   RETURN QUERY
   WITH candidates AS (
@@ -138,7 +149,7 @@ DECLARE
   v_error TEXT;
   v_next_at TIMESTAMPTZ;
 BEGIN
-  IF p_job_id IS NULL OR p_claim_token IS NULL
+  IF p_job_id IS NULL OR p_claim_token IS NULL OR p_outcome IS NULL
      OR p_outcome NOT IN ('fulfilled','retry','failed','manual_review') THEN
     RAISE EXCEPTION 'Invalid Rewards fulfilment completion request';
   END IF;
@@ -235,7 +246,7 @@ DECLARE
   v_result JSONB;
   v_error TEXT;
 BEGIN
-  IF p_job_id IS NULL OR p_actor_user_id IS NULL OR p_resolution NOT IN ('retry','cancel') THEN
+  IF p_job_id IS NULL OR p_actor_user_id IS NULL OR p_resolution IS NULL OR p_resolution NOT IN ('retry','cancel') THEN
     RAISE EXCEPTION 'Invalid Rewards fulfilment review resolution';
   END IF;
   v_error := NULLIF(pg_catalog.upper(pg_catalog.btrim(p_error_code)),'');
