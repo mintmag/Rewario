@@ -20,14 +20,36 @@
   <main class="container account-services-main">
     <p class="eyebrow">REWARIO REWARDS</p>
     <h1>Your activity should count.</h1>
-    <p class="account-services-intro">Earn points through eligible Rewario activity. Points are a loyalty unit, not cash, wallet credit or gift redemption value.</p>
+    <p class="account-services-intro">Earn points through eligible Rewario activity. Points are a loyalty unit, not cash, wallet credit or gift redemption value. Your points do not expire or automatically decay.</p>
     <div id="rewards-status" class="account-service-notice" role="status" aria-live="polite">Checking your rewards account…</div>
     <section class="account-service-grid">
-      <article class="account-service-card"><p class="eyebrow">AVAILABLE POINTS</p><h2>Rewards balance</h2><p class="account-value-unavailable">Your points balance will appear here</p><p>Your eligible Rewario Rewards points will appear here when the programme is available.</p></article>
-      <article class="account-service-card"><p class="eyebrow">REWARDS PRINCIPLE</p><h2>Points that retain their value</h2><p>Your points are yours to keep. Any special offer conditions will always be explained before you take part.</p></article>
+      <article class="account-service-card">
+        <p class="eyebrow">AVAILABLE POINTS</p>
+        <h2>Rewards balance</h2>
+        <p id="rewards-balance" class="account-value-unavailable">Loading points…</p>
+        <p id="rewards-account-state">Your available Rewario Rewards points.</p>
+      </article>
+      <article class="account-service-card">
+        <p class="eyebrow">LIFETIME ACTIVITY</p>
+        <h2>Your points journey</h2>
+        <p>Earned: <strong id="rewards-earned">—</strong></p>
+        <p>Redeemed: <strong id="rewards-redeemed">—</strong></p>
+        <p>Points remain yours; they are not reduced by time.</p>
+      </article>
     </section>
-    <section class="account-service-card account-service-history"><h2>Points activity</h2><p>You will be able to review points earned and redeemed in your activity history. Points are not cash and cannot be treated as naira.</p></section>
-    <section class="account-service-card"><h2>Use your points</h2><p>Rewards and points redemption are coming soon.</p><button class="button button-secondary" type="button" disabled>Coming soon</button></section>
+    <section class="account-service-card account-service-history">
+      <h2>Points activity</h2>
+      <p>Review points earned and redeemed. Points are not cash and cannot be treated as naira.</p>
+      <ul id="rewards-activity" class="wallet-transaction-list" aria-live="polite">
+        <li>Loading your rewards activity…</li>
+      </ul>
+      <button id="rewards-load-more" class="button button-secondary" type="button" hidden>Load more</button>
+    </section>
+    <section class="account-service-card">
+      <h2>Use your points</h2>
+      <p>Rewards redemption will be enabled after eligible catalogue items, fulfilment and reversal controls are ready.</p>
+      <button class="button button-secondary" type="button" disabled aria-disabled="true">Redemption coming soon</button>
+    </section>
   </main>
   <script type="module" src="/js/pwa.js"></script>
 </body>
