@@ -1,10 +1,16 @@
 # Stage 9.5.230 — Internal Production Approval and Print Release Gates
 
-## Scope
-The next stage must implement independent staff review after sender approval. It must verify the exact latest proof digest, print specification readiness, active print stock, approved artwork version, paid order and sender approval. It must require a separate authorised reviewer and append-only audit event. Maker-checker separation must prevent the sender, proof generator or same operator from silently self-approving production.
+## Implemented
+- Added independent internal production approval after sender approval.
+- Dedicated `approve_physical_card_production` permission is granted to Super Admin and Fulfilment Manager roles; delegated global permission is supported.
+- The approval RPC rechecks permission inside the database, locks the order/job/revision and checks paid order, physical card inclusion, sender ownership, sender approval, exact latest revision number and SHA-256 digest.
+- Requires active print option, non-paused stock, active production-ready specification, matching option/specification and current availability window.
+- The sender cannot approve their own production job.
+- Approval or rejection is append-only audited and stored separately from sender review.
+- Approval changes the job to `approved`; it does not queue, print or dispatch it.
 
-## Required controls
-- No production release until sender approval and independent internal approval both bind to the same revision digest.
-- A revision request, new proof, changed print spec, changed stock availability, cancelled/refunded order or stale digest invalidates release eligibility.
-- Print dispatch must be a separate later stage with an explicit production-ready file; the SVG review sheet is never a printer production file.
-- Keep physical card artwork at its canonical 5:7 proportions and preserve the recipient reveal sequence: the actual card emerges from inside the opened envelope before moving into the reading scene.
+## Release boundary
+The review SVG remains a review artefact, not a print-production file. Stage 9.5.231 must create a separate production-artwork pipeline and enforce approved content hash before any queue/dispatch. The canonical 5:7 card ratio and real recipient card-emergence sequence remain unchanged.
+
+## Deployment
+Migration 100 and the Edge Function are code-only. Hosted migration/deployment and Deno/database tests remain outstanding.
