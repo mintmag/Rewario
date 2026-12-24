@@ -28,6 +28,19 @@ try {
       }
     });
 
+    // The closed state must contain only the envelope. The card remains behind
+    // the envelope body until the flap has begun opening.
+    await page.waitForTimeout(100);
+    const closed = await page.evaluate(() => ({
+      cardZ: getComputedStyle(document.querySelector(".landing-envelope__card")).zIndex,
+      backZ: getComputedStyle(document.querySelector(".landing-envelope__back")).zIndex,
+      flapZ: getComputedStyle(document.querySelector(".landing-envelope__flap")).zIndex,
+    }));
+    assert.equal(closed.cardZ, "0", `${viewport.name}: closed card must remain behind the envelope`);
+    assert.equal(closed.backZ, "1", `${viewport.name}: envelope body must conceal the card`);
+    assert.equal(closed.flapZ, "6", `${viewport.name}: closed flap must be the top envelope layer`);
+    await page.screenshot({ path: `artifacts/landing-reveal/${viewport.name}-closed-envelope.png`, fullPage: true });
+
     // At 38% the envelope is open, the seal is released, and the card must
     // have physically cleared the envelope before its own cover starts opening.
     await page.waitForTimeout(1550);
@@ -78,13 +91,16 @@ try {
     const card = document.querySelector(".landing-envelope__card").getBoundingClientRect();
     return {
       animation: getComputedStyle(document.querySelector(".landing-envelope__card")).animationName,
+      cardZ: getComputedStyle(document.querySelector(".landing-envelope__card")).zIndex,
+      backZ: getComputedStyle(document.querySelector(".landing-envelope__back")).zIndex,
       gap: envelope.top - card.bottom,
       coverTransform: getComputedStyle(document.querySelector(".landing-card-cover")).transform,
     };
   });
   assert.equal(reducedState.animation, "none", "reduced-motion users should not receive looping animation");
-  assert.ok(reducedState.gap > 12, "reduced-motion users should still see the card outside the envelope");
-  assert.notEqual(reducedState.coverTransform, "none", "reduced-motion users should see the card already open");
+  assert.equal(reducedState.cardZ, "0", "reduced-motion users should see a closed envelope with card concealed");
+  assert.equal(reducedState.backZ, "1", "envelope body must cover the card for reduced-motion users");
+  assert.equal(reducedState.coverTransform, "none", "reduced-motion users should see the closed envelope, not a revealed card");
   await reducedPage.screenshot({ path: "artifacts/landing-reveal/mobile-reduced-motion.png", fullPage: true });
   await reduced.close();
 } catch (error) {
