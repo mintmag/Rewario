@@ -52,3 +52,37 @@ Deno.test("PWA manifest declares the Nigeria-first locale", async () => {
     throw new Error("Manifest must retain the public root as its install scope.");
   }
 });
+
+Deno.test("public sitemap is valid, canonical and excludes private or guest routes", async () => {
+  const sitemap = await read("../../sitemap.xml");
+  const homepage = await read("../../index.html");
+  const robots = await read("../../robots.txt");
+  const canonical = homepage.match(/<link rel="canonical" href="([^"]+)">/i)?.[1];
+  if (canonical !== "https://rewario.vercel.app/") {
+    throw new Error("Homepage canonical URL must match the verified Rewario Vercel domain.");
+  }
+  if (!sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') ||
+      !sitemap.includes(`<loc>${canonical}</loc>`) ||
+      !sitemap.includes("<lastmod>2026-12-24</lastmod>")) {
+    throw new Error("Sitemap must use the protocol namespace and publish the canonical homepage.");
+  }
+  if (/\/(auth|customer|admin|recipient|supplier-portal|merchant-portal)\//i.test(sitemap)) {
+    throw new Error("Private, account, and guest-reveal routes must not be listed in the sitemap.");
+  }
+  if (!robots.includes("Sitemap: https://rewario.vercel.app/sitemap.xml")) {
+    throw new Error("robots.txt must advertise the public sitemap.");
+  }
+});
+
+Deno.test("homepage has consistent social-sharing metadata", async () => {
+  const html = await read("../../index.html");
+  for (const token of [
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="Rewario">',
+    '<meta property="og:title" content="Rewario — Make Every Gift Personal">',
+    '<meta property="og:url" content="https://rewario.vercel.app/">',
+    '<meta name="twitter:card" content="summary">',
+  ]) {
+    if (!html.includes(token)) throw new Error(`Missing social metadata: ${token}`);
+  }
+});
