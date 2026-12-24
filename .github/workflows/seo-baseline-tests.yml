@@ -5,7 +5,6 @@ on:
     paths:
       - "index.html"
       - "robots.txt"
-      - "sitemap.xml"
       - "manifest.json"
       - "recipient/**"
       - "auth/**"
