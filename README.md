@@ -384,3 +384,8 @@ Added a staff-only final pre-print eligibility check. The database transaction r
 ## Stage 9.5.236 — SEO metadata and public-domain indexing boundary
 
 Added consistent Open Graph and Twitter summary metadata, retained Nigeria-first PWA locale and page-level noindex safeguards, and expanded crawler exclusions for private customer, admin, supplier and merchant portals. The obsolete one-byte sitemap placeholder was removed. A canonical URL, `og:url` and sitemap are deliberately deferred because the linked Vercel project currently protects its Vercel-hosted domains with SSO and has no public custom domain. Publishing those URLs before a public domain is configured would be misleading. See [Stage 9.5.236](docs/STAGE-9.5.236-SEO-METADATA-AND-PUBLIC-DOMAIN-INDEXING-BOUNDARY.md).
+
+
+## Stage 9.5.237 — Former placeholder inventory regression guard
+
+A fresh repository-tree audit confirmed that all 34 non-marker files from the earlier empty-file inventory now contain implementation source: seven stylesheets, fifteen frontend service modules and twelve Edge Function entrypoints. The obsolete one-byte sitemap marker was removed. A shared Deno regression test now guards those paths against empty-file regressions. This is a structural safeguard, not a declaration that every provider-backed or intentionally deferred feature is production-ready. Deferred features continue to return explicit unavailable responses until their contracts and providers are approved. See [Stage 9.5.237](docs/STAGE-9.5.237-FORMER-PLACEHOLDER-INVENTORY-REGRESSION-GUARD.md).
