@@ -85,3 +85,26 @@ td,th{padding:.85rem 1rem;border-bottom:1px solid #E8DED2;text-align:left}
 @media(max-width:800px){.hero-art--reveal{min-height:300px}.landing-gift-orbit{width:min(96vw,440px)}}
 @media(max-width:520px){.hero-art--reveal{min-height:240px}.landing-gift-orbit{width:100%}.landing-reveal-caption{font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){.landing-envelope-art,.gift-spark{animation:none!important}.landing-envelope-art{transform:none}}
+
+
+/* Compact landing gift: contained envelope, visible spring and celebratory splash. */
+.hero-art--reveal{min-height:390px;gap:.65rem;overflow:visible}
+.landing-gift-orbit{position:relative;isolation:isolate;width:min(100%,390px);max-width:100%;aspect-ratio:4/3;margin-inline:auto;display:grid;place-items:center;overflow:visible;background:transparent}
+.landing-gift-orbit::before{content:"";position:absolute;z-index:0;inset:12% 8%;border-radius:50%;background:radial-gradient(ellipse,rgba(212,175,104,.26) 0%,rgba(212,175,104,.12) 42%,transparent 72%);animation:gift-glow-pulse 2.8s ease-in-out infinite}
+.landing-gift-orbit::after{content:"";position:absolute;z-index:0;width:62%;height:62%;left:19%;top:20%;border:1px solid rgba(184,134,53,.52);border-radius:50%;opacity:0;transform:scale(.48);animation:gift-splash-ring 2.8s ease-out infinite}
+.landing-envelope-art{position:relative;z-index:1;display:block;width:100%;max-width:390px;height:auto;max-height:none;object-fit:contain;filter:drop-shadow(0 15px 17px rgba(62,9,24,.22));transform-origin:50% 76%;animation:landing-gift-bounce 2.8s cubic-bezier(.28,.78,.32,1) infinite}
+.gift-spark{position:absolute;z-index:2;color:#b88635;text-shadow:0 2px 10px rgba(185,139,62,.28);font-family:Georgia,serif;font-weight:700;line-height:1;pointer-events:none;animation:gift-spark-float 2.8s ease-in-out infinite}
+.gift-spark--one{top:12%;left:12%;font-size:clamp(1.25rem,2.4vw,1.8rem);animation-delay:.05s}
+.gift-spark--two{top:21%;right:9%;font-size:clamp(1.5rem,3vw,2.1rem);animation-delay:.35s}
+.gift-spark--three{bottom:17%;left:7%;font-size:clamp(1.1rem,2vw,1.5rem);animation-delay:.65s}
+.gift-spark--four{bottom:19%;right:9%;font-size:clamp(1.2rem,2.3vw,1.7rem);animation-delay:.95s}
+.gift-spark--five{top:4%;left:47%;font-size:1.05rem;animation-delay:.5s}
+.gift-spark--six{bottom:7%;right:43%;font-size:1.1rem;animation-delay:1.2s}
+.landing-reveal-caption{margin:0;color:#806d57;font:italic .92rem Georgia,serif;letter-spacing:.04em;text-align:center}
+@keyframes landing-gift-bounce{0%,100%{transform:translate3d(0,0,0) rotate(0) scale(1)}10%{transform:translate3d(0,-22px,0) rotate(-1.1deg) scale(1.015)}20%{transform:translate3d(0,2px,0) rotate(.5deg) scale(.975,1.025)}29%{transform:translate3d(0,-9px,0) rotate(-.25deg) scale(1.006)}39%,76%{transform:translate3d(0,0,0) rotate(0) scale(1)}}
+@keyframes gift-spark-float{0%,100%{opacity:.22;transform:translate3d(0,8px,0) scale(.72) rotate(-12deg)}30%,62%{opacity:1;transform:translate3d(0,-12px,0) scale(1.18) rotate(12deg)}}
+@keyframes gift-splash-ring{0%{opacity:0;transform:scale(.48)}13%{opacity:.7}65%,100%{opacity:0;transform:scale(1.48)}}
+@keyframes gift-glow-pulse{0%,100%{opacity:.45;transform:scale(.94)}18%,42%{opacity:1;transform:scale(1.06)}}
+@media(max-width:800px){.hero-art--reveal{min-height:310px}.landing-gift-orbit{width:min(88vw,330px)}.landing-envelope-art{max-width:330px}}
+@media(max-width:520px){.hero-art--reveal{min-height:260px}.landing-gift-orbit{width:min(82vw,280px)}.landing-envelope-art{max-width:280px}.landing-reveal-caption{font-size:.82rem}}
+@media(prefers-reduced-motion:reduce){.landing-envelope-art,.gift-spark,.landing-gift-orbit::before,.landing-gift-orbit::after{animation:none!important}.landing-envelope-art{transform:none}.landing-gift-orbit::after{display:none}}
