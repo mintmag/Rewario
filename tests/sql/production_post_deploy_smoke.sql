@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 105 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 106 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -135,4 +135,9 @@ SELECT
     AND NOT has_table_privilege('service_role','public.recipient_portrait_access_events','DELETE') AS recipient_portrait_access_audit_private_ok,
   NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
     AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
-    AS vtu_transaction_private_ok;
+    AS vtu_transaction_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_catalogue_items'::regclass)
+    AND NOT has_table_privilege('anon','public.reward_catalogue_items','SELECT')
+    AND NOT has_table_privilege('authenticated','public.reward_catalogue_items','SELECT')
+    AND has_table_privilege('service_role','public.reward_catalogue_items','SELECT')
+    AS reward_catalogue_private_ok;
