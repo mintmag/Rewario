@@ -3,7 +3,119 @@ name: Rewario Full Supabase Migration Bootstrap
 on:
   pull_request:
     paths:
+name: Rewario Full Supabase Migration Bootstrap
+
+on:
+  pull_request:
+    paths:
       - "supabase/migrations/**"
+      - "tests/sql/101_physical_card_production_artifact_smoke.sql"
+      - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
+      - "supabase/migrations/080_audited_staff_support_actions.sql"
+      - "tests/sql/080_audited_staff_support_actions_smoke.sql"
+      - "tests/sql/081_audited_support_team_assignment_smoke.sql"
+      - "tests/sql/082_rule_driven_support_escalation_smoke.sql"
+      - "tests/sql/083_support_sla_policy_and_ticket_deadlines_smoke.sql"
+      - "tests/sql/084_support_sla_policy_admin_smoke.sql"
+      - "tests/sql/085_support_sla_breach_sweep_smoke.sql"
+      - "tests/sql/086_scheduled_support_sla_monitor_smoke.sql"
+      - "tests/sql/087_regional_business_hours_sla_clock_smoke.sql"
+      - "tests/sql/088_support_sla_clock_mode_admin_smoke.sql"
+      - "tests/sql/089_support_sla_customer_wait_pause_resume_smoke.sql"
+      - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
+      - "tests/sql/091_support_sla_warning_thresholds_smoke.sql"
+      - "tests/sql/092_support_sla_performance_reporting_smoke.sql"
+      - "tests/sql/093_physical_card_print_option_availability_smoke.sql"
+      - "tests/sql/094_audited_partner_service_availability_smoke.sql"
+      - "tests/admin/admin-partner-service-availability-regression.test.ts"
+      - "tests/admin/physical-card-catalogue-availability-regression.test.ts"
+      - "admin/physical-cards.js"
+      - "supabase/functions/admin-physical-card-catalogue/**"
+      - "supabase/functions/list-physical-card-catalogue/**"
+      - "tests/admin/support-sla-performance-report-regression.test.ts"
+      - "supabase/functions/admin-support-sla-report/**"
+      - "admin/support/**"
+      - "tests/admin/support-sla-warning-thresholds-regression.test.ts"
+      - "admin/support/**"
+      - "supabase/functions/admin-support-sla/**"
+      - "docs/STAGE-9.5.197-SUPPORT-SLA-WARNING-THRESHOLDS.md"
+      - "docs/STAGE-9.5.198-SUPPORT-SLA-PERFORMANCE-REPORTING.md"
+      - "tests/admin/support-sla-breach-notifications-regression.test.ts"
+      - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
+      - "tests/admin/support-sla-customer-wait-pause-regression.test.ts"
+      - "docs/STAGE-9.5.195-SUPPORT-SLA-CUSTOMER-WAIT-PAUSE-RESUME.md"
+      - "docs/STAGE-9.5.194-SUPPORT-SLA-CLOCK-MODE-ADMIN.md"
+      - "tests/admin/support-sla-clock-mode-ui-regression.test.ts"
+      - "docs/STAGE-9.5.193-REGIONAL-BUSINESS-HOURS-SLA-CLOCK.md"
+      - "supabase/migrations/086_scheduled_support_sla_monitor.sql"
+      - "tests/admin/support-sla-scheduler-regression.test.ts"
+      - "supabase/functions/support-sla-scheduler/index.ts"
+      - "docs/STAGE-9.5.192-SCHEDULED-SUPPORT-SLA-MONITOR.md"
+      - "tests/admin/support-sla-breach-sweep-regression.test.ts"
+      - "tests/admin/support-sla-admin-regression.test.ts"
+      - "tests/admin/support-sla-endpoint-regression.test.ts"
+      - "supabase/config.toml"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
+      - "tests/admin/support-sla-breach-notifications-regression.test.ts"
+      - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
+      - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
+      - "tests/sql/payment_event_claim_fencing.sh"
+      - "tests/sql/payment_event_retry_exhaustion.sh"
+      - "tests/sql/payment_checkout_initialization_fencing.sh"
+      - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
+      - "tests/sql/053_service_launch_configuration_smoke.sql"
+      - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql"
+      - "tests/sql/062_marketplace_merchant_onboarding_smoke.sql"
+      - "supabase/migrations/062_marketplace_merchant_onboarding_cases.sql"
+      - "tests/sql/063_marketplace_merchant_evidence_upload_review_smoke.sql"
+      - "supabase/migrations/063_marketplace_merchant_evidence_upload_review.sql"
+      - "tests/sql/064_marketplace_merchant_verification_maker_checker_smoke.sql"
+      - "supabase/migrations/064_marketplace_merchant_verification_maker_checker.sql"
+      - "tests/sql/065_marketplace_merchant_agreement_lifecycle_smoke.sql"
+      - "supabase/migrations/065_marketplace_merchant_agreement_lifecycle.sql"
+      - "tests/sql/066_marketplace_merchant_store_and_listing_governance_smoke.sql"
+      - "supabase/migrations/066_marketplace_merchant_store_and_listing_governance.sql"
+      - "supabase/migrations/067_marketplace_merchant_portal_memberships.sql"
+      - "supabase/migrations/068_marketplace_merchant_self_service_submissions.sql"
+      - "supabase/migrations/069_supplier_onboarding_governance_foundation.sql"
+      - "supabase/migrations/071_supplier_verification_maker_checker.sql"
+      - "supabase/migrations/072_supplier_agreement_lifecycle.sql"
+      - "tests/sql/072_supplier_agreement_lifecycle_smoke.sql"
+      - "supabase/migrations/073_supplier_portal_memberships.sql"
+      - "supabase/migrations/074_service_media_recipient_verification.sql"
+      - "tests/sql/074_service_media_recipient_verification_smoke.sql"
+      - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
+      - "tests/sql/076_pricing_rule_version_history_smoke.sql"
+      - "tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql"
+      - "tests/sql/073_supplier_portal_memberships_smoke.sql"
+      - "supabase/migrations/074_service_media_recipient_verification.sql"
+      - "tests/sql/074_service_media_recipient_verification_smoke.sql"
+      - "tests/sql/069_supplier_onboarding_governance_smoke.sql"
+      - "tests/sql/071_supplier_verification_maker_checker_smoke.sql"
+      - "tests/sql/072_supplier_agreement_lifecycle_smoke.sql"
+      - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
+      - "tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql"
+      - "tests/sql/public_default_privileges_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
+      - ".github/workflows/full-supabase-bootstrap.yml"
+  push:
+    branches:
+      - "**"
+    paths:
+name: Rewario Full Supabase Migration Bootstrap
+
+on:
+  pull_request:
+    paths:
+name: Rewario Full Supabase Migration Bootstrap
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "tests/sql/101_physical_card_production_artifact_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
@@ -99,6 +211,7 @@ on:
       - "**"
     paths:
       - "supabase/migrations/**"
+      - "tests/sql/101_physical_card_production_artifact_smoke.sql"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
@@ -321,6 +434,9 @@ jobs:
 
       - name: Verify payment gateway registry, route switching and audit security
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/098_payment_gateway_management_smoke.sql
+
+      - name: Verify private production PDF registry, approved revision binding and CMYK attestation gates
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/101_physical_card_production_artifact_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
