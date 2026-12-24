@@ -364,3 +364,8 @@ Added a source-artwork QA gate for the canonical front, inside and back card fac
 ## Stage 9.5.232 — Production PDF Export Validation
 
 Added a secret-protected trusted-converter callback and private production PDF registry. Registration requires a three-face front/inside/back PDF attestation with CMYK output, a named SHA-256 ICC profile, output intent, embedded fonts, vector artwork, 300 DPI, 3 mm bleed, exact configured trim dimensions and source-artwork digests. The PDF byte digest is checked and the artifact is bound transactionally to the exact latest sender-approved and internally approved revision. The file remains private; no printer queue or dispatch is enabled. Migration 101 and the callback remain code-only pending controlled deployment. See [Stage 9.5.232](docs/STAGE-9.5.232-PRODUCTION-PDF-EXPORT-VALIDATION.md).
+
+
+## Stage 9.5.233 — Private Production Artifact Inspection and Staff Access Audit
+
+Added read-only staff inspection of private physical-card production PDF metadata. The endpoint verifies the authenticated staff account and a dedicated permission; the database independently rechecks access and records each inspection. Storage paths, converter attestations, signed URLs and PDF bytes are never exposed. No download or printer dispatch is enabled. See `docs/STAGE-9.5.233-PRODUCTION-ARTIFACT-INSPECTION-AND-STAFF-ACCESS-AUDIT.md`.
