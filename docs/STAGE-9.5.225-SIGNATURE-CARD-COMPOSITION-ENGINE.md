@@ -6,7 +6,7 @@
 - Keeps the exact 600 × 840 (5:7) portrait canvas and selects the approved front, inside or back artwork.
 - Composes bounded sender/recipient names, gift-value labels and sender messages without changing the artwork's aspect ratio.
 - Preserves message line breaks and wraps long text into readable lines.
-- XML-escapes all user-controlled text and rejects control characters and overlong fields.
+- XML-escapes all user-controlled text and rejects control characters, overlong fields and messages that cannot fit legibly on one card panel; content is never silently clipped.
 - Optional portrait composition accepts only a bounded WebP data URI. The caller must obtain the image through the separate private, audited portrait-access flow; this module does not fetch private storage or grant access.
 - Supports framed, circular and editorial portrait presentation contracts. The output remains a single portrait card, never a landscape spread or book-fold.
 
