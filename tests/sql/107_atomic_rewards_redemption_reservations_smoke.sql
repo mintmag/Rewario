@@ -17,7 +17,9 @@ BEGIN
      OR has_table_privilege('anon','public.reward_redemption_events','INSERT')
      OR has_table_privilege('authenticated','public.reward_redemption_events','INSERT')
      OR NOT has_table_privilege('service_role','public.reward_redemption_reservations','SELECT')
-     OR NOT has_table_privilege('service_role','public.reward_redemption_events','INSERT') THEN
+     OR NOT has_table_privilege('service_role','public.reward_redemption_events','INSERT')
+     OR has_table_privilege('service_role','public.reward_redemption_events','UPDATE')
+     OR has_table_privilege('service_role','public.reward_redemption_events','DELETE') THEN
     RAISE EXCEPTION 'Rewards reservation tables have unsafe client or service privileges.';
   END IF;
 
