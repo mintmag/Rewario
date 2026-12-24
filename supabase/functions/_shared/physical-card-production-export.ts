@@ -64,7 +64,9 @@ export async function validatePhysicalCardProductionExport(
   if (!tail.endsWith("%%EOF")) fail("The PDF end marker is missing or incomplete.");
   if (!attestation || typeof attestation !== "object" || Array.isArray(attestation)) fail("A trusted converter attestation is required.");
   if (!HASH.test(attestation.pdf_sha256 ?? "")) fail("The converter PDF digest is invalid.");
-  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const stablePdfBytes = new Uint8Array(pdf.byteLength);
+  stablePdfBytes.set(pdf);
+  const digest = await crypto.subtle.digest("SHA-256", stablePdfBytes.buffer);
   const actualHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   if (actualHash !== attestation.pdf_sha256.toLowerCase()) fail("The converter digest does not match the uploaded PDF bytes.");
   if (!HASH.test(expected?.revisionSha256 ?? "") || attestation.approved_revision_sha256 !== expected.revisionSha256) {
