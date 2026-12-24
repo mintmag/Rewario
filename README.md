@@ -359,3 +359,8 @@ Added independent production review after sender proof approval. The database re
 ## Stage 9.5.231 — Canonical Signature Artwork Preflight
 
 Added a source-artwork QA gate for the canonical front, inside and back card faces. It enforces the exact 600 × 840 (5:7) portrait artboard, rejects active or unapproved external SVG resources, reports the trusted back-logo dependency, and generates deterministic artwork digests. A pass remains review-only; it does not create print-ready PDF/CMYK output or authorise production release. The actual card-emergence reveal sequence is unchanged. See [Stage 9.5.231](docs/STAGE-9.5.231-CANONICAL-SIGNATURE-ARTWORK-PREFLIGHT.md).
+
+
+## Stage 9.5.232 — Production PDF Export Validation
+
+Added a secret-protected trusted-converter callback and private production PDF registry. Registration requires a three-face front/inside/back PDF attestation with CMYK output, a named SHA-256 ICC profile, output intent, embedded fonts, vector artwork, 300 DPI, 3 mm bleed, exact configured trim dimensions and source-artwork digests. The PDF byte digest is checked and the artifact is bound transactionally to the exact latest sender-approved and internally approved revision. The file remains private; no printer queue or dispatch is enabled. Migration 101 and the callback remain code-only pending controlled deployment. See [Stage 9.5.232](docs/STAGE-9.5.232-PRODUCTION-PDF-EXPORT-VALIDATION.md).
