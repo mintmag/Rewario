@@ -142,6 +142,8 @@ SELECT
     AND NOT has_table_privilege('authenticated','public.reward_redemption_reservations','SELECT')
     AND NOT has_table_privilege('anon','public.reward_redemption_events','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_redemption_events','SELECT')
+    AND NOT has_table_privilege('service_role','public.reward_redemption_events','UPDATE')
+    AND NOT has_table_privilege('service_role','public.reward_redemption_events','DELETE')
     AND has_function_privilege('service_role','public.reserve_reward_redemption_atomic(uuid,uuid,text)','EXECUTE')
     AND has_function_privilege('service_role','public.cancel_reward_redemption_atomic(uuid,uuid)','EXECUTE')
     AND NOT has_function_privilege('authenticated','public.reserve_reward_redemption_atomic(uuid,uuid,text)','EXECUTE')
