@@ -56,7 +56,7 @@ Deno.test("feature pages load route-specific styles rather than unrelated featur
   assertExcludes(dashboard, 'href="/css/gift-reveal.css"', "reveal styles on dashboard");
   assertIncludes(create, 'href="/css/gifts.css"', "gift creation styles");
   assertExcludes(create, 'href="/css/admin-redemptions.css"', "admin styles on gift creation");
-  assertIncludes(reveal, 'href="/css/gift-reveal.css"', "recipient reveal styles");
+  assertIncludes(reveal, 'href="/css/gift-reveal.css?v=', "recipient reveal styles");
   assertExcludes(reveal, 'href="/css/dashboard.css"', "dashboard styles on recipient reveal");
   assertIncludes(admin, 'href="/css/admin-redemptions.css"', "admin styles");
   assertExcludes(admin, 'href="/css/gift-reveal.css"', "reveal styles on admin");
