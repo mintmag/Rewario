@@ -19,3 +19,7 @@ The portrait access endpoint remains internal to a trusted renderer. Customer br
 The previous CI run exposed two validation defects: the portrait moderation SQL smoke test used a six-argument RPC signature although the migration defines seven arguments, and the sanitizer checksum passed a generic typed-array buffer to Web Crypto. Both were corrected in separate commits. Their rerun is in progress.
 
 No hosted Supabase migration was applied, no Edge Function was deployed, and no print provider was contacted.
+
+## Stage 9.5.223 correction
+
+The approved card family is a single 600 × 840 SVG artwork (5:7 portrait). The customer preview and recipient reveal use separate front/inside/back views in that same portrait geometry. Print trim must match the artwork ratio within the defined tolerance. The proof geometry rejects incompatible landscape/square trim ratios and exposes proportional placement that cannot stretch the artwork. Supplier-confirmed physical dimensions remain authoritative; no trim size is invented.
