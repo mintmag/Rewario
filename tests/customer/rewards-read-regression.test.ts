@@ -72,3 +72,29 @@ Deno.test("Rewards catalogue endpoint requires verified JWTs", async () => {
   const config = await source("supabase/config.toml");
   assertStringIncludes(config, "[functions.customer-rewards-catalogue]\nverify_jwt = true");
 });
+
+
+Deno.test("Rewards reservation RPCs are atomic, service-only and cancellation-safe", async () => {
+  const migration = await source("supabase/migrations/107_atomic_rewards_redemption_reservations.sql");
+  const smoke = await source("tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql");
+  const config = await source("supabase/config.toml");
+  const service = await source("js/services/rewards.service.js");
+  for (const required of [
+    "reserve_reward_redemption_atomic",
+    "cancel_reward_redemption_atomic",
+    "pg_advisory_xact_lock",
+    "FOR UPDATE",
+    "available_quantity = available_quantity - 1",
+    "reward-redemption-debit:",
+    "reward-redemption-refund:",
+    "reservation_status = 'released'",
+    "reward_redemption_events_append_only",
+    "per_user_limit",
+  ]) assertStringIncludes(migration, required);
+  assertStringIncludes(smoke, "has_function_privilege('authenticated'");
+  assertStringIncludes(smoke, "SECURITY DEFINER");
+  assertStringIncludes(service, "redemptionEnabled: false");
+  assertStringIncludes(service, "REWARDS_REDEMPTION_NOT_CONFIGURED");
+  assert(!config.includes("[functions.customer-create-reward-redemption]"));
+  assert(!config.includes("[functions.customer-cancel-reward-redemption]"));
+});
