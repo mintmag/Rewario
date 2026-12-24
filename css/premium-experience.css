@@ -69,28 +69,19 @@ td,th{padding:.85rem 1rem;border-bottom:1px solid #E8DED2;text-align:left}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 
 
-/* Landing-page signature reveal: the card must visibly clear the envelope before opening. */
+/* Landing page: use the supplied decorated Rewario envelope as a closed gift.
+   The hero is an invitation to gift, not a preview of the recipient opening. */
 .hero-art--reveal{display:grid;justify-items:center;align-content:center;gap:.9rem;min-height:430px}
-.landing-gift-orbit{width:min(100%,430px);aspect-ratio:1;border:1px solid rgba(160,123,65,.3);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fffdf8 0 35%,rgba(201,164,95,.16) 36% 64%,transparent 65%);overflow:visible}
-.landing-envelope{position:relative;width:78%;aspect-ratio:1.55/1;perspective:1100px;filter:drop-shadow(0 25px 30px rgba(62,9,24,.2));transform-style:preserve-3d;isolation:isolate}
-.landing-envelope__back{position:absolute;inset:0;z-index:1;border:1px solid #c59b5a;border-radius:12px;background:linear-gradient(145deg,#8b1734,#430918)}
-.landing-envelope__pocket{position:absolute;z-index:4;inset:25% 0 0;border-radius:0 0 12px 12px;background:linear-gradient(145deg,#75172f,#4a0a1d);clip-path:polygon(0 0,50% 66%,100% 0,100% 100%,0 100%);border:1px solid rgba(212,175,104,.7);pointer-events:none}
-.landing-envelope__flap{position:absolute;z-index:6;inset:0 0 26%;background:linear-gradient(155deg,#a32a46,#720d25 75%);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform-style:preserve-3d;backface-visibility:visible;animation:landing-flap-open 14s cubic-bezier(.2,.7,.2,1) infinite}
-.landing-envelope__seal{position:absolute;z-index:8;top:35%;left:50%;width:clamp(54px,10vw,76px);aspect-ratio:1;transform:translate(-50%,-50%);animation:landing-seal-release 14s ease infinite}
-.landing-envelope__seal img{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 7px rgba(0,0,0,.25))}
-.landing-envelope__card{position:absolute;z-index:0;left:10%;right:10%;top:9%;height:83%;transform:translate3d(0,0,0);transform-style:preserve-3d;animation:landing-card-rise 14s cubic-bezier(.18,.72,.25,1) infinite;will-change:transform}
-.landing-card-cover,.landing-card-inside{position:absolute;inset:0;border:1px solid #d3b77f;border-radius:8px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem}
-.landing-card-cover{z-index:2;background:linear-gradient(145deg,#fffaf0,#ead9bd);color:#6a1028;transform-origin:left center;animation:landing-cover-open 14s ease-in-out infinite;will-change:transform}
-.landing-card-monogram{font:500 clamp(2.5rem,6vw,4rem) Georgia,serif;color:#8b1734;text-shadow:1px 1px #d4af68}
-.landing-card-cover small,.landing-card-inside small{font-size:.55rem;letter-spacing:.18em}
-.landing-card-inside{gap:.7rem;background:linear-gradient(135deg,#fffdf8,#f1e5d2);color:#4b2630}
-.landing-card-kicker{font-size:.55rem;letter-spacing:.17em;color:#9a7742}
-.landing-card-inside strong{max-width:220px;font:500 clamp(.85rem,2vw,1.15rem)/1.45 Georgia,serif}
-.landing-card-inside small{color:#8b1734}
-.landing-reveal-caption{margin:0;color:#806d57;font:italic .9rem Georgia,serif;letter-spacing:.04em}
-@keyframes landing-flap-open{0%,10%{z-index:6;transform:rotateX(0)}18%,22%{z-index:6;transform:rotateX(178deg)}24%,84%{z-index:0;transform:rotateX(178deg)}94%,100%{z-index:6;transform:rotateX(0)}}
-@keyframes landing-seal-release{0%,8%{opacity:1;transform:translate(-50%,-50%) scale(1)}13%,87%{opacity:0;transform:translate(-50%,-65%) scale(.55)}94%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@keyframes landing-card-rise{0%,24%{z-index:0;transform:translate3d(0,0,0)}26%{z-index:7;transform:translate3d(0,-5%,12px)}42%,84%{z-index:7;transform:translate3d(0,-130%,48px)}94%,100%{z-index:0;transform:translate3d(0,0,0)}}
-@keyframes landing-cover-open{0%,36%{transform:rotateY(0)}48%,80%{transform:rotateY(-155deg)}91%,100%{transform:rotateY(0)}}
-@media(max-width:800px){.hero-art--reveal{min-height:310px}.landing-gift-orbit{width:min(88vw,350px)}.landing-envelope{width:82%}}
-@media(prefers-reduced-motion:reduce){.landing-envelope__flap,.landing-envelope__seal,.landing-envelope__card,.landing-card-cover{animation:none!important}.landing-envelope__flap{z-index:6;transform:none}.landing-envelope__seal{opacity:1}.landing-envelope__card{z-index:0;transform:translate3d(0,0,0)}.landing-card-cover{transform:none}}
+.landing-gift-orbit{position:relative;width:min(100%,560px);aspect-ratio:4/3;display:grid;place-items:center;overflow:visible;background:radial-gradient(ellipse at 50% 72%,rgba(201,164,95,.2),transparent 66%)}
+.landing-envelope-art{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 24px 26px rgba(62,9,24,.2));transform-origin:50% 70%;animation:landing-gift-bounce 3.8s cubic-bezier(.34,1.56,.64,1) infinite}
+.gift-spark{position:absolute;z-index:2;color:#bd9147;text-shadow:0 2px 8px rgba(185,139,62,.2);font-family:Georgia,serif;pointer-events:none;animation:gift-spark-float 3.8s ease-in-out infinite}
+.gift-spark--one{top:12%;left:12%;font-size:clamp(1rem,2.4vw,1.8rem);animation-delay:.1s}
+.gift-spark--two{top:25%;right:8%;font-size:clamp(1.3rem,3vw,2rem);animation-delay:.8s}
+.gift-spark--three{bottom:15%;left:8%;font-size:clamp(.9rem,2vw,1.4rem);animation-delay:1.3s}
+.gift-spark--four{bottom:20%;right:12%;font-size:clamp(1rem,2.3vw,1.6rem);animation-delay:1.8s}
+.landing-reveal-caption{margin:0;color:#806d57;font:italic .95rem Georgia,serif;letter-spacing:.04em;text-align:center}
+@keyframes landing-gift-bounce{0%,100%{transform:translate3d(0,0,0) rotate(0) scale(1)}12%{transform:translate3d(0,-13px,0) rotate(-1deg) scale(1.012)}24%{transform:translate3d(0,0,0) rotate(.5deg) scale(.998)}34%{transform:translate3d(0,-5px,0) rotate(.3deg) scale(1.004)}46%,88%{transform:translate3d(0,0,0) rotate(0) scale(1)}}
+@keyframes gift-spark-float{0%,100%{opacity:.35;transform:translate3d(0,5px,0) scale(.85)}35%,65%{opacity:1;transform:translate3d(0,-9px,0) scale(1.12)}}
+@media(max-width:800px){.hero-art--reveal{min-height:300px}.landing-gift-orbit{width:min(96vw,440px)}}
+@media(max-width:520px){.hero-art--reveal{min-height:240px}.landing-gift-orbit{width:100%}.landing-reveal-caption{font-size:.82rem}}
+@media(prefers-reduced-motion:reduce){.landing-envelope-art,.gift-spark{animation:none!important}.landing-envelope-art{transform:none}}
