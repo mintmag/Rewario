@@ -2,18 +2,19 @@
 
 ## Corrected motion geometry
 
-The landing hero's signature sequence is composed of separate envelope back, pocket, flap, seal, card body, card cover and interior-message layers. The raised card now travels to `translate3d(0,-130%,48px)`, providing a visible clearance above the envelope before its own cover rotates open. The raised card has z-index 7 so it clears the pocket and opened flap.
+The landing hero's signature sequence is composed of separate envelope back, pocket, flap, seal, card body, card cover and interior-message layers. In the closed state, the card is explicitly stacked behind the envelope body (z-index 0 behind z-index 1), so no card face, monogram or message can show through. The flap opens and moves behind the envelope body before the card changes to z-index 7 and rises to `translate3d(0,-130%,48px)`. Only after the card clears the envelope does its own cover rotate open. Reduced-motion users see the sealed envelope only.
 
 ## Automated visual verification
 
 The Playwright Chromium workflow checks the actual rendered page at desktop (1365×900) and mobile (390×844):
 
-1. At the card-emergence checkpoint, the card's bounding box must clear the envelope by more than 12 CSS pixels.
-2. The card must stack above the pocket/flap, the flap must be transformed open, and the seal must have released.
-3. The card cover must still be closed during the emergence checkpoint.
-4. At the card-opening checkpoint, the cover's Y-rotation must expose the separate interior message panel.
-5. Neither viewport may have horizontal page overflow.
-6. With reduced motion enabled, looping animation is disabled but the card remains outside the envelope and its message side is visible.
+1. In the initial closed state, the card must be behind the envelope body and flap, so only the sealed envelope is visible.
+2. At the card-emergence checkpoint, the card's bounding box must clear the envelope by more than 12 CSS pixels.
+3. The card must stack above the pocket/flap, the flap must be transformed open, and the seal must have released.
+4. The card cover must still be closed during the emergence checkpoint.
+5. At the card-opening checkpoint, the cover's Y-rotation must expose the separate interior message panel.
+6. Neither viewport may have horizontal page overflow.
+7. With reduced motion enabled, looping animation is disabled and the closed envelope remains visually sealed with the card concealed.
 
 The workflow saves desktop/mobile screenshots at both animation checkpoints and a reduced-motion screenshot as downloadable CI artifacts. These tests are more than source-string checks: they inspect live Chromium bounding boxes, computed transforms, opacity, stacking order and viewport overflow.
 
