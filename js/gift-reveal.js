@@ -192,7 +192,7 @@ function renderGift(payload) {
   const envelopeStage = document.querySelector("#envelope-opening-stage");
   const bookfoldScene = document.querySelector(".bookfold-scene");
   const bookfoldCard = document.querySelector("#bookfold-open-card");
-  const showBookfoldCard = () => {
+  const showGreetingCard = () => {
     if (envelopeStage) envelopeStage.hidden = true;
     if (bookfoldScene) {
       bookfoldScene.classList.add("is-visible");
@@ -214,15 +214,15 @@ function renderGift(payload) {
     envelopeStage.classList.add("is-opening");
     envelopeStage.addEventListener("animationend", (event) => {
       if (event.target === envelopeStage && event.animationName === "rewario-envelope-exit") {
-        showBookfoldCard();
+        showGreetingCard();
       }
     }, { once: true });
     globalThis.setTimeout(() => {
-      if (!envelopeStage.hidden) showBookfoldCard();
+      if (!envelopeStage.hidden) showGreetingCard();
     }, envelopeAnimation.durationMs + 350);
   } else {
     if (envelopeStage) envelopeStage.hidden = true;
-    showBookfoldCard();
+    showGreetingCard();
   }
 
   const canRedeem = (gift.status === "opened" || gift.status === "partially_redeemed") &&
