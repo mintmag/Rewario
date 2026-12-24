@@ -12,6 +12,8 @@ on:
       - "supabase/functions/process-delivery/**"
       - "supabase/functions/process-notification-response/**"
       - "supabase/functions/send-voice-call/**"
+      - "supabase/functions/customer-wallet-overview/**"
+      - "supabase/functions/customer-wallet-transactions/**"
       - "tests/architecture/**"
       - "tests/admin/physical-card-preprint-release-gate-regression.test.ts"
       - "tests/customer/**"
