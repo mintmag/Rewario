@@ -4,7 +4,7 @@
 Translate the approved physical-card concept into a buildable catalogue and sender-selection contract. Rewario Surprises physical cards must carry the same Rewario gift-card brand identity as Rewario Gifts while remaining physical print products with their own production specifications.
 
 ## Binding product decisions
-1. The physical card collection uses the approved Rewario identity: integrated champagne-gold ribbon-R logo, burgundy/gold/ivory visual system and the existing plain envelope seal where appropriate. It is not a separate greeting-card brand.
+1. The physical card collection uses the approved Rewario identity: integrated champagne-gold ribbon-R logo with emerald detail, deep wine-red/champagne-gold/ivory visual system and the matching ribbon-R signature seal where appropriate. It is not a separate greeting-card brand.
 2. The sender chooses from a curated, expandable collection of card designs. Initial design families include birthday, romantic/anniversary, appreciation, congratulations, wedding, inspirational/heartfelt, corporate and seasonal occasions.
 3. A physical card may be ordered by itself. A physical product is optional and must not be required to complete a card-only order.
 4. The sender chooses the physical card size. The product-facing size tiers are **Standard**, **Large**, **Giant** and **Mega-Giant**. These are catalogue labels, not hard-coded dimensions.

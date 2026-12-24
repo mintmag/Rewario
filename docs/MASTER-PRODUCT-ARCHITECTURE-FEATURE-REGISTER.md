@@ -187,10 +187,8 @@ These remain part of the architecture roadmap and must retain separate bounded c
 ## 8. Brand and visual system — preserve asset roles
 
 - Official primary logo: integrated champagne-gold ribbon forming the letter **R**, paired with REWARIO wordmark. Not a generic R and not a separate bow beside a letter.
-- Primary palette: Royal Burgundy `#720D25`; Champagne Gold `#D4AF68`; Emerald Green `#087A43`; Warm Ivory `#F6E8CF`; Midnight `#171114`.
-- The primary logo and light logo are for brand-identifying contexts.
-- App icon is a separate plain app tile and must not contain the ribbon-R.
-- Signature envelope seal is a separate plain mark and must not contain the R/ribbon.
+- Primary palette: Deep Wine Red `#48121F` with shadow burgundy `#300B16`; Champagne Gold `#D4AF68`; Emerald Green `#087A43`; Warm Ivory `#F6E8CF`; Midnight `#171114`.
+- The primary logo, transparent/light logo variants, app icon and signature envelope seal all retain the integrated champagne-gold ribbon-R with emerald detail. Their compositions differ by use case; do not strip the emblem from the app icon or seal.
 - Digital envelope artwork/animation, digital inner gift-card artwork, physical card artwork, physical envelope artwork, physical packaging and app icon are separate asset families with distinct purposes.
 - Keep typography, spacing, animation, accessibility and responsive behavior consistent across customer, merchant and admin experiences without flattening the different service identities.
 
@@ -250,3 +248,13 @@ The admin physical-card catalogue manager provides a dedicated super-admin permi
 ## Brand identity clarification — signature emblem applications
 
 The approved integrated champagne-gold ribbon-R emblem is part of the premium Rewario signature identity. It is appropriate for the mobile app icon and the envelope seal as well as the primary wordmark and physical-card stationery. The app icon uses the burgundy/gold framed emblem; the envelope seal uses the emblem embossed into a burgundy wax-style seal with gold rings. Do not replace these with plain/unlettered marks unless a future deliberate brand decision approves a specific alternate application.
+
+
+## 18. Approved signature envelope and book-fold gift-card form
+
+- The Rewario primary logo presentation uses a deep wine-red background coordinated with the signature envelope/seal palette, champagne-gold integrated ribbon-R monogram and emerald ribbon detail. Preserve transparent/light variants for appropriate contexts.
+- The envelope exterior itself must visibly include the coordinated ribbon treatment; a decorative seal alone is insufficient. Ribbon, envelope flap, seal and inner card remain distinct visual layers.
+- Rewario gift cards are landscape **book-fold cards** that are removed from the envelope while closed and opened like a small book. They are not flat invitation cards, postcards or single-panel greeting cards.
+- The opened interior has two designed panels: left for the sender's dedication/message; right for the gift presentation and secure reveal/redeem guidance. The exterior cover, interior spread, back, centre fold/spine, envelope and seal are separate design surfaces.
+- The same book-fold visual language applies to the digital reveal experience while retaining accessible reduced-motion and non-animated presentation paths.
+- Physical production must use verified print specifications for dimensions, fold/score, bleed, safe margins, stock, finish and compatible envelope/packaging. Concept artwork must never be treated as a production-ready print file or used to invent dimensions/prices.
