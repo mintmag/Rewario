@@ -319,6 +319,9 @@ jobs:
       - name: Verify private append-only recipient portrait access audit boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/097_recipient_portrait_access_audit_smoke.sql
 
+      - name: Verify payment gateway registry, route switching and audit security
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/098_payment_gateway_management_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
