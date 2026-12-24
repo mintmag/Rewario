@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 97 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 98 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -107,6 +107,17 @@ SELECT
   EXISTS (SELECT 1 FROM pg_catalog.pg_proc p WHERE p.oid='public.admin_partner_service_availability_action_atomic(uuid,text,uuid,text,text,timestamp with time zone,uuid,text,text)'::regprocedure AND p.prosecdef=TRUE AND pg_catalog.array_to_string(p.proconfig,',') LIKE '%search_path=""%') AS partner_service_action_rpc_security_definer,
   NOT has_function_privilege('anon','public.admin_partner_service_availability_action_atomic(uuid,text,uuid,text,text,timestamp with time zone,uuid,text,text)','EXECUTE')
     AND NOT has_function_privilege('authenticated','public.admin_partner_service_availability_action_atomic(uuid,text,uuid,text,text,timestamp with time zone,uuid,text,text)','EXECUTE') AS partner_service_action_rpc_private,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) AS payment_gateway_audit_rls_ok,
+  NOT has_table_privilege('anon','public.payment_provider_routing_audit','SELECT')
+    AND NOT has_table_privilege('authenticated','public.payment_provider_routing_audit','SELECT')
+    AND NOT has_table_privilege('anon','public.payment_provider_routing_audit','INSERT')
+    AND NOT has_table_privilege('authenticated','public.payment_provider_routing_audit','INSERT') AS payment_gateway_audit_private_ok,
+  NOT has_function_privilege('anon','public.admin_set_primary_payment_route(uuid,uuid,text,text,timestamp with time zone)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.admin_set_primary_payment_route(uuid,uuid,text,text,timestamp with time zone)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.admin_set_payment_route_enabled(uuid,uuid,boolean,text,text,timestamp with time zone)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.admin_set_payment_route_enabled(uuid,uuid,boolean,text,text,timestamp with time zone)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.admin_register_payment_gateway_route(uuid,text,text,text,uuid,text,text,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.admin_register_payment_gateway_route(uuid,text,text,text,uuid,text,text,text,text,text)','EXECUTE') AS payment_gateway_rpc_private_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.recipient_portrait_access_events'::regclass) AS recipient_portrait_access_audit_rls_ok,
   NOT has_table_privilege('anon','public.recipient_portrait_access_events','SELECT')
     AND NOT has_table_privilege('authenticated','public.recipient_portrait_access_events','SELECT')
