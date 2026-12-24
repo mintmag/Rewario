@@ -343,3 +343,39 @@
 
 .animated-envelope__decoration{position:absolute;z-index:7;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .animated-envelope__back,.animated-envelope__flap,.animated-envelope__pocket{background-repeat:no-repeat}
+
+
+/* Rewario recipient card refinement: a slim, landscape greeting card,
+   not a thick exercise-book or stacked-page object. */
+.bookfold-scene{width:100%;max-width:700px;margin:1.5rem auto 1rem;perspective:1400px}
+.bookfold-open-card{width:100%;aspect-ratio:1.95/1;min-height:0;border-radius:11px;box-shadow:0 12px 28px rgba(45,12,22,.12);transform-style:preserve-3d}
+.bookfold-interior{border:1px solid rgba(168,121,50,.55);border-radius:11px;background:#f7ecd9;box-shadow:inset 0 0 0 4px rgba(255,253,247,.42)}
+.bookfold-panel{padding:clamp(.8rem,2.4vw,1.35rem)}
+.bookfold-message-panel{border-right:1px solid rgba(184,134,53,.28);box-shadow:inset -5px 0 9px -9px rgba(72,18,31,.3)}
+.bookfold-message-panel .revealed-message{font-size:clamp(.72rem,1.35vw,.98rem);line-height:1.62;max-height:64%;padding:.35rem .25rem}
+.bookfold-gift-panel .revealed-values{grid-template-columns:1fr;gap:.45rem}
+.bookfold-gift-panel .revealed-values>div{padding:.5rem .6rem;background:rgba(255,253,247,.56);border-radius:5px}
+.bookfold-gift-panel .revealed-values span{font-size:.68rem}
+.bookfold-gift-panel .revealed-values strong{font-size:clamp(.85rem,1.65vw,1.12rem)}
+.bookfold-gift-panel .reveal-note,.bookfold-gift-panel .revealed-state{font-size:.65rem;line-height:1.4}
+.bookfold-cover{left:50%;right:0;inset-block:0;width:50%;border:1px solid #d4af68;border-left:1px solid rgba(246,217,139,.5);border-radius:0 11px 11px 0;box-shadow:inset 5px 0 12px -10px rgba(15,3,7,.65);transform-origin:left center}
+.bookfold-cover::before{inset:7px 7px 7px 5px;border-radius:0 7px 7px 0}
+.bookfold-cover img{width:min(78%,250px);box-shadow:none}
+.bookfold-cover-caption{font-size:clamp(.58rem,1.15vw,.82rem);letter-spacing:.14em;text-align:center}
+.bookfold-cover-subtitle{font-size:clamp(.42rem,.75vw,.58rem);text-align:center}
+.bookfold-open-card.is-open .bookfold-cover{transform:rotateY(-178deg)}
+@media(max-width:520px){
+ .bookfold-open-card{aspect-ratio:1.72/1;min-height:0}
+ .bookfold-panel{padding:.65rem .48rem}
+ .bookfold-message-panel .revealed-message{font-size:.7rem;line-height:1.45;max-height:66%;overflow:auto}
+ .bookfold-message-panel h2{font-size:.92rem}
+ .bookfold-kicker{font-size:.48rem;letter-spacing:.13em}
+ .bookfold-gift-panel .revealed-values>div{padding:.34rem .38rem}
+ .bookfold-gift-panel .revealed-values span{font-size:.58rem}
+ .bookfold-gift-panel .revealed-values strong{font-size:.78rem}
+ .bookfold-gift-panel .reveal-note,.bookfold-gift-panel .revealed-state{font-size:.52rem}
+ .bookfold-cover{border-radius:0 8px 8px 0}
+ .bookfold-cover img{width:82%}
+ .bookfold-cover-caption{font-size:.52rem;letter-spacing:.1em}
+ .bookfold-cover-subtitle{font-size:.42rem;letter-spacing:.06em}
+}
