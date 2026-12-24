@@ -63,7 +63,7 @@
 
 
 /* Sequential luxury envelope opening, followed by the portrait signature card. */
-@media(prefers-reduced-motion:reduce){.envelope-opening-stage,.animated-envelope__seal,.animated-envelope__flap,.animated-envelope__card-slip{animation:none!important;transition:none!important}.envelope-opening-stage{display:none}}
+@media(prefers-reduced-motion:reduce){.envelope-opening-stage,.animated-envelope__seal,.animated-envelope__flap,.portrait-gift-card{animation:none!important;transition:none!important}.envelope-opening-stage{display:none}}
 .envelope-opening-stage{position:relative;width:min(100%,520px);margin:1.5rem auto 1rem;padding:1rem 0 0;text-align:center;perspective:1200px}
 .animated-envelope{position:relative;width:100%;aspect-ratio:1.62/1;max-height:310px;margin:auto;transform-style:preserve-3d;filter:drop-shadow(0 22px 28px rgba(48,8,20,.2))}
 .animated-envelope__back{position:absolute;inset:8% 3% 5%;border:2px solid #d4af68;border-radius:12px;background:linear-gradient(145deg,#8b1734,#4b0d1d 72%,#300914)}
@@ -72,15 +72,15 @@
 .animated-envelope__flap{position:absolute;z-index:5;top:8%;left:3%;width:94%;height:68%;border:2px solid #d4af68;border-radius:10px 10px 4px 4px;background:linear-gradient(155deg,#a32945,#720d25 70%,#4a0b1b);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:rotateX(0deg);backface-visibility:visible}
 .animated-envelope__seal{position:absolute;z-index:6;top:34%;left:50%;width:clamp(54px,13vw,78px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 5px 16px rgba(24,4,10,.3);transition:opacity .25s ease,transform .25s ease}
 .animated-envelope__seal img{display:block;width:100%;height:100%}
-.animated-envelope__card-slip{position:absolute;z-index:4;left:12%;right:12%;top:16%;height:65%;border:1px solid #d4af68;border-radius:9px;background:linear-gradient(145deg,#fffdf7,#efe0c8);box-shadow:0 8px 18px rgba(30,8,14,.16);transform:translateY(0);opacity:.0}
+
 .envelope-opening-caption{margin:.9rem 0 0;color:#765b43;font-family:Georgia,"Times New Roman",serif;font-size:clamp(.85rem,2vw,1rem);letter-spacing:.04em}
 .envelope-opening-stage.is-opening .animated-envelope__seal{animation:rewario-seal-release calc(var(--envelope-duration,1500ms)*.25) var(--envelope-easing,ease-in-out) calc(var(--envelope-duration,1500ms)*.12) both}
 .envelope-opening-stage.is-opening .animated-envelope__flap{animation:rewario-envelope-flap calc(var(--envelope-duration,1500ms)*.7) var(--envelope-easing,ease-in-out) calc(var(--envelope-duration,1500ms)*.23) both}
-.envelope-opening-stage.is-opening .animated-envelope__card-slip{animation:rewario-card-emerge calc(var(--envelope-duration,1500ms)*.77) var(--envelope-easing,ease-in-out) calc(var(--envelope-duration,1500ms)*.48) both}
-.envelope-opening-stage.is-opening{animation:rewario-envelope-exit calc(var(--envelope-duration,1500ms)*.23) ease calc(var(--envelope-duration,1500ms)*.9) both}
+.envelope-opening-stage.is-opening .animated-envelope>.portrait-gift-card.is-emerging{animation:rewario-card-emerge calc(var(--envelope-duration,1500ms)*.77) cubic-bezier(.2,.72,.2,1) calc(var(--envelope-duration,1500ms)*.48) both}
+.envelope-opening-stage.is-opening{animation:rewario-envelope-exit calc(var(--envelope-duration,1500ms)*.23) ease calc(var(--envelope-duration,1500ms)*1.3) both}
 @keyframes rewario-seal-release{to{opacity:0;transform:translate(-50%,-50%) scale(.55)}}
 @keyframes rewario-envelope-flap{0%{transform:rotateX(0deg)}100%{transform:rotateX(178deg);z-index:1}}
-@keyframes rewario-card-emerge{0%{opacity:0;transform:translateY(0) scale(.96)}15%{opacity:1}100%{opacity:1;transform:translateY(-54%) scale(1.02)}}
+@keyframes rewario-card-emerge{0%{opacity:0;transform:translateY(58%) scale(.88)}18%{opacity:1}100%{opacity:1;transform:translateY(-68%) scale(1)}}
 @keyframes rewario-envelope-exit{to{opacity:0;transform:translateY(12px) scale(.96);visibility:hidden}}
 .animated-envelope__decoration{position:absolute;z-index:7;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .animated-envelope__back,.animated-envelope__flap,.animated-envelope__pocket{background-repeat:no-repeat}
@@ -106,3 +106,13 @@
 
 /* The recipient sees one portrait card, not a landscape book-fold spread. */
 .portrait-card-scene[aria-hidden="true"]{visibility:hidden}
+
+
+/* The real 5:7 greeting card sits inside the envelope layers and rises out of its pocket. */
+.animated-envelope>.portrait-gift-card{position:absolute;z-index:2;left:32%;top:17%;width:36%;max-width:none;aspect-ratio:5/7;opacity:0;transform:translateY(58%) scale(.88);transition:none;pointer-events:none}
+.animated-envelope>.portrait-gift-card .portrait-gift-card__content{inset:12% 13% 10%}
+.animated-envelope__pocket{z-index:3}
+.animated-envelope__flap{z-index:5}
+.animated-envelope__seal{z-index:6}
+.envelope-opening-stage.is-opening .animated-envelope>.portrait-gift-card.is-emerging{will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){.animated-envelope>.portrait-gift-card{animation:none!important;opacity:1;transform:none}}
