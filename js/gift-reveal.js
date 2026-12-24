@@ -190,8 +190,8 @@ function renderGift(payload) {
   revealFormPanel.hidden = true;
   giftPanel.hidden = false;
   const envelopeStage = document.querySelector("#envelope-opening-stage");
-  const bookfoldScene = document.querySelector(".bookfold-scene");
-  const bookfoldCard = document.querySelector("#bookfold-open-card");
+  const portraitScene = document.querySelector(".portrait-card-scene");
+  const portraitCard = document.querySelector("#portrait-gift-card");
   const showGreetingCard = () => {
     if (envelopeStage) envelopeStage.hidden = true;
     if (bookfoldScene) {
@@ -205,7 +205,7 @@ function renderGift(payload) {
       });
     }
   };
-  if (envelopeStage && bookfoldScene && envelopeAnimation.enabled && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+  if (envelopeStage && portraitScene && envelopeAnimation.enabled && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
     bookfoldScene.classList.remove("is-visible");
     envelopeStage.hidden = false;
     envelopeStage.classList.remove("is-opening");
