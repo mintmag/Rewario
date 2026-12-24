@@ -97,7 +97,7 @@ export async function validatePhysicalCardProductionExport(
     [attestation.converter_name, "converter name", 100],
     [attestation.converter_version, "converter version", 60],
   ] as const) {
-    if (typeof value !== "string" || value.trim().length < 2 || value.length > max || /[\\u0000-\\u001f]/.test(value)) {
+    if (typeof value !== "string" || value.trim().length < 2 || value.length > max || value.split("").some((character) => character.charCodeAt(0) < 32)) {
       fail("A valid " + label + " is required.");
     }
   }
