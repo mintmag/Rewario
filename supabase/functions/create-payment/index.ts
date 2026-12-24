@@ -1,11 +1,11 @@
 /**
  * Rewario — Create Gift Payment.
- * Paystack is the default primary route; Flutterwave is available only when
- * explicitly selected and its separately enabled backup route is configured.
+ * The configured primary collection route is the default. Any enabled secondary route
+ * may be explicitly selected when its server-side adapter is installed.
  *
  * Authenticated, server-side payment orchestration.
- * The browser may explicitly choose Paystack or the Flutterwave backup, but
- * never supplies amount, currency, sender identity or customer email.
+ * The browser may omit the provider to use the configured primary route or explicitly
+ * choose an enabled adapter-backed route; it never supplies amount, currency, sender identity or customer email.
  */
 
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
