@@ -363,3 +363,7 @@ verify_jwt = true
 # The callback accepts no browser/user session and never dispatches printing.
 [functions.register-physical-card-production-artifact]
 verify_jwt = false
+
+# Staff-only metadata inspection for private physical-card production artifacts.
+[functions.inspect-physical-card-production-artifact]
+verify_jwt = true
