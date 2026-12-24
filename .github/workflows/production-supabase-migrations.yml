@@ -12,7 +12,7 @@ on:
         description: "Type the exact Rewario Supabase project reference to confirm the target"
         required: true
         type: string
-        default: "ooofhmczghtfziwefhpq"
+        default: "ujzazmcdnmfweagedszw"
 
 permissions:
   contents: read
@@ -23,20 +23,20 @@ concurrency:
 
 jobs:
   deploy:
-    if: inputs.confirm_production_deploy == true && inputs.confirm_project_ref == 'ooofhmczghtfziwefhpq'
+    if: inputs.confirm_production_deploy == true && inputs.confirm_project_ref == 'ujzazmcdnmfweagedszw'
     name: Preview, apply and verify production database migrations
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
     env:
-      SUPABASE_PROJECT_REF: ooofhmczghtfziwefhpq
+      SUPABASE_PROJECT_REF: ujzazmcdnmfweagedszw
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v3
@@ -51,7 +51,7 @@ jobs:
           test -n "${SUPABASE_DB_URL}" || { echo "Missing SUPABASE_DB_URL production environment secret. Use the Supabase Session pooler connection string (IPv4-compatible, port 5432)." >&2; exit 1; }
           [[ "${SUPABASE_DB_URL}" =~ ^postgres(ql)?://postgres\.ooofhmczghtfziwefhpq:[^@]+@[^/]+\.pooler\.supabase\.com:5432/postgres(\?.*)?$ ]] || { echo "SUPABASE_DB_URL must be the Session pooler URI for the configured Rewario project, using port 5432." >&2; exit 1; }
           test "${SUPABASE_PROJECT_REF}" = "ooofhmczghtfziwefhpq"
-          test "${{ inputs.confirm_project_ref }}" = "ooofhmczghtfziwefhpq" || { echo "Project reference confirmation did not match the Rewario production project." >&2; exit 1; }
+          test "${{ inputs.confirm_project_ref }}" = "ujzazmcdnmfweagedszw" || { echo "Project reference confirmation did not match the Rewario production project." >&2; exit 1; }
           supabase --version
           supabase config validate --output-format json
 
