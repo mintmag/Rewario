@@ -30,6 +30,19 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+async function fetchBrandArtwork(origin: string, side: SignatureCardSide): Promise<string> {
+  const path = side === "front" ? "/assets/images/cards/rewario-signature-card.svg" :
+    side === "inside" ? "/assets/images/cards/rewario-signature-card-inside.svg" : "/assets/images/cards/rewario-signature-card-back.svg";
+  const response = await fetch(origin + path, { method: "GET", redirect: "error", signal: AbortSignal.timeout(10_000), headers: { "Accept": "image/svg+xml" } });
+  if (!response.ok || !(response.headers.get("content-type") ?? "").toLowerCase().includes("image/svg+xml")) throw new Error("The approved Rewario card artwork is unavailable.");
+  const declaredLength = Number(response.headers.get("content-length") ?? "0");
+  if (declaredLength > 512_000) throw new Error("The approved card artwork exceeds its size limit.");
+  const source = await response.text();
+  if (!source.trimStart().startsWith("<svg") || source.length > 512_000 || /<script\\b|<foreignObject\\b|<!DOCTYPE|javascript:/i.test(source) || /\\son[a-z]+\\s*=/i.test(source)) throw new Error("The approved card artwork did not pass safe SVG checks.");
+  const bytes = new TextEncoder().encode(source); let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  return "data:image/svg+xml;base64," + btoa(binary);
+}
 async function fetchApprovedPortrait(input: {
   mediaId: string; contextType: "digital_gift" | "physical_surprise";
   contextId: string; purpose: string; accessSecret: string;
@@ -143,6 +156,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (artworkOrigin.protocol !== "https:" || artworkOrigin.username || artworkOrigin.password || artworkOrigin.pathname !== "/" || artworkOrigin.search || artworkOrigin.hash) {
     throw new Error("The public card artwork origin is invalid.");
   }
+  const artworkDataUri = await fetchBrandArtwork(artworkOrigin.origin, side as SignatureCardSide);
   const svg = composeSignatureCardSvg({
     side: side as SignatureCardSide,
     message: optionalText("message", 5000),
@@ -152,7 +166,7 @@ const handler = createEdgeHandler(async (request, context) => {
     remainingValueLabel: optionalText("remaining_value_label", 80),
     portraitDataUri,
     portraitStyle,
-    artworkBaseUrl: artworkOrigin.origin,
+    artworkDataUri,
   });
   return new Response(svg, {
     status: 200,
