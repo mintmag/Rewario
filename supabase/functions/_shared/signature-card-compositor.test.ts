@@ -1,0 +1,51 @@
+import { composeSignatureCardSvg } from "./signature-card-compositor.ts";
+
+Deno.test("signature compositor returns one 600x840 portrait card with selected brand artwork", () => {
+  const svg = composeSignatureCardSvg({ side: "inside", message: "Hello\nfrom Rewario", senderDisplayName: "A sender" });
+  if (!svg.includes('viewBox="0 0 600 840"') || !svg.includes("rewario-signature-card-inside.svg")) {
+    throw new Error("The composed card lost the approved 5:7 artwork.");
+  }
+  if (!svg.includes("Hello") || !svg.includes("from Rewario") || !svg.includes("A sender")) {
+    throw new Error("The message or sender identity was not composed.");
+  }
+});
+
+Deno.test("signature compositor XML-escapes user content and normalises line endings", () => {
+  const svg = composeSignatureCardSvg({ side: "inside", message: "Hello <script> & goodbye\r\nSecond line" });
+  if (!svg.includes("Hello &lt;script&gt; &amp; goodbye") || !svg.includes("Second line") ||
+      svg.includes("<script>")) throw new Error("Untrusted message content was not safely escaped.");
+});
+
+Deno.test("signature compositor rejects invalid side, control characters and oversized text", () => {
+  const invalid = [
+    () => composeSignatureCardSvg({ side: "outside" as "front" }),
+    () => composeSignatureCardSvg({ side: "inside", message: "bad\u0000text" }),
+    () => composeSignatureCardSvg({ side: "inside", message: "x".repeat(5001) }),
+  ];
+  for (const run of invalid) {
+    let rejected = false;
+    try { run(); } catch { rejected = true; }
+    if (!rejected) throw new Error("Invalid card input was accepted.");
+  }
+});
+
+Deno.test("signature compositor accepts only bounded WebP data URIs for portraits", () => {
+  const good = composeSignatureCardSvg({
+    side: "inside",
+    portraitDataUri: "data:image/webp;base64,UklGRg==",
+    portraitStyle: "circle",
+    message: "A beautiful moment.",
+  });
+  if (!good.includes('clipPath id="portraitClip"') || !good.includes("data:image/webp;base64")) {
+    throw new Error("Approved WebP portrait was not composed.");
+  }
+  for (const portraitDataUri of [
+    "https://example.com/photo.webp",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "data:image/webp;base64,<script>",
+  ]) {
+    let rejected = false;
+    try { composeSignatureCardSvg({ side: "inside", portraitDataUri }); } catch { rejected = true; }
+    if (!rejected) throw new Error("Unsafe portrait source was accepted.");
+  }
+});
