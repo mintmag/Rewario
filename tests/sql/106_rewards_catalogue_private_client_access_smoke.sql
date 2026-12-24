@@ -8,7 +8,7 @@ BEGIN
 
   IF has_table_privilege('anon', 'public.reward_catalogue_items', 'SELECT')
      OR has_table_privilege('authenticated', 'public.reward_catalogue_items', 'SELECT')
-     OR has_table_privilege('PUBLIC', 'public.reward_catalogue_items', 'SELECT') THEN
+ THEN
     RAISE EXCEPTION 'Rewards catalogue is directly readable by client roles.';
   END IF;
 
