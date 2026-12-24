@@ -18,8 +18,16 @@ Deno.test("wallet history pagination defaults and bounds are strict", () => {
   const bounded = parseWalletHistoryPage({ limit: 50, offset: 10000 });
   assertEquals(bounded.limit, 50);
   assertEquals(bounded.offset, 10000);
-  for (const value of [{ limit: 0 }, { limit: 51 }, { limit: 1.2 }, { offset: -1 }, { offset: 10001 }, { offset: "2" }, { user_id: "attacker" }]) {
-    assertThrows(() => parseWalletHistoryPage(value), "Wallet history");
+  for (const [value, fragment] of [
+    [{ limit: 0 }, "limit"],
+    [{ limit: 51 }, "limit"],
+    [{ limit: 1.2 }, "limit"],
+    [{ offset: -1 }, "offset"],
+    [{ offset: 10001 }, "offset"],
+    [{ offset: "2" }, "offset"],
+    [{ user_id: "attacker" }, "unsupported"],
+  ] as Array<[Record<string, unknown>, string]>) {
+    assertThrows(() => parseWalletHistoryPage(value), fragment);
   }
 });
 
