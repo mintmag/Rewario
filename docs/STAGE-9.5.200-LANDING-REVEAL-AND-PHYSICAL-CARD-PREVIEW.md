@@ -12,7 +12,7 @@ The homepage hero now demonstrates the Rewario envelope-to-card sequence:
 
 ## Physical Surprises sender preview
 
-The card design section now includes an interactive front / inside / back layout preview:
+The card design section now uses one flat 600 × 840 (5:7) portrait card artwork with separate front / inside / back views:
 - Front view displays the selected design name and Rewario visual identity.
 - Inside view reflects the sender's current message and sender display name.
 - Back view previews the Rewario brand signature.
