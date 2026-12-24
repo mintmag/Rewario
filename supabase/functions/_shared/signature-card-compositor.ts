@@ -17,6 +17,7 @@ export interface SignatureCardRenderInput {
   portraitDataUri?: string | null;
   portraitStyle?: "framed" | "circle" | "editorial";
   artworkBaseUrl?: string;
+  artworkDataUri?: string;
 }
 
 const WIDTH = 600;
@@ -115,7 +116,12 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
   }
 
   let artwork = ARTWORK[input.side];
-  if (input.artworkBaseUrl) {
+  if (input.artworkDataUri) {
+    if (input.artworkDataUri.length > 700_000 || !/^data:image\\/svg\\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.artworkDataUri)) {
+      throw new Error("The embedded signature-card artwork is invalid.");
+    }
+    artwork = input.artworkDataUri;
+  } else if (input.artworkBaseUrl) {
     let origin: URL;
     try { origin = new URL(input.artworkBaseUrl); } catch { throw new Error("The card artwork origin is invalid."); }
     if (origin.protocol !== "https:" || origin.username || origin.password ||
