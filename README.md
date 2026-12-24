@@ -45,7 +45,7 @@ The production migration release is manual and guarded:
 1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
 2. Open Actions → Rewario Production Supabase Migration Release.
 3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
-4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies the current repository migration count, core tables, NGN, public-table RLS and disabled-by-default service launch states. The current development branch contains 102 migrations; verify the full clean-stack bootstrap and target branch before any production release. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies the current repository migration count, core tables, NGN, public-table RLS and disabled-by-default service launch states. The current development branch contains 103 migrations; verify the full clean-stack bootstrap and target branch before any production release. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
 
 Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
 
@@ -62,7 +62,7 @@ Sender gift history refresh is resilient to temporary network failures and keeps
 
 Sender gift history refresh now has regression tests for failed-refresh recovery, pagination restoration, successful page replacement and status-filter isolation.
 
-The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The workflow now expects 102 migrations and includes the recipient-portrait moderation smoke test. The earlier recorded successful bootstrap covered 93 migrations at commit `03b4be90121a89155905f63067f4c5abdc485395`; the expanded 102-migration chain still requires a fresh CI run before it is considered validated. This does not apply anything to the hosted project.
+The complete Supabase migration chain has a dedicated clean-stack bootstrap workflow. It validates the migration chain, required core tables, NGN currency initialization and public-table RLS coverage using an isolated local Supabase stack; it does not connect to or modify the live project. The workflow now expects 103 migrations and includes the recipient-portrait moderation smoke test. The earlier recorded successful bootstrap covered 93 migrations at commit `03b4be90121a89155905f63067f4c5abdc485395`; the expanded 103-migration chain still requires a fresh CI run before it is considered validated. This does not apply anything to the hosted project.
 
 The first full-chain bootstrap exposed and corrected an apostrophe-escaping defect in the Valentine's Day gift-design seed (Stage 9.5.61). The clean-stack bootstrap subsequently completed successfully: the isolated local Supabase stack started, the complete migration chain applied, and migration history, required core tables, NGN initialization and public-table RLS checks passed. No live Supabase database was modified.
 
@@ -244,7 +244,7 @@ Added a shared pure validation contract for Nigerian mobile numbers and airtime 
 
 - The governing delivery plan is `docs/IMPLEMENTATION-SEQUENCE-CODE-FIRST-PARTNER-READY.md`.
 - Current development branch: `feature/rewario-architecture-continuation`.
-- Current branch snapshot: current tracked-file snapshot, 102 migrations, 93 Edge Function entry points, 92 test/spec files and 207 stage/architecture documents.
+- Current branch snapshot: current tracked-file snapshot, 103 migrations, 93 Edge Function entry points, 92 test/spec files and 207 stage/architecture documents.
 - The complete 93-migration chain passed the isolated local Supabase bootstrap at commit `03b4be90121a89155905f63067f4c5abdc485395`.
 - The hosted Supabase project has not been migrated. No production provider, scheduler, payment, courier or voice-call integration is activated.
 - Legacy and future Edge Function entry points that do not yet have a complete authorised workflow now return explicit fail-closed unavailable responses; they do not simulate successful transactions. Gift Circle remains deferred.
@@ -369,3 +369,8 @@ Added a secret-protected trusted-converter callback and private production PDF r
 ## Stage 9.5.233 — Private Production Artifact Inspection and Staff Access Audit
 
 Added read-only staff inspection of private physical-card production PDF metadata. The endpoint verifies the authenticated staff account and a dedicated permission; the database independently rechecks access and records each inspection. Storage paths, converter attestations, signed URLs and PDF bytes are never exposed. No download or printer dispatch is enabled. See `docs/STAGE-9.5.233-PRODUCTION-ARTIFACT-INSPECTION-AND-STAFF-ACCESS-AUDIT.md`.
+
+
+## Stage 9.5.234 — Production PDF Byte Integrity Verification and Quarantine
+
+Added a staff-authorised integrity check that re-downloads the exact private production PDF and computes SHA-256 over its actual bytes. The database compares the digest to the immutable registered value, appends an audit event and permanently quarantines mismatches pending a separate investigation/release process. No file bytes, signed URL or storage path are returned; printing remains disabled. Migration 103 and its Edge Function are code-only. See `docs/STAGE-9.5.234-PRODUCTION-PDF-BYTE-INTEGRITY-AND-QUARANTINE.md`.
