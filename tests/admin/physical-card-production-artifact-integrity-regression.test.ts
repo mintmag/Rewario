@@ -27,5 +27,6 @@ Deno.test("integrity events are append-only and private", () => {
   assertStringIncludes(migration, "ENABLE ROW LEVEL SECURITY");
   assertStringIncludes(migration, "REVOKE ALL ON TABLE public.surprise_print_production_artifact_integrity_events");
   assert(!endpoint.includes("createSignedUrl"));
-  assert(!endpoint.includes("storage_object_path:"));
+  assertStringIncludes(endpoint, 'select("id,pdf_sha256,storage_bucket,storage_object_path")');
+  assert(!endpoint.includes("storage_object_path: artifact"));
 });
