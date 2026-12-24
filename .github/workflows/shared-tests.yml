@@ -13,6 +13,7 @@ on:
       - "supabase/functions/process-notification-response/**"
       - "supabase/functions/send-voice-call/**"
       - "tests/architecture/**"
+      - "tests/admin/physical-card-preprint-release-gate-regression.test.ts"
       - "tests/customer/**"
       - "supabase/functions/_shared/value-services.ts"
       - "supabase/functions/_shared/value-services.test.ts"
