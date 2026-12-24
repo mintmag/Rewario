@@ -126,7 +126,10 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("provider_code")
     .eq("id", selectedRoute.data.provider_id)
     .maybeSingle();
-  if (selectedProvider.error || !selectedProvider.data ||
+  if (selectedProvider.error || !selectedProvider.data) {
+    return notFoundResponse("The selected payment gateway could not be found.", { requestId: context.requestId });
+  }
+  if ((body.action === "set_primary" || body.enabled === true) &&
       !isPaymentAdapterRegistered(selectedProvider.data.provider_code)) {
     return conflictResponse("This gateway is registered in Rewario but its reviewed server-side payment adapter is not installed yet.", { requestId: context.requestId });
   }
