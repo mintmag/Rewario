@@ -14,7 +14,7 @@
 .surprise-card-mockup>div{position:absolute;inset:0;display:none;overflow:hidden;aspect-ratio:5/7}
 .surprise-card-mockup[data-view="front"] .surprise-card-mockup__front,.surprise-card-mockup[data-view="inside"] .surprise-card-mockup__inside,.surprise-card-mockup[data-view="back"] .surprise-card-mockup__back{display:block}
 .surprise-card-mockup>div>img{display:block;width:100%;height:100%;object-fit:contain}
-.surprise-card-mockup__front strong{position:absolute;left:12%;right:12%;bottom:17%;text-align:center;color:#6c2436;font:500 clamp(.7rem,2.8vw,1rem) Georgia,serif;letter-spacing:.08em}
+.surprise-card-mockup__front #surprise-preview-design{position:absolute;left:12%;right:12%;bottom:14%;text-align:center;color:#927448;font:600 .58rem Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 .surprise-card-inside-content{position:absolute;inset:17% 15% 15%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
 .surprise-card-inside-content p{max-width:100%;max-height:48%;margin:.35rem 0;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:#4e2932;font:500 clamp(.78rem,2.7vw,1rem)/1.55 Georgia,serif}
 .surprise-card-inside-content span{margin-top:.5rem;color:#8b1734;font:italic .85rem Georgia,serif}
