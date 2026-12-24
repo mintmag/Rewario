@@ -20,4 +20,4 @@ This is a display and preliminary eligibility check only. It does not reserve in
 
 ## Deployment boundary
 
-The endpoint, client service, UI and regression tests are code-only. No migration is required because the catalogue tables and customer RLS policies already exist. No hosted Supabase function or Vercel deployment is performed by this stage.
+The endpoint, client service, UI and regression tests are code-only. Migration 106 removes direct client SELECT access to the catalogue table. The trusted service role retains the access needed by the authenticated read endpoint. This is required because row-level security alone does not hide private columns from a client that has table-wide SELECT grants. No hosted Supabase function or Vercel deployment is performed by this stage.
