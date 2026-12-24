@@ -374,3 +374,8 @@ Added read-only staff inspection of private physical-card production PDF metadat
 ## Stage 9.5.234 — Production PDF Byte Integrity Verification and Quarantine
 
 Added a staff-authorised integrity check that re-downloads the exact private production PDF and computes SHA-256 over its actual bytes. The database compares the digest to the immutable registered value, appends an audit event and permanently quarantines mismatches pending a separate investigation/release process. No file bytes, signed URL or storage path are returned; printing remains disabled. Migration 103 and its Edge Function are code-only. See `docs/STAGE-9.5.234-PRODUCTION-PDF-BYTE-INTEGRITY-AND-QUARANTINE.md`.
+
+
+## Stage 9.5.235 — Transactional pre-print eligibility gate
+
+Added a staff-only final pre-print eligibility check. The database transaction rechecks paid-order status, physical-card inclusion, the exact latest proof revision, sender approval, independent internal approval, production-ready specification, active/unpaused stock and the registered PDF's verified non-quarantined byte digest. Every successful check is recorded in a private append-only audit ledger. A pass is an eligibility snapshot only: it does not authorise file transfer, create a printer queue or dispatch a job. Actual printer integration remains blocked until an authenticated provider transfer, idempotent dispatch/reconciliation and acknowledgement workflow are implemented and audited. Migration 104 and the Edge Function remain code-only; hosted Supabase and printer services are untouched. See [Stage 9.5.235](docs/STAGE-9.5.235-TRANSACTIONAL-PREPRINT-ELIGIBILITY-GATE.md).
