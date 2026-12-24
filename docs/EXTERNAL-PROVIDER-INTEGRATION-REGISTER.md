@@ -92,3 +92,19 @@ Demonstration data must be visibly identified as sample data and must never crea
 8. Run a controlled low-value production smoke transaction before public launch.
 
 No live credentials, endpoints or provider activation are included in this configuration register.
+
+
+## Future payment gateway onboarding
+
+Rewario's payment provider registry supports multiple gateway records and route configurations. The Admin → Payment gateways workspace (/admin/payments/) can register a new provider route for a country, currency and payment method. New routes are always disabled and non-primary.
+
+A gateway must not be enabled or made primary merely because its provider record exists. Before activation, an engineer must:
+1. Implement a server-only adapter that validates checkout URLs, amount units, currency, merchant references, customer identity and provider verification responses.
+2. Register the adapter in supabase/functions/_shared/payment-adapter-registry.ts.
+3. Integrate checkout initialisation and server-side verification in the payment orchestration.
+4. Implement the provider's signed webhook receiver and atomic settlement path, or document why verified polling is the settlement source.
+5. Add provider-specific unit, integration, duplicate-webhook, timeout and uncertain-initialisation tests.
+6. Add the secret value only to Supabase project secrets; store only its environment-variable name in payment_provider_configs.credential_secret_name.
+7. Verify the provider against the supported country/currency/payment-method route before enabling it.
+
+After the adapter is deployed and its secret exists, an authorised administrator can enable the route and make it primary. Primary selection is scoped by country, currency and payment method. Existing payment reservations retain their original gateway and are never silently migrated or automatically charged again through a different provider.
