@@ -1,0 +1,29 @@
+import { assertStringIncludes, assertStringExcludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+
+Deno.test("customer physical card preview uses the single 5:7 portrait artwork family", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/surprises/index.html", import.meta.url));
+  const css = await Deno.readTextFile(new URL("../../css/surprises.css", import.meta.url));
+  const front = await Deno.readTextFile(new URL("../../assets/images/cards/rewario-signature-card.svg", import.meta.url));
+  const inside = await Deno.readTextFile(new URL("../../assets/images/cards/rewario-signature-card-inside.svg", import.meta.url));
+  const back = await Deno.readTextFile(new URL("../../assets/images/cards/rewario-signature-card-back.svg", import.meta.url));
+  for (const svg of [front, inside, back]) assertStringIncludes(svg, 'viewBox="0 0 600 840"');
+  assertStringIncludes(html, "rewario-signature-card.svg");
+  assertStringIncludes(html, "rewario-signature-card-inside.svg");
+  assertStringIncludes(html, "rewario-signature-card-back.svg");
+  assertStringIncludes(css, "aspect-ratio:5/7");
+  assertStringExcludes(html, "book-fold-gift-card.svg");
+  assertStringExcludes(html, "book-style card");
+});
+
+Deno.test("recipient greeting uses one portrait card after the envelope reveal", async () => {
+  const html = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+  const css = await Deno.readTextFile(new URL("../../css/gift-reveal.css", import.meta.url));
+  assertStringIncludes(html, 'id="portrait-gift-card"');
+  assertStringIncludes(html, "rewario-signature-card-inside.svg");
+  assertStringIncludes(js, 'document.querySelector("#portrait-gift-card")');
+  assertStringIncludes(js, 'portraitCard.classList.add("is-visible")');
+  assertStringIncludes(css, "aspect-ratio:5/7");
+  assertStringExcludes(html, "bookfold-open-card");
+  assertStringExcludes(js, "bookfoldScene");
+});
