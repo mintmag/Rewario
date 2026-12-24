@@ -349,3 +349,8 @@ Added a sender-facing private proof review flow for paid physical-card Surprises
 ## Stage 9.5.230 — Internal Production Approval and Print Release Gates
 
 Recorded the next production gate: independent internal review must verify the same sender-approved digest, specification readiness, stock availability and paid-order state. Sender approval alone never authorises printing. See `docs/STAGE-9.5.230-INTERNAL-PRODUCTION-APPROVAL-AND-PRINT-RELEASE-GATES.md`.
+
+
+## Stage 9.5.230 — Internal Production Approval
+
+Added independent production review after sender proof approval. The database rechecks dedicated staff permission, paid order and sender ownership, sender approval of the exact latest proof digest, non-paused print stock and production-ready matching specification. Sender cannot approve their own job. Approval is separately audited and moves the job to `approved` only; no queue or printer dispatch is enabled. See `docs/STAGE-9.5.230-INTERNAL-PRODUCTION-APPROVAL-AND-PRINT-RELEASE-GATES.md`. Migration 100 and the Edge Function remain code-only pending controlled deployment.
