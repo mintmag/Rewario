@@ -27,3 +27,22 @@ Deno.test("recipient greeting uses one portrait card after the envelope reveal",
   assertStringExcludes(html, "bookfold-open-card");
   assertStringExcludes(js, "bookfoldScene");
 });
+
+
+Deno.test("recipient sees the actual portrait card rise from inside the envelope before the reading scene", async () => {
+  const html = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+  const css = await Deno.readTextFile(new URL("../../css/gift-reveal.css", import.meta.url));
+  const envelopeStart = html.indexOf('<div class="animated-envelope">');
+  const cardStart = html.indexOf('id="portrait-gift-card"');
+  const pocketStart = html.indexOf('class="animated-envelope__pocket"');
+  const sceneStart = html.indexOf('class="portrait-card-scene"');
+  if (!(envelopeStart >= 0 && cardStart > envelopeStart && pocketStart > cardStart && sceneStart > pocketStart)) {
+    throw new Error("The portrait card must be layered inside the envelope pocket before it is moved to the reading scene.");
+  }
+  assertStringIncludes(js, "portraitScene.append(portraitCard)");
+  assertStringIncludes(js, 'portraitCard.classList.add("is-emerging")');
+  assertStringIncludes(css, "@keyframes rewario-card-emerge");
+  assertStringIncludes(css, "translateY(-68%)");
+  assertStringIncludes(css, "calc(var(--envelope-duration,1500ms)*1.3)");
+});
