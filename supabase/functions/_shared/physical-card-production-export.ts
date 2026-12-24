@@ -59,7 +59,7 @@ export async function validatePhysicalCardProductionExport(
 ): Promise<ValidatedPhysicalCardProductionExport> {
   if (!(pdf instanceof Uint8Array) || pdf.byteLength < 16 || pdf.byteLength > MAX_PDF_BYTES) fail("PDF size is outside the permitted range.");
   const prefix = new TextDecoder().decode(pdf.subarray(0, 8));
-  if (!/^%PDF-1\\.[0-9]$/.test(prefix.slice(0, 8))) fail("The uploaded file does not have a supported PDF header.");
+  if (!prefix.startsWith("%PDF-1.") || !/[0-9]$/.test(prefix.slice(0, 8))) fail("The uploaded file does not have a supported PDF header.");
   const tail = new TextDecoder().decode(pdf.subarray(Math.max(0, pdf.length - 2048))).trimEnd();
   if (!tail.endsWith("%%EOF")) fail("The PDF end marker is missing or incomplete.");
   if (!attestation || typeof attestation !== "object" || Array.isArray(attestation)) fail("A trusted converter attestation is required.");
