@@ -42,15 +42,15 @@ The committed runtime config intentionally contains empty values. No live creden
 The project URL is recorded in `js/runtime-config.js`, but the browser publishable key remains intentionally blank until the project API settings are verified. No service-role key or payment-provider secret is committed.
 
 The production migration release is manual and guarded:
-1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` to the repository or its `production` environment. Set the GitHub environment variable `REWARIO_ALLOWED_ORIGINS` to the exact comma-separated HTTPS production origins once the Vercel domain is known.
+1. Add GitHub Actions secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` to the `production` environment. `SUPABASE_DB_URL` must be the Session pooler connection URI for project `ujzazmcdnmfweagedszw`, using the `postgres.ujzazmcdnmfweagedszw` username and port `5432`.
 2. Open Actions → Rewario Production Supabase Migration Release.
-3. Run the workflow on `main` and explicitly set `confirm_production_deploy=true`.
-4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies the current repository migration count, core tables, NGN, public-table RLS and disabled-by-default service launch states. The current development branch contains 108 migrations; verify the full clean-stack bootstrap and target branch before any production release. It deploys the service-launch Edge Functions only when the exact HTTPS origin allow-list is configured; otherwise it safely skips function deployment.
+3. Run the workflow from the branch containing the reviewed migration chain and explicitly set `confirm_production_deploy=true` and `confirm_project_ref=ujzazmcdnmfweagedszw`.
+4. The workflow previews the exact migration plan, applies the repository migration chain, then verifies the 108-migration history, core tables, NGN, public-table RLS, disabled-by-default service launch states and private Rewards fulfilment access. It does not deploy Edge Functions or activate payment, VTU, notification or fulfilment providers.
 
 Do not add service-role keys, database passwords, payment keys or webhook secrets to browser files or Git history. Payment and notification providers remain inactive until their individual server-side secrets and routes are deliberately configured.
 
 ## Backend and deployment
-Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. Live migrations, deployments, provider activation and secret configuration remain separate controlled operations.
+Supabase migrations and Edge Functions are under `supabase/`. The backend includes payment integrity, gift creation/activation, notification delivery, provider callbacks and inbox security. The feature branch is not production. The production migration workflow targets the connected project only after its exact project-reference confirmation and valid Session pooler secret; Edge Function deployment, provider activation and production secret configuration remain separate controlled operations.
 
 Sender gift history includes a manual status refresh so customers can retrieve the latest server-confirmed gift lifecycle and remaining-value information without relying on a page reload.
 
