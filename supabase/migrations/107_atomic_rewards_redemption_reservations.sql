@@ -301,7 +301,8 @@ BEGIN
     IF v_existing.entry_type <> 'reversal'
        OR v_existing.direction <> 'credit'
        OR v_existing.points <> v_redemption.points_cost
-       OR v_existing.source_id <> v_redemption.id THEN
+       OR v_existing.source_type IS DISTINCT FROM 'reward_redemption'
+       OR v_existing.source_id IS DISTINCT FROM v_redemption.id THEN
       RAISE EXCEPTION 'Rewards refund idempotency record conflicts';
     END IF;
   ELSE
