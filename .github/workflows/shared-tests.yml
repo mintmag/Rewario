@@ -395,6 +395,9 @@ jobs:
       - name: Type-check recipient portrait moderation and rendering access endpoints
         run: deno check supabase/functions/admin-recipient-portrait-moderation/index.ts supabase/functions/upload-recipient-portrait/index.ts supabase/functions/process-recipient-portrait/index.ts supabase/functions/issue-recipient-portrait-render-access/index.ts
 
+      - name: Type-check physical-card pre-print eligibility gate
+        run: deno check supabase/functions/run-physical-card-preprint-gate/index.ts
+
       - name: Syntax-check browser JavaScript modules
         run: find js admin merchant supplier merchant-portal supplier-portal customer -type f -name "*.js" -print0 | while IFS= read -r -d "" file; do node --input-type=module --check < "$file"; done
 
