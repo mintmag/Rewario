@@ -58,7 +58,8 @@ function wrapMessage(value: string, maxChars = 42): string[] {
     }
     if (line) lines.push(line);
   }
-  return lines.slice(0, 18);
+  if (lines.length > 18) throw new Error("The message is too long to fit legibly on one Rewario card panel.");
+  return lines;
 }
 
 function validatePortrait(value: unknown): string {
@@ -98,11 +99,11 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
       if (style !== "circle") nodes.push('<rect x="211" y="181" width="178" height="178" rx="14" fill="none" stroke="#C99A3B" stroke-width="2"/>');
     }
     const lines = wrapMessage(message);
-    const startY = portrait ? 430 : 235;
-    const lineHeight = lines.length > 12 ? 25 : 30;
-    const fontSize = lines.length > 12 ? 17 : 19;
+    const startY = portrait ? 390 : 205;
+    const lineHeight = lines.length > 14 ? 20 : lines.length > 10 ? 23 : 28;
+    const fontSize = lines.length > 14 ? 15 : lines.length > 10 ? 17 : 19;
     lines.forEach((line, index) => nodes.push(textNode(line, 300, startY + index * lineHeight, fontSize)));
-    if (sender) nodes.push(textNode("With love, " + sender, 300, Math.min(735, startY + lines.length * lineHeight + 48), 17));
+    if (sender) nodes.push(textNode("With love, " + sender, 300, Math.min(775, startY + lines.length * lineHeight + 48), 17));
   } else if (input.side === "front") {
     if (recipient) nodes.push(textNode("A gift for " + recipient, 300, 610, 21, "600"));
     if (giftValue) nodes.push(textNode(giftValue, 300, 660, 24, "600"));
