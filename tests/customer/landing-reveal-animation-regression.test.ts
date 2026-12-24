@@ -5,11 +5,14 @@ Deno.test("landing hero displays the closed decorated Rewario envelope with gift
   const css = await Deno.readTextFile(new URL("../../css/premium-experience.css", import.meta.url));
   assertStringIncludes(html, 'src="/assets/images/brand/landing-envelope-art.svg"');
   assertStringIncludes(html, 'class="landing-envelope-art"');
+  assertStringIncludes(html, 'class="landing-envelope-seal"');
+  assertStringIncludes(html, 'src="/assets/images/brand/envelope-seal.svg"');
   assertStringIncludes(html, 'class="gift-spark gift-spark--one"');
   assertStringIncludes(html, 'class="gift-spark gift-spark--six"');
   assertStringIncludes(css, "@keyframes landing-gift-bounce");
   assertStringIncludes(css, "@keyframes gift-spark-float");
   assertStringIncludes(css, "@keyframes gift-splash-ring");
+  assertStringIncludes(css, ".landing-envelope-seal{position:absolute");
   assertStringIncludes(css, "width:min(100%,390px)");
   assertStringIncludes(css, "width:min(82vw,280px)");
   assertStringIncludes(css, "prefers-reduced-motion:reduce");
@@ -25,7 +28,8 @@ Deno.test("landing and recipient envelope signatures use the approved integrated
   const reveal = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
   assertStringIncludes(landing, 'viewBox="0 0 1152 864"');
   assertStringIncludes(landing, 'Thoughtfully given. Freely chosen.');
-  assertStringIncludes(landing, '<use href="#mark"/>');
+  assertStringIncludes(landing, "canonical envelope-seal.svg is overlaid");
+  assertStringIncludes(seal, "integrated Rewario ribbon-R symbol");
   assertStringIncludes(recipient, "Exact ribbon-R path geometry");
   assertStringIncludes(seal, "Rewario signature wax seal");
   assertStringIncludes(reveal, "signature-envelope-closed.svg");
