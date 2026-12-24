@@ -112,6 +112,6 @@ td,th{padding:.85rem 1rem;border-bottom:1px solid #E8DED2;text-align:left}
 
 /* The landing envelope uses the canonical seal artwork as a distinct overlay.
    Its placement is proportional to the 1152×864 envelope illustration. */
-.landing-envelope-seal{position:absolute;z-index:3;left:49.3%;top:27.8%;width:19.45%;height:auto;aspect-ratio:1;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 5px 7px rgba(35,3,10,.32));pointer-events:none}
-@media(max-width:800px){.landing-envelope-seal{width:19.45%}}
+.landing-envelope-seal{position:absolute;z-index:3;left:49.3%;top:27.8%;width:21.1%;height:auto;aspect-ratio:1;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 5px 7px rgba(35,3,10,.32));pointer-events:none}
+@media(max-width:800px){.landing-envelope-seal{width:21.1%}}
 @media(prefers-reduced-motion:reduce){.landing-envelope-seal{transform:translate(-50%,-50%)}}
