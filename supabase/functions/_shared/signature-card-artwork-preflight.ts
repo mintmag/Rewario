@@ -66,6 +66,7 @@ export async function preflightSignatureCardArtwork(
     }
     reject("unapproved linked image or resource detected.");
   }
+  if (input.side === "back" && dependencies.length !== 1) reject("the back face must contain exactly one trusted Rewario logo dependency.");
   const cssUrlPattern = /url\(\s*['"]?([^)'"]+)['"]?\s*\)/gi;
   for (const match of source.matchAll(cssUrlPattern)) {
     const target = match[1].trim();
