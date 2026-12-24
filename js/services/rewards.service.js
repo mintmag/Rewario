@@ -8,6 +8,7 @@ export function getRewardsServiceStatus() {
     status: "read_only",
     overviewEnabled: true,
     historyEnabled: true,
+    catalogueEnabled: true,
     redemptionEnabled: false,
     automaticPointDecay: false
   });
@@ -44,6 +45,26 @@ export async function listRewardsActivity({ limit = PAGE_LIMIT, offset = 0 } = {
         typeof entry.points !== "string" || !/^[1-9][0-9]*$/.test(entry.points) ||
         typeof entry.balance_after !== "string" || !/^(0|[1-9][0-9]*)$/.test(entry.balance_after)) {
       throw new Error("The Rewario Rewards activity contains an invalid entry.");
+    }
+  }
+  return result;
+}
+
+export async function listRewardsCatalogue() {
+  const result = await invokeAuthenticatedFunction("customer-rewards-catalogue", {});
+  if (!Array.isArray(result?.items) || result.redemption_enabled !== false ||
+      !result.account || typeof result.account.points_balance !== "string" ||
+      !/^(0|[1-9][0-9]*)$/.test(result.account.points_balance)) {
+    throw new Error("The Rewario Rewards catalogue response is invalid.");
+  }
+  for (const item of result.items) {
+    if (!item || typeof item.id !== "string" || typeof item.item_name !== "string" ||
+        typeof item.points_cost !== "string" || !/^[1-9][0-9]*$/.test(item.points_cost) ||
+        !item.eligibility || typeof item.eligibility.account_eligible !== "boolean" ||
+        typeof item.eligibility.catalogue_available !== "boolean" ||
+        typeof item.eligibility.points_sufficient !== "boolean" ||
+        item.eligibility.redemption_enabled !== false) {
+      throw new Error("The Rewario Rewards catalogue contains an invalid item.");
     }
   }
   return result;
