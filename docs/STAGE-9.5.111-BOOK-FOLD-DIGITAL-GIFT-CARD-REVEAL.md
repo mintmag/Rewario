@@ -43,3 +43,8 @@ The earlier exercise-book impression has been corrected in the recipient present
 - The envelope PIN verification, reveal-session authorization and separate redemption-secret flow are unchanged.
 
 The earlier book-fold terminology describes the two-panel structure only; the intended product appearance is a premium greeting card, not an exercise book.
+
+
+## Design status — superseded
+
+This historical implementation note describes the former book-fold presentation. It is superseded by [Stage 9.5.223 — Signature portrait card and brand asset correction](STAGE-9.5.223-SIGNATURE-PORTRAIT-CARD-AND-BRAND-ASSET-CORRECTION.md). The active Rewario card design is a single flat 600 × 840 (5:7) portrait card with separate front, inside and back artwork. The book-fold asset and customer-facing book-style presentation have been removed.
