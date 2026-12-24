@@ -37,8 +37,29 @@ async function fetchBrandArtwork(origin: string, side: SignatureCardSide): Promi
   if (!response.ok || !(response.headers.get("content-type") ?? "").toLowerCase().includes("image/svg+xml")) throw new Error("The approved Rewario card artwork is unavailable.");
   const declaredLength = Number(response.headers.get("content-length") ?? "0");
   if (declaredLength > 512_000) throw new Error("The approved card artwork exceeds its size limit.");
-  const source = await response.text();
+  let source = await response.text();
   if (!source.trimStart().startsWith("<svg") || source.length > 512_000 || /<script\b|<foreignObject\b|<!DOCTYPE|javascript:/i.test(source) || /\son[a-z]+\s*=/i.test(source)) throw new Error("The approved card artwork did not pass safe SVG checks.");
+  if (side === "back" && source.includes('href="/assets/images/brand/logo-light.svg"')) {
+    const logoResponse = await fetch(origin + "/assets/images/brand/logo-light.svg", {
+      method: "GET", redirect: "error", signal: AbortSignal.timeout(10_000),
+      headers: { "Accept": "image/svg+xml" },
+    });
+    if (!logoResponse.ok || !(logoResponse.headers.get("content-type") ?? "").toLowerCase().includes("image/svg+xml")) {
+      throw new Error("The approved Rewario card logo is unavailable.");
+    }
+    const logoSource = await logoResponse.text();
+    if (!logoSource.trimStart().startsWith("<svg") || logoSource.length > 128_000 ||
+        /<script\\b|<foreignObject\\b|<!DOCTYPE|javascript:/i.test(logoSource) ||
+        /\\son[a-z]+\\s*=/i.test(logoSource)) {
+      throw new Error("The approved Rewario card logo did not pass safe SVG checks.");
+    }
+    const logoBytes = new TextEncoder().encode(logoSource);
+    let logoBinary = "";
+    for (let offset = 0; offset < logoBytes.length; offset += 0x8000) {
+      logoBinary += String.fromCharCode(...logoBytes.subarray(offset, Math.min(offset + 0x8000, logoBytes.length)));
+    }
+    source = source.replace('href="/assets/images/brand/logo-light.svg"', 'href="data:image/svg+xml;base64,' + btoa(logoBinary) + '"');
+  }
   const bytes = new TextEncoder().encode(source); let binary = "";
   for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
   return "data:image/svg+xml;base64," + btoa(binary);
