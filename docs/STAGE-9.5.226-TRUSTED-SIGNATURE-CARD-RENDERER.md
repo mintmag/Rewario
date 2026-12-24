@@ -5,7 +5,7 @@
 - Added `render-signature-card`, a server-side rendering endpoint protected by a dedicated high-entropy `REWARIO_CARD_RENDERER_SECRET`.
 - Accepts only a narrow allow-list of card fields and the supported front/inside/back sides.
 - Loads the matching Rewario signature artwork from the configured `REWARIO_PUBLIC_ORIGIN`, with redirects disabled, a strict size limit, SVG content-type checks and rejection of script/foreign-object/event-handler/DOCTYPE content.
-- Embeds the selected artwork into the returned SVG as a bounded data URI. This keeps the resulting card self-contained and avoids browser dependence on external SVG subresources.
+- Embeds the selected artwork into the returned SVG as a bounded data URI. The back-card's nested Rewario logo SVG is also fetched from the same trusted origin, validated and inlined. This keeps the resulting card self-contained and avoids browser dependence on external SVG subresources.
 - Composes the same 600 × 840 (5:7) portrait card with bounded sender/recipient details, message, gift labels and optional portrait.
 - When a portrait is requested, the renderer calls the separate audited `issue-recipient-portrait-render-access` endpoint using a distinct `RECIPIENT_PORTRAIT_RENDERER_SECRET`. It downloads only the short-lived signed URL returned for that authorised request, disables redirects, verifies RIFF/WEBP signatures and enforces a 4 MB byte limit.
 - The renderer never accepts a portrait URL or storage path from the caller. It never sends signed portrait URLs to the browser.
