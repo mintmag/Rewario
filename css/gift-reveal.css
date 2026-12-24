@@ -417,3 +417,21 @@
 @media(prefers-reduced-motion:reduce){
   .bookfold-message-panel .revealed-message{scroll-behavior:auto}
 }
+
+/* Recipient's revealed greeting is the same single 5:7 portrait card artwork used by the physical-card family. */
+.portrait-card-scene{display:grid;place-items:center;width:100%;padding:1rem 0;perspective:900px}
+.portrait-gift-card{position:relative;width:min(100%,380px);aspect-ratio:5/7;overflow:hidden;opacity:0;transform:translateY(24px) scale(.97);filter:drop-shadow(0 18px 24px rgba(52,23,29,.16));transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.portrait-gift-card.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.portrait-gift-card__artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.portrait-gift-card__content{position:absolute;inset:12% 13% 10%;display:flex;flex-direction:column;align-items:center;overflow:hidden;text-align:center;color:#4e2932}
+.portrait-gift-card__kicker{margin:0 0 1rem;color:#927448;font-size:.68rem;letter-spacing:.18em}
+.portrait-gift-card .revealed-sender-label{margin:.4rem 0 .2rem}
+.portrait-gift-card h2{font:500 clamp(1.1rem,4vw,1.55rem) Georgia,serif;color:#6c2436}
+.portrait-gift-card .revealed-message{width:100%;max-height:34%;overflow:auto;margin:.7rem 0;padding:.65rem .8rem;border-left:2px solid #d4af68;background:rgba(255,253,248,.65);font:500 clamp(.82rem,3vw,1rem)/1.55 Georgia,serif}
+.portrait-gift-card .revealed-values{width:100%;gap:.45rem;margin:.45rem 0}
+.portrait-gift-card .revealed-values>div{padding:.5rem;border-color:rgba(212,175,104,.55);background:rgba(255,253,248,.62)}
+.portrait-gift-card .revealed-values span{font-size:.65rem}
+.portrait-gift-card .revealed-values strong{font-size:clamp(.82rem,3vw,1.05rem)}
+.portrait-gift-card .reveal-note{font-size:.65rem;margin:.2rem 0}
+.portrait-gift-card .revealed-state{width:100%;padding:.45rem;font-size:.68rem}
+@media(prefers-reduced-motion:reduce){.portrait-gift-card{transition:none;transform:none}}
