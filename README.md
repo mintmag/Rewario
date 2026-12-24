@@ -309,3 +309,13 @@ Added a dedicated internal renderer-access endpoint for recipient portraits. It 
 - Gift checkout now resolves the configured primary route when no explicit provider is selected; existing payment assignments remain immutable.
 - Added provider-neutral route policy, an explicit server-side adapter registry, atomic service-role-only route controls and append-only audit.
 - New gateway records remain disabled/non-primary until a reviewed adapter and server secret are installed. No automatic failover, live migration or provider activation is enabled.
+
+ 
+## Stage 9.5.223 — Rewario signature portrait card and brand correction
+
+- Added a single flat 600 × 840 (5:7) Rewario signature card artwork family with distinct front, inside and back SVGs.
+- Replaced the customer physical-card preview's landscape book-style mockup with the correct portrait card shape and preserved the same proportions on each side.
+- Replaced the recipient's book-fold spread with the portrait card that appears after the sealed envelope opens.
+- Kept the supplied decorated closed-envelope artwork on the landing page; the homepage remains closed and uses its gift bounce/splash. The recipient reveal has its own envelope-opening animation.
+- Print-proof geometry now rejects incompatible trim ratios and includes proportional artwork placement; actual trim dimensions must still be confirmed by the printer.
+- Added regression coverage for portrait ratio, no-stretch placement and the envelope/card separation. No migration, printer dispatch or production deployment was performed.
