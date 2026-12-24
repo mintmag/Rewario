@@ -21,8 +21,8 @@ Deno.test("portrait preview validates real image types, size and dimensions with
   assertIncludes(service, "createImageBitmap(file)", "actual image decoding");
   assertIncludes(service, "MIN_DIMENSION = 320", "minimum image dimensions");
   assertIncludes(service, "PRINT_RECOMMENDED_SHORT_EDGE = 1200", "print resolution advisory");
-  assertIncludes(ui, "URL.createObjectURL", "local preview URL lifecycle");
-  assertIncludes(ui, "URL.revokeObjectURL", "preview cleanup");
+  assertIncludes(service, "URL.createObjectURL", "local preview URL lifecycle");
+  assertIncludes(service, "URL.revokeObjectURL", "preview cleanup");
   if (ui.includes("fetch(") || ui.includes("upload")) throw new Error("Portrait preview component must not upload files; upload is orchestrated after a server draft exists.");
 });
 
