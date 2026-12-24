@@ -319,3 +319,8 @@ Added a dedicated internal renderer-access endpoint for recipient portraits. It 
 - Kept the supplied decorated closed-envelope artwork on the landing page; the homepage remains closed and uses its gift bounce/splash. The recipient reveal has its own envelope-opening animation.
 - Print-proof geometry now rejects incompatible trim ratios and includes proportional artwork placement; actual trim dimensions must still be confirmed by the printer.
 - Added regression coverage for portrait ratio, no-stretch placement and the envelope/card separation. No migration, printer dispatch or production deployment was performed.
+
+
+## Stage 9.5.224 — Recipient physical card emergence
+
+The recipient reveal now animates the actual 5:7 portrait greeting card as a child of the envelope scene. The card is layered behind the envelope pocket and flap, rises out of the pocket after the wax seal releases and flap opens, then the same DOM card is moved into the full-size reading scene. It is not represented by a separate placeholder slip and does not jump directly from a closed envelope to a completed card. The reduced-motion path moves the same card directly into the readable scene. Regression coverage checks the markup layering, reparenting, animation keyframes, and sequence timing.
