@@ -7,9 +7,13 @@ Deno.test("landing reveal lifts the card clearly above the envelope before openi
   assertStringIncludes(css, "@keyframes landing-card-rise");
   assertStringIncludes(css, "@keyframes landing-flap-open");
   assertStringIncludes(css, "@keyframes landing-cover-open");
+  assertStringIncludes(css, ".landing-envelope__card{position:absolute;z-index:0;");
+  assertStringIncludes(css, "0%,12%{z-index:0;transform:translate3d(0,0,0)}");
+  assertStringIncludes(css, "20%,84%{z-index:0;transform:rotateX(178deg)}");
   assertStringIncludes(css, "32%,84%{z-index:7;transform:translate3d(0,-130%,48px)}");
   assertStringIncludes(css, "@media(prefers-reduced-motion:reduce)");
-  assertStringIncludes(css, ".landing-card-cover{transform:rotateY(-155deg)}");
+  assertStringIncludes(css, ".landing-card-cover{transform:none}");
+  assertStringIncludes(css, ".landing-envelope__card{z-index:0;transform:translate3d(0,0,0)}");
 });
 
 Deno.test("landing page keeps the animated envelope, card cover and inner message as separate layers", async () => {
