@@ -379,3 +379,8 @@ Added a staff-authorised integrity check that re-downloads the exact private pro
 ## Stage 9.5.235 — Transactional pre-print eligibility gate
 
 Added a staff-only final pre-print eligibility check. The database transaction rechecks paid-order status, physical-card inclusion, the exact latest proof revision, sender approval, independent internal approval, production-ready specification, active/unpaused stock and the registered PDF's verified non-quarantined byte digest. Every successful check is recorded in a private append-only audit ledger. A pass is an eligibility snapshot only: it does not authorise file transfer, create a printer queue or dispatch a job. Actual printer integration remains blocked until an authenticated provider transfer, idempotent dispatch/reconciliation and acknowledgement workflow are implemented and audited. Migration 104 and the Edge Function remain code-only; hosted Supabase and printer services are untouched. See [Stage 9.5.235](docs/STAGE-9.5.235-TRANSACTIONAL-PREPRINT-ELIGIBILITY-GATE.md).
+
+
+## Stage 9.5.236 — SEO metadata and public-domain indexing boundary
+
+Added consistent Open Graph and Twitter summary metadata, retained Nigeria-first PWA locale and page-level noindex safeguards, and expanded crawler exclusions for private customer, admin, supplier and merchant portals. The obsolete one-byte sitemap placeholder was removed. A canonical URL, `og:url` and sitemap are deliberately deferred because the linked Vercel project currently protects its Vercel-hosted domains with SSO and has no public custom domain. Publishing those URLs before a public domain is configured would be misleading. See [Stage 9.5.236](docs/STAGE-9.5.236-SEO-METADATA-AND-PUBLIC-DOMAIN-INDEXING-BOUNDARY.md).
