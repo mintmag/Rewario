@@ -353,3 +353,7 @@ verify_jwt = true
 # high-entropy service secret; it is not a customer/browser image endpoint.
 [functions.issue-recipient-portrait-render-access]
 verify_jwt = false
+
+# Permission-protected payment gateway registry and primary-route administration.
+[functions.admin-payment-providers]
+verify_jwt = true
