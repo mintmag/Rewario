@@ -8,7 +8,7 @@
 - Adds authenticated frontend service wrappers for create-gift, create-payment and verify-payment.
 - Adds safe, exact-host checkout URL validation for Paystack and Flutterwave.
 - Uses separate idempotency keys for gift draft creation and payment creation. The pending gift/payment reference is kept in tab-local session storage; no reveal PIN or redemption secret is stored there.
-- Defaults payment to Paystack. Flutterwave remains visibly unavailable until its backup route is enabled; the UI does not silently switch providers.
+- Omits the provider by default so the server resolves the configured primary gateway for the gift's country, currency and payment method. Explicit selection is allowed only for an enabled, adapter-backed route.
 - Adds a payment-return screen that asks the backend to verify directly with the assigned provider. A browser redirect is never treated as proof of payment.
 
 ## Lifecycle boundaries
@@ -26,3 +26,8 @@
 - Verify that the required migrations have been applied to the target environment through the approved deployment process.
 
 No secrets, provider activation, real payment or live deployment are performed by this stage.
+
+
+### Payment gateway governance update
+- The primary gateway can be changed by an authorised administrator per country, currency and payment method in /admin/payments/.
+- New payment reservations use the configured primary route when no provider is supplied. Existing payment reservations keep their originally assigned provider.
