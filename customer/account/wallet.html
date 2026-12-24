@@ -23,11 +23,32 @@
     <p class="account-services-intro">Your general Rewario Credit account is separate from digital gift value and rewards points.</p>
     <div id="wallet-status" class="account-service-notice" role="status" aria-live="polite">Checking your account…</div>
     <section class="account-service-grid">
-      <article class="account-service-card"><p class="eyebrow">GENERAL CREDIT</p><h2>Rewario Credit balance</h2><p class="account-value-unavailable">Your balance will appear here</p><p>Your Rewario Credit balance will appear here when the service becomes available.</p></article>
-      <article class="account-service-card"><p class="eyebrow">GIFT VALUE</p><h2>Digital gift balances</h2><p>Gift value stays with the individual gift. It is separate from your Rewario Credit balance.</p><a href="/recipient/reveal.html">Reveal or redeem a gift</a></article>
+      <article class="account-service-card">
+        <p class="eyebrow">GENERAL CREDIT</p>
+        <h2>Rewario Credit balance</h2>
+        <p id="wallet-balance" class="account-value-unavailable">Loading balance…</p>
+        <p id="wallet-account-state">Your general Rewario Credit balance.</p>
+      </article>
+      <article class="account-service-card">
+        <p class="eyebrow">GIFT VALUE</p>
+        <h2>Digital gift balances</h2>
+        <p>Gift value stays with the individual gift. It is separate from your Rewario Credit balance.</p>
+        <a href="/recipient/reveal.html">Reveal or redeem a gift</a>
+      </article>
     </section>
-    <section class="account-service-card account-service-history"><h2>Credit activity</h2><p>Your Rewario Credit transactions will appear here when the service is available.</p><a href="/customer/account/value-transactions.html">View airtime and data purchase history</a></section>
-    <section class="account-service-card"><h2>Top up Rewario Credit</h2><p>Adding money to Rewario Credit will be available soon.</p><button class="button button-secondary" type="button" disabled>Coming soon</button></section>
+    <section class="account-service-card account-service-history">
+      <h2>Credit activity</h2>
+      <p>Recent activity on your general Rewario Credit account.</p>
+      <ul id="wallet-transactions" class="wallet-transaction-list" aria-live="polite">
+        <li>Loading your Rewario Credit activity…</li>
+      </ul>
+      <button id="wallet-load-more" class="button button-secondary" type="button" hidden>Load more</button>
+    </section>
+    <section class="account-service-card">
+      <h2>Top up Rewario Credit</h2>
+      <p>Adding money will be enabled after the approved payment flow is connected and verified.</p>
+      <button class="button button-secondary" type="button" disabled aria-disabled="true">Top up coming soon</button>
+    </section>
   </main>
   <script type="module" src="/js/pwa.js"></script>
 </body>
