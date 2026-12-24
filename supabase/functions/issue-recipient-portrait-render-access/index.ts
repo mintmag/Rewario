@@ -8,6 +8,7 @@ import {
   clampPortraitSignedUrlTtl,
   isPortraitAssetEligible,
   isPortraitContextEligible,
+  type PortraitContextState,
   type PortraitRenderPurpose,
 } from "../_shared/recipient-portrait-access.ts";
 
@@ -110,7 +111,7 @@ const handler = createEdgeHandler(async (request, context) => {
     return await deny("portrait_context_mismatch");
   }
 
-  let contextState;
+  let contextState: PortraitContextState;
   if (contextType === "digital_gift") {
     const gift = await service.from("digital_gifts")
       .select("id,sender_user_id,status")
