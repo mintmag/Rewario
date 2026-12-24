@@ -135,7 +135,7 @@ BEGIN
   SELECT * INTO v_spec FROM public.surprise_print_specifications
     WHERE id = v_job.specification_id FOR SHARE;
 
-  IF NOT FOUND OR v_option.specification_id <> v_spec.id
+  IF v_option.id IS NULL OR v_spec.id IS NULL OR v_option.specification_id <> v_spec.id
     OR NOT v_option.is_active OR v_option.is_temporarily_unavailable
     OR NOT v_spec.is_active OR NOT v_spec.production_ready
     OR (v_option.available_from IS NOT NULL AND v_option.available_from > v_now)
