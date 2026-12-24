@@ -5,14 +5,17 @@ export function newPaymentIdempotencyKey() {
   return createIdempotencyKey("rewario-payment");
 }
 
-export async function createGiftPayment({ giftId, paymentMethod = "card", provider = "paystack", idempotencyKey }) {
+/**
+ * Omit provider to let the server resolve the configured primary gateway.
+ * Explicit provider selection is reserved for a gateway route that is enabled
+ * for this country, currency and payment method.
+ */
+export async function createGiftPayment({ giftId, paymentMethod = "card", provider = null, idempotencyKey }) {
   if (typeof giftId !== "string" || !giftId) throw new TypeError("A gift ID is required.");
   if (!idempotencyKey) throw new TypeError("A payment idempotency key is required.");
-  const data = await invokeAuthenticatedFunction("create-payment", {
-    gift_id: giftId,
-    payment_method: paymentMethod,
-    provider,
-  }, idempotencyKey);
+  const request = { gift_id: giftId, payment_method: paymentMethod };
+  if (provider !== null && provider !== undefined) request.provider = provider;
+  const data = await invokeAuthenticatedFunction("create-payment", request, idempotencyKey);
   if (!isSafeCheckoutUrl(data.checkout_url, data.provider)) {
     throw new Error("The payment provider returned an unsafe checkout address.");
   }
