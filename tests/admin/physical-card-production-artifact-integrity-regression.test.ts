@@ -11,7 +11,7 @@ Deno.test("integrity verification authenticates staff and requires dedicated per
 
 Deno.test("verification downloads the private object and hashes actual bytes", () => {
   assertStringIncludes(endpoint, '.storage.from(BUCKET).download');
-  assertStringIncludes(endpoint, 'crypto.subtle.digest("SHA-256", bytes)');
+  assertStringIncludes(endpoint, 'crypto.subtle.digest("SHA-256", stableBytes.buffer)');
   assertStringIncludes(endpoint, "MAX_PDF_BYTES");
 });
 
