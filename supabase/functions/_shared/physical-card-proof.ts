@@ -45,7 +45,10 @@ export function buildPhysicalCardProofGeometry(specification: PhysicalCardPrintS
   const dpi = specification.dpi === undefined ? DEFAULT_DPI : finiteNumber(specification.dpi, "DPI");
   const bleed = specification.bleedRequired ? 3 : 0;
   if (width < 30 || width > 1000 || height < 30 || height > 1000) throw new Error("Card trim dimensions must be between 30 mm and 1000 mm.");
-  const trimAspectRatio = width / height;\n  if (Math.abs(trimAspectRatio - SIGNATURE_CARD_ASPECT_RATIO) > CARD_ASPECT_RATIO_TOLERANCE) {\n    throw new Error("The confirmed print trim must match the Rewario 5:7 portrait card artwork. Stretching or cropping is not permitted.");\n  }
+  const trimAspectRatio = width / height;
+  if (Math.abs(trimAspectRatio - SIGNATURE_CARD_ASPECT_RATIO) > CARD_ASPECT_RATIO_TOLERANCE) {
+    throw new Error("The confirmed print trim must match the Rewario 5:7 portrait card artwork. Stretching or cropping is not permitted.");
+  }
   if (safe < 0 || safe > 25 || safe * 2 >= Math.min(width, height)) throw new Error("The print safe margin is outside the permitted range.");
   if (dpi < 150 || dpi > 600 || !Number.isInteger(dpi)) throw new Error("Print proof resolution must be an integer between 150 and 600 DPI.");
   const canvasWidthMm = width + bleed * 2, canvasHeightMm = height + bleed * 2;
