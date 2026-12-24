@@ -1,4 +1,5 @@
 -- Stage 9.5.234: verify actual private PDF bytes and quarantine mismatches.
+-- Run only after a clean ordered application of all 103 repository migrations.
 DO $test$
 DECLARE v_definition text;
 BEGIN
