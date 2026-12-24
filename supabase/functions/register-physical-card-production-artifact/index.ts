@@ -132,13 +132,20 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new Error("The private production PDF could not be stored.");
   }
 
+  const normalizedAttestation = {
+    ...attestation,
+    pdf_sha256: validated.pdfSha256,
+    approved_revision_sha256: validated.revisionSha256,
+    icc_profile_sha256: validated.iccProfileSha256,
+    source_artwork_sha256: validated.sourceArtworkSha256,
+  };
   const registered = await service.rpc("register_physical_card_production_artifact", {
     p_print_job_id: job.id,
     p_revision_number: Number(body.revision_number),
     p_revision_content_hash: body.revision_content_hash.toLowerCase(),
     p_pdf_sha256: validated.pdfSha256,
     p_storage_object_path: storagePath,
-    p_attestation: attestation,
+    p_attestation: normalizedAttestation,
   });
   if (registered.error) {
     await service.storage.from(BUCKET).remove([storagePath]);
