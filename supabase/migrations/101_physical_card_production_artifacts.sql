@@ -61,7 +61,6 @@ DECLARE
   v_latest integer;
   v_artifact_id uuid;
   v_now timestamptz := pg_catalog.clock_timestamp();
-  v_pages text[];
 BEGIN
   IF p_print_job_id IS NULL OR p_revision_number IS NULL OR p_revision_number < 1
     OR p_revision_content_hash IS NULL OR p_revision_content_hash !~ '^[a-f0-9]{64}$'
@@ -83,11 +82,174 @@ BEGIN
     OR p_attestation->>'bleed_mm' <> '3'
     OR p_attestation->>'icc_profile_sha256' !~ '^[a-f0-9]{64}$'
     OR pg_catalog.length(pg_catalog.btrim(coalesce(p_attestation->>'icc_profile_name',''))) NOT BETWEEN 3 AND 160
-    OR pg_catalog.jsonb_typeof(p_attestation->'source_artwork_sha256') <> 'array'
-    OR pg_catalog.jsonb_array_length(p_attestation->'source_artwork_sha256') <> 3
-    OR p_attestation->>'converter_name' IS NULL
-    OR p_attestation->>'converter_version' IS NULL
+    OR coalesce(p_attestation->>'icc_profile_sha256','') !~ '^[a-f0-9]{64} FROM public.surprise_print_jobs
+    WHERE id = p_print_job_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Print job not found.' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO v_order FROM public.surprise_orders
+    WHERE id = v_job.order_id FOR UPDATE;
+  IF NOT FOUND OR v_order.payment_status <> 'paid' OR NOT v_order.includes_physical_card
+    OR v_order.order_status IN ('cancelled','payment_failed','refund_pending','refunded')
+  THEN RAISE EXCEPTION 'Order is not eligible for production export.' USING ERRCODE = '55000'; END IF;
+
+  IF v_job.job_status <> 'approved' OR v_job.approval_status <> 'approved'
+    OR v_job.approved_content_hash <> p_revision_content_hash
+    OR v_job.specification_id IS NULL OR v_job.print_option_id IS NULL
+  THEN RAISE EXCEPTION 'The print job has not passed both approval gates.' USING ERRCODE = '40001'; END IF;
+
+  SELECT max(revision_number) INTO v_latest FROM public.surprise_print_revisions
+    WHERE print_job_id = p_print_job_id;
+  IF v_latest IS DISTINCT FROM p_revision_number THEN
+    RAISE EXCEPTION 'Only the latest approved revision can receive a production file.' USING ERRCODE = '40001';
+  END IF;
+  SELECT * INTO v_revision FROM public.surprise_print_revisions
+    WHERE print_job_id = p_print_job_id AND revision_number = p_revision_number FOR UPDATE;
+  IF NOT FOUND OR v_revision.revision_status <> 'approved'
+    OR v_revision.sender_review_status <> 'approved'
+    OR v_revision.production_review_status <> 'approved'
+    OR v_revision.content_hash <> p_revision_content_hash
+  THEN RAISE EXCEPTION 'Sender approval, internal approval or exact revision hash is missing.' USING ERRCODE = '40001'; END IF;
+
+  SELECT * INTO v_spec FROM public.surprise_print_specifications
+    WHERE id = v_job.specification_id FOR SHARE;
+  IF NOT FOUND OR NOT v_spec.is_active OR NOT v_spec.production_ready
+    OR v_spec.card_width_mm <> (p_attestation->>'trim_width_mm')::numeric
+    OR v_spec.card_height_mm <> (p_attestation->>'trim_height_mm')::numeric
+  THEN RAISE EXCEPTION 'Production export dimensions do not match the active approved specification.' USING ERRCODE = '55000'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.surprise_print_options o
+    WHERE o.id = v_job.print_option_id
+      AND (NOT o.is_active OR o.is_temporarily_unavailable
+        OR o.specification_id <> v_spec.id
+        OR (o.available_from IS NOT NULL AND o.available_from > v_now)
+        OR (o.available_until IS NOT NULL AND o.available_until <= v_now))
+  ) OR NOT EXISTS (SELECT 1 FROM public.surprise_print_options o WHERE o.id = v_job.print_option_id)
+  THEN RAISE EXCEPTION 'The selected print stock is no longer available.' USING ERRCODE = '55000'; END IF;
+
+  INSERT INTO public.surprise_print_production_artifacts (
+    print_job_id,revision_id,revision_number,revision_content_hash,pdf_sha256,
+    storage_object_path,page_count,page_order,color_space,icc_profile_name,icc_profile_sha256,
+    output_intent_present,fonts_embedded,vector_artwork,dpi,bleed_mm,trim_width_mm,trim_height_mm,
+    source_artwork_sha256,converter_name,converter_version,converter_attestation,registered_at
+  ) VALUES (
+    v_job.id,v_revision.id,p_revision_number,p_revision_content_hash,p_pdf_sha256,
+    p_storage_object_path,3,ARRAY['front','inside','back']::text[],'CMYK',
+    pg_catalog.btrim(p_attestation->>'icc_profile_name'),pg_catalog.lower(p_attestation->>'icc_profile_sha256'),
+    true,true,true,300,3,
+    (p_attestation->>'trim_width_mm')::numeric,(p_attestation->>'trim_height_mm')::numeric,
+    p_attestation->'source_artwork_sha256',
+    pg_catalog.btrim(p_attestation->>'converter_name'),pg_catalog.btrim(p_attestation->>'converter_version'),
+    p_attestation,v_now
+  ) RETURNING id INTO v_artifact_id;
+
+  RETURN pg_catalog.jsonb_build_object(
+    'artifact_id',v_artifact_id,'print_job_id',v_job.id,'revision_number',p_revision_number,
+    'pdf_sha256',p_pdf_sha256,'registered_at',v_now,
+    'artifact_status','validated_private','print_dispatch_enabled',false
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.register_physical_card_production_artifact(uuid,integer,text,text,text,jsonb)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.register_physical_card_production_artifact(uuid,integer,text,text,text,jsonb)
+  TO service_role;
+
+COMMENT ON TABLE public.surprise_print_production_artifacts IS
+'Private immutable CMYK production PDF registrations, bound to exact sender-approved and internally approved proof revisions. Registration never queues or dispatches printing.';
+
+COMMIT;
+
+    OR pg_catalog.length(pg_catalog.btrim(coalesce(p_attestation->>'converter_name',''))) NOT BETWEEN 2 AND 100
+    OR pg_catalog.length(pg_catalog.btrim(coalesce(p_attestation->>'converter_version',''))) NOT BETWEEN 2 AND 60
   THEN RAISE EXCEPTION 'Production converter attestation is incomplete or inconsistent.' USING ERRCODE = '22023'; END IF;
+
+  IF pg_catalog.jsonb_typeof(p_attestation->'source_artwork_sha256') <> 'array'
+    OR p_attestation->'source_artwork_sha256' IS NULL
+  THEN RAISE EXCEPTION 'Three source-artwork hashes are required.' USING ERRCODE = '22023'; END IF;
+  IF pg_catalog.jsonb_array_length(p_attestation->'source_artwork_sha256') <> 3
+    OR EXISTS (
+      SELECT 1 FROM pg_catalog.jsonb_array_elements_text(p_attestation->'source_artwork_sha256') AS item(value)
+      WHERE item.value !~ '^[a-f0-9]{64} FROM public.surprise_print_jobs
+    WHERE id = p_print_job_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Print job not found.' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO v_order FROM public.surprise_orders
+    WHERE id = v_job.order_id FOR UPDATE;
+  IF NOT FOUND OR v_order.payment_status <> 'paid' OR NOT v_order.includes_physical_card
+    OR v_order.order_status IN ('cancelled','payment_failed','refund_pending','refunded')
+  THEN RAISE EXCEPTION 'Order is not eligible for production export.' USING ERRCODE = '55000'; END IF;
+
+  IF v_job.job_status <> 'approved' OR v_job.approval_status <> 'approved'
+    OR v_job.approved_content_hash <> p_revision_content_hash
+    OR v_job.specification_id IS NULL OR v_job.print_option_id IS NULL
+  THEN RAISE EXCEPTION 'The print job has not passed both approval gates.' USING ERRCODE = '40001'; END IF;
+
+  SELECT max(revision_number) INTO v_latest FROM public.surprise_print_revisions
+    WHERE print_job_id = p_print_job_id;
+  IF v_latest IS DISTINCT FROM p_revision_number THEN
+    RAISE EXCEPTION 'Only the latest approved revision can receive a production file.' USING ERRCODE = '40001';
+  END IF;
+  SELECT * INTO v_revision FROM public.surprise_print_revisions
+    WHERE print_job_id = p_print_job_id AND revision_number = p_revision_number FOR UPDATE;
+  IF NOT FOUND OR v_revision.revision_status <> 'approved'
+    OR v_revision.sender_review_status <> 'approved'
+    OR v_revision.production_review_status <> 'approved'
+    OR v_revision.content_hash <> p_revision_content_hash
+  THEN RAISE EXCEPTION 'Sender approval, internal approval or exact revision hash is missing.' USING ERRCODE = '40001'; END IF;
+
+  SELECT * INTO v_spec FROM public.surprise_print_specifications
+    WHERE id = v_job.specification_id FOR SHARE;
+  IF NOT FOUND OR NOT v_spec.is_active OR NOT v_spec.production_ready
+    OR v_spec.card_width_mm <> (p_attestation->>'trim_width_mm')::numeric
+    OR v_spec.card_height_mm <> (p_attestation->>'trim_height_mm')::numeric
+  THEN RAISE EXCEPTION 'Production export dimensions do not match the active approved specification.' USING ERRCODE = '55000'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.surprise_print_options o
+    WHERE o.id = v_job.print_option_id
+      AND (NOT o.is_active OR o.is_temporarily_unavailable
+        OR o.specification_id <> v_spec.id
+        OR (o.available_from IS NOT NULL AND o.available_from > v_now)
+        OR (o.available_until IS NOT NULL AND o.available_until <= v_now))
+  ) OR NOT EXISTS (SELECT 1 FROM public.surprise_print_options o WHERE o.id = v_job.print_option_id)
+  THEN RAISE EXCEPTION 'The selected print stock is no longer available.' USING ERRCODE = '55000'; END IF;
+
+  INSERT INTO public.surprise_print_production_artifacts (
+    print_job_id,revision_id,revision_number,revision_content_hash,pdf_sha256,
+    storage_object_path,page_count,page_order,color_space,icc_profile_name,icc_profile_sha256,
+    output_intent_present,fonts_embedded,vector_artwork,dpi,bleed_mm,trim_width_mm,trim_height_mm,
+    source_artwork_sha256,converter_name,converter_version,converter_attestation,registered_at
+  ) VALUES (
+    v_job.id,v_revision.id,p_revision_number,p_revision_content_hash,p_pdf_sha256,
+    p_storage_object_path,3,ARRAY['front','inside','back']::text[],'CMYK',
+    pg_catalog.btrim(p_attestation->>'icc_profile_name'),pg_catalog.lower(p_attestation->>'icc_profile_sha256'),
+    true,true,true,300,3,
+    (p_attestation->>'trim_width_mm')::numeric,(p_attestation->>'trim_height_mm')::numeric,
+    p_attestation->'source_artwork_sha256',
+    pg_catalog.btrim(p_attestation->>'converter_name'),pg_catalog.btrim(p_attestation->>'converter_version'),
+    p_attestation,v_now
+  ) RETURNING id INTO v_artifact_id;
+
+  RETURN pg_catalog.jsonb_build_object(
+    'artifact_id',v_artifact_id,'print_job_id',v_job.id,'revision_number',p_revision_number,
+    'pdf_sha256',p_pdf_sha256,'registered_at',v_now,
+    'artifact_status','validated_private','print_dispatch_enabled',false
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.register_physical_card_production_artifact(uuid,integer,text,text,text,jsonb)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.register_physical_card_production_artifact(uuid,integer,text,text,text,jsonb)
+  TO service_role;
+
+COMMENT ON TABLE public.surprise_print_production_artifacts IS
+'Private immutable CMYK production PDF registrations, bound to exact sender-approved and internally approved proof revisions. Registration never queues or dispatches printing.';
+
+COMMIT;
+
+    )
+  THEN RAISE EXCEPTION 'Three valid source-artwork hashes are required.' USING ERRCODE = '22023'; END IF;
 
   SELECT * INTO v_job FROM public.surprise_print_jobs
     WHERE id = p_print_job_id FOR UPDATE;
