@@ -48,6 +48,7 @@ const handler = createEdgeHandler(async (request, context) => {
         supports_collections: provider?.supports_collections === true,
         supports_webhooks: provider?.supports_webhooks === true,
         supports_payment_verification: provider?.supports_payment_verification === true,
+        adapter_available: isPaymentAdapterRegistered(provider?.provider_code ?? ""),
       };
     });
     return successResponse({
@@ -67,8 +68,9 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("A valid JSON object is required.", { requestId: context.requestId });
   }
   const body = parsed as Record<string, unknown>;
-  if (Object.keys(body).some(key => !["action","provider_config_id","reason","expected_updated_at"].includes(key))
-      || body.action !== "set_primary"
+  if (Object.keys(body).some(key => !["action","provider_config_id","enabled","reason","expected_updated_at"].includes(key))
+      || !["set_primary","set_enabled"].includes(String(body.action))
+      || (body.action === "set_enabled" && typeof body.enabled !== "boolean")
       || typeof body.provider_config_id !== "string" || !UUID.test(body.provider_config_id)
       || typeof body.reason !== "string" || body.reason.trim().length < 20 || body.reason.trim().length > 1000
       || typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
@@ -79,7 +81,7 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("A UUID Idempotency-Key header is required.", { requestId: context.requestId });
   }
   const selectedRoute = await service.from("payment_provider_configs")
-    .select("provider_id")
+    .select("provider_id,credential_secret_name")
     .eq("id", body.provider_config_id)
     .maybeSingle();
   if (selectedRoute.error || !selectedRoute.data) {
@@ -93,13 +95,30 @@ const handler = createEdgeHandler(async (request, context) => {
       !isPaymentAdapterRegistered(selectedProvider.data.provider_code)) {
     return conflictResponse("This gateway is registered in Rewario but its reviewed server-side payment adapter is not installed yet.", { requestId: context.requestId });
   }
-  const result = await service.rpc("admin_set_primary_payment_route", {
-    p_actor_user_id: user.id,
-    p_provider_config_id: body.provider_config_id,
-    p_reason: body.reason.trim(),
-    p_request_id: requestKey,
-    p_expected_updated_at: body.expected_updated_at,
-  });
+  const secretName = selectedRoute.data.credential_secret_name;
+  if (typeof secretName !== "string" || !/^[A-Z][A-Z0-9_]{2,100}$/.test(secretName) || !Deno.env.get(secretName)?.trim()) {
+    return conflictResponse("The gateway's server-side credential is not configured. Add its secret in Supabase before activating or selecting it as primary.", { requestId: context.requestId });
+  }
+  const rpcName = body.action === "set_primary"
+    ? "admin_set_primary_payment_route"
+    : "admin_set_payment_route_enabled";
+  const rpcArgs = body.action === "set_primary"
+    ? {
+        p_actor_user_id: user.id,
+        p_provider_config_id: body.provider_config_id,
+        p_reason: body.reason.trim(),
+        p_request_id: requestKey,
+        p_expected_updated_at: body.expected_updated_at,
+      }
+    : {
+        p_actor_user_id: user.id,
+        p_provider_config_id: body.provider_config_id,
+        p_enabled: body.enabled,
+        p_reason: body.reason.trim(),
+        p_request_id: requestKey,
+        p_expected_updated_at: body.expected_updated_at,
+      };
+  const result = await service.rpc(rpcName, rpcArgs);
   if (result.error) {
     const code = (result.error as { code?: string }).code;
     if (code === "42501") return forbiddenResponse("You are not authorised to change payment gateway routing.", { requestId: context.requestId });
@@ -109,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
     if (code === "22023" || code === "23505") return badRequestResponse("The route change request is invalid or its idempotency key was reused.", { requestId: context.requestId });
     throw new Error("The primary payment gateway could not be changed.");
   }
-  return successResponse(result.data, "Primary payment gateway changed and the action was audited. Existing payments remain assigned to their original gateway.", {
+  return successResponse(result.data, body.action === "set_primary" ? "Primary payment gateway changed and the action was audited. Existing payments remain assigned to their original gateway." : "Payment gateway route activation changed and the action was audited.", {
     requestId: context.requestId, cacheControl: "no-store",
   });
 }, { functionName: "admin-payment-providers", allowedMethods: ["GET","POST"] });
