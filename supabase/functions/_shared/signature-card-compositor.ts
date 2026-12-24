@@ -23,7 +23,7 @@ export interface SignatureCardRenderInput {
 const WIDTH = 600;
 const HEIGHT = 840;
 const MAX_MESSAGE = 5000;
-const MAX_PORTRAIT_DATA_URI = 5_500_000;
+const MAX_PORTRAIT_DATA_URI = 5_700_000;
 const ARTWORK: Record<SignatureCardSide, string> = {
   front: "/assets/images/cards/rewario-signature-card.svg",
   inside: "/assets/images/cards/rewario-signature-card-inside.svg",
