@@ -43,7 +43,7 @@ ALTER TABLE public.surprise_print_sender_review_events ENABLE ROW LEVEL SECURITY
 REVOKE ALL ON TABLE public.surprise_print_sender_review_events FROM PUBLIC, anon, authenticated, service_role;
 GRANT INSERT ON TABLE public.surprise_print_sender_review_events TO service_role;
 
-CREATE OR REPLACE FUNCTION private.record_surprise_print_sender_review(
+CREATE OR REPLACE FUNCTION public.record_surprise_print_sender_review(
   p_sender_user_id uuid,
   p_print_job_id uuid,
   p_revision_number integer,
@@ -115,9 +115,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION private.record_surprise_print_sender_review(uuid,uuid,integer,text,text,text)
+REVOKE ALL ON FUNCTION public.record_surprise_print_sender_review(uuid,uuid,integer,text,text,text)
   FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION private.record_surprise_print_sender_review(uuid,uuid,integer,text,text,text)
+GRANT EXECUTE ON FUNCTION public.record_surprise_print_sender_review(uuid,uuid,integer,text,text,text)
   TO service_role;
 
 COMMENT ON COLUMN public.surprise_print_revisions.sender_review_status IS
