@@ -192,6 +192,7 @@ BEGIN
        OR v_existing.country_id <> p_country_id
        OR v_existing.currency_code <> p_currency_code
        OR v_existing.payment_method <> p_payment_method
+       OR v_existing.reason <> pg_catalog.btrim(p_reason)
        OR NOT EXISTS (
          SELECT 1 FROM public.payment_provider_configs c
          JOIN public.payment_providers p ON p.id = c.provider_id
