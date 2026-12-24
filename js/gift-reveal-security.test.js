@@ -40,21 +40,23 @@ Deno.test("recipient voice and video playback uses the short-lived reveal sessio
 Deno.test("recipient reveal animates the envelope before the greeting card", async () => {
   const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
   const styles = await Deno.readTextFile(new URL("../css/gift-reveal.css", import.meta.url));
-  if (page.indexOf('id="envelope-opening-stage"') < 0 ||
-      page.indexOf('id="envelope-opening-stage"') > page.indexOf('class="bookfold-scene"')) {
-    throw new Error("The envelope opening scene must appear before the gift card.");
+  const envelopeIndex = page.indexOf('id="envelope-opening-stage"');
+  const cardIndex = page.indexOf('id="portrait-gift-card"');
+  const sceneIndex = page.indexOf('class="portrait-card-scene"');
+  if (envelopeIndex < 0 || cardIndex < envelopeIndex || sceneIndex < cardIndex) {
+    throw new Error("The real portrait card must begin inside the envelope before its full-size scene.");
   }
   for (const selector of [
     ".animated-envelope__flap", ".animated-envelope__seal",
-    ".animated-envelope__card-slip", "@keyframes rewario-envelope-flap",
+    ".animated-envelope__pocket", "@keyframes rewario-envelope-flap", "@keyframes rewario-card-emerge",
   ]) {
     if (!styles.includes(selector)) throw new Error("Missing envelope animation component: " + selector);
   }
   if (!styles.includes("@media(prefers-reduced-motion:reduce)")) {
     throw new Error("Reduced-motion users need a direct reveal path.");
   }
-  if (!source.includes("showBookfoldCard") || !source.includes("rewario-envelope-exit")) {
-    throw new Error("The greeting card must follow the envelope animation.");
+  if (!source.includes("portraitScene.append(portraitCard)") || !source.includes("rewario-envelope-exit")) {
+    throw new Error("The same greeting card must physically emerge before its full-size presentation.");
   }
 });
 
