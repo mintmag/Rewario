@@ -188,8 +188,16 @@ BEGIN
   SELECT * INTO v_existing FROM public.payment_provider_routing_audit
   WHERE actor_user_id = p_actor_user_id AND request_id = p_request_id;
   IF FOUND THEN
-    IF v_existing.action_code <> 'gateway_route_registered' THEN
-      RAISE EXCEPTION 'Request identifier was reused for a different action.' USING ERRCODE = '23505';
+    IF v_existing.action_code <> 'gateway_route_registered'
+       OR v_existing.country_id <> p_country_id
+       OR v_existing.currency_code <> p_currency_code
+       OR v_existing.payment_method <> p_payment_method
+       OR NOT EXISTS (
+         SELECT 1 FROM public.payment_provider_configs c
+         JOIN public.payment_providers p ON p.id = c.provider_id
+         WHERE c.id = v_existing.provider_config_id AND p.provider_code = p_provider_code
+       ) THEN
+      RAISE EXCEPTION 'Request identifier was reused for a different gateway registration.' USING ERRCODE = '23505';
     END IF;
     RETURN pg_catalog.jsonb_build_object('provider_config_id',v_existing.provider_config_id,'already_applied',true);
   END IF;
