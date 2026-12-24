@@ -204,7 +204,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const requestFingerprint = {
     gift_id: input.giftId,
     payment_method: input.paymentMethod,
-    provider: input.provider ?? "paystack",
+    provider: input.provider ?? "configured_primary",
   };
   const decision = await beginIdempotentOperation<ReturnType<typeof publicPayment>>({
     key,
@@ -305,7 +305,10 @@ const handler = createEdgeHandler(async (request, context) => {
       } catch (error) {
         throw new ValidationError(error instanceof Error ? error.message : "This gift payment provider is invalid.");
       }
-      providerCode = providerResult.data.provider_code as "paystack" | "flutterwave";
+      providerCode = providerResult.data.provider_code;
+      if (!isPaymentAdapterRegistered(providerCode)) {
+        throw new ValidationError("The original gateway adapter is unavailable. Support must reconcile this payment; do not start a second payment.");
+      }
       if (!payment.provider_config_id) {
         throw new Error("The original payment provider configuration is missing.");
       }
@@ -395,7 +398,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("payment_method", input.paymentMethod)
         .eq("is_enabled", true)
         .eq("maintenance_mode", false);
-      if (selectedPrimaryConfigId) configQuery = configQuery.eq("id", selectedPrimaryConfigId);
+      if (selectedPrimaryConfigId) configQuery = configQuery.eq("id", selectedPrimaryConfigId).eq("is_primary", true);
       const configResult = await configQuery
         .order("priority", { ascending: true })
         .limit(1)
