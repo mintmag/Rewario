@@ -347,3 +347,9 @@ verify_jwt = true
 [functions.admin-recipient-portrait-moderation]
 verify_jwt = true
 
+
+# Only the trusted card-rendering worker may request short-lived access to
+# independently approved recipient portraits. The endpoint verifies its own
+# high-entropy service secret; it is not a customer/browser image endpoint.
+[functions.issue-recipient-portrait-render-access]
+verify_jwt = false
