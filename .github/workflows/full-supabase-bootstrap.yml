@@ -343,6 +343,9 @@ jobs:
       - name: Verify final transactional physical-card pre-print eligibility gate
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/104_physical_card_preprint_release_gate_smoke.sql
 
+      - name: Verify permanent non-expiring Rewario Rewards points policy
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/105_rewards_points_never_expire_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
