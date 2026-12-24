@@ -375,3 +375,10 @@ verify_jwt = true
 # Staff-only final pre-print eligibility check; a pass never authorises printer dispatch.
 [functions.run-physical-card-preprint-gate]
 verify_jwt = true
+
+# Customer wallet reads are authenticated and read-only; top-ups remain disabled.
+[functions.customer-wallet-overview]
+verify_jwt = true
+
+[functions.customer-wallet-transactions]
+verify_jwt = true
