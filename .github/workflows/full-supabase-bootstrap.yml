@@ -11,9 +11,11 @@ on:
       - "supabase/migrations/105_rewards_points_never_expire.sql"
       - "supabase/migrations/106_rewards_catalogue_private_client_access.sql"
       - "supabase/migrations/107_atomic_rewards_redemption_reservations.sql"
+      - "supabase/migrations/108_rewards_fulfilment_lifecycle.sql"
       - "tests/sql/105_rewards_points_never_expire_smoke.sql"
       - "tests/sql/106_rewards_catalogue_private_client_access_smoke.sql"
       - "tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql"
+      - "tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
@@ -192,6 +194,9 @@ jobs:
 
       - name: Verify administrator pause and resume of temporarily unavailable print stocks
         run: supabase db query --file tests/sql/093_physical_card_print_option_availability_smoke.sql --output json
+
+      - name: Verify Stage 9.5.242 Rewards fulfilment lifecycle and recovery controls
+        run: supabase db query --file tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql --output json
 
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
