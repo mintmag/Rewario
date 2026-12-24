@@ -435,3 +435,6 @@
 .portrait-gift-card .reveal-note{font-size:.65rem;margin:.2rem 0}
 .portrait-gift-card .revealed-state{width:100%;padding:.45rem;font-size:.68rem}
 @media(prefers-reduced-motion:reduce){.portrait-gift-card{transition:none;transform:none}}
+
+/* The recipient sees one portrait card, not a landscape book-fold spread. */
+.portrait-card-scene[aria-hidden="true"]{visibility:hidden}
