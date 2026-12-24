@@ -53,5 +53,5 @@ Deno.test("all previously inventoried customer styles, service modules and Edge 
 
 Deno.test("the placeholder inventory test covers every former implementation path", () => {
   assert(formerlyEmptyFiles.length === 34, "Expected 34 formerly empty implementation paths.");
-  assert(!formerlyEmptyFiles.includes("sitemap" as never), "The obsolete one-byte sitemap marker must stay removed.");
+  assert(!formerlyEmptyFiles.includes("sitemap"), "The obsolete one-byte sitemap marker must stay removed.");
 });
