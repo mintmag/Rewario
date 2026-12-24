@@ -96,7 +96,8 @@ const handler = createEdgeHandler(async (request, context) => {
     return conflictResponse("This gateway is registered in Rewario but its reviewed server-side payment adapter is not installed yet.", { requestId: context.requestId });
   }
   const secretName = selectedRoute.data.credential_secret_name;
-  if (typeof secretName !== "string" || !/^[A-Z][A-Z0-9_]{2,100}$/.test(secretName) || !Deno.env.get(secretName)?.trim()) {
+  if ((body.action === "set_primary" || body.enabled === true) &&
+      (typeof secretName !== "string" || !/^[A-Z][A-Z0-9_]{2,100}$/.test(secretName) || !Deno.env.get(secretName)?.trim())) {
     return conflictResponse("The gateway's server-side credential is not configured. Add its secret in Supabase before activating or selecting it as primary.", { requestId: context.requestId });
   }
   const rpcName = body.action === "set_primary"
