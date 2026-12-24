@@ -6,6 +6,7 @@ import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { parseJsonRequest } from "../_shared/validation.ts";
 import { badRequestResponse, conflictResponse, forbiddenResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
+import { isPaymentAdapterRegistered } from "../_shared/payment-adapter-registry.ts";
 
 const POLICY: RateLimitPolicy = { name: "admin-payment-providers", limit: 30, windowSeconds: 900 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -50,7 +51,7 @@ const handler = createEdgeHandler(async (request, context) => {
       };
     });
     return successResponse({
-      providers: providers.data ?? [],
+      providers: (providers.data ?? []).map((provider) => ({ ...provider, adapter_available: isPaymentAdapterRegistered(provider.provider_code) })),
       routes: safeConfigs,
       countries: countries.data ?? [],
       safety: {
@@ -76,6 +77,21 @@ const handler = createEdgeHandler(async (request, context) => {
   const requestKey = request.headers.get("idempotency-key")?.trim() ?? "";
   if (!UUID.test(requestKey)) {
     return badRequestResponse("A UUID Idempotency-Key header is required.", { requestId: context.requestId });
+  }
+  const selectedRoute = await service.from("payment_provider_configs")
+    .select("provider_id")
+    .eq("id", body.provider_config_id)
+    .maybeSingle();
+  if (selectedRoute.error || !selectedRoute.data) {
+    return notFoundResponse("The selected payment route could not be found.", { requestId: context.requestId });
+  }
+  const selectedProvider = await service.from("payment_providers")
+    .select("provider_code")
+    .eq("id", selectedRoute.data.provider_id)
+    .maybeSingle();
+  if (selectedProvider.error || !selectedProvider.data ||
+      !isPaymentAdapterRegistered(selectedProvider.data.provider_code)) {
+    return conflictResponse("This gateway is registered in Rewario but its reviewed server-side payment adapter is not installed yet.", { requestId: context.requestId });
   }
   const result = await service.rpc("admin_set_primary_payment_route", {
     p_actor_user_id: user.id,
