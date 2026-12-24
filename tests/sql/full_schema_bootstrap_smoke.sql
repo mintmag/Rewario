@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 106 THEN
+  IF v_migration_count <> 107 THEN
     RAISE EXCEPTION
-      'Expected all 106 ordered migrations to be recorded; found %.',
+      'Expected all 107 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -237,8 +237,13 @@ BEGIN
     RAISE EXCEPTION 'Checkout initialization RPC has incorrect execution privileges.';
   END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_proc WHERE oid='public.reserve_reward_redemption_atomic(uuid,uuid,text)'::regprocedure AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%')
+     OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_proc WHERE oid='public.cancel_reward_redemption_atomic(uuid,uuid)'::regprocedure AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%') THEN
+    RAISE EXCEPTION 'Atomic Rewards reservation and cancellation RPCs are missing security hardening.';
+  END IF;
+
   RAISE NOTICE
-    'Rewario full bootstrap passed: 106 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 107 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
 
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
     RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';
