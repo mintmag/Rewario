@@ -17,3 +17,17 @@ Deno.test("landing hero displays the closed decorated Rewario envelope with gift
   assertStringExcludes(html, 'class="landing-envelope__flap"');
   assertStringExcludes(html, 'class="landing-card-inside"');
 });
+
+Deno.test("landing and recipient envelope signatures use the approved integrated Rewario ribbon-R artwork", async () => {
+  const landing = await Deno.readTextFile(new URL("../../assets/images/brand/landing-envelope-art.svg", import.meta.url));
+  const recipient = await Deno.readTextFile(new URL("../../assets/images/brand/signature-envelope-closed.svg", import.meta.url));
+  const seal = await Deno.readTextFile(new URL("../../assets/images/brand/envelope-seal.svg", import.meta.url));
+  const reveal = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
+  assertStringIncludes(landing, 'viewBox="0 0 1152 864"');
+  assertStringIncludes(landing, 'Thoughtfully given. Freely chosen.');
+  assertStringIncludes(landing, '<use href="#mark"/>');
+  assertStringIncludes(recipient, "Exact ribbon-R path geometry");
+  assertStringIncludes(seal, "Rewario signature wax seal");
+  assertStringIncludes(reveal, "signature-envelope-closed.svg");
+  assertStringIncludes(reveal, 'src="/assets/images/brand/envelope-seal.svg"');
+});
