@@ -28,13 +28,16 @@ Deno.test("homepage keeps its critical path free of external scripts and app bun
   }
 });
 
-Deno.test("homepage hero demonstrates the envelope-to-card reveal", async () => {
+Deno.test("homepage hero keeps the decorated signature envelope sealed with restrained gift motion", async () => {
   const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
   const css = await Deno.readTextFile(new URL("../css/premium-experience.css", import.meta.url));
-  for (const value of ["landing-envelope__flap", "landing-envelope__seal", "landing-card-cover", "landing-card-inside"]) {
-    assertIncludes(html, value, "landing reveal markup");
-  }
-  for (const value of ["landing-flap-open", "landing-card-rise", "landing-cover-open", "prefers-reduced-motion:reduce"]) {
-    assertIncludes(css, value, "landing reveal animation");
-  }
+  assertIncludes(html, 'src="/assets/images/brand/landing-envelope-art.svg"', "approved decorated envelope artwork");
+  assertIncludes(html, 'class="landing-envelope-art"', "closed envelope hero artwork");
+  assertIncludes(html, 'class="landing-envelope-seal"', "integrated Rewario ribbon-R wax seal");
+  assertIncludes(html, 'class="gift-spark gift-spark--one"', "gift sparkle detail");
+  assertIncludes(css, "@keyframes landing-gift-bounce", "restrained closed-envelope motion");
+  assertIncludes(css, "prefers-reduced-motion:reduce", "reduced-motion accessibility");
+  assertExcludes(html, "landing-envelope__card", "the homepage must not reveal a card");
+  assertExcludes(html, "landing-card-cover", "the homepage must not open the envelope");
+  assertExcludes(html, "landing-card-inside", "the homepage must not show the recipient card");
 });
