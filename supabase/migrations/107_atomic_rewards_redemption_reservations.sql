@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS public.reward_redemption_events (
     'points_reversed',
     'manual_review'
   )),
-  actor_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  actor_user_id UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   event_data JSONB NOT NULL DEFAULT '{}'::JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -109,8 +109,8 @@ BEGIN
   FROM public.reward_accounts
   WHERE user_id = p_user_id
   FOR UPDATE;
-  IF NOT FOUND OR v_account.account_status <> 'active' THEN
-    RAISE EXCEPTION 'Rewards account is not eligible';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Rewards account could not be created';
   END IF;
 
   SELECT * INTO v_existing
@@ -133,6 +133,10 @@ BEGIN
       'reservation_status', COALESCE(v_reservation.reservation_status, 'unknown'),
       'replayed', TRUE
     );
+  END IF;
+
+  IF v_account.account_status <> 'active' THEN
+    RAISE EXCEPTION 'Rewards account is not eligible';
   END IF;
 
   SELECT * INTO v_item
