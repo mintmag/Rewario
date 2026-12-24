@@ -371,3 +371,7 @@ verify_jwt = true
 # Staff-only byte-level verification of private production PDFs; mismatches are quarantined.
 [functions.verify-physical-card-production-artifact-integrity]
 verify_jwt = true
+
+# Staff-only final pre-print eligibility check; a pass never authorises printer dispatch.
+[functions.run-physical-card-preprint-gate]
+verify_jwt = true
