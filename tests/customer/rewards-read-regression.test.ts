@@ -46,3 +46,29 @@ Deno.test("reward customer endpoints require JWT verification", async () => {
   assertStringIncludes(config, "[functions.customer-rewards-overview]\nverify_jwt = true");
   assertStringIncludes(config, "[functions.customer-rewards-activity]\nverify_jwt = true");
 });
+
+
+Deno.test("Rewards catalogue is read-only, authenticated and never reveals private catalogue configuration", async () => {
+  const endpoint = await source("supabase/functions/customer-rewards-catalogue/index.ts");
+  const helper = await source("supabase/functions/_shared/rewards-catalogue.ts");
+  const helperTests = await source("supabase/functions/_shared/rewards-catalogue.test.ts");
+  const service = await source("js/services/rewards.service.js");
+  const page = await source("customer/account/rewards.js");
+  for (const required of ["requireAuthenticatedUser", "createSupabaseServiceRoleClient", "createSupabaseRateLimitStore", "getUserRateLimitIdentifier(user.id)", "redemption_enabled: false"]) {
+    assertStringIncludes(endpoint, required);
+  }
+  assertStringIncludes(endpoint, '.select("id,item_code,item_name,description,item_type,points_cost,available_quantity,country_code,starts_at,ends_at")');
+  assert(!endpoint.includes("item_configuration"));
+  assertStringIncludes(helper, "buildRewardsCatalogueEligibility");
+  assertStringIncludes(helper, "points_shortfall");
+  assert(!helper.includes("item_configuration:"));
+  assertStringIncludes(helperTests, "never enables redemption");
+  assertStringIncludes(service, 'invokeAuthenticatedFunction("customer-rewards-catalogue"');
+  assertStringIncludes(page, "loadCatalogue");
+  assert(!page.includes("innerHTML"));
+});
+
+Deno.test("Rewards catalogue endpoint requires verified JWTs", async () => {
+  const config = await source("supabase/config.toml");
+  assertStringIncludes(config, "[functions.customer-rewards-catalogue]\nverify_jwt = true");
+});
