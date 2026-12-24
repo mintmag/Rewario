@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 106 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 107 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -136,6 +136,17 @@ SELECT
   NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
     AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
     AS vtu_transaction_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_reservations'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_events'::regclass)
+    AND NOT has_table_privilege('anon','public.reward_redemption_reservations','SELECT')
+    AND NOT has_table_privilege('authenticated','public.reward_redemption_reservations','SELECT')
+    AND NOT has_table_privilege('anon','public.reward_redemption_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.reward_redemption_events','SELECT')
+    AND has_function_privilege('service_role','public.reserve_reward_redemption_atomic(uuid,uuid,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.cancel_reward_redemption_atomic(uuid,uuid)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.reserve_reward_redemption_atomic(uuid,uuid,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.cancel_reward_redemption_atomic(uuid,uuid)','EXECUTE')
+    AS rewards_reservation_security_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_catalogue_items'::regclass)
     AND NOT has_table_privilege('anon','public.reward_catalogue_items','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_catalogue_items','SELECT')
