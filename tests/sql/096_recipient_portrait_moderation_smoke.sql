@@ -10,9 +10,9 @@ BEGIN
   IF pg_catalog.has_function_privilege('anon',
     'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text,text)','EXECUTE')
     OR pg_catalog.has_function_privilege('authenticated',
-    'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text)','EXECUTE')
+    'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text,text)','EXECUTE')
     OR NOT pg_catalog.has_function_privilege('service_role',
-    'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text)','EXECUTE')
+    'public.decide_recipient_portrait_moderation(uuid,uuid,text,text,text,text,text)','EXECUTE')
   THEN RAISE EXCEPTION 'Portrait moderation RPC execution grants are incorrect.'; END IF;
   IF EXISTS (
     SELECT 1 FROM pg_catalog.pg_class
