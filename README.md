@@ -288,3 +288,9 @@ Connected the optional portrait composer to the authenticated upload-session end
 ## Stage 9.5.217 — Recipient Portrait Moderation and Approval
 
 Added a permission-gated staff moderation queue and independent maker-checker decisions for sanitized recipient portraits. The uploader cannot approve their own image. Decisions are recorded in an append-only database event log; rejection detaches the image from active card attachments. Approval does not expose the image: portraits remain private until a separate audited access workflow is implemented. Migration 096 and the moderation Edge Function are code-only and are not deployed or applied to hosted Supabase.
+
+
+## Stage 9.5.219 — Approved portrait access and rendering foundation
+
+Added a dedicated internal renderer-access endpoint for recipient portraits. It checks active attachment, source context, uploader ownership, gift/order lifecycle, sanitisation completion, independent moderation approval and private storage before issuing a 45-second signed URL to a trusted worker. A new append-only private audit table records issued, blocked and failed access decisions without storing signed URLs or storage paths. Digital preview/render and physical preview/print-proof purposes have separate lifecycle gates. Migration 097, policy tests, endpoint regression tests and SQL smoke checks are code-only; the actual digital card compositor, physical print-proof generator, worker deployment and secret provisioning remain future steps. No hosted Supabase migration or function deployment was performed. See [Stage 9.5.219](docs/STAGE-9.5.219-APPROVED-PORTRAIT-ACCESS-AND-RENDERING-FOUNDATION.md).
+
