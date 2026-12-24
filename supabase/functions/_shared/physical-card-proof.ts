@@ -68,7 +68,8 @@ export function calculateProportionalArtworkFit(sourceWidth: number, sourceHeigh
   const scale = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
   const width = sourceWidth * scale, height = sourceHeight * scale;
   return { x: (targetWidth - width) / 2, y: (targetHeight - height) / 2, width, height, scale, preservesAspectRatio: true as const };
-}\nexport function validatePhysicalCardProofContent(value: PhysicalCardProofContent): PhysicalCardProofContent {
+}
+export function validatePhysicalCardProofContent(value: PhysicalCardProofContent): PhysicalCardProofContent {
   if (!["front", "inside", "back"].includes(value.side)) throw new Error("Unsupported physical card proof side.");
   const message = boundedText(value.message, "message", MAX_TEXT_LENGTH);
   const title = boundedText(value.title, "title", 160);
