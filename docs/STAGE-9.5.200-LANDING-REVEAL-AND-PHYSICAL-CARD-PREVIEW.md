@@ -3,9 +3,9 @@
 ## Homepage signature animation
 
 The homepage hero now demonstrates the Rewario envelope-to-card sequence:
-- The sealed burgundy envelope with the official Rewario ribbon-R seal is shown first.
-- The seal releases and the envelope flap opens.
-- A folded card rises out of the envelope.
+- The sealed burgundy envelope with the official Rewario ribbon-R seal is shown first; the card is fully concealed behind the envelope body.
+- The seal releases and the envelope flap opens and folds behind the envelope body.
+- Only after the flap clears, a folded card rises visibly out of the envelope.
 - The card cover opens to reveal a sample inside message.
 - The sequence loops gently as a brand demonstration; it does not access a real gift or disclose recipient data.
 - Reduced-motion preferences disable the animation and retain a static visual.
