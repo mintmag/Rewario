@@ -1,7 +1,7 @@
 import { getVerifiedUser } from "/js/auth.js";
 import { getSupabaseClient } from "/js/supabase.js";
 import { watchForSignOut } from "/js/session-guard.js";
-import { getRewardsServiceStatus, loadRewardsOverview, listRewardsActivity } from "/js/services/rewards.service.js";
+import { getRewardsServiceStatus, loadRewardsOverview, listRewardsActivity, listRewardsCatalogue } from "/js/services/rewards.service.js";
 
 const status = document.querySelector("#rewards-status");
 const balance = document.querySelector("#rewards-balance");
@@ -10,6 +10,8 @@ const earned = document.querySelector("#rewards-earned");
 const redeemed = document.querySelector("#rewards-redeemed");
 const activityList = document.querySelector("#rewards-activity");
 const loadMoreButton = document.querySelector("#rewards-load-more");
+const catalogue = document.querySelector("#rewards-catalogue");
+const catalogueStatus = document.querySelector("#rewards-catalogue-status");
 const state = { offset: 0, hasMore: false, loading: false };
 
 function notice(message, kind = "info") {
@@ -39,6 +41,50 @@ function activityLabel(entry) {
     reversal: "Reward reversal"
   };
   return labels[entry.entry_type] || "Rewards activity";
+}
+
+function renderCatalogueItem(item) {
+  const card = document.createElement("article");
+  card.className = "account-service-card";
+  const title = document.createElement("h3");
+  title.textContent = item.item_name;
+  const description = document.createElement("p");
+  description.textContent = item.description || "A Rewario Rewards catalogue item.";
+  const cost = document.createElement("p");
+  cost.textContent = formatPoints(item.points_cost) + " points";
+  const checks = document.createElement("p");
+  const eligibility = item.eligibility;
+  const reasons = [];
+  if (!eligibility.account_eligible) reasons.push("Rewards account is not active");
+  if (!eligibility.catalogue_available) reasons.push(item.availability.replaceAll("_", " "));
+  if (!eligibility.points_sufficient) reasons.push("Need " + formatPoints(eligibility.points_shortfall) + " more points");
+  checks.textContent = reasons.length ? "Eligibility check: " + reasons.join(" · ") : "Basic eligibility checks passed";
+  const note = document.createElement("p");
+  note.textContent = "Redemption is not enabled yet. No points will be deducted.";
+  card.append(title, description, cost, checks, note);
+  return card;
+}
+
+async function loadCatalogue() {
+  try {
+    const result = await listRewardsCatalogue();
+    catalogue.replaceChildren();
+    if (result.items.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "There are no published Rewards items at the moment.";
+      catalogue.append(empty);
+    } else {
+      for (const item of result.items) catalogue.append(renderCatalogueItem(item));
+    }
+    catalogueStatus.textContent = "Showing published catalogue items. These checks do not reserve stock or authorise redemption.";
+  } catch {
+    catalogue.replaceChildren();
+    const failed = document.createElement("p");
+    failed.textContent = "The Rewards catalogue could not be loaded. Please try again later.";
+    catalogue.append(failed);
+    catalogueStatus.textContent = "Catalogue temporarily unavailable.";
+    catalogueStatus.dataset.kind = "error";
+  }
 }
 
 function renderEntry(entry) {
@@ -118,7 +164,7 @@ try {
     accountState.textContent = result.account.account_status === "not_started"
       ? "Your points account will be ready when you earn your first eligible reward."
       : "Your rewards account is " + result.account.account_status + ".";
-    await loadActivity(true);
+    await Promise.all([loadActivity(true), loadCatalogue()]);
   }
 } catch {
   balance.textContent = "Unavailable";
