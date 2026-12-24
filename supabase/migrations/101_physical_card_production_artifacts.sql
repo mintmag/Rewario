@@ -79,6 +79,10 @@ BEGIN
     OR left(v_path_parts[3], 64) ~ '[^0-9a-f]'
     OR right(v_path_parts[3], 4) <> '.pdf'
   THEN RAISE EXCEPTION 'Invalid private production storage path.' USING ERRCODE = '22023'; END IF;
+  IF v_path_parts[1] <> p_print_job_id::text
+    OR v_path_parts[2] <> 'rev-' || p_revision_number::text
+    OR left(v_path_parts[3], 64) <> p_pdf_sha256
+  THEN RAISE EXCEPTION 'Production storage path is not bound to this job, revision and PDF digest.' USING ERRCODE = '22023'; END IF;
 
   IF p_attestation->>'pdf_sha256' IS DISTINCT FROM p_pdf_sha256
     OR p_attestation->>'approved_revision_sha256' IS DISTINCT FROM p_revision_content_hash
