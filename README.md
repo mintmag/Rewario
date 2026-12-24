@@ -399,3 +399,8 @@ Connected the customer Rewario Credit page to authenticated, read-only overview 
 ## Stage 9.5.239 — Permanent Rewario Rewards points and customer reads
 
 Migration 105 enforces that Rewario Rewards points never expire: ledger expiry timestamps and expiration entries are prohibited, and earning rules/campaigns cannot configure point expiry. The migration stops for review rather than silently changing any existing expiry data. Added authenticated read-only balance and activity endpoints plus a customer Rewards page showing current points and lifetime totals. Points remain separate from naira and Rewario Credit; redemption remains disabled until fulfilment and reversal controls are ready. See [Stage 9.5.239](docs/STAGE-9.5.239-PERMANENT-REWARDS-POINTS-AND-CUSTOMER-READS.md).
+
+
+## Latest architecture continuation — Stage 9.5.240
+
+The existing Rewards catalogue from migration 017 now has an authenticated, rate-limited read-only customer endpoint and eligibility preview. It exposes only public catalogue fields and keeps redemption disabled; no points or stock are reserved or spent. See `docs/STAGE-9.5.240-READ-ONLY-REWARDS-CATALOGUE.md`.
