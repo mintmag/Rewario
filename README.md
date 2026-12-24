@@ -294,3 +294,10 @@ Added a permission-gated staff moderation queue and independent maker-checker de
 
 Added a dedicated internal renderer-access endpoint for recipient portraits. It checks active attachment, source context, uploader ownership, gift/order lifecycle, sanitisation completion, independent moderation approval and private storage before issuing a 45-second signed URL to a trusted worker. A new append-only private audit table records issued, blocked and failed access decisions without storing signed URLs or storage paths. Digital preview/render and physical preview/print-proof purposes have separate lifecycle gates. Migration 097, policy tests, endpoint regression tests and SQL smoke checks are code-only; the actual digital card compositor, physical print-proof generator, worker deployment and secret provisioning remain future steps. No hosted Supabase migration or function deployment was performed. See [Stage 9.5.219](docs/STAGE-9.5.219-APPROVED-PORTRAIT-ACCESS-AND-RENDERING-FOUNDATION.md).
 
+
+
+### Stage 9.5.220 — Physical Card Print-Proof Geometry and Content Safety
+
+- Added `supabase/functions/_shared/physical-card-proof.ts` for trusted trim/bleed/safe-area geometry and proof-content validation.
+- Added tests for DPI, print dimensions, text safety and approved/sanitised portrait gating.
+- Renderer, proof approval and print dispatch remain subsequent stages; no hosted migration or print provider is activated.
