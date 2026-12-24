@@ -50,3 +50,21 @@ Deno.test("signature compositor accepts only bounded WebP data URIs for portrait
     if (!rejected) throw new Error("Unsafe portrait source was accepted.");
   }
 });
+
+
+Deno.test("signature compositor resolves artwork only against a clean trusted HTTPS origin", () => {
+  const svg = composeSignatureCardSvg({ side: "front", artworkBaseUrl: "https://rewario.example" });
+  if (!svg.includes('href="https://rewario.example/assets/images/cards/rewario-signature-card.svg"')) {
+    throw new Error("The card artwork was not resolved against the configured origin.");
+  }
+  for (const artworkBaseUrl of [
+    "http://rewario.example",
+    "https://user:pass@rewario.example",
+    "https://rewario.example/path",
+    "https://rewario.example/?redirect=evil",
+  ]) {
+    let rejected = false;
+    try { composeSignatureCardSvg({ side: "front", artworkBaseUrl }); } catch { rejected = true; }
+    if (!rejected) throw new Error("An unsafe artwork origin was accepted.");
+  }
+});
