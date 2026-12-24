@@ -379,3 +379,41 @@
  .bookfold-cover-caption{font-size:.52rem;letter-spacing:.1em}
  .bookfold-cover-subtitle{font-size:.42rem;letter-spacing:.06em}
 }
+
+
+/* Message typography: prioritise legibility over decorative styling. */
+.bookfold-message-panel .revealed-message{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:68%;
+  margin:.45rem 0 0;
+  padding:.55rem .4rem;
+  color:#302326;
+  text-align:left;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  hyphens:auto;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(.78rem,1.45vw,1rem);
+  font-weight:400;
+  line-height:1.68;
+  letter-spacing:.005em;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(139,106,60,.42) transparent;
+}
+.bookfold-message-panel .revealed-sender-label{margin-top:.3rem}
+.bookfold-message-panel h2{line-height:1.18}
+@media(max-width:520px){
+  .bookfold-message-panel .revealed-message{
+    max-height:70%;
+    padding:.35rem .22rem;
+    font-size:.72rem;
+    line-height:1.52;
+    letter-spacing:0;
+  }
+  .bookfold-message-panel .revealed-sender-label{font-size:.58rem}
+  .bookfold-message-panel h2{font-size:.88rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .bookfold-message-panel .revealed-message{scroll-behavior:auto}
+}
