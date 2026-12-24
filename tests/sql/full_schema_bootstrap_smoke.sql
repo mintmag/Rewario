@@ -58,6 +58,7 @@ BEGIN
       ('marketplace_merchant_verification_decision_proposals'),
       ('marketplace_merchant_agreements'),
       ('marketplace_merchant_agreement_upload_sessions'),
+      ('recipient_portrait_access_events'),
       ('service_media_verification_challenges'),
       ('pricing_rule_change_requests'),
       ('support_ticket_action_requests'),
