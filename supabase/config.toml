@@ -389,3 +389,7 @@ verify_jwt = true
 
 [functions.customer-rewards-activity]
 verify_jwt = true
+
+# Authenticated, read-only Rewards catalogue and eligibility preview.
+[functions.customer-rewards-catalogue]
+verify_jwt = true
