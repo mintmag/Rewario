@@ -29,7 +29,7 @@ const handler = createEdgeHandler(async (request, context) => {
       service.from("payment_provider_configs")
         .select("id,country_id,provider_id,currency_code,payment_method,priority,is_primary,is_enabled,maintenance_mode,minimum_amount_minor,maximum_amount_minor,public_config,credential_secret_name,updated_at")
         .order("country_id", { ascending: true }).order("currency_code", { ascending: true }).order("payment_method", { ascending: true }).limit(500),
-      service.from("countries").select("id,iso2,name,is_active").order("country_name", { ascending: true }).limit(250),
+      service.from("countries").select("id,iso2,name,is_active").order("name", { ascending: true }).limit(250),
     ]);
     if (providers.error || configs.error || countries.error) throw new Error("The payment gateway registry could not be loaded.");
     const providerById = new Map((providers.data ?? []).map((item) => [item.id, item]));
