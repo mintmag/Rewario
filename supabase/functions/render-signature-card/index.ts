@@ -49,8 +49,8 @@ async function fetchBrandArtwork(origin: string, side: SignatureCardSide): Promi
     }
     const logoSource = await logoResponse.text();
     if (!logoSource.trimStart().startsWith("<svg") || logoSource.length > 128_000 ||
-        /<script\\b|<foreignObject\\b|<!DOCTYPE|javascript:/i.test(logoSource) ||
-        /\\son[a-z]+\\s*=/i.test(logoSource)) {
+        /<script\b|<foreignObject\b|<!DOCTYPE|javascript:/i.test(logoSource) ||
+        /\son[a-z]+\s*=/i.test(logoSource)) {
       throw new Error("The approved Rewario card logo did not pass safe SVG checks.");
     }
     const logoBytes = new TextEncoder().encode(logoSource);
