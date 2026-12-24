@@ -53,24 +53,18 @@ Deno.test("PWA manifest declares the Nigeria-first locale", async () => {
   }
 });
 
-Deno.test("public sitemap is valid, canonical and excludes private or guest routes", async () => {
-  const sitemap = await read("../../sitemap.xml");
-  const homepage = await read("../../index.html");
+Deno.test("SEO metadata does not publish an SSO-protected preview host as canonical", async () => {
+  const html = await read("../../index.html");
   const robots = await read("../../robots.txt");
-  const canonical = homepage.match(/<link rel="canonical" href="([^"]+)">/i)?.[1];
-  if (canonical !== "https://rewario.vercel.app/") {
-    throw new Error("Homepage canonical URL must match the verified Rewario Vercel domain.");
+  if (/rewario\\.vercel\\.app/i.test(html) || /rewario\\.vercel\\.app/i.test(robots)) {
+    throw new Error("Do not publish a protected Vercel deployment host as a canonical or sitemap origin.");
   }
-  if (!sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') ||
-      !sitemap.includes(`<loc>${canonical}</loc>`) ||
-      !sitemap.includes("<lastmod>2026-12-24</lastmod>")) {
-    throw new Error("Sitemap must use the protocol namespace and publish the canonical homepage.");
+  if (/<link rel="canonical"/i.test(html) || /<meta property="og:url"/i.test(html)) {
+    throw new Error("Canonical URLs must wait until a public custom domain is configured.");
   }
-  if (/\/(auth|customer|admin|recipient|supplier-portal|merchant-portal)\//i.test(sitemap)) {
-    throw new Error("Private, account, and guest-reveal routes must not be listed in the sitemap.");
-  }
-  if (!robots.includes("Sitemap: https://rewario.vercel.app/sitemap.xml")) {
-    throw new Error("robots.txt must advertise the public sitemap.");
+  if (!/Disallow:\\s*\\/merchant-portal\\//i.test(robots) ||
+      !/Disallow:\\s*\\/supplier-portal\\//i.test(robots)) {
+    throw new Error("Private partner portals must remain crawl-disallowed.");
   }
 });
 
