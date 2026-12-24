@@ -43,13 +43,18 @@ Deno.test("wallet requests validate page bounds and top-up amount", async () => 
   try { await createWalletTopUp(50); throw new Error("Expected invalid top-up rejection."); }
   catch (error) { if (!(error instanceof TypeError)) throw error; }
 });
-Deno.test("Rewards points are a separate non-decaying customer value system", () => {
+Deno.test("Rewards points are a separate read-only loyalty balance that never decays", () => {
   const status = getRewardsServiceStatus();
+  assertEquals(status.status, "read_only");
+  assertEquals(status.overviewEnabled, true);
+  assertEquals(status.historyEnabled, true);
   assertEquals(status.automaticPointDecay, false);
   assertEquals(status.redemptionEnabled, false);
 });
-Deno.test("rewards overview, activity and redemption fail closed", async () => {
-  await assertRejectsCode(loadRewardsOverview(), "REWARDS_API_NOT_CONFIGURED");
-  await assertRejectsCode(listRewardsActivity(), "REWARDS_HISTORY_API_NOT_CONFIGURED");
+Deno.test("rewards pagination is validated and redemption remains disabled", async () => {
+  try { await listRewardsActivity({ limit: 100 }); throw new Error("Expected invalid page rejection."); }
+  catch (error) { if (!(error instanceof RangeError)) throw error; }
   await assertRejectsCode(redeemRewardPoints(100), "REWARDS_REDEMPTION_NOT_CONFIGURED");
+  try { await redeemRewardPoints(0); throw new Error("Expected invalid points rejection."); }
+  catch (error) { if (!(error instanceof TypeError)) throw error; }
 });
