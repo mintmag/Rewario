@@ -21,6 +21,7 @@ Deno.test("signature compositor rejects invalid side, control characters and ove
     () => composeSignatureCardSvg({ side: "outside" as "front" }),
     () => composeSignatureCardSvg({ side: "inside", message: "bad\u0000text" }),
     () => composeSignatureCardSvg({ side: "inside", message: "x".repeat(5001) }),
+    () => composeSignatureCardSvg({ side: "inside", message: "long ".repeat(400) }),
   ];
   for (const run of invalid) {
     let rejected = false;
