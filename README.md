@@ -301,3 +301,11 @@ Added a dedicated internal renderer-access endpoint for recipient portraits. It 
 - Added `supabase/functions/_shared/physical-card-proof.ts` for trusted trim/bleed/safe-area geometry and proof-content validation.
 - Added tests for DPI, print dimensions, text safety and approved/sanitised portrait gating.
 - Renderer, proof approval and print dispatch remain subsequent stages; no hosted migration or print provider is activated.
+
+
+### Stage 9.5.221 — Multi-Gateway Payment Governance and Primary Routing
+
+- Added an admin workspace to register future gateway routes, enable or disable adapter-backed routes and switch the primary gateway per country/currency/payment method.
+- Gift checkout now resolves the configured primary route when no explicit provider is selected; existing payment assignments remain immutable.
+- Added provider-neutral route policy, an explicit server-side adapter registry, atomic service-role-only route controls and append-only audit.
+- New gateway records remain disabled/non-primary until a reviewed adapter and server secret are installed. No automatic failover, live migration or provider activation is enabled.
