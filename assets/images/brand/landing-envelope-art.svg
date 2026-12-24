@@ -42,13 +42,7 @@
   <path d="M-24 -22C-26 -34 -12 -38 0 -36C14 -38 26 -34 24 -20C26 -6 24 10 18 22C8 28 -10 28 -20 20C-26 8 -26 -8 -24 -22Z" fill="url(#bow)" stroke="#9a6d1c" stroke-width="2"/>
  </g>
 </g>
-<!-- Prominent Rewario wax seal with the integrated ribbon-R mark -->
-<g transform="translate(568 240)">
- <circle r="112" fill="url(#wax)" stroke="#3c040b" stroke-width="8"/>
- <circle r="96" fill="none" stroke="#b63746" stroke-width="5" opacity=".65"/>
- <g fill="url(#logoGold)" transform="scale(.82)"><use href="#mark"/></g>
- <path d="M-28 30C-8 20 12 22 31 39C47 54 62 70 82 72C61 83 41 76 22 56C7 40 -9 32 -28 30Z" fill="#07502b"/>
-</g>
+<!-- The canonical envelope-seal.svg is overlaid by the landing page. -->
 <text x="568" y="384" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="bold" font-size="63" letter-spacing="5" fill="url(#logoGold)">REWARIO</text>
 <text x="568" y="413" text-anchor="middle" font-family="Arial,sans-serif" font-size="19.5" letter-spacing=".4" fill="#f3dca0">Thoughtfully given. Freely chosen.</text>
 </svg>
