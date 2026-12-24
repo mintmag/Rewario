@@ -68,6 +68,42 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("A valid JSON object is required.", { requestId: context.requestId });
   }
   const body = parsed as Record<string, unknown>;
+  const requestKey = request.headers.get("idempotency-key")?.trim() ?? "";
+  if (body.action === "register_gateway_route") {
+    const allowed = new Set(["action","provider_code","provider_name","provider_description","country_id","currency_code","payment_method","credential_secret_name","reason"]);
+    if (Object.keys(body).some(key => !allowed.has(key))
+        || typeof body.provider_code !== "string" || !/^[a-z0-9][a-z0-9_-]{1,39}$/.test(body.provider_code)
+        || typeof body.provider_name !== "string" || body.provider_name.trim().length < 2 || body.provider_name.trim().length > 100
+        || typeof body.provider_description !== "string" || body.provider_description.trim().length < 10 || body.provider_description.trim().length > 500
+        || typeof body.country_id !== "string" || !UUID.test(body.country_id)
+        || typeof body.currency_code !== "string" || !/^[A-Z]{3}$/.test(body.currency_code)
+        || typeof body.payment_method !== "string" || !["card","bank_transfer","bank_account","ussd","mobile_money","wallet","other"].includes(body.payment_method)
+        || typeof body.credential_secret_name !== "string" || !/^[A-Z][A-Z0-9_]{2,100}$/.test(body.credential_secret_name)
+        || typeof body.reason !== "string" || body.reason.trim().length < 20 || body.reason.trim().length > 1000
+        || !UUID.test(requestKey)) {
+      return badRequestResponse("Provide valid gateway details, country, currency, payment method, secret name and a reason of at least 20 characters.", { requestId: context.requestId });
+    }
+    const registration = await service.rpc("admin_register_payment_gateway_route", {
+      p_actor_user_id: user.id,
+      p_provider_code: body.provider_code,
+      p_provider_name: body.provider_name.trim(),
+      p_provider_description: body.provider_description.trim(),
+      p_country_id: body.country_id,
+      p_currency_code: body.currency_code,
+      p_payment_method: body.payment_method,
+      p_credential_secret_name: body.credential_secret_name,
+      p_reason: body.reason.trim(),
+      p_request_id: requestKey,
+    });
+    if (registration.error) {
+      const code = (registration.error as { code?: string }).code;
+      if (code === "42501") return forbiddenResponse("You are not authorised to register payment gateways.", { requestId: context.requestId });
+      if (code === "22023" || code === "23505") return badRequestResponse(registration.error.message || "The gateway registration details are invalid or already exist.", { requestId: context.requestId });
+      if (code === "55000") return conflictResponse(registration.error.message || "The selected country or currency is not available.", { requestId: context.requestId });
+      throw new Error("The payment gateway route could not be registered.");
+    }
+    return successResponse(registration.data, "Gateway route registered as disabled and non-primary. Its reviewed adapter and server secret must be installed before activation.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
   if (Object.keys(body).some(key => !["action","provider_config_id","enabled","reason","expected_updated_at"].includes(key))
       || !["set_primary","set_enabled"].includes(String(body.action))
       || (body.action === "set_enabled" && typeof body.enabled !== "boolean")
@@ -76,7 +112,6 @@ const handler = createEdgeHandler(async (request, context) => {
       || typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
     return badRequestResponse("Choose an enabled gateway route and provide a reason of at least 20 characters.", { requestId: context.requestId });
   }
-  const requestKey = request.headers.get("idempotency-key")?.trim() ?? "";
   if (!UUID.test(requestKey)) {
     return badRequestResponse("A UUID Idempotency-Key header is required.", { requestId: context.requestId });
   }
