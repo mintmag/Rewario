@@ -389,3 +389,8 @@ Added consistent Open Graph and Twitter summary metadata, retained Nigeria-first
 ## Stage 9.5.237 — Former placeholder inventory regression guard
 
 A fresh repository-tree audit confirmed that all 34 non-marker files from the earlier empty-file inventory now contain implementation source: seven stylesheets, fifteen frontend service modules and twelve Edge Function entrypoints. The obsolete one-byte sitemap marker was removed. A shared Deno regression test now guards those paths against empty-file regressions. This is a structural safeguard, not a declaration that every provider-backed or intentionally deferred feature is production-ready. Deferred features continue to return explicit unavailable responses until their contracts and providers are approved. See [Stage 9.5.237](docs/STAGE-9.5.237-FORMER-PLACEHOLDER-INVENTORY-REGRESSION-GUARD.md).
+
+
+## Stage 9.5.238 — Rewario Credit overview and ledger reads
+
+Connected the customer Rewario Credit page to authenticated, read-only overview and paginated ledger endpoints. The server derives account ownership from verified Supabase Auth, applies persistent per-user rate limits, restricts queries to the caller's general NGN account, and returns monetary BIGINT values as decimal strings without private ledger metadata. Existing migration 005 already provides the required RLS and service-role read boundary, so no migration was added. Top-ups remain disabled pending approved payment verification and reconciliation integration. See [Stage 9.5.238](docs/STAGE-9.5.238-REWARIO-CREDIT-OVERVIEW-AND-LEDGER-READS.md).
