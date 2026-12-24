@@ -440,6 +440,8 @@ jobs:
 
       - name: Verify private production PDF registry, approved revision binding and CMYK attestation gates
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/101_physical_card_production_artifact_smoke.sql
+
+      - name: Verify private production artifact inspection and staff access audit
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/102_physical_card_production_artifact_access_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
