@@ -68,3 +68,20 @@ Deno.test("signature compositor resolves artwork only against a clean trusted HT
     if (!rejected) throw new Error("An unsafe artwork origin was accepted.");
   }
 });
+
+
+Deno.test("signature compositor embeds bounded SVG artwork for self-contained output", () => {
+  const artwork = "data:image/svg+xml;base64,PHN2Zy8+";
+  const svg = composeSignatureCardSvg({ side: "front", artworkDataUri: artwork });
+  if (!svg.includes('href="' + artwork + '"')) throw new Error("The embedded approved artwork was not included.");
+  for (const artworkDataUri of [
+    "https://example.com/card.svg",
+    "data:image/svg+xml;base64,<script>",
+    "data:image/png;base64,AAAA",
+    "data:image/svg+xml;base64," + "A".repeat(700001),
+  ]) {
+    let rejected = false;
+    try { composeSignatureCardSvg({ side: "front", artworkDataUri }); } catch { rejected = true; }
+    if (!rejected) throw new Error("An unsafe embedded artwork source was accepted.");
+  }
+});
