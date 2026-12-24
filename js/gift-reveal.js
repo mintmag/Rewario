@@ -194,19 +194,18 @@ function renderGift(payload) {
   const portraitCard = document.querySelector("#portrait-gift-card");
   const showGreetingCard = () => {
     if (envelopeStage) envelopeStage.hidden = true;
-    if (bookfoldScene) {
-      bookfoldScene.classList.add("is-visible");
-      bookfoldScene.setAttribute("aria-hidden", "false");
-    }
-    if (bookfoldCard && typeof globalThis.requestAnimationFrame === "function") {
-      bookfoldCard.classList.remove("is-open");
-      globalThis.requestAnimationFrame(() => {
-        globalThis.requestAnimationFrame(() => bookfoldCard.classList.add("is-open"));
-      });
+    if (portraitScene) portraitScene.setAttribute("aria-hidden", "false");
+    if (portraitCard) {
+      portraitCard.classList.remove("is-visible");
+      if (typeof globalThis.requestAnimationFrame === "function") {
+        globalThis.requestAnimationFrame(() => portraitCard.classList.add("is-visible"));
+      } else {
+        portraitCard.classList.add("is-visible");
+      }
     }
   };
   if (envelopeStage && portraitScene && envelopeAnimation.enabled && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
-    bookfoldScene.classList.remove("is-visible");
+    if (portraitCard) portraitCard.classList.remove("is-visible");
     envelopeStage.hidden = false;
     envelopeStage.classList.remove("is-opening");
     // Reflow restarts the CSS sequence when a recipient retries a valid reveal.
