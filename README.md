@@ -340,3 +340,12 @@ Added a deterministic proof-revision contract that binds the print job, revision
 ## Stage 9.5.226 — Trusted signature card rendering endpoint
 
 Added a private server-side `render-signature-card` Edge Function protected by a dedicated renderer secret. It composes the 5:7 portrait card, fetches only the selected approved Rewario SVG artwork from the configured HTTPS site origin, validates and embeds that artwork as a data URI, and returns a self-contained no-store SVG. Optional recipient portraits are obtained only through the separate audited portrait-access endpoint with its own secret; caller-supplied portrait URLs and storage paths are not accepted. The recipient envelope reveal remains unchanged and mandatory: the actual card must emerge from inside the envelope before the full-size reading view. Required server secrets and deployment boundaries are documented in [Stage 9.5.226](docs/STAGE-9.5.226-TRUSTED-SIGNATURE-CARD-RENDERER.md). This is code-only; no Edge Function deployment, secret provisioning, migration or printer dispatch was performed.
+
+
+## Stage 9.5.229 — Sender Physical Card Proof Review
+
+Added a sender-facing private proof review flow for paid physical-card Surprises. The sender can open a short-lived private proof preview, approve the exact latest immutable revision digest, or request a revision with a reason. Sender ownership, payment state, latest revision and digest are checked server-side and the decision is recorded transactionally with an append-only event. Sender approval remains separate from internal production approval; no job is queued or dispatched. See `docs/STAGE-9.5.229-SENDER-PHYSICAL-CARD-PROOF-REVIEW.md`. Migration 099 and the Edge Function remain code-only until the controlled migration release.
+
+## Stage 9.5.230 — Internal Production Approval and Print Release Gates
+
+Recorded the next production gate: independent internal review must verify the same sender-approved digest, specification readiness, stock availability and paid-order state. Sender approval alone never authorises printing. See `docs/STAGE-9.5.230-INTERNAL-PRODUCTION-APPROVAL-AND-PRINT-RELEASE-GATES.md`.
