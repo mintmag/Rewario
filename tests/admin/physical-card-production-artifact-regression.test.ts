@@ -40,6 +40,15 @@ Deno.test("production export validation requires three faces, CMYK, ICC, embedde
   ]) assertStringIncludes(source, token);
 });
 
+Deno.test("converter callback disables platform JWT only because it uses its own high-entropy secret", async () => {
+  const config = await read("supabase/config.toml");
+  assertStringIncludes(config, "[functions.register-physical-card-production-artifact]");
+  assertStringIncludes(config, "verify_jwt = false");
+  const source = await read("supabase/functions/register-physical-card-production-artifact/index.ts");
+  assertStringIncludes(source, "REWARIO_PRODUCTION_EXPORT_SECRET");
+  assertStringIncludes(source, "x-rewario-production-export");
+});
+
 Deno.test("artifact migration does not grant users access or create a print queue", async () => {
   const sql = await read("supabase/migrations/101_physical_card_production_artifacts.sql");
   assertStringIncludes(sql, "ENABLE ROW LEVEL SECURITY");
