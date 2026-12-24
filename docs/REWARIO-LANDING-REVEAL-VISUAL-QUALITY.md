@@ -22,3 +22,8 @@ The workflow saves desktop/mobile screenshots at both animation checkpoints and 
 ## Gift Circle / Ajo scope
 
 Gift Circle/Ajo remains deferred and unavailable. The historical migration is retained for schema-history compatibility; it is not an approved active launch feature. No new Gift Circle work is included in the Rewario roadmap.
+
+
+## Stage 9.5.224 — Decorated closed-envelope landing hero
+
+The landing hero now uses the supplied Rewario envelope design language: deep burgundy envelope, integrated champagne-gold vertical and horizontal ribbon, sculpted bow, and the Rewario ribbon-R wax seal. It no longer animates the envelope open or shows a card emerging. Instead, the complete closed envelope gently bounces like a wrapped gift, with small restrained floating gold sparkles. Reduced-motion settings display the artwork statically. The recipient reveal journey remains separate in `/recipient/reveal.html`.
