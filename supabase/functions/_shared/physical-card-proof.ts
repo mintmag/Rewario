@@ -20,7 +20,11 @@ export interface PhysicalCardProofContent {
 }
 const MM_PER_INCH = 25.4;
 const DEFAULT_DPI = 300;
-const MAX_TEXT_LENGTH = 5000;\nexport const SIGNATURE_CARD_ARTWORK_WIDTH = 600;\nexport const SIGNATURE_CARD_ARTWORK_HEIGHT = 840;\nexport const SIGNATURE_CARD_ASPECT_RATIO = 5 / 7;\nconst CARD_ASPECT_RATIO_TOLERANCE = 0.015;
+const MAX_TEXT_LENGTH = 5000;
+export const SIGNATURE_CARD_ARTWORK_WIDTH = 600;
+export const SIGNATURE_CARD_ARTWORK_HEIGHT = 840;
+export const SIGNATURE_CARD_ASPECT_RATIO = 5 / 7;
+const CARD_ASPECT_RATIO_TOLERANCE = 0.015;
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Invalid print proof " + label + ".");
   return value;
@@ -40,7 +44,8 @@ export function buildPhysicalCardProofGeometry(specification: PhysicalCardPrintS
   const safe = finiteNumber(specification.safeMarginMm, "safe margin");
   const dpi = specification.dpi === undefined ? DEFAULT_DPI : finiteNumber(specification.dpi, "DPI");
   const bleed = specification.bleedRequired ? 3 : 0;
-  if (width < 30 || width > 1000 || height < 30 || height > 1000) throw new Error("Card trim dimensions must be between 30 mm and 1000 mm.");\n  const trimAspectRatio = width / height;\n  if (Math.abs(trimAspectRatio - SIGNATURE_CARD_ASPECT_RATIO) > CARD_ASPECT_RATIO_TOLERANCE) {\n    throw new Error("The confirmed print trim must match the Rewario 5:7 portrait card artwork. Stretching or cropping is not permitted.");\n  }
+  if (width < 30 || width > 1000 || height < 30 || height > 1000) throw new Error("Card trim dimensions must be between 30 mm and 1000 mm.");
+  const trimAspectRatio = width / height;\n  if (Math.abs(trimAspectRatio - SIGNATURE_CARD_ASPECT_RATIO) > CARD_ASPECT_RATIO_TOLERANCE) {\n    throw new Error("The confirmed print trim must match the Rewario 5:7 portrait card artwork. Stretching or cropping is not permitted.");\n  }
   if (safe < 0 || safe > 25 || safe * 2 >= Math.min(width, height)) throw new Error("The print safe margin is outside the permitted range.");
   if (dpi < 150 || dpi > 600 || !Number.isInteger(dpi)) throw new Error("Print proof resolution must be an integer between 150 and 600 DPI.");
   const canvasWidthMm = width + bleed * 2, canvasHeightMm = height + bleed * 2;
@@ -53,7 +58,14 @@ export function buildPhysicalCardProofGeometry(specification: PhysicalCardPrintS
     safeBoxPx: { x: bleedPx + safePx, y: bleedPx + safePx, width: toPx(width) - safePx * 2, height: toPx(height) - safePx * 2 },
   };
 }
-export function calculateProportionalArtworkFit(sourceWidth: number, sourceHeight: number, targetWidth: number, targetHeight: number) {\n  for (const [value, label] of [[sourceWidth, "source width"], [sourceHeight, "source height"], [targetWidth, "target width"], [targetHeight, "target height"]] as const) {\n    if (!Number.isFinite(value) || value <= 0) throw new Error("Invalid artwork " + label + ".");\n  }\n  const scale = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);\n  const width = sourceWidth * scale, height = sourceHeight * scale;\n  return { x: (targetWidth - width) / 2, y: (targetHeight - height) / 2, width, height, scale, preservesAspectRatio: true as const };\n}\nexport function validatePhysicalCardProofContent(value: PhysicalCardProofContent): PhysicalCardProofContent {
+export function calculateProportionalArtworkFit(sourceWidth: number, sourceHeight: number, targetWidth: number, targetHeight: number) {
+  for (const [value, label] of [[sourceWidth, "source width"], [sourceHeight, "source height"], [targetWidth, "target width"], [targetHeight, "target height"]] as const) {
+    if (!Number.isFinite(value) || value <= 0) throw new Error("Invalid artwork " + label + ".");
+  }
+  const scale = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
+  const width = sourceWidth * scale, height = sourceHeight * scale;
+  return { x: (targetWidth - width) / 2, y: (targetHeight - height) / 2, width, height, scale, preservesAspectRatio: true as const };
+}\nexport function validatePhysicalCardProofContent(value: PhysicalCardProofContent): PhysicalCardProofContent {
   if (!["front", "inside", "back"].includes(value.side)) throw new Error("Unsupported physical card proof side.");
   const message = boundedText(value.message, "message", MAX_TEXT_LENGTH);
   const title = boundedText(value.title, "title", 160);
