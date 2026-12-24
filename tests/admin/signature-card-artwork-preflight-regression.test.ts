@@ -1,4 +1,5 @@
-import { assert, assertStringIncludes } from "jsr:@std/assert@1";
+import { preflightSignatureCardArtwork } from "../../supabase/functions/_shared/signature-card-artwork-preflight.ts";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = (path: string) => Deno.readTextFile(new URL(path, ROOT));
@@ -13,6 +14,10 @@ Deno.test("all three canonical Rewario card faces retain the exact 5:7 artboard"
     const source = await read(path);
     assertStringIncludes(source, 'viewBox="0 0 600 840"');
     assert(!/<script\b|<foreignObject\b|<!DOCTYPE|javascript:/i.test(source));
+    const side = path.endsWith("-inside.svg") ? "inside" : path.endsWith("-back.svg") ? "back" : "front";
+    const report = await preflightSignatureCardArtwork({ side, svg: source });
+    assert(report.passed);
+    assertEquals(report.productionReleaseEligible, false);
   }
 });
 
