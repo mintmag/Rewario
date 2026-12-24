@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 96 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 97 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   EXISTS (
     SELECT 1 FROM public.currencies WHERE currency_code = 'NGN'
   ) AS ngn_currency_ok,
@@ -107,6 +107,13 @@ SELECT
   EXISTS (SELECT 1 FROM pg_catalog.pg_proc p WHERE p.oid='public.admin_partner_service_availability_action_atomic(uuid,text,uuid,text,text,timestamp with time zone,uuid,text,text)'::regprocedure AND p.prosecdef=TRUE AND pg_catalog.array_to_string(p.proconfig,',') LIKE '%search_path=""%') AS partner_service_action_rpc_security_definer,
   NOT has_function_privilege('anon','public.admin_partner_service_availability_action_atomic(uuid,text,uuid,text,text,timestamp with time zone,uuid,text,text)','EXECUTE')
     AND NOT has_function_privilege('authenticated','public.admin_partner_service_availability_action_atomic(uuid,text,uuid,text,text,timestamp with time zone,uuid,text,text)','EXECUTE') AS partner_service_action_rpc_private,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.recipient_portrait_access_events'::regclass) AS recipient_portrait_access_audit_rls_ok,
+  NOT has_table_privilege('anon','public.recipient_portrait_access_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.recipient_portrait_access_events','SELECT')
+    AND NOT has_table_privilege('anon','public.recipient_portrait_access_events','INSERT')
+    AND NOT has_table_privilege('authenticated','public.recipient_portrait_access_events','INSERT')
+    AND NOT has_table_privilege('service_role','public.recipient_portrait_access_events','UPDATE')
+    AND NOT has_table_privilege('service_role','public.recipient_portrait_access_events','DELETE') AS recipient_portrait_access_audit_private_ok,
   NOT has_table_privilege('anon','public.vtu_transactions','SELECT')
     AND NOT has_table_privilege('authenticated','public.vtu_transactions','SELECT')
     AS vtu_transaction_private_ok;
