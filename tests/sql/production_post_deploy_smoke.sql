@@ -21,6 +21,14 @@ SELECT
       AND launch_state = 'disabled'
   ) AS services_disabled,
   (
+    EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid='public.reward_points_ledger'::regclass AND conname='reward_points_never_expire')
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid='public.reward_earning_rules'::regclass AND conname='reward_earning_rules_points_never_expire')
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid='public.reward_campaigns'::regclass AND conname='reward_campaigns_points_never_expire')
+    AND NOT EXISTS (SELECT 1 FROM public.reward_points_ledger WHERE expires_at IS NOT NULL OR entry_type='expiration')
+    AND NOT EXISTS (SELECT 1 FROM public.reward_earning_rules WHERE points_expiry_days IS NOT NULL)
+    AND NOT EXISTS (SELECT 1 FROM public.reward_campaigns WHERE points_expiry_days IS NOT NULL)
+  ) AS reward_points_never_expire_ok,
+  (
     SELECT count(*) = 2
     FROM private.service_launch_readiness
     WHERE service_code IN ('digital_gift_cards', 'rewario_surprises')
