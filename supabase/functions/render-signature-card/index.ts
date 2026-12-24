@@ -32,7 +32,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 async function fetchApprovedPortrait(input: {
   mediaId: string; contextType: "digital_gift" | "physical_surprise";
-  contextId: string; purpose: string; rendererSecret: string;
+  contextId: string; purpose: string; accessSecret: string;
 }): Promise<{ dataUri: string; presentationStyle: "framed" | "circle" | "editorial" }> {
   const env = getSupabaseEnvironment();
   const accessResponse = await fetch(
@@ -43,7 +43,7 @@ async function fetchApprovedPortrait(input: {
         "Authorization": "Bearer " + env.serviceRoleKey,
         "apikey": env.serviceRoleKey,
         "Content-Type": "application/json",
-        "x-rewario-portrait-renderer": input.rendererSecret,
+        "x-rewario-portrait-renderer": input.accessSecret,
       },
       body: JSON.stringify({
         media_id: input.mediaId,
@@ -124,15 +124,14 @@ const handler = createEdgeHandler(async (request, context) => {
         !["digital_card_preview", "digital_card_render", "physical_card_preview", "physical_print_proof"].includes(body.access_purpose)) {
       throw new ValidationError("Portrait context is invalid.", [{ path: "media_id", message: "A portrait requires a valid media, gift/order and access-purpose reference." }]);
     }
-    const expectedContext = side === "front" || side === "inside" || side === "back";
-    if (!expectedContext) throw new ValidationError("The card side is invalid.");
-    const rendererSecret = expected;
+    const accessSecret = Deno.env.get("RECIPIENT_PORTRAIT_RENDERER_SECRET")?.trim() ?? "";
+    if (accessSecret.length < 32) throw new Error("Portrait rendering access is not configured.");
     const portrait = await fetchApprovedPortrait({
       mediaId,
       contextType: body.context_type,
       contextId: body.context_id,
       purpose: body.access_purpose,
-      rendererSecret,
+      accessSecret,
     });
     portraitDataUri = portrait.dataUri;
     portraitStyle = portrait.presentationStyle;
