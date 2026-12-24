@@ -409,3 +409,8 @@ The existing Rewards catalogue from migration 017 now has an authenticated, rate
 ## Latest architecture continuation — Stage 9.5.241
 
 Migration 107 adds service-role-only atomic Rewards points and finite-stock reservations, idempotent cancellation/refunds, and append-only redemption events. Customer redemption remains disabled until fulfilment and reconciliation are ready. See `docs/STAGE-9.5.241-ATOMIC-REWARDS-RESERVATIONS-AND-CANCELLATION.md`.
+
+
+## Stage 9.5.242 — Rewards fulfilment lifecycle and recovery
+
+Migration 108 adds a provider-neutral Rewards fulfilment outbox with fenced five-minute worker leases, bounded retries, idempotent confirmation and append-only lifecycle events. Confirmed fulfilment consumes the reserved stock. Failed or ambiguous provider outcomes enter manual review and are never automatically refunded; staff can retry or cancel through the existing atomic points-refund and stock-release procedure. Customer redemption remains disabled, and no fulfilment provider or worker is activated. See [Stage 9.5.242](docs/STAGE-9.5.242-REWARDS-FULFILMENT-LIFECYCLE.md).
