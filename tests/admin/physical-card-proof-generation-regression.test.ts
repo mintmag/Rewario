@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { assert, assertStringIncludes } from "jsr:@std/assert@1";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = (path: string) => Deno.readTextFile(new URL(path, ROOT));
@@ -28,5 +28,6 @@ Deno.test("all three canonical card faces are rendered for the proof review", as
   assertStringIncludes(source, 'renderSide("front")');
   assertStringIncludes(source, 'renderSide("inside")');
   assertStringIncludes(source, 'renderSide("back")');
-  assertStringIncludes(source, "preserveAspectRatio");
+  assertStringIncludes(source, "preserveAspectRatio=\\"xMidYMid meet\\"");
+  assertStringIncludes(source, "proofSheet([front, inside, back]");
 });
