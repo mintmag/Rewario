@@ -38,7 +38,7 @@ async function fetchBrandArtwork(origin: string, side: SignatureCardSide): Promi
   const declaredLength = Number(response.headers.get("content-length") ?? "0");
   if (declaredLength > 512_000) throw new Error("The approved card artwork exceeds its size limit.");
   const source = await response.text();
-  if (!source.trimStart().startsWith("<svg") || source.length > 512_000 || /<script\\b|<foreignObject\\b|<!DOCTYPE|javascript:/i.test(source) || /\\son[a-z]+\\s*=/i.test(source)) throw new Error("The approved card artwork did not pass safe SVG checks.");
+  if (!source.trimStart().startsWith("<svg") || source.length > 512_000 || /<script\b|<foreignObject\b|<!DOCTYPE|javascript:/i.test(source) || /\son[a-z]+\s*=/i.test(source)) throw new Error("The approved card artwork did not pass safe SVG checks.");
   const bytes = new TextEncoder().encode(source); let binary = "";
   for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
   return "data:image/svg+xml;base64," + btoa(binary);
