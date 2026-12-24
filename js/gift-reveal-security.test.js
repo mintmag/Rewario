@@ -37,7 +37,7 @@ Deno.test("recipient voice and video playback uses the short-lived reveal sessio
 });
 
 
-Deno.test("recipient reveal animates the envelope before the book-fold card", async () => {
+Deno.test("recipient reveal animates the envelope before the greeting card", async () => {
   const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
   const styles = await Deno.readTextFile(new URL("../css/gift-reveal.css", import.meta.url));
   if (page.indexOf('id="envelope-opening-stage"') < 0 ||
@@ -54,7 +54,7 @@ Deno.test("recipient reveal animates the envelope before the book-fold card", as
     throw new Error("Reduced-motion users need a direct reveal path.");
   }
   if (!source.includes("showBookfoldCard") || !source.includes("rewario-envelope-exit")) {
-    throw new Error("The book-fold card must follow the envelope animation.");
+    throw new Error("The greeting card must follow the envelope animation.");
   }
 });
 
