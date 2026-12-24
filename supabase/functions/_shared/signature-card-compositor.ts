@@ -16,6 +16,7 @@ export interface SignatureCardRenderInput {
   remainingValueLabel?: string | null;
   portraitDataUri?: string | null;
   portraitStyle?: "framed" | "circle" | "editorial";
+  artworkBaseUrl?: string;
 }
 
 const WIDTH = 600;
@@ -113,6 +114,15 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     nodes.push(textNode("Thoughtfully given. Freely chosen.", 300, 635, 15));
   }
 
-  const artwork = ARTWORK[input.side];
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Rewario ${input.side} portrait gift card"><image href="${artwork}" xlink:href="${artwork}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"/>${nodes.join("")}</svg>`;
+  let artwork = ARTWORK[input.side];
+  if (input.artworkBaseUrl) {
+    let origin: URL;
+    try { origin = new URL(input.artworkBaseUrl); } catch { throw new Error("The card artwork origin is invalid."); }
+    if (origin.protocol !== "https:" || origin.username || origin.password ||
+        origin.pathname !== "/" || origin.search || origin.hash) {
+      throw new Error("The card artwork origin must be a clean HTTPS origin.");
+    }
+    artwork = origin.origin + artwork;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Rewario ${input.side} portrait gift card"><image href="${escapeXml(artwork)}" xlink:href="${escapeXml(artwork)}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"/>${nodes.join("")}</svg>`;
 }
