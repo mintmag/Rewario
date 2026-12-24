@@ -10,6 +10,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "tests/sql/101_physical_card_production_artifact_smoke.sql"
+      - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
@@ -116,6 +117,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "tests/sql/101_physical_card_production_artifact_smoke.sql"
+      - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
@@ -212,6 +214,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "tests/sql/101_physical_card_production_artifact_smoke.sql"
+      - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
@@ -437,6 +440,7 @@ jobs:
 
       - name: Verify private production PDF registry, approved revision binding and CMYK attestation gates
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/101_physical_card_production_artifact_smoke.sql
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/102_physical_card_production_artifact_access_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
