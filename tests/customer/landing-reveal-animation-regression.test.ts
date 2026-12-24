@@ -9,8 +9,10 @@ Deno.test("landing reveal lifts the card clearly above the envelope before openi
   assertStringIncludes(css, "@keyframes landing-cover-open");
   assertStringIncludes(css, ".landing-envelope__card{position:absolute;z-index:0;");
   assertStringIncludes(css, "0%,12%{z-index:0;transform:translate3d(0,0,0)}");
-  assertStringIncludes(css, "20%,84%{z-index:0;transform:rotateX(178deg)}");
-  assertStringIncludes(css, "32%,84%{z-index:7;transform:translate3d(0,-130%,48px)}");
+  assertStringIncludes(css, "18%,22%{z-index:6;transform:rotateX(178deg)}");
+  assertStringIncludes(css, "0%,24%{z-index:0;transform:translate3d(0,0,0)}");
+  assertStringIncludes(css, "26%{z-index:7;transform:translate3d(0,-5%,12px)}");
+  assertStringIncludes(css, "42%,84%{z-index:7;transform:translate3d(0,-130%,48px)}");
   assertStringIncludes(css, "@media(prefers-reduced-motion:reduce)");
   assertStringIncludes(css, ".landing-card-cover{transform:none}");
   assertStringIncludes(css, ".landing-envelope__card{z-index:0;transform:translate3d(0,0,0)}");
