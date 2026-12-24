@@ -29,3 +29,17 @@ The shared Deno test workflow includes the new route regression test and already
 ## Not included in this stage
 
 This stage implements the book-fold inner-card presentation after reveal. It does not claim that the separate digital-envelope catalogue, envelope flap/seal animation, sender-side independent envelope and inner-card selection, or physical print-production workflow is complete. Those remain separate implementation stages.
+
+
+## Stage 9.5.222 — Greeting-card proportion refinement
+
+The earlier exercise-book impression has been corrected in the recipient presentation. The digital card is now rendered as a slim landscape folded greeting card:
+
+- The closed front cover occupies only the right half of the folded card and opens from the centre crease.
+- The open card is a flat two-panel spread with a restrained centre fold, fine paper border and light shadow.
+- The sender's message remains on the left; gift value and reference remain on the right.
+- Thick stacked-page styling, oversized book-like depth and the full-spread front cover have been removed.
+- Mobile proportions remain landscape, with compact but readable content and internal message scrolling where needed.
+- The envelope PIN verification, reveal-session authorization and separate redemption-secret flow are unchanged.
+
+The earlier book-fold terminology describes the two-panel structure only; the intended product appearance is a premium greeting card, not an exercise book.
