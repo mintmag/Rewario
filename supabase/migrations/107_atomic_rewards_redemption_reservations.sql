@@ -46,8 +46,8 @@ ALTER TABLE public.reward_redemption_reservations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reward_redemption_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.reward_redemption_reservations,
   public.reward_redemption_events FROM PUBLIC, anon, authenticated;
-GRANT ALL ON TABLE public.reward_redemption_reservations,
-  public.reward_redemption_events TO service_role;
+GRANT ALL ON TABLE public.reward_redemption_reservations TO service_role;
+GRANT SELECT, INSERT ON TABLE public.reward_redemption_events TO service_role;
 
 CREATE OR REPLACE FUNCTION private.reject_reward_redemption_event_mutation()
 RETURNS TRIGGER
