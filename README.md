@@ -403,4 +403,4 @@ Migration 105 enforces that Rewario Rewards points never expire: ledger expiry t
 
 ## Latest architecture continuation — Stage 9.5.240
 
-The existing Rewards catalogue from migration 017 now has an authenticated, rate-limited read-only customer endpoint and eligibility preview. It exposes only public catalogue fields and keeps redemption disabled; no points or stock are reserved or spent. See `docs/STAGE-9.5.240-READ-ONLY-REWARDS-CATALOGUE.md`.
+The existing Rewards catalogue from migration 017 now has an authenticated, rate-limited read-only customer endpoint and eligibility preview. Migration 106 removes direct client table access to protect private catalogue configuration. The endpoint exposes only public catalogue fields and keeps redemption disabled; no points or stock are reserved or spent. See `docs/STAGE-9.5.240-READ-ONLY-REWARDS-CATALOGUE.md`.
