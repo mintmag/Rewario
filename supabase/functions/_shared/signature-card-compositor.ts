@@ -117,7 +117,7 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
 
   let artwork = ARTWORK[input.side];
   if (input.artworkDataUri) {
-    if (input.artworkDataUri.length > 700_000 || !/^data:image\\/svg\\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.artworkDataUri)) {
+    if (input.artworkDataUri.length > 700_000 || !/^data:image\/svg\\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.artworkDataUri)) {
       throw new Error("The embedded signature-card artwork is invalid.");
     }
     artwork = input.artworkDataUri;
