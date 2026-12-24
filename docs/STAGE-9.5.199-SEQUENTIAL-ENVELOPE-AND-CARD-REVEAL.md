@@ -25,3 +25,8 @@
 ## Release boundary
 
 This stage changes only the recipient presentation. It does not change reveal credentials, gift values, redemption authorization, database schema, provider configuration or media storage. No hosted Supabase migration, production deployment or PR merge was performed.
+
+
+## Design status — superseded
+
+This historical implementation note describes the former book-fold presentation. It is superseded by [Stage 9.5.223 — Signature portrait card and brand asset correction](STAGE-9.5.223-SIGNATURE-PORTRAIT-CARD-AND-BRAND-ASSET-CORRECTION.md). The active Rewario card design is a single flat 600 × 840 (5:7) portrait card with separate front, inside and back artwork. The book-fold asset and customer-facing book-style presentation have been removed.
