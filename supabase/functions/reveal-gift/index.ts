@@ -16,6 +16,7 @@ import { notFoundResponse, serviceUnavailableResponse, successResponse } from ".
 
 const IP_RATE_LIMIT: RateLimitPolicy = { name: "gift-reveal-ip", limit: 30, windowSeconds: 900 };
 const REFERENCE_RATE_LIMIT: RateLimitPolicy = { name: "gift-reveal-reference", limit: 5, windowSeconds: 900 };
+const GLOBAL_GIFT_RATE_LIMIT: RateLimitPolicy = { name: "gift-reveal-global-reference", limit: 20, windowSeconds: 900 };
 const REVEAL_SESSION_SECONDS = 14 * 60;
 
 interface GiftRevealRow {
@@ -115,6 +116,13 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({
     policy: REFERENCE_RATE_LIMIT,
     identifier: ipIdentifier + ":gift:" + input.giftReference,
+    store: limiter,
+  });
+  // This second bucket is keyed only by the gift reference, so rotating IPs
+  // cannot multiply guesses against one credential. The stored key is hashed.
+  await requireRateLimit({
+    policy: GLOBAL_GIFT_RATE_LIMIT,
+    identifier: "gift-reference:" + input.giftReference,
     store: limiter,
   });
 
