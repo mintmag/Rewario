@@ -10,6 +10,8 @@ function parseGiftDraftInput(
 ) {
   return parseGiftDraftInputRaw({
     recipient_email: "recipient@example.com",
+    recipient_whatsapp_phone: "+2348012345678",
+    recipient_sms_phone: "+2348098765432",
     ...value,
   }, nowMs);
 }
@@ -214,19 +216,24 @@ Deno.test("consumer gift drafts cannot submit a custom envelope design", () => {
 });
 
 
-Deno.test("gift draft allows the personal message to be omitted or left blank", () => {
-  const withoutMessage = parseGiftDraftInput({ amount: "1000" });
-  const blankMessage = parseGiftDraftInput({ amount: "1000", sender_message: "   " });
-  assert(withoutMessage.senderMessage === undefined, "A missing personal message should be accepted.");
-  assert(blankMessage.senderMessage === undefined, "A whitespace-only personal message should be treated as omitted.");
+Deno.test("gift draft rejects a missing or blank personal message", () => {
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "" }),
+    "A missing personal message must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "   " }),
+    "A whitespace-only personal message must be rejected.",
+  );
 });
 
-Deno.test("gift draft requires at least one recipient delivery destination", () => {
-  let rejected = false;
-  try {
-    parseGiftDraftInputRaw({ amount: "1000" });
-  } catch {
-    rejected = true;
-  }
-  assert(rejected, "A gift draft without an email, WhatsApp or SMS destination must be rejected.");
+Deno.test("gift draft requires both recipient phone and WhatsApp destinations", () => {
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "Hello.", recipient_whatsapp_phone: undefined }),
+    "A missing WhatsApp number must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "Hello.", recipient_sms_phone: undefined }),
+    "A missing phone number must be rejected.",
+  );
 });
