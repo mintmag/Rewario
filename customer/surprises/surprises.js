@@ -312,8 +312,9 @@ function buildPayload() {
   const printOption = form.querySelector('input[name="printOptionId"]:checked')?.value;
   if (!printOption || !catalogue?.print_options?.some(item => item.id === printOption)) throw new Error("Please choose an available paper and finish option.");
   payload.printOptionId = printOption;
-  if (design) payload.cardDesignId = design;
-  if (payload.cardDesignId && !catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
+  if (!design) throw new Error("Choose the mandatory physical Rewario card design.");
+  payload.cardDesignId = design;
+  if (!catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
   return payload;
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });
