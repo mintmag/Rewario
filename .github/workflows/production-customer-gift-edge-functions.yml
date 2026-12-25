@@ -77,6 +77,7 @@ jobs:
             list-marketplace-product-stores \
             list-physical-card-catalogue \
             create-surprise-order \
+            create-surprise-product-order \
             calculate-order-price \
             create-payment \
             verify-payment \
