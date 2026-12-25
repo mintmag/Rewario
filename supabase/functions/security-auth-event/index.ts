@@ -68,11 +68,13 @@ const handler = createEdgeHandler(async (request, context) => {
     eventType = "login_success";
     severity = "info";
     riskScore = 5;
-    const superAdminRole = await service.from("user_roles")
-      .select("user_id").eq("user_id", user.id)
-      .eq("role_key", "super_admin").eq("scope_type", "global").eq("scope_id", "*")
-      .maybeSingle();
-    if (!superAdminRole.error && superAdminRole.data) {
+    const privilegedRoles = await service.from("user_roles")
+      .select("role_key,scope_type,scope_id")
+      .eq("user_id", user.id);
+    const hasPrivilegedRole = !privilegedRoles.error && (privilegedRoles.data ?? []).some((role) =>
+      role.role_key === "super_admin" || role.role_key.includes("admin") || role.role_key.includes("staff")
+    );
+    if (hasPrivilegedRole) {
       const previousLogins = await service.from("security_events")
         .select("source_reference,country_code,region_reference,metadata")
         .eq("actor_user_id", user.id)
