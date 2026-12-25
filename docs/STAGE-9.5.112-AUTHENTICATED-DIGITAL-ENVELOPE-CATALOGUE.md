@@ -1,21 +1,19 @@
 # Stage 9.5.112 — Authenticated digital envelope catalogue delivery
 
 ## Implemented
-
 - Added `list-digital-envelope-catalogue`, an authenticated sender-facing Edge Function.
 - Requires a verified Rewario user JWT and applies a persistent per-user rate limit.
 - Queries only active, published designs whose supported context includes `digital_gift`, within their availability window.
 - Reuses the strict server-side catalogue adapter and renderer contract.
 - Signs only validated active design assets, with a ten-minute expiry. Storage bucket/path values are never returned to the browser.
-- A malformed design or asset-signing failure excludes that design rather than exposing a partial or untrusted record.
-- Added explicit JWT verification configuration and Edge Function type-checking to shared CI.
+- A malformed design or an asset-signing failure excludes that design rather than exposing a partial or untrusted record.
 
-## Important integration boundary
+## Schema dependency and release boundary
+The catalogue endpoint previously failed closed because its two required tables did not exist. Migration `111_digital_envelope_catalogue_foundation.sql` now creates `digital_envelope_designs` and `digital_envelope_design_assets`, enables RLS without granting browser-role access, and provisions a private storage bucket restricted to PNG, JPEG and WebP assets. The Edge Functions use the service role and return only short-lived signed URLs.
 
-The catalogue tables `digital_envelope_designs` and `digital_envelope_design_assets` are specified in Stage 9.5.79 but do not yet exist in the verified migration chain. The endpoint therefore fails closed with a service-unavailable response until the schema is generated and applied in a correctly identified local/production workflow. It does not silently fall back to public storage or an arbitrary design.
+No design or asset is seeded. Rewario Signature remains the sender's built-in default; optional catalogue designs appear only after approved artwork is uploaded and a design is published. This avoids inventing catalogue artwork or exposing arbitrary public storage.
 
-This stage does not yet add the sender's envelope selector, live envelope preview, atomic envelope/card snapshots in `create-gift`, or the recipient's animated envelope opening. Those require the catalogue schema and gift snapshot migration first.
+## Integration status
+The sender selector, optional design ID payload, server-side publication/availability checks, immutable envelope snapshot inside `digital_gifts.design_snapshot`, and recipient reveal signing are already present in the codebase. The envelope snapshot is separate from the existing card-design foreign key (`digital_gifts.design_id`), which continues to reference `gift_card_designs`.
 
-## Release boundary
-
-No migration was fabricated, no remote database was modified, no storage bucket or public storage policy was created, and no deployment or provider activation was performed. The feature remains incomplete until schema migration, local migration tests, sender UI integration, create-gift atomic persistence and recipient reveal integration are completed.
+The migration must be applied to the verified Rewario Supabase project before catalogue selection can return published designs. No payment or VTU provider is activated by this change.
