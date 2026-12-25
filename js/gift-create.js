@@ -139,15 +139,16 @@ function buildPayload() {
   const mode = String(data.get("sender_display_mode") || "named");
   const companyName = String(data.get("company_name") || "").trim();
   if (mode === "company" && !companyName) throw new Error("Enter the company name for company display mode.");
-  const contacts = ["recipient_email", "recipient_whatsapp_phone", "recipient_sms_phone"]
-    .some((key) => String(data.get(key) || "").trim());
+  const whatsapp = String(data.get("recipient_whatsapp_phone") || "").trim();
+  const phone = String(data.get("recipient_sms_phone") || "").trim();
   const consent = data.get("recipient_notification_consent") === "on";
-  if (!contacts) throw new Error("Add at least one recipient delivery destination: email, WhatsApp or SMS.");
-  if (consent && !contacts) throw new Error("Add at least one recipient contact channel before confirming notification consent.");
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) throw new Error("Enter the recipient's required phone number in international format, e.g. +2348012345678.");
+  if (!/^\+[1-9][0-9]{7,14}$/.test(whatsapp)) throw new Error("Enter the recipient's required WhatsApp number in international format, e.g. +2348012345678.");
+  if (message.length < 2) throw new Error("Write a personal message for the recipient before continuing.");
 
   const payload = {
     amount,
-    ...(message ? { sender_message: message } : {}),
+    sender_message: message,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
     ...optional(data, "recipient_name"),

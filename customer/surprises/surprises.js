@@ -1,11 +1,88 @@
 import { getVerifiedUser } from "/js/auth.js";
-import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, newSurpriseOrderIdempotencyKey, calculatePhysicalCardPricePreview } from "/js/services/surprise.service.js";
+import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, createPhysicalProductOrderDraft, newSurpriseOrderIdempotencyKey, calculatePhysicalCardPricePreview } from "/js/services/surprise.service.js";
 import { bindMessageStudio } from "/js/message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
 import { uploadServiceMediaRecording, uploadRecipientPortrait } from "/js/services/media.service.js";
 import { bindRecipientPortrait } from "/js/recipient-portrait-ui.js";
 
 const form = document.querySelector("#surprise-order-form");
+
+/* Location-based supplier marketplace discovery; supplier identity stays private. */
+const marketplaceRoot = document.querySelector("#surprise-marketplace-products");
+const marketplaceStatus = document.querySelector("#surprise-marketplace-status");
+const marketplaceSearch = document.querySelector("#surprise-catalogue-search");
+const marketplaceState = document.querySelector("#surprise-catalogue-state");
+const marketplaceCity = document.querySelector("#surprise-catalogue-city");
+const selectedMarketplaceProducts = new Map();
+async function loadMarketplaceProducts() {
+  const state = marketplaceState?.value.trim() || "";
+  const city = marketplaceCity?.value.trim() || "";
+  if (!state || !city) {
+    if (marketplaceStatus) marketplaceStatus.textContent = "Enter both the delivery state and city.";
+    return;
+  }
+  if (marketplaceSearch) marketplaceSearch.disabled = true;
+  if (marketplaceRoot) marketplaceRoot.textContent = "Checking approved products and delivery availability…";
+  try {
+    const { getRuntimeConfig } = await import("/js/config.js");
+    const config = getRuntimeConfig();
+    const url = new URL("/functions/v1/list-surprise-product-addons", config.supabaseUrl);
+    url.searchParams.set("state", state);
+    url.searchParams.set("city", city);
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { apikey: config.supabasePublishableKey, Accept: "application/json" },
+      credentials: "omit", cache: "no-store"
+    });
+    const payload = await response.json();
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.data?.products)) {
+      throw new Error(payload?.message || "The product catalogue could not be checked.");
+    }
+    const products = payload.data.products;
+    marketplaceRoot.replaceChildren();
+    if (!products.length) {
+      const empty = document.createElement("p");
+      empty.className = "surprise-muted";
+      empty.textContent = "There are currently no approved, in-stock supplier products with confirmed delivery to this city. You can still continue with a physical Rewario card-only order.";
+      marketplaceRoot.append(empty);
+    } else {
+      for (const product of products) {
+        const article = document.createElement("article");
+        article.className = "surprise-marketplace-product";
+        const title = document.createElement("h3"); title.textContent = product.name || "Gift item";
+        const description = document.createElement("p"); description.textContent = product.description || product.category || "Approved physical gift item";
+        const price = document.createElement("strong");
+        price.textContent = new Intl.NumberFormat("en-NG", {style:"currency",currency:"NGN"}).format(Number(product.unit_price_minor)/100) + " each";
+        const availability = document.createElement("small");
+        availability.textContent = "Delivery: " + (product.delivery?.minimum_days ?? "—") + "–" + (product.delivery?.maximum_days ?? "—") + " days · Stock confirmed " + new Date(product.stock_confirmed_at).toLocaleDateString("en-NG");
+        const chooseLabel = document.createElement("label");
+        chooseLabel.className = "surprise-product-choice";
+        const choose = document.createElement("input");
+        choose.type = "checkbox";
+        choose.checked = selectedMarketplaceProducts.has(product.id);
+        choose.addEventListener("change", () => {
+          if (choose.checked) selectedMarketplaceProducts.set(product.id, { product_id: product.id, quantity: 1 });
+          else selectedMarketplaceProducts.delete(product.id);
+          chooseLabel.classList.toggle("is-selected", choose.checked);
+        });
+        const chooseText = document.createElement("span");
+        chooseText.textContent = "Include with my Rewario card";
+        chooseLabel.append(choose, chooseText);
+        article.append(title, description, price, availability, chooseLabel);
+        marketplaceRoot.append(article);
+      }
+    }
+    if (marketplaceStatus) marketplaceStatus.textContent = payload.message || "Marketplace availability checked. Final product orders require fresh server-side stock and quote validation.";
+  } catch (error) {
+    if (marketplaceRoot) marketplaceRoot.textContent = error?.message || "Marketplace products are temporarily unavailable.";
+    if (marketplaceStatus) marketplaceStatus.textContent = "Please try again later. No product or price has been reserved.";
+  } finally {
+    if (marketplaceSearch) marketplaceSearch.disabled = false;
+  }
+}
+marketplaceSearch?.addEventListener("click", () => void loadMarketplaceProducts());
+
+
 const designsRoot = document.querySelector("#surprise-designs");
 const printOptionsRoot = document.querySelector("#surprise-print-options");
 const printSelectionStatus = document.querySelector("#surprise-print-selection-status");
@@ -203,7 +280,7 @@ async function showPricePreview(orderId, button, panel) {
     message.textContent = error?.message || "A price preview is not available yet. Rewario will confirm the full price before payment.";
     panel.append(message);
     button.textContent = "Try price preview again";
-    announce("Your card details are saved. The full price will be confirmed before payment.");
+    announce("Your Rewario Surprise details are saved. The full price will be confirmed before payment.");
   } finally {
     button.disabled = false;
   }
@@ -235,8 +312,9 @@ function buildPayload() {
   const printOption = form.querySelector('input[name="printOptionId"]:checked')?.value;
   if (!printOption || !catalogue?.print_options?.some(item => item.id === printOption)) throw new Error("Please choose an available paper and finish option.");
   payload.printOptionId = printOption;
-  if (design) payload.cardDesignId = design;
-  if (payload.cardDesignId && !catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
+  if (!design) throw new Error("Choose the mandatory physical Rewario card design.");
+  payload.cardDesignId = design;
+  if (!catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
   return payload;
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });
@@ -265,14 +343,18 @@ form.addEventListener("submit", async event => {
     announce("Please finish your recording before saving the card order.", true);
     return;
   }
-  submit.disabled = true; result.hidden = true; announce("Saving your card details…");
+  submit.disabled = true; result.hidden = true; announce("Preparing your Rewario Surprise…");
   try {
     const user = await getVerifiedUser();
     if (!user) throw new Error("Please sign in to prepare a Rewario Surprises order.");
     if (!recipientPortrait.hasPermission()) throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
     const recording = getGiftMediaRecording();
     if (recording && !recording.sharingConsent) throw new Error("Please confirm that you have permission to share this recording.");
-    const order = await createPhysicalCardOrderDraft(buildPayload(), newSurpriseOrderIdempotencyKey());
+    const cardPayload = buildPayload();
+    const productLines = [...selectedMarketplaceProducts.values()];
+    const order = productLines.length
+      ? await createPhysicalProductOrderDraft(cardPayload, productLines, newSurpriseOrderIdempotencyKey())
+      : await createPhysicalCardOrderDraft(cardPayload, newSurpriseOrderIdempotencyKey());
     if (typeof order.order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order.order_id)) {
       throw new Error("Your card order could not be confirmed. Please contact Rewario Support before trying again.");
     }
@@ -314,7 +396,7 @@ form.addEventListener("submit", async event => {
     if (recording) {
       try {
         await attachSurpriseRecording(order.order_id);
-        announce("Your card details and personal message have been saved. We will confirm the full price before payment.");
+        announce("Your Rewario Surprise details and personal message have been saved. We will confirm the full price before payment.");
       } catch {
         if (mediaUploadStatus) mediaUploadStatus.textContent = "Your card order is saved, but your recording still needs to be added.";
         if (mediaRetryButton) mediaRetryButton.hidden = false;
@@ -323,7 +405,7 @@ form.addEventListener("submit", async event => {
     } else {
       if (mediaUploadStatus) mediaUploadStatus.textContent = "Your card details are saved. You can still add a personal voice or video message before payment.";
       if (mediaRetryButton) { mediaRetryButton.textContent = "Add a recording to my card"; mediaRetryButton.hidden = false; }
-      announce("Your card details have been saved. We will confirm the full price before payment.");
+      announce("Your Rewario Surprise details have been saved. We will confirm the full price before payment.");
     }
     submit.disabled = true;
   } catch (error) {

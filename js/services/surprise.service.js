@@ -74,3 +74,39 @@ export async function calculatePhysicalCardPricePreview(orderId) {
   }
   return invokeAuthenticatedFunction("calculate-order-price", { order_id: orderId });
 }
+
+export async function createPhysicalProductOrderDraft(input, productLines, idempotencyKey = newSurpriseOrderIdempotencyKey()) {
+  if (!input || typeof input !== "object" || !Array.isArray(productLines) || !productLines.length) {
+    throw new TypeError("Choose at least one physical item to add to the mandatory Rewario card.");
+  }
+  const payload = {
+    order_type: "product_plus_card",
+    product_lines: productLines,
+    recipient_name: String(input.recipientName ?? "").trim(),
+    recipient_phone: String(input.recipientPhone ?? "").trim(),
+    delivery_state: String(input.deliveryState ?? "").trim(),
+    delivery_city: String(input.deliveryCity ?? "").trim(),
+    delivery_address: String(input.deliveryAddress ?? "").trim(),
+    card_message: String(input.cardMessage ?? "").trim(),
+    card_design_id: input.cardDesignId,
+    print_option_id: input.printOptionId,
+    recipient_contact_preference: input.recipientContactPreference ?? "no_advance_call",
+    recipient_contact_authorised: input.recipientContactAuthorised === true,
+    preserve_surprise: input.preserveSurprise !== false,
+    reveal_sender_identity: input.revealSenderIdentity !== false,
+  };
+  const optionalFields = {
+    recipient_email: input.recipientEmail,
+    recipient_whatsapp: input.recipientWhatsapp,
+    delivery_area: input.deliveryArea,
+    delivery_landmark: input.deliveryLandmark,
+    delivery_instructions: input.deliveryInstructions,
+    preferred_delivery_date: input.preferredDeliveryDate,
+    card_sender_display_name: input.cardSenderDisplayName,
+    card_recipient_display_name: input.cardRecipientDisplayName,
+  };
+  for (const [key, value] of Object.entries(optionalFields)) {
+    if (typeof value === "string" && value.trim()) payload[key] = value.trim();
+  }
+  return invokeAuthenticatedFunction("create-surprise-product-order", payload, idempotencyKey);
+}
