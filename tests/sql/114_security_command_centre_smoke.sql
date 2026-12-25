@@ -35,5 +35,37 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Security review immutability trigger is missing';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.user_roles'::regclass
+      AND tgname='security_audit_user_roles'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'User role change security trigger is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.role_permissions'::regclass
+      AND tgname='security_audit_role_permissions'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Role permission change security trigger is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.user_permissions'::regclass
+      AND tgname='security_audit_user_permissions'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'User permission change security trigger is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.regional_admin_assignments'::regclass
+      AND tgname='security_audit_regional_admin_assignments'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Regional admin assignment security trigger is missing';
+  END IF;
 END;
 $$;
