@@ -198,10 +198,11 @@ function classifySecurityFailure(
   }
   if (status === 403) return { eventType: "permission_denied", severity: "high", riskScore: 80 };
   const hasBearer = Boolean(request.headers.get("authorization"));
+  const isPayment = name.includes("payment") || path.includes("payment");
   return {
     eventType: hasBearer ? "invalid_access_token" : "unauthorised_access_attempt",
-    severity: isAdmin ? "critical" : "high",
-    riskScore: isAdmin ? 92 : 75,
+    severity: isAdmin ? "critical" : isPayment ? "high" : "medium",
+    riskScore: isAdmin ? 95 : isPayment ? 85 : 55,
   };
 }
 
