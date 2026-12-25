@@ -41,7 +41,10 @@ export function bindMessageStudio({
       const result = await generateGiftMessage(payload);
       messageInput.value = result.message;
       messageInput.dispatchEvent(new Event("input", { bubbles: true }));
-      announce("Your draft is ready. Edit it until it sounds like you.", "success");
+      announce(
+        result.note || "Your draft is ready. Edit it until it sounds like you.",
+        result.engine === "rewario_internal" && result.note ? "info" : "success"
+      );
       messageInput.focus();
     } catch (error) {
       announce(
