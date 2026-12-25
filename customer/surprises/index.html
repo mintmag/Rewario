@@ -10,9 +10,11 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/surprises.css">
+  <link rel="stylesheet" href="/css/concierge.css">
   <link rel="stylesheet" href="/css/media-studio.css">
   <link rel="stylesheet" href="/css/premium-experience.css">
   <script type="module" src="/customer/surprises/surprises.js"></script>
+  <script type="module" src="/js/concierge.js"></script>
 </head>
 <body class="dashboard-page surprises-page">
   <header class="dashboard-header"><div class="container dashboard-header-inner">
@@ -30,6 +32,17 @@
     <div class="surprises-notice" role="status"><strong>Prepare your card order</strong><span>Choose your design and delivery details. We will confirm availability and the full price, including printing, packaging and delivery, before you pay.</span></div>
     <section class="surprises-layout">
       <form id="surprise-order-form" class="surprise-form">
+        <section class="rewario-concierge" data-rewario-concierge data-concierge-mode="physical_surprise" aria-labelledby="surprise-concierge-title">
+  <div class="rewario-concierge__heading"><p class="eyebrow">REWARIO CONCIERGE</p><h2 id="surprise-concierge-title">Planning a physical surprise?</h2></div>
+  <p class="rewario-concierge__intro">Get guidance based on the published card, print, packaging and marketplace options. Rewario Surprises is a physical delivery service, separate from digital gift value.</p>
+  <div class="rewario-concierge__fields">
+    <div><label for="surprise-concierge-budget">Your comfortable budget (₦) <span>Optional</span></label><input id="surprise-concierge-budget" data-concierge-budget inputmode="decimal" maxlength="12" placeholder="e.g. 50000"></div>
+    <div><label for="surprise-concierge-priority">What matters most?</label><select id="surprise-concierge-priority" data-concierge-priority><option value="not_sure">Help me decide</option><option value="flexibility">Recipient flexibility</option><option value="presentation">Beautiful presentation</option><option value="personalisation">Personal touch</option><option value="convenience">Convenience</option></select></div>
+  </div>
+  <button class="button button-secondary" type="button" data-concierge-submit>Get my Rewario guidance</button>
+  <p class="rewario-concierge__status" data-concierge-status role="status" aria-live="polite"></p>
+  <div class="rewario-concierge__output" data-concierge-output hidden></div>
+</section>
         <section class="surprise-section">
           <p class="eyebrow">01 · THE CARD</p><h2>Choose a card design</h2>
           <p class="surprise-help">Rewario's signature physical card is a single portrait-format card. Its front, inside and back are presented separately without a thick book-like stack.</p>

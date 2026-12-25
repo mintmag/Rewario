@@ -60,6 +60,7 @@ jobs:
             create-gift \
             list-digital-envelope-catalogue \
             generate-message \
+            rewario-concierge \
             recipient-gift-media \
             list-gift-redemption-options \
             list-gift-redemption-orders \

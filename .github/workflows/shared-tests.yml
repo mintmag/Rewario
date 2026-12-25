@@ -53,6 +53,8 @@ on:
       - "supabase/functions/create-payment/**"
       - "supabase/functions/create-surprise-order/**"
       - "supabase/functions/generate-message/**"
+      - "supabase/functions/rewario-concierge/**"
+      - "docs/STAGE-9.5.207-REWARIO-CONCIERGE-CORE.md"
       - "supabase/functions/list-physical-card-catalogue/**"
       - "supabase/functions/list-digital-envelope-catalogue/**"
       - "supabase/functions/list-marketplace-catalogue/**"
@@ -402,6 +404,9 @@ jobs:
 
       - name: Type-check physical-card pre-print eligibility gate
         run: deno check supabase/functions/run-physical-card-preprint-gate/index.ts
+
+      - name: Type-check Rewario Concierge endpoint
+        run: deno check supabase/functions/rewario-concierge/index.ts
 
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts
