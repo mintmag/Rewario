@@ -158,9 +158,9 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
 
   if (hasMarketplace) {
     recommendations.push({
-      title: "Browse approved surprise items",
-      detail: "There are " + inventory.publishedMarketplaceProducts + " published marketplace item(s) in the customer catalogue. Check each listing and confirm location-specific stock and fulfilment before choosing.",
-      reason: "A marketplace item can accompany the physical card when an appropriate published listing is available.",
+      title: "Explore published marketplace products separately",
+      detail: "There are " + inventory.publishedMarketplaceProducts + " published marketplace item(s) in the customer catalogue. The current Surprises order form does not yet let you add these products to a physical-card order; browse them separately and do not assume they can be bundled.",
+      reason: "This distinguishes the marketplace catalogue from the currently supported physical-card order flow.",
     });
   } else {
     limitations.push("No published marketplace products are currently listed. The Concierge will not invent an item or substitute an unapproved listing.");
@@ -168,9 +168,9 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
 
   if (hasPackaging) {
     recommendations.push({
-      title: "Review available Rewario packaging",
-      detail: "Customer-selectable packaging options are listed. Confirm the eligible packaging during the order quote.",
-      reason: "Presentation can be matched to the size and type of the physical surprise.",
+      title: "Confirm packaging in the order quote",
+      detail: "There are " + inventory.availablePhysicalPackagingOptions + " active packaging option(s) configured. Packaging cannot currently be selected in this customer form, so Rewario must confirm what is included in the quote.",
+      reason: "This avoids implying that a packaging choice is available in the current order form.",
     });
   } else {
     limitations.push("No active customer-selectable packaging option is currently listed.");
@@ -199,7 +199,7 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
     catalogue: inventory,
     limitations,
     nextStep: hasCardDesigns && hasPrintOptions
-      ? "Review the published card and print options in Rewario Surprises, then request the full quote before payment."
+      ? "Review the published card and print options in Rewario Surprises, then request the full quote before payment. Marketplace add-ons are not yet selectable in this order flow."
       : "Review the Surprises page for future catalogue updates. Do not pay for an unlisted or unconfirmed item.",
     budget: { amountNaira: input.budgetNaira, formatted: budgetFormatted },
     advisoryOnly: true,
