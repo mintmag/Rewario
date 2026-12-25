@@ -18,6 +18,8 @@ const valid = {
   delivery_city: "Jos",
   delivery_address: "12 Example Street",
   card_message: "A heartfelt message.",
+  card_design_id: "123e4567-e89b-42d3-a456-426614174000",
+  print_option_id: "123e4567-e89b-42d3-a456-426614174001",
 };
 
 Deno.test("accepts a personalized card-only surprise without a physical product", () => {
@@ -43,7 +45,7 @@ Deno.test("normalizes optional contact details and explicit privacy preferences"
 });
 
 Deno.test("rejects product orders until procurement and pricing are activated", () => {
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "not available yet");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "supported Rewario Surprises order type");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_id: "untrusted" }), "unsupported properties");
 });
 
@@ -68,11 +70,10 @@ Deno.test("does not accept a client-selected order status, price or sender ident
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, sender_user_id: "attacker" }), "unsupported properties");
 });
 
-Deno.test("accepts only a valid optional physical print-option UUID", () => {
-  const result = parseSurpriseCardOrderInput({
-    ...valid,
-    print_option_id: "123e4567-e89b-42d3-a456-426614174000",
-  });
-  assert(result.printOptionId === "123e4567-e89b-42d3-a456-426614174000", "Print option ID should be retained.");
+Deno.test("requires a valid card design and print specification for every order", () => {
+  const result = parseSurpriseCardOrderInput(valid);
+  assert(result.cardDesignId === valid.card_design_id, "Card design ID should be retained.");
+  assert(result.printOptionId === valid.print_option_id, "Print option ID should be retained.");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, card_design_id: undefined }), "Invalid identifier");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, print_option_id: "not-a-uuid" }), "Invalid identifier");
 });
