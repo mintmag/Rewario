@@ -17,7 +17,7 @@ Deno.test("Physical Surprises page has a separate Concierge and optional budget"
   const html = await Deno.readTextFile("customer/surprises/index.html");
   assert(html.includes('data-concierge-mode="physical_surprise"'), "Physical Concierge mode must be explicit.");
   assert(html.includes('id="surprise-concierge-budget"'), "Physical Concierge should accept an optional budget.");
-  assert(html.includes("current catalogue"), "Physical Concierge must explain that advice depends on actual catalogue data.");
+  assert(html.includes("published card, print, packaging and marketplace options"), "Physical Concierge must explain that advice depends on actual catalogue data.");
   assert(html.includes('src="/js/concierge.js"'), "Concierge controller is missing from the Surprises page.");
 });
 
