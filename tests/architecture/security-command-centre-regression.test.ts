@@ -39,7 +39,7 @@ Deno.test("Edge request failures generate security telemetry without trusting br
     if (!authApi.includes(fragment)) throw new Error("Authentication telemetry is missing: " + fragment);
   }
   if (!authUi.includes("security-auth-event") || !authUi.includes("login_failure") || !authUi.includes('"login_failure", "password", email') || !authUi.includes("password_reset_requested")) throw new Error("Password and passkey sign-in outcomes must be sent to security telemetry.");
-  for (const fragment of ["attempted_super_admin_login", "attempted_super_admin_reset_request", "password_reset_requested", "SUPABASE_SERVICE_ROLE_KEY", "HMAC", "client_reported_auth"]) {
+  for (const fragment of ["attempted_super_admin_login", "attempted_super_admin_reset_request", "password_reset_requested", "role.role_key !== \"customer\"", "SUPABASE_SERVICE_ROLE_KEY", "HMAC", "client_reported_auth"]) {
     if (!authApi.includes(fragment)) throw new Error("Super Admin login targeting detection is missing: " + fragment);
   }
   for (const [source, provider] of [[paystack, "paystack"], [flutterwave, "flutterwave"]]) {
