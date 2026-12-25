@@ -140,7 +140,7 @@ function buildEventCard(event) {
     ["Role / permission change", [metadata.role_key, metadata.permission_key].filter(Boolean).join(" · ")],
     ["Changed table / operation", [metadata.table_name, metadata.operation].filter(Boolean).join(" · ")],
     ["Admin network change", metadata.admin_network_country_changed ? "Country changed" : metadata.admin_network_ip_changed ? "IP changed" : null],
-    ["Super Admin login target", metadata.attempted_super_admin_login ? "Yes" : metadata.attempted_super_admin_password_reset ? "Password reset request" : null],
+    ["Super Admin login target", metadata.attempted_super_admin_login ? "Yes" : metadata.attempted_super_admin_reset_request ? "Password reset request" : null],
   ].filter(([, value]) => value !== undefined && value !== null && value !== "");
   for (const [label, value] of technicalValues) {
     const line = make("p");
