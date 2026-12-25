@@ -201,6 +201,10 @@ const handler = createEdgeHandler(async (request, context) => {
       // Corporate envelope personalisation is handled only by the separate
       // corporate-gifting workflow and cannot be requested through this endpoint.
       const envelopeSnapshot: Record<string, unknown> | null = null;
+      const [revealPinHash, redemptionSecretHash] = await Promise.all([
+        createUnissuedCredentialHash(),
+        createUnissuedCredentialHash(),
+      ]);
 
       const insertResult = await serviceClient
         .from("digital_gifts")
