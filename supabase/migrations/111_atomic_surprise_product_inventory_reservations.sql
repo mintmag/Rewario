@@ -127,8 +127,11 @@ BEGIN
         OR NOT (e.value ? 'quantity')
         OR COALESCE(e.value->>'offer_id', '') !~
           '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
-        OR COALESCE(e.value->>'quantity', '') !~ '^[1-9][0-9]{0,2}$'
-        OR CASE WHEN COALESCE(e.value->>'quantity', '') ~ '^[1-9][0-9]{0,2}
+        OR CASE
+             WHEN COALESCE(e.value->>'quantity', '') ~ '^[1-9][0-9]{0,2}$'
+             THEN (e.value->>'quantity')::INTEGER > 100
+             ELSE TRUE
+           END
   ) THEN
     RAISE EXCEPTION 'Product lines contain invalid fields or quantities'
       USING ERRCODE = '22023';
