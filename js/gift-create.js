@@ -142,8 +142,8 @@ function buildPayload() {
   const whatsapp = String(data.get("recipient_whatsapp_phone") || "").trim();
   const phone = String(data.get("recipient_sms_phone") || "").trim();
   const consent = data.get("recipient_notification_consent") === "on";
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) throw new Error("Enter the recipient's required phone number in international format, e.g. +2348012345678.");
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(whatsapp)) throw new Error("Enter the recipient's required WhatsApp number in international format, e.g. +2348012345678.");
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) throw new Error("Enter the recipient's required phone number in international format, e.g. +2348012345678.");
+  if (!/^\+[1-9][0-9]{7,14}$/.test(whatsapp)) throw new Error("Enter the recipient's required WhatsApp number in international format, e.g. +2348012345678.");
   if (message.length < 2) throw new Error("Write a personal message for the recipient before continuing.");
 
   const payload = {
