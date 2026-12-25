@@ -219,6 +219,7 @@ BEGIN
   v_row := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
   v_actor := COALESCE(
     auth.uid(),
+    NULLIF(v_row->>'actor_user_id','')::UUID,
     NULLIF(v_row->>'assigned_by','')::UUID,
     NULLIF(v_row->>'granted_by','')::UUID,
     NULLIF(v_row->>'revoked_by','')::UUID
@@ -248,6 +249,21 @@ BEGIN
       'scope_type', v_scope_type,
       'scope_id', v_scope_id,
       'assignment_actor_reference', v_assigned_by,
+      'actor_user_reference', v_row->>'actor_user_id',
+      'provider_id', v_row->>'provider_id',
+      'provider_code', v_row->>'provider_code',
+      'config_id', v_row->>'id',
+      'payment_method', v_row->>'payment_method',
+      'currency_code', v_row->>'currency_code',
+      'environment', v_row->>'environment',
+      'notification_channel', v_row->>'channel',
+      'is_enabled', v_row->>'is_enabled',
+      'is_active', v_row->>'is_active',
+      'is_primary', v_row->>'is_primary',
+      'maintenance_mode', v_row->>'maintenance_mode',
+      'credential_reference_present', (v_row ? 'credential_secret_name') OR (v_row ? 'secret_reference'),
+      'action_code', v_row->>'action_code',
+      'request_reference', v_row->>'request_id',
       'actor_attribution', CASE WHEN v_actor IS NULL THEN 'not_available' ELSE 'database_claim_or_assignment_field' END
     ),
     p_request_id := NULL,
@@ -288,6 +304,26 @@ FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes(
 DROP TRIGGER IF EXISTS security_audit_permissions ON public.permissions;
 CREATE TRIGGER security_audit_permissions
 AFTER INSERT OR UPDATE OR DELETE ON public.permissions
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_payment_provider_configs ON public.payment_provider_configs;
+CREATE TRIGGER security_audit_payment_provider_configs
+AFTER INSERT OR UPDATE OR DELETE ON public.payment_provider_configs
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_payment_providers ON public.payment_providers;
+CREATE TRIGGER security_audit_payment_providers
+AFTER INSERT OR UPDATE OR DELETE ON public.payment_providers
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_payment_provider_routing ON public.payment_provider_routing_audit;
+CREATE TRIGGER security_audit_payment_provider_routing
+AFTER INSERT ON public.payment_provider_routing_audit
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_notification_provider_configs ON public.notification_provider_configs;
+CREATE TRIGGER security_audit_notification_provider_configs
+AFTER INSERT OR UPDATE OR DELETE ON public.notification_provider_configs
 FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
 
 REVOKE ALL ON FUNCTION private.audit_authorization_configuration_changes() FROM PUBLIC, anon, authenticated, service_role;
