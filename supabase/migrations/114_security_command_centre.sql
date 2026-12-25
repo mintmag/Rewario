@@ -259,6 +259,21 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  IF TG_TABLE_NAME = 'role_permissions'
+     AND NOT (
+       v_role_key = 'super_admin' OR v_role_key LIKE '%admin%' OR v_role_key LIKE '%staff%'
+       OR v_permission_key LIKE 'manage_%'
+       OR v_permission_key LIKE '%admin%'
+       OR v_permission_key LIKE '%security%'
+       OR v_permission_key LIKE '%payment%'
+       OR v_permission_key LIKE '%role%'
+       OR v_permission_key LIKE '%permission%'
+     )
+  THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
   PERFORM public.record_security_event(
     p_event_type := 'security_configuration_changed',
     p_severity := 'critical',
