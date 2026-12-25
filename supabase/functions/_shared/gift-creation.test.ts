@@ -12,6 +12,7 @@ function parseGiftDraftInput(
     recipient_email: "recipient@example.com",
     recipient_whatsapp_phone: "+2348012345678",
     recipient_sms_phone: "+2348098765432",
+    design_id: "123e4567-e89b-42d3-a456-426614174000",
     ...value,
   }, nowMs);
 }
