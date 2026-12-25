@@ -75,7 +75,7 @@ const handler = createEdgeHandler(async (request, context) => {
       role.role_key === "super_admin" && role.scope_type === "global" && role.scope_id === "*"
     );
     const hasPrivilegedRole = !privilegedRoles.error && (privilegedRoles.data ?? []).some((role) =>
-      role.role_key === "super_admin" || role.role_key.includes("admin") || role.role_key.includes("staff")
+      role.role_key !== "customer"
     );
     if (hasPrivilegedRole) {
       const previousLogins = await service.from("security_events")
