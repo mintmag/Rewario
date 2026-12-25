@@ -60,3 +60,17 @@
 .surprise-card-inside-content .surprise-card-portrait[data-layout="circle"]{width:108px;height:108px;border-radius:50%}
 .surprise-card-inside-content .surprise-card-portrait[data-layout="editorial"]{width:82%;height:80px;max-width:210px;border-radius:7px}
 .surprise-card-mockup [hidden]{display:none!important}
+
+
+/* Physical marketplace catalogue cards. No cash-value input is presented. */
+.surprise-marketplace{margin:1rem 0 1.25rem}
+.surprise-marketplace-location{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:.75rem;margin:1rem 0}
+.surprise-marketplace-location label{display:block;margin-bottom:.3rem}
+.surprise-marketplace-location input{width:100%;min-width:0;min-height:2.8rem;padding:.7rem .8rem;border:1px solid #d9d0c8;border-radius:.65rem;background:#fff}
+.surprise-marketplace-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem}
+.surprise-marketplace-product{display:grid;align-content:start;gap:.45rem;padding:1rem;border:1px solid #e5d6bc;border-radius:12px;background:#fffdf8}
+.surprise-marketplace-product h3{margin:0;color:#651126;font:500 1.15rem Georgia,serif}
+.surprise-marketplace-product p{margin:0;color:#71655e;line-height:1.5}
+.surprise-marketplace-product strong{color:#5c1025}
+.surprise-marketplace-product small{color:#7b716c;line-height:1.5}
+@media(max-width:620px){.surprise-marketplace-location{grid-template-columns:1fr}.surprise-marketplace-location button{width:100%}}
