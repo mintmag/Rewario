@@ -198,37 +198,10 @@ const handler = createEdgeHandler(async (request, context) => {
 
       giftMayHaveCommitted = true;
     } else {
-      let envelopeSnapshot: Record<string, unknown> | null = null;
-      if (input.envelopeDesignId) {
-        const now = new Date().toISOString();
-        const designResult = await serviceClient.from("digital_envelope_designs")
-          .select("id,design_code,design_name,design_description,design_version,publication_status,is_active,supported_contexts,available_from,available_until,renderer_config,display_order,is_featured,assets:digital_envelope_design_assets(asset_role,storage_bucket,storage_path,mime_type,is_active,is_required)")
-          .eq("id", input.envelopeDesignId)
-          .contains("supported_contexts", ["digital_gift"])
-          .eq("publication_status", "published")
-          .eq("is_active", true)
-          .or("available_from.is.null,available_from.lte." + now)
-          .or("available_until.is.null,available_until.gt." + now)
-          .maybeSingle();
-        if (designResult.error || !designResult.data) {
-          throw new ValidationError("That envelope design is no longer available. Refresh the collection and choose another design.");
-        }
-        try {
-          const selection = resolveDigitalEnvelopeCatalogueSelection(designResult.data, {
-            recipientName: input.recipientName,
-            senderDisplayName: input.senderDisplayMode === "anonymous" ? undefined : input.senderDisplayName,
-            companyName: input.senderDisplayMode === "company" ? input.companyName : undefined,
-          });
-          envelopeSnapshot = selection.snapshot as unknown as Record<string, unknown>;
-        } catch {
-          throw new ValidationError("That envelope design is not ready to use. Please choose another design.");
-        }
-      }
-
-      const [revealPinHash, redemptionSecretHash] = await Promise.all([
-        createUnissuedCredentialHash(),
-        createUnissuedCredentialHash(),
-      ]);
+      // Consumer Digital Gifts always use the Rewario Signature envelope.
+      // Corporate envelope personalisation is handled only by the separate
+      // corporate-gifting workflow and cannot be requested through this endpoint.
+      const envelopeSnapshot: Record<string, unknown> | null = null;
 
       const insertResult = await serviceClient
         .from("digital_gifts")
