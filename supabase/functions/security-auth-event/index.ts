@@ -130,7 +130,7 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     const recent = await service.from("security_events")
       .select("id", { count: "exact", head: true })
-      .eq("event_type", "login_failure")
+      .eq("event_type", eventType)
       .eq("source_reference", ip.replace(/^ip:/, ""))
       .gte("occurred_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
     const attempts = recent.error ? 0 : Number(recent.count ?? 0) + 1;
