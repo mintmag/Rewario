@@ -29,10 +29,10 @@ export async function signUp({ email, password, displayName, returnTo }) {
   });
 }
 
-async function recordAuthenticationTelemetry(client, eventType, authMethod) {
+async function recordAuthenticationTelemetry(client, eventType, authMethod, attemptedIdentifier) {
   try {
     await client.functions.invoke("security-auth-event", {
-      body: { event_type: eventType, auth_method: authMethod },
+      body: { event_type: eventType, auth_method: authMethod, ...(attemptedIdentifier ? { attempted_identifier: attemptedIdentifier } : {}) },
     });
   } catch {
     // Sign-in must never fail because optional security telemetry is unavailable.
@@ -46,7 +46,7 @@ export async function signInWithPassword({ email, password }) {
     password: requireText(password, "Password"),
   });
   if (result.error) {
-    void recordAuthenticationTelemetry(client, "login_failure", "password");
+    void recordAuthenticationTelemetry(client, "login_failure", "password", email);
   } else if (result.data?.session?.access_token) {
     void recordAuthenticationTelemetry(client, "login_success", "password");
   }
