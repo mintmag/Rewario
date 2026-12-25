@@ -1,10 +1,7 @@
 /**
- * Rewario Surprises — card-only physical order request contract.
- *
- * This first customer-facing order contract deliberately activates only
- * card_only. Product procurement and product-plus-card orders remain future
- * capabilities and must not be exposed until their stock/pricing workflows
- * are implemented.
+ * Rewario Surprises — physical card-only order contract.
+ * A physical Rewario card is mandatory; this endpoint creates card-only orders.
+ * Product-inclusive orders use the separate gated product-plus-card endpoint.
  */
 import {
   assertAllowedKeys,
@@ -12,7 +9,7 @@ import {
   optionalEmail,
   optionalPhoneNumber,
   optionalString,
-  optionalUuid,
+  requiredUuid,
   requiredPhoneNumber,
   requiredString,
   type JsonObject,
