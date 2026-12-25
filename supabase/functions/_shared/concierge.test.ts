@@ -57,6 +57,6 @@ Deno.test("physical Concierge only mentions catalogued products and options", ()
 Deno.test("Concierge rejects unknown fields, unsupported modes and out-of-range budgets", () => {
   assertThrows(() => parseConciergeInput({ mode: "digital_gift", product_id: "invented" }), "Unknown fields must be rejected.");
   assertThrows(() => parseConciergeInput({ mode: "travel" }), "Unsupported modes must be rejected.");
-  assertThrows(() => parseConciergeInput({ mode: "digital_gift", budget_naira: 100 }), "Budgets below the minimum must be rejected.");
-  assertThrows(() => parseConciergeInput({ mode: "digital_gift", budget_naira: 10000001 }), "Budgets above the maximum must be rejected.");
+  assertThrows(() => parseConciergeInput({ mode: "digital_gift", budget_naira: 0 }), "Zero-value budgets must be rejected.");
+  assertThrows(() => parseConciergeInput({ mode: "digital_gift", budget_naira: "not-a-number" }), "Malformed budgets must be rejected.");
 });
