@@ -10,10 +10,13 @@ Deno.test("consumer sender sees the permanent Rewario Signature envelope identit
   const page = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
   const landing = await Deno.readTextFile(new URL("../../index.html", import.meta.url));
   const seal = await Deno.readTextFile(new URL("../../assets/images/brand/envelope-seal.svg", import.meta.url));
+  const catalogueApi = await Deno.readTextFile(new URL("../../supabase/functions/list-digital-envelope-catalogue/index.ts", import.meta.url));
   assertIncludes(html, "Every Rewario Gift arrives in the unmistakable Rewario envelope", "Rewario brand promise");
   assertIncludes(html, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal in gift composer");
   assertIncludes(landing, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal on landing envelope");
   assertIncludes(seal, "official integrated Rewario ribbon-R symbol", "canonical Rewario wax seal artwork");
+  assertIncludes(catalogueApi, "authorization.isSuperAdmin", "alternate envelope catalogue preview restricted to Super Admin");
+  assertIncludes(catalogueApi, "SUPER_ADMIN_REQUIRED", "consumer cannot access alternate envelope designs");
   assertIncludes(html, "Corporate gifting has a separate approved branding option", "corporate-only exception");
   assertExcludes(html, 'id="gift-envelope-options"', "customer envelope chooser");
   assertExcludes(page, "listDigitalEnvelopeCatalogue", "customer catalogue selector");
