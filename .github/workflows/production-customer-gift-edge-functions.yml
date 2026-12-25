@@ -60,6 +60,12 @@ jobs:
             create-gift \
             list-digital-envelope-catalogue \
             generate-message \
+            recipient-gift-media \
+            list-gift-redemption-options \
+            list-gift-redemption-orders \
+            reveal-gift \
+            authorize-gift-redemption \
+            create-gift-redemption-order \
             upload-gift-media \
             upload-recipient-portrait \
             upload-service-media \
