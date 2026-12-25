@@ -129,3 +129,33 @@ Deno.test("Surprises product and reservation snapshots are immutable with one-wa
     if (!sql.includes(fragment)) throw new Error(`Missing immutable snapshot safeguard: ${fragment}`);
   }
 });
+
+Deno.test("Public Surprises catalogue reports reservable stock, not supplier stock", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  const endpointPath = new URL("../../supabase/functions/list-surprise-product-addons/index.ts", import.meta.url);
+  const endpoint = await Deno.readTextFile(endpointPath);
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.get_surprise_offer_reservable_stock(");
+  const end = sql.indexOf("$function$;", start);
+  const body = sql.slice(start, end);
+  for (const fragment of [
+    "r.reservation_status = 'held'",
+    "r.expires_at > v_now",
+    "o.available_quantity",
+    "GRANT EXECUTE ON FUNCTION public.get_surprise_offer_reservable_stock(UUID[])",
+  ]) {
+    if (!sql.includes(fragment)) throw new Error(`Missing reserved-stock projection safeguard: ${fragment}`);
+  }
+  if (!endpoint.includes("get_surprise_offer_reservable_stock")) {
+    throw new Error("Public product catalogue does not account for active stock reservations.");
+  }
+  if (!endpoint.includes("available_quantity: selected.reservableQuantity")) {
+    throw new Error("Public catalogue still exposes raw supplier stock instead of reservable quantity.");
+  }
+  if (!endpoint.includes('.eq("gift_order_supported", true)') ||
+      !endpoint.includes('.eq("product_type", "physical")')) {
+    throw new Error("Public catalogue does not enforce physical gift eligibility.");
+  }
+  if (body.includes("supplier_id") || body.includes("supplier_name")) {
+    throw new Error("Stock projection must not return supplier identity.");
+  }
+});
