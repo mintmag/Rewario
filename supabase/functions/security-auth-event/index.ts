@@ -58,6 +58,8 @@ const handler = createEdgeHandler(async (request, context) => {
   let severity: "info" | "low" | "high";
   let riskScore: number;
   let clientReported = false;
+  let affectedSuperAdminId: string | null = null;
+  let attemptedIdentifierFingerprint: string | null = null;
 
   if (input.event_type === "login_success") {
     const userClient = createSupabaseUserClient(request);
@@ -72,8 +74,6 @@ const handler = createEdgeHandler(async (request, context) => {
     const attemptedIdentifier = typeof input.attempted_identifier === "string"
       ? input.attempted_identifier.trim().toLowerCase().slice(0, 254)
       : "";
-    let attemptedIdentifierFingerprint: string | null = null;
-    let affectedSuperAdminId: string | null = null;
     const hmacSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (attemptedIdentifier && hmacSecret && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(attemptedIdentifier)) {
       const key = await crypto.subtle.importKey(
