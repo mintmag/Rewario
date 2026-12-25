@@ -16,7 +16,6 @@ import {
   failIdempotentOperation,
   type IdempotencyExecution,
 } from "../_shared/idempotency.ts";
-import { resolveDigitalEnvelopeCatalogueSelection } from "../_shared/digital-envelope-catalogue.ts";
 import {
   createGiftReference,
   createUnissuedCredentialHash,
