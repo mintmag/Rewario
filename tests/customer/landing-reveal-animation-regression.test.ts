@@ -5,6 +5,7 @@ Deno.test("landing hero displays the closed decorated Rewario envelope with gift
   const css = await Deno.readTextFile(new URL("../../css/premium-experience.css", import.meta.url));
   assertStringIncludes(html, 'src="/assets/images/brand/landing-envelope-art.svg"');
   assertStringIncludes(html, 'class="landing-envelope-art"');
+  assertStringIncludes(html, 'class="landing-envelope-motion"');
   assertStringIncludes(html, 'class="landing-envelope-seal"');
   assertStringIncludes(html, 'src="/assets/images/brand/envelope-seal.svg"');
   assertStringIncludes(html, 'class="gift-spark gift-spark--one"');
@@ -12,7 +13,10 @@ Deno.test("landing hero displays the closed decorated Rewario envelope with gift
   assertStringIncludes(css, "@keyframes landing-gift-bounce");
   assertStringIncludes(css, "@keyframes gift-spark-float");
   assertStringIncludes(css, "@keyframes gift-splash-ring");
-  assertStringIncludes(css, ".landing-envelope-seal{position:absolute");
+  assertStringIncludes(css, ".landing-envelope-motion");
+  assertStringIncludes(css, ".landing-envelope-motion .landing-envelope-seal");
+  assertStringIncludes(css, "top:70.5%");
+  assertStringIncludes(css, "animation:landing-gift-bounce 2.8s");
   assertStringIncludes(css, "width:min(100%,390px)");
   assertStringIncludes(css, "width:min(82vw,280px)");
   assertStringIncludes(css, "prefers-reduced-motion:reduce");
