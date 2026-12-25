@@ -261,7 +261,7 @@ BEGIN
       'is_active', v_row->>'is_active',
       'is_primary', v_row->>'is_primary',
       'maintenance_mode', v_row->>'maintenance_mode',
-      'credential_reference_present', (v_row ? 'credential_secret_name') OR (v_row ? 'secret_reference'),
+      'provider_reference_configured', (v_row ? 'credential_secret_name') OR (v_row ? 'secret_reference'),
       'action_code', v_row->>'action_code',
       'request_reference', v_row->>'request_id',
       'actor_attribution', CASE WHEN v_actor IS NULL THEN 'not_available' ELSE 'database_claim_or_assignment_field' END
