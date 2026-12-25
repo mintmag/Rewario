@@ -12,8 +12,8 @@ import { getUserRateLimitIdentifier, requireRateLimit, type RateLimitPolicy } fr
 import { parseJsonRequest } from "../_shared/validation.ts";
 import { badRequestResponse, successResponse } from "../_shared/response.ts";
 import {
-  buildInternalMessage,
-  extractMessageStudioText,
+  buildInternalMessageOptions,
+  extractMessageStudioOptions,
   MessageStudioValidationError,
   buildMessageStudioPrompt,
   parseMessageStudioRequest,
@@ -33,7 +33,7 @@ function getProviderConfig() {
   return { endpoint: url.href, apiKey, model };
 }
 
-async function tryExternalProvider(input: ReturnType<typeof parseMessageStudioRequest>): Promise<string | null> {
+async function tryExternalProvider(input: ReturnType<typeof parseMessageStudioRequest>): Promise<string[] | null> {
   const provider = getProviderConfig();
   if (!provider) return null;
   const controller = new AbortController();
@@ -56,7 +56,7 @@ async function tryExternalProvider(input: ReturnType<typeof parseMessageStudioRe
     if (!response.ok) return null;
     let payload: unknown;
     try { payload = await response.json(); } catch { return null; }
-    try { return extractMessageStudioText(payload); } catch { return null; }
+    try { return extractMessageStudioOptions(payload); } catch { return null; }
   } catch {
     return null;
   } finally {
@@ -85,19 +85,17 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const externalMessage = await tryExternalProvider(input);
-  const message = externalMessage ?? buildInternalMessage(input);
+  const messages = externalMessage ?? buildInternalMessageOptions(input);
   const notes: string[] = [];
   if (!externalMessage) {
     notes.push("Prepared with Rewario's built-in writing tools. You can edit the draft before using it.");
-  }
-  if (input.mode === "refine" && !externalMessage) {
-    notes.push("Your original wording has been preserved. The built-in composer does not perform a full rewrite; you can edit the draft yourself or enable advanced writing assistance later.");
   }
   if (!externalMessage && input.language.toLowerCase() !== "english") {
     notes.push("The built-in composer currently drafts in English. A language-capable provider is needed for " + input.language + ".");
   }
   return successResponse({
-    message,
+    message: messages[0],
+    messages,
     mode: input.mode,
     editable: true,
     persisted: false,
