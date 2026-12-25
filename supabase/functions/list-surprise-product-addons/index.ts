@@ -6,7 +6,7 @@ import { serviceUnavailableResponse, successResponse } from "../_shared/response
 
 const RATE_LIMIT: RateLimitPolicy = { name: "surprise-product-addons", limit: 45, windowSeconds: 900 };
 const STOCK_FRESHNESS_MS = 24 * 60 * 60 * 1000;
-const clean = (value: string | null) => (value ?? "").trim().replace(/\\s+/g, " ").slice(0, 100);
+const clean = (value: string | null) => (value ?? "").trim().replace(/\s+/g, " ").slice(0, 100);
 
 type AvailabilityRow = {
   product_id: string;
