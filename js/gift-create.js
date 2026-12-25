@@ -208,18 +208,18 @@ function buildPayload() {
   if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
     throw new Error("Enter a valid positive gift amount in naira, using up to two decimal places.");
   }
-  if (!message) throw new Error("Write a personal message for the recipient.");
   const mode = String(data.get("sender_display_mode") || "named");
   const companyName = String(data.get("company_name") || "").trim();
   if (mode === "company" && !companyName) throw new Error("Enter the company name for company display mode.");
   const contacts = ["recipient_email", "recipient_whatsapp_phone", "recipient_sms_phone"]
     .some((key) => String(data.get(key) || "").trim());
   const consent = data.get("recipient_notification_consent") === "on";
+  if (!contacts) throw new Error("Add at least one recipient delivery destination: email, WhatsApp or SMS.");
   if (consent && !contacts) throw new Error("Add at least one recipient contact channel before confirming notification consent.");
 
   const payload = {
     amount,
-    sender_message: message,
+    ...(message ? { sender_message: message } : {}),
     sender_display_mode: mode,
     recipient_notification_consent: consent,
     ...optional(data, "recipient_name"),
@@ -353,6 +353,7 @@ try {
     }
   }
 } catch (error) {
-  if (formPanel) formPanel.hidden = true;
-  announce("Please sign in before creating a gift.", "error");
+  // Keep the page content visible if authentication or a network dependency
+  // fails. The user gets an actionable message instead of an empty page.
+  announce("We couldn't verify your sign-in. Please sign in again, then return to create your gift.", "error");
 }
