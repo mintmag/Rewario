@@ -67,5 +67,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Regional admin assignment security trigger is missing';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.payment_provider_configs'::regclass
+      AND tgname='security_audit_payment_provider_configs'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Payment provider configuration security trigger is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.payment_provider_routing_audit'::regclass
+      AND tgname='security_audit_payment_provider_routing'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Payment routing audit security trigger is missing';
+  END IF;
 END;
 $$;
