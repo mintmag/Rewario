@@ -28,3 +28,22 @@ export async function listDigitalEnvelopeCatalogue() {
   }
   return data.data.designs;
 }
+
+/** Public, published inner-card designs. Envelope artwork is fixed separately. */
+export async function listDigitalGiftCardDesigns() {
+  const supabase = getSupabaseClient();
+  const [designsResult, categoriesResult] = await Promise.all([
+    supabase.from("gift_card_designs")
+      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config,is_premium,is_featured,display_order,category:gift_design_categories(category_code,category_name)")
+      .contains("supported_contexts", ["digital_gift"])
+      .eq("is_active", true).eq("publication_status", "published")
+      .order("display_order", { ascending: true }).limit(500),
+    supabase.from("gift_design_categories")
+      .select("id,category_code,category_name,display_order")
+      .eq("is_active", true).order("display_order", { ascending: true })
+  ]);
+  if (designsResult.error || categoriesResult.error) {
+    throw new Error("The Rewario card collection could not be loaded.");
+  }
+  return { designs: designsResult.data || [], categories: categoriesResult.data || [] };
+}
