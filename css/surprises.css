@@ -74,3 +74,26 @@
 .surprise-marketplace-product strong{color:#5c1025}
 .surprise-marketplace-product small{color:#7b716c;line-height:1.5}
 @media(max-width:620px){.surprise-marketplace-location{grid-template-columns:1fr}.surprise-marketplace-location button{width:100%}}
+
+/* Keep physical-card media consent readable on narrow screens. */
+.surprise-check{
+  display:grid!important;
+  grid-template-columns:1.2rem minmax(0,1fr);
+  align-items:start;
+  gap:.75rem;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  overflow-wrap:anywhere;
+}
+.surprise-check input[type="checkbox"]{
+  width:1.1rem!important;
+  min-width:1.1rem;
+  max-width:1.1rem;
+  height:1.1rem;
+  margin:.18rem 0 0!important;
+  justify-self:start;
+}
+.surprise-check span{display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.surprise-section,.surprise-form{min-width:0;max-width:100%}
