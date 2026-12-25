@@ -73,7 +73,7 @@ Deno.test("built-in Message Studio composes a bounded occasion draft without a p
 });
 
 Deno.test("built-in refine mode preserves the original message and does not invent a rewrite", () => {
-  const original = "  I appreciate your support.\\n\\nThank you.  ";
+  const original = "  I appreciate your support.\n\nThank you.  ";
   const input = parseMessageStudioRequest({ mode: "refine", draft: original, tone: "warm" });
   assert(buildInternalMessage(input) === "I appreciate your support. Thank you.", "Built-in refine mode must preserve wording while normalising whitespace.");
 });
