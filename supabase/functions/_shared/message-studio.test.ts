@@ -1,4 +1,5 @@
 import {
+  buildInternalMessage,
   buildMessageStudioPrompt,
   extractMessageStudioText,
   parseMessageStudioRequest,
@@ -54,4 +55,25 @@ Deno.test("message studio extracts only a bounded provider message", () => {
   assert(extractMessageStudioText({ choices: [{ message: { content: "  With love.  " } }] }) === "With love.", "Provider text was not normalized.");
   assertThrows(() => extractMessageStudioText({ choices: [] }), "Empty provider output must be rejected.");
   assertThrows(() => extractMessageStudioText({ choices: [{ message: { content: "x".repeat(5001) } }] }), "Oversized provider output must be rejected.");
+});
+
+
+Deno.test("built-in Message Studio composes a bounded occasion draft without a provider", () => {
+  const input = parseMessageStudioRequest({
+    occasion: "Birthday",
+    relationship: "Sister",
+    tone: "heartfelt",
+    length: "medium",
+    key_points: "Thank you for always supporting me.",
+  });
+  const message = buildInternalMessage(input);
+  assert(message.includes("Birthday") === false, "The occasion should be expressed naturally, not as a raw label.");
+  assert(message.includes("Thank you for always supporting me"), "User-supplied notes must be preserved.");
+  assert(message.length > 40 && message.length <= 4800, "Built-in output must remain bounded.");
+});
+
+Deno.test("built-in refine mode preserves the original message and does not invent a rewrite", () => {
+  const original = "  I appreciate your support.\\n\\nThank you.  ";
+  const input = parseMessageStudioRequest({ mode: "refine", draft: original, tone: "warm" });
+  assert(buildInternalMessage(input) === "I appreciate your support. Thank you.", "Built-in refine mode must preserve wording while normalising whitespace.");
 });
