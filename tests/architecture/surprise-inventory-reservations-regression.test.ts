@@ -5,8 +5,8 @@ Deno.test("Surprises inventory reservations remain private and server-controlled
   if (!sql.includes("CREATE TABLE IF NOT EXISTS private.surprise_inventory_reservations")) {
     throw new Error("Private inventory reservation table is missing.");
   }
-  for (const role of ["PUBLIC", "anon", "authenticated", "service_role"]) {
-    if (!sql.includes(`FROM ${role}`)) throw new Error(`Missing explicit privilege revocation for ${role}.`);
+  if (!sql.includes("FROM PUBLIC, anon, authenticated, service_role")) {
+    throw new Error("Private reservation table is not revoked from all API roles.");
   }
   if (!sql.includes("TO service_role;")) throw new Error("Service-role-only grants are missing.");
   if (!sql.includes("SET search_path = ''")) throw new Error("SECURITY DEFINER search_path is not pinned.");
@@ -85,5 +85,28 @@ Deno.test("Surprises reservations are bounded, idempotent, expiring and cannot a
   }
   if (!sql.includes("CREATE OR REPLACE FUNCTION public.release_surprise_inventory_reservations")) {
     throw new Error("Explicit reservation release function is missing.");
+  }
+});
+
+Deno.test("Paid Surprises orders commit stock exactly once and expired holds cannot be charged as fulfilled", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.consume_surprise_inventory_reservations(");
+  const end = sql.indexOf("$function$;", start);
+  const body = sql.slice(start, end);
+  const required = [
+    "v_order.payment_status <> 'paid'",
+    "v_order.paid_at IS NULL",
+    "v_order.payment_transaction_id IS NULL",
+    "v_reservation.expires_at <= v_now",
+    "o.available_quantity - v_reservation.quantity",
+    "reservation_status = 'consumed'",
+    "consumed_at = v_now",
+    "GRANT EXECUTE ON FUNCTION public.consume_surprise_inventory_reservations(UUID)\n  TO service_role",
+  ];
+  for (const fragment of required) {
+    if (!sql.includes(fragment)) throw new Error(`Missing paid-stock commitment safeguard: ${fragment}`);
+  }
+  if (body.includes("last_stock_update_at = v_now")) {
+    throw new Error("Internal stock consumption must not falsify the supplier's stock-report timestamp.");
   }
 });
