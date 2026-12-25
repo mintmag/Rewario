@@ -32,7 +32,7 @@ Deno.test("Edge request failures generate security telemetry without trusting br
   const paystack = await Deno.readTextFile(new URL("../../supabase/functions/paystack-webhook/index.ts", import.meta.url));
   const flutterwave = await Deno.readTextFile(new URL("../../supabase/functions/flutterwave-webhook/index.ts", import.meta.url));
   const signalHelper = await Deno.readTextFile(new URL("../../supabase/functions/_shared/security-telemetry.ts", import.meta.url));
-  for (const fragment of ["record_security_event", "privilege_escalation_attempt", "webhook_signature_failure", "rate_limit_exceeded", "service.auth.getUser"]) {
+  for (const fragment of ["record_security_event", "privilege_escalation_attempt", "webhook_signature_failure", "rate_limit_exceeded", "suspicious_session", "service.auth.getUser"]) {
     if (!handler.includes(fragment)) throw new Error("Edge telemetry is missing: " + fragment);
   }
   for (const fragment of ["client_reported_auth", "requireAuthenticatedUser", "getRequestIpIdentifier", "record_security_event"]) {
