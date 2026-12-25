@@ -17,3 +17,12 @@
 .corporate-operations-grid .corporate-list-item{padding:.7rem 0;border-bottom:1px solid var(--rw-line)}
 .corporate-operations-grid .corporate-list-item:last-child{border-bottom:0}
 @media(max-width:760px){.corporate-operations-grid{grid-template-columns:1fr}}
+
+.corporate-envelope-brand-option{margin:1rem 0;padding:1rem;border:1px solid #dfd2bd;border-radius:12px;background:linear-gradient(120deg,#fffdf8,#f8f2e8)}
+.corporate-envelope-brand-option__label{display:flex;align-items:flex-start;gap:.7rem;cursor:pointer}
+.corporate-envelope-brand-option__label input{width:18px;height:18px;flex:0 0 18px;margin-top:.2rem;accent-color:#8b1734}
+.corporate-envelope-brand-option__label strong,.corporate-envelope-brand-option__label small{display:block}
+.corporate-envelope-brand-option__label strong{color:#551529;font-size:.82rem}
+.corporate-envelope-brand-option__label small{margin-top:.3rem;color:#7f7072;font-size:.73rem;line-height:1.55}
+.corporate-envelope-brand-option__label input:disabled+span{opacity:.62;cursor:not-allowed}
+.corporate-envelope-branding-pill{display:inline-flex;margin-top:.45rem;padding:.25rem .5rem;border-radius:999px;background:#f6f0e4;color:#795a30;font-size:.68rem;font-weight:700}
