@@ -284,6 +284,8 @@ BEGIN
         ON c.id = p.category_id AND c.is_active = TRUE
      WHERE p.id = v_offer.product_id
        AND p.product_status = 'published'
+       AND p.product_type = 'physical'
+       AND p.requires_delivery = TRUE
        AND p.is_marketplace_eligible = TRUE
        AND p.is_gift_eligible = TRUE
      FOR SHARE OF p, c;
@@ -335,6 +337,7 @@ BEGIN
        AND a.availability_status IN ('available', 'limited')
        AND a.is_active = TRUE
        AND a.delivery_supported = TRUE
+       AND a.gift_order_supported = TRUE
        AND (a.available_from IS NULL OR a.available_from <= v_now)
        AND (a.available_until IS NULL OR a.available_until > v_now)
      ORDER BY a.id
