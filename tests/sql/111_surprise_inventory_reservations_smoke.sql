@@ -19,6 +19,7 @@ BEGIN
 
   FOREACH v_name IN ARRAY ARRAY[
     'public.reserve_surprise_product_items(uuid,uuid,jsonb,integer)',
+    'public.get_surprise_offer_reservable_stock(uuid[])',
     'public.consume_surprise_inventory_reservations(uuid)',
     'public.expire_surprise_inventory_reservations(integer)',
     'public.release_surprise_inventory_reservations(uuid,text)'
