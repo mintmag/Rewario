@@ -117,8 +117,8 @@ const handler = createEdgeHandler(async (request, context) => {
       corporate_envelope_branding: {
         enabled: true,
         brand_profile_snapshot: approvedBrandSnapshot,
-        rewarion_identity_required: true,
-        rewarion_logo_required: true,
+        rewario_identity_required: true,
+        rewario_logo_required: true,
         snapshot_created_at: new Date().toISOString(),
       },
     } : {};
