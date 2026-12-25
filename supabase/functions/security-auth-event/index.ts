@@ -55,7 +55,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   let actorUserId: string | null = null;
   let eventType: "login_success" | "login_failure";
-  let severity: "info" | "low" | "high";
+  let severity: "info" | "low" | "high" | "critical";
   let riskScore: number;
   let clientReported = false;
   let affectedSuperAdminId: string | null = null;
