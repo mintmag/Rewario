@@ -38,7 +38,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (Object.keys(input).some((key) => !["event_type", "auth_method", "attempted_identifier"].includes(key))) {
     throw new ValidationError("Unsupported authentication telemetry fields.");
   }
-  if (input.event_type !== "login_success" && input.event_type !== "login_failure") {
+  if (input.event_type !== "login_success" && input.event_type !== "login_failure" && input.event_type !== "password_reset_requested") {
     throw new ValidationError("Unsupported authentication event.");
   }
   const authMethod = typeof input.auth_method === "string" && ["password","passkey"].includes(input.auth_method)
@@ -54,7 +54,7 @@ const handler = createEdgeHandler(async (request, context) => {
   });
 
   let actorUserId: string | null = null;
-  let eventType: "login_success" | "login_failure" | "suspicious_session";
+  let eventType: "login_success" | "login_failure" | "suspicious_session" | "password_reset_requested";
   let severity: "info" | "low" | "medium" | "high" | "critical";
   let riskScore: number;
   let clientReported = false;
@@ -101,7 +101,7 @@ const handler = createEdgeHandler(async (request, context) => {
       }
     }
   } else {
-    eventType = "login_failure";
+    eventType = input.event_type === "password_reset_requested" ? "password_reset_requested" : "login_failure";
     clientReported = true;
     const attemptedIdentifier = typeof input.attempted_identifier === "string"
       ? input.attempted_identifier.trim().toLowerCase().slice(0, 254)
@@ -144,7 +144,7 @@ const handler = createEdgeHandler(async (request, context) => {
     p_event_type: eventType,
     p_severity: severity,
     p_actor_user_id: actorUserId,
-    p_affected_user_id: input.event_type === "login_failure" ? affectedSuperAdminId : null,
+    p_affected_user_id: input.event_type !== "login_success" ? affectedSuperAdminId : null,
     p_source_type: clientReported ? "client_reported_auth" : "verified_auth",
     p_source_reference: sourceIp,
     p_country_code: location.country,
@@ -154,7 +154,7 @@ const handler = createEdgeHandler(async (request, context) => {
       auth_method: authMethod,
       client_reported: clientReported,
       attempted_identifier_fingerprint: input.event_type === "login_failure" ? attemptedIdentifierFingerprint : null,
-      attempted_super_admin_login: input.event_type === "login_failure" ? Boolean(affectedSuperAdminId) : false,
+      attempted_super_admin_login: input.event_type === "login_failure" ? Boolean(affectedSuperAdminId) : false,\n      attempted_super_admin_password_reset: input.event_type === "password_reset_requested" ? Boolean(affectedSuperAdminId) : false,
       user_agent: location.userAgent,
       geo_city: location.city || null,
       geo_region: location.region || null,
