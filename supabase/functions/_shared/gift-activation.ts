@@ -8,6 +8,7 @@
  */
 
 import {
+  assertGiftCredentialSecrets,
   createGiftCredentialBundle,
   type GiftCredentialSecrets,
 } from "./gift-credentials.ts";
@@ -58,6 +59,16 @@ function readSecrets(): GiftCredentialSecrets {
     encryptionKeyBase64: readSecret("GIFT_CREDENTIAL_ENCRYPTION_KEY"),
     encryptionKeyVersion: readSecret("GIFT_CREDENTIAL_ENCRYPTION_KEY_VERSION"),
   };
+}
+
+/** Returns readiness only; secret values are never returned or logged. */
+export function isGiftActivationConfigurationReady(): boolean {
+  try {
+    assertGiftCredentialSecrets(readSecrets());
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const ACTIVATED_STATUSES = new Set([
