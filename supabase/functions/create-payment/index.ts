@@ -10,6 +10,7 @@
 
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createAuditService } from "../_shared/audit-service.ts";
+import { isGiftActivationConfigurationReady } from "../_shared/gift-activation.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import {
   beginIdempotentOperation,
@@ -45,7 +46,7 @@ import {
   requiredUuid,
   ValidationError,
 } from "../_shared/validation.ts";
-import { jsonResponse } from "../_shared/response.ts";
+import { jsonResponse, serviceUnavailableResponse } from "../_shared/response.ts";
 
 const RATE_LIMIT: RateLimitPolicy = {
   name: "create-gift-payment",
@@ -200,6 +201,15 @@ const handler = createEdgeHandler(async (request, context) => {
     identifier: getUserRateLimitIdentifier(user.id),
     store: rateStore,
   });
+
+  // Never start a provider checkout if Rewario cannot securely activate
+  // the gift after payment. This prevents paid-but-unissued gift value.
+  if (!isGiftActivationConfigurationReady()) {
+    return serviceUnavailableResponse(
+      "Secure gift activation is temporarily unavailable. Payment checkout has not been started.",
+      { requestId: context.requestId, cacheControl: "no-store" },
+    );
+  }
 
   const requestFingerprint = {
     gift_id: input.giftId,
