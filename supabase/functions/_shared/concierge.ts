@@ -163,7 +163,7 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
       reason: "A marketplace item can accompany the physical card when an appropriate published listing is available.",
     });
   } else {
-    limitations.push("No published marketplace products are currently listed. The Concierge will not invent an item or substitute an unapproved supplier listing.");
+    limitations.push("No published marketplace products are currently listed. The Concierge will not invent an item or substitute an unapproved listing.");
   }
 
   if (hasPackaging) {
