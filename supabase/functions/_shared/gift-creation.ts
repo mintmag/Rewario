@@ -206,6 +206,15 @@ export function parseGiftDraftInput(
     recipientEmail || recipientWhatsappPhone || recipientSmsPhone
   );
 
+  if (!hasRecipientContact) {
+    throw new ValidationError("Recipient delivery details are required.", [
+      {
+        path: "recipient_email",
+        message: "Provide at least one recipient delivery destination: email, WhatsApp or SMS.",
+      },
+    ]);
+  }
+
   if (recipientNotificationConsent && !hasRecipientContact) {
     throw new ValidationError("Recipient notification consent requires a contact destination.", [
       {
