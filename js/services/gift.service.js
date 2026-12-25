@@ -47,3 +47,23 @@ export async function listDigitalGiftCardDesigns() {
   }
   return { designs: designsResult.data || [], categories: categoriesResult.data || [] };
 }
+
+/** Digital gift redemption catalogue is separate from the Surprises supplier marketplace. */
+export async function listGiftRedemptionCatalogue() {
+  const { data, error } = await getSupabaseClient().functions.invoke("list-gift-redemption-catalogue", { method: "GET" });
+  if (error) {
+    let message = "The merchant and partner redemption collection could not be loaded.";
+    if (error.context instanceof Response) {
+      try {
+        const payload = await error.context.clone().json();
+        if (typeof payload?.message === "string") message = payload.message;
+      } catch { /* Keep safe fallback. */ }
+    }
+    throw new Error(message);
+  }
+  if (data?.success !== true || !data.data || !Array.isArray(data.data.merchant_items) ||
+      !Array.isArray(data.data.partner_services) || !Array.isArray(data.data.value_services)) {
+    throw new Error(data?.message || "The digital gift redemption collection returned an invalid response.");
+  }
+  return data.data;
+}
