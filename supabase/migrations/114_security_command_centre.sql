@@ -142,7 +142,7 @@ BEGIN
         INTO v_actor_role, v_actor_scope
       FROM public.user_roles ur
       WHERE ur.user_id = p_actor_user_id
-        AND (ur.role_key = 'super_admin' OR ur.role_key LIKE '%admin%' OR ur.role_key LIKE '%staff%')
+        AND ur.role_key <> 'customer'
       ORDER BY CASE WHEN ur.scope_type = 'global' AND ur.scope_id = '*' THEN 0 ELSE 1 END,
         CASE ur.role_key
           WHEN 'super_admin' THEN 1
@@ -155,7 +155,7 @@ BEGIN
       v_actor_type := CASE
         WHEN v_actor_role = 'super_admin' THEN 'super_admin'
         WHEN v_actor_role LIKE '%admin%' THEN 'admin'
-        WHEN v_actor_role LIKE '%staff%' THEN 'staff'
+        WHEN v_actor_role <> 'customer' THEN 'staff'
         ELSE 'customer'
       END;
     END IF;
@@ -244,8 +244,8 @@ BEGIN
   -- a privileged authorization change. Alert only on privileged role changes.
   IF TG_TABLE_NAME = 'user_roles'
      AND NOT (
-       v_role_key = 'super_admin' OR v_role_key LIKE '%admin%' OR v_role_key LIKE '%staff%'
-       OR v_old_role_key = 'super_admin' OR v_old_role_key LIKE '%admin%' OR v_old_role_key LIKE '%staff%'
+       (v_role_key IS NOT NULL AND v_role_key <> 'customer')
+       OR (v_old_role_key IS NOT NULL AND v_old_role_key <> 'customer')
      )
   THEN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
@@ -253,7 +253,7 @@ BEGIN
   END IF;
 
   IF TG_TABLE_NAME = 'app_roles'
-     AND NOT (v_role_key = 'super_admin' OR v_role_key LIKE '%admin%' OR v_role_key LIKE '%staff%')
+     AND (v_role_key IS NULL OR v_role_key = 'customer')
   THEN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
@@ -261,7 +261,7 @@ BEGIN
 
   IF TG_TABLE_NAME = 'role_permissions'
      AND NOT (
-       v_role_key = 'super_admin' OR v_role_key LIKE '%admin%' OR v_role_key LIKE '%staff%'
+       (v_role_key IS NOT NULL AND v_role_key <> 'customer')
        OR v_permission_key LIKE 'manage_%'
        OR v_permission_key LIKE '%admin%'
        OR v_permission_key LIKE '%security%'
