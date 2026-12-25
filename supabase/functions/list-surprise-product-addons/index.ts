@@ -57,7 +57,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const { data: availability, error: availabilityError } = await service.from("marketplace_product_availability")
     .select("product_id,offer_id,availability_status,minimum_delivery_days,maximum_delivery_days,available_from,available_until")
     .eq("country_code", "NG").eq("state_code", state.code).eq("city_code", city.slug)
-    .eq("is_active", true).eq("delivery_supported", true).in("availability_status", ["available", "limited"]);
+    .eq("is_active", true).eq("delivery_supported", true).eq("gift_order_supported", true).in("availability_status", ["available", "limited"]);
   if (availabilityError) return serviceUnavailableResponse("Product delivery availability could not be checked.", { requestId: context.requestId, cacheControl: "no-store" });
   const now = Date.now();
   const activeAvailability = (availability ?? []).filter((row: AvailabilityRow) => isWithinWindow(row.available_from, row.available_until, now));
@@ -65,8 +65,9 @@ const handler = createEdgeHandler(async (request, context) => {
   if (!locationIds.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No delivery-confirmed product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
 
   const { data: products, error: productsError } = await service.from("marketplace_products")
-    .select("id,product_name,brand_name,short_description,product_type,condition_type,product_unit,category:marketplace_categories!inner(category_name,is_active)")
-    .in("id", locationIds).eq("product_status", "published").eq("is_marketplace_eligible", true)
+    .select("id,product_name,brand_name,short_description,product_type,requires_delivery,is_gift_eligible,condition_type,product_unit,category:marketplace_categories!inner(category_name,is_active)")
+    .in("id", locationIds).eq("product_status", "published").eq("product_type", "physical")
+    .eq("requires_delivery", true).eq("is_gift_eligible", true).eq("is_marketplace_eligible", true)
     .eq("category.is_active", true).order("product_name").limit(60);
   if (productsError) return serviceUnavailableResponse("The product collection could not be loaded.", { requestId: context.requestId, cacheControl: "no-store" });
   const productIds = (products ?? []).map((row) => row.id);
@@ -79,6 +80,20 @@ const handler = createEdgeHandler(async (request, context) => {
     .gt("available_quantity", 0).not("last_stock_update_at", "is", null).limit(500);
   if (offersError) return serviceUnavailableResponse("Product availability could not be confirmed.", { requestId: context.requestId, cacheControl: "no-store" });
   const offerRows = (offers ?? []) as OfferRow[];
+  if (!offerRows.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No currently orderable product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+  const { data: reservableStock, error: reservableStockError } = await service.rpc(
+    "get_surprise_offer_reservable_stock",
+    { p_offer_ids: offerRows.map((row) => row.id) },
+  );
+  if (reservableStockError) {
+    return serviceUnavailableResponse("Current product reservations could not be checked.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
+  const reservableByOffer = new Map<string, number>(
+    (reservableStock ?? []).map((row: { offer_id: string; reservable_quantity: number | string }) => [
+      row.offer_id,
+      Number(row.reservable_quantity),
+    ]),
+  );
   const supplierIds = [...new Set(offerRows.map((row) => row.supplier_id))];
   if (!supplierIds.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No currently orderable product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
   const { data: suppliers, error: suppliersError } = await service.from("suppliers").select("id")
@@ -86,15 +101,15 @@ const handler = createEdgeHandler(async (request, context) => {
   if (suppliersError) return serviceUnavailableResponse("Product fulfilment eligibility could not be confirmed.", { requestId: context.requestId, cacheControl: "no-store" });
   const trustedSupplierIds = new Set((suppliers ?? []).map((row) => row.id));
 
-  const bestOffer = new Map<string, { offer: OfferRow; price: number; location: AvailabilityRow }>();
+  const bestOffer = new Map<string, { offer: OfferRow; price: number; location: AvailabilityRow; reservableQuantity: number }>();
   for (const offer of offerRows) {
     if (!trustedSupplierIds.has(offer.supplier_id) || !offer.last_stock_update_at) continue;
     const stockAt = Date.parse(offer.last_stock_update_at);
     if (!Number.isFinite(stockAt) || now - stockAt > STOCK_FRESHNESS_MS || stockAt > now + 300000) continue;
     if (!isWithinWindow(offer.valid_from, offer.valid_until, now)) continue;
     const price = Number(offer.recommended_retail_price_minor);
-    const quantity = Number(offer.available_quantity);
-    if (!Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(quantity) || quantity <= 0) continue;
+    const quantity = reservableByOffer.get(offer.id) ?? 0;
+    if (!Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(quantity) || quantity < offer.minimum_order_quantity) continue;
     // A location row tied to a specific supplier offer must never make a
     // different offer appear deliverable in that same location.
     const matchingLocation = activeAvailability.find((row: AvailabilityRow) =>
@@ -102,7 +117,7 @@ const handler = createEdgeHandler(async (request, context) => {
     );
     if (!matchingLocation) continue;
     const prior = bestOffer.get(offer.product_id);
-    if (!prior || price < prior.price) bestOffer.set(offer.product_id, { offer, price, location: matchingLocation });
+    if (!prior || price < prior.price) bestOffer.set(offer.product_id, { offer, price, location: matchingLocation, reservableQuantity: quantity });
   }
 
   const output = [];
@@ -118,7 +133,7 @@ const handler = createEdgeHandler(async (request, context) => {
       category: category?.category_name ?? null, currency: "NGN",
       unit_price_minor: String(selected.price),
       minimum_quantity: offer.minimum_order_quantity,
-      available_quantity: offer.available_quantity,
+      available_quantity: selected.reservableQuantity,
       stock_status: offer.stock_status,
       lead_time_days: offer.lead_time_days,
       stock_confirmed_at: offer.last_stock_update_at,
