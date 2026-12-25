@@ -196,24 +196,43 @@ function renderPrintOptions(data) {
 
 function renderDesigns(data) {
   if (!data.designs.length) {
-    designsRoot.textContent = "No physical card designs are currently available. You can review this service, but cannot submit an order until a design is available.";
+    designsRoot.textContent = "The Rewario card collection is being prepared. No physical order can be submitted until a published card design and verified print option are available.";
     submit.disabled = true;
     return;
   }
   designsRoot.replaceChildren();
-  const addOption = (id, titleText, detailText, selected = false) => {
+  data.designs.forEach((design, index) => {
     const label = document.createElement("label");
     label.className = "surprise-design-option";
     const radio = document.createElement("input");
-    radio.type = "radio"; radio.name = "cardDesignId"; radio.value = id; radio.checked = selected;
-    radio.addEventListener("change", updateCardPreview);
+    radio.type = "radio";
+    radio.name = "cardDesignId";
+    radio.value = design.id;
+    radio.required = true;
+    radio.checked = index === 0;
+    radio.addEventListener("change", () => {
+      updateCardPreview();
+      designsRoot.querySelectorAll(".surprise-design-option").forEach(item => item.classList.toggle("is-selected", item === label));
+    });
     const details = document.createElement("span");
-    const title = document.createElement("strong"); title.textContent = titleText;
-    const description = document.createElement("small"); description.textContent = detailText;
-    details.append(title, description); label.append(radio, details); designsRoot.append(label);
-  };
-  addOption("", "Let Rewario recommend a design", "Our team will confirm the available design before production.", true);
-  data.designs.forEach(design => addOption(design.id, design.name, design.description || design.category?.name || "Rewario physical card design"));
+    details.className = "surprise-design-option__details";
+    const swatch = document.createElement("span");
+    swatch.className = "surprise-design-swatch";
+    const theme = design.theme || {};
+    swatch.style.setProperty("--card-base", theme.base || "#4b1025");
+    swatch.style.setProperty("--card-accent", theme.accent || "#d4af68");
+    swatch.style.setProperty("--card-canvas", theme.canvas || "#f7f0e5");
+    swatch.textContent = design.name;
+    const title = document.createElement("strong");
+    title.textContent = design.name;
+    const description = document.createElement("small");
+    description.textContent = design.description || design.category?.name || "Rewario physical card design";
+    details.append(swatch, title, description);
+    label.append(radio, details);
+    designsRoot.append(label);
+  });
+  const first = designsRoot.querySelector('input[name="cardDesignId"]:checked');
+  if (first) designsRoot.querySelector(".surprise-design-option")?.classList.add("is-selected");
   updateCardPreview();
 }
 async function attachSurpriseRecording(orderId) {
