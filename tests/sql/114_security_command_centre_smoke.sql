@@ -83,5 +83,12 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Payment routing audit security trigger is missing';
   END IF;
+  IF NOT has_function_privilege('service_role','public.is_payment_checkout_initialized(uuid,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Service role must be able to verify platform checkout initialization';
+  END IF;
+  IF has_function_privilege('anon','public.is_payment_checkout_initialized(uuid,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.is_payment_checkout_initialized(uuid,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Only service role may verify internal payment checkout initialization';
+  END IF;
 END;
 $$;
