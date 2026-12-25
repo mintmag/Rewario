@@ -43,7 +43,7 @@ Deno.test("Edge request failures generate security telemetry without trusting br
     if (!authApi.includes(fragment)) throw new Error("Super Admin login targeting detection is missing: " + fragment);
   }
   for (const [source, provider] of [[paystack, "paystack"], [flutterwave, "flutterwave"]]) {
-    if (!source.includes("recordSecuritySignal") || !source.includes("signed_success_webhook_without_matching_rewario_payment")) {
+    if (!source.includes("recordSecuritySignal") || !source.includes("signed_success_webhook_without_matching_rewario_payment") || !source.includes("is_payment_checkout_initialized")) {
       throw new Error(provider + " unmatched provider payment must create a Super Admin fraud signal.");
     }
   }
