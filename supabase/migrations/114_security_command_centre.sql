@@ -331,6 +331,38 @@ FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes(
 
 REVOKE ALL ON FUNCTION private.audit_authorization_configuration_changes() FROM PUBLIC, anon, authenticated, service_role;
 
+
+-- A valid provider webhook is not sufficient by itself: the payment must
+-- also have a completed checkout session initialized by Rewario's server.
+-- This blocks fulfilment for direct/off-platform gateway charges that reuse
+-- a pending Rewario reference without the platform's checkout initialization.
+CREATE OR REPLACE FUNCTION public.is_payment_checkout_initialized(
+  p_payment_id UUID,
+  p_provider_code TEXT,
+  p_provider_reference TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM private.payment_checkout_initializations s
+    WHERE s.payment_id = p_payment_id
+      AND s.provider_code = p_provider_code
+      AND s.provider_reference = p_provider_reference
+      AND s.initialization_status = 'ready'
+      AND s.checkout_url IS NOT NULL
+  );
+$;
+
+REVOKE ALL ON FUNCTION public.is_payment_checkout_initialized(UUID, TEXT, TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_payment_checkout_initialized(UUID, TEXT, TEXT)
+  TO service_role;
+
 COMMENT ON TABLE public.security_event_reviews IS
 'Append-only Super Admin investigation notes and dispositions for immutable security events.';
 COMMENT ON TABLE public.security_alert_outbox IS
