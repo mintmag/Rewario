@@ -7,8 +7,11 @@ import { generateGiftMessage } from "./services/message-ai.service.js";
 export function bindMessageStudio({
   messageInput, occasion, tone, relationship, length, notes, status, generate, refine
 } = {}) {
-  if (!messageInput || !generate || !refine || !status) {
-    throw new TypeError("Message Studio requires a message field, two actions and a status element.");
+  if (!messageInput || !status) {
+    if (status) status.textContent = "Message assistance is unavailable on this page. You can still continue with the rest of your gift.";
+    // A missing optional enhancement must never prevent the entire gift page
+    // from initialising.
+    return Object.freeze({ destroy() {} });
   }
 
   function announce(message, kind = "info") {
@@ -31,8 +34,8 @@ export function bindMessageStudio({
       key_points: notes?.value.trim() || ""
     };
     if (mode === "refine") payload.draft = draft;
-    generate.disabled = true;
-    refine.disabled = true;
+    if (generate) generate.disabled = true;
+    if (refine) refine.disabled = true;
     announce("Preparing a thoughtful draft…");
     try {
       const result = await generateGiftMessage(payload);
@@ -46,20 +49,20 @@ export function bindMessageStudio({
         "error"
       );
     } finally {
-      generate.disabled = false;
-      refine.disabled = false;
+      if (generate) generate.disabled = false;
+      if (refine) refine.disabled = false;
     }
   }
 
   const onGenerate = () => void run("generate");
   const onRefine = () => void run("refine");
-  generate.addEventListener("click", onGenerate);
-  refine.addEventListener("click", onRefine);
+  generate?.addEventListener("click", onGenerate);
+  refine?.addEventListener("click", onRefine);
 
   return Object.freeze({
     destroy() {
-      generate.removeEventListener("click", onGenerate);
-      refine.removeEventListener("click", onRefine);
+      generate?.removeEventListener("click", onGenerate);
+      refine?.removeEventListener("click", onRefine);
     }
   });
 }

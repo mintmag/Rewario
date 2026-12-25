@@ -29,7 +29,7 @@ const MAX_BIGINT = 9_223_372_036_854_775_807n;
 export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
-  senderMessage: string;
+  senderMessage?: string;
   recipientName?: string;
   recipientEmail?: string;
   recipientWhatsappPhone?: string;
@@ -136,10 +136,10 @@ export function parseGiftDraftInput(
     ]);
   }
 
-  const senderMessage = requiredString(value, "sender_message", {
-    minLength: 1,
+  const senderMessageValue = optionalString(value, "sender_message", {
     maxLength: 10000,
   });
+  const senderMessage = senderMessageValue?.trim() || undefined;
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
@@ -205,6 +205,15 @@ export function parseGiftDraftInput(
   const hasRecipientContact = Boolean(
     recipientEmail || recipientWhatsappPhone || recipientSmsPhone
   );
+
+  if (!hasRecipientContact) {
+    throw new ValidationError("Recipient delivery details are required.", [
+      {
+        path: "recipient_email",
+        message: "Provide at least one recipient delivery destination: email, WhatsApp or SMS.",
+      },
+    ]);
+  }
 
   if (recipientNotificationConsent && !hasRecipientContact) {
     throw new ValidationError("Recipient notification consent requires a contact destination.", [

@@ -13,11 +13,11 @@
   <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
 <body class="dashboard-page">
-  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><a class="button button-secondary" href="/customer/dashboard.html">My dashboard</a></div></header>
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
   <main class="container gift-page">
     <div class="gift-page-heading"><p class="eyebrow">THE ART OF GIVING, REIMAGINED</p><h1>Give beautifully.<br><em>Let them choose.</em></h1><p>A Rewario Gift begins with your thoughtfulness. You choose the value and the moment; the recipient chooses how to enjoy it from eligible redemption options.</p><div class="gift-heading-signature"><span>REWARIO GIFTS</span><span>THOUGHTFULLY GIVEN. FREELY CHOSEN.</span></div></div>
     <div id="gift-create-status" class="form-status" role="status" aria-live="polite" hidden></div>
-    <section id="gift-form-panel" class="gift-form-card" hidden>
+    <section id="gift-form-panel" class="gift-form-card">
       <form id="gift-create-form">
         <div class="gift-flow-intro" aria-label="Gift creation steps">
           <p class="gift-flow-kicker">A THOUGHTFUL WAY TO GIVE</p>
@@ -52,6 +52,13 @@
             <p id="message-studio-status" class="field-note" role="status" aria-live="polite"></p>
           </section>
 
+        </div>
+        <div class="form-section gift-message-section">
+          <h2>Your personal message <span class="field-requirement is-optional">Optional</span></h2>
+          <p class="field-note">Your message is entirely optional. You can write your own words, use Message Studio to prepare a draft, or leave the card without a written message.</p>
+          <label for="sender_message">Message to the recipient <span class="field-requirement is-optional">Optional</span></label>
+          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write from the heart, or leave this blank."></textarea>
+          <p class="field-note">You can edit or remove this message before saving your gift.</p>
         </div>
         <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
           <h2 id="gift-envelope-title">Choose your envelope <span class="field-requirement is-optional">Optional</span></h2>
@@ -96,7 +103,7 @@
           <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
-        <div class="form-section"><h2>Recipient details <span class="field-requirement is-optional">Optional</span></h2>
+        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. You may leave the other channels blank.</p>
           <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">

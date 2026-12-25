@@ -1,8 +1,18 @@
 import {
   createGiftReference,
   createUnissuedCredentialHash,
-  parseGiftDraftInput,
+  parseGiftDraftInput as parseGiftDraftInputRaw,
 } from "./gift-creation.ts";
+
+function parseGiftDraftInput(
+  value: Record<string, unknown>,
+  nowMs = Date.now(),
+) {
+  return parseGiftDraftInputRaw({
+    recipient_email: "recipient@example.com",
+    ...value,
+  }, nowMs);
+}
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -187,7 +197,7 @@ Deno.test("recipient notification consent rejects invalid or destination-free at
     "Notification consent must be a boolean.",
   );
   assertThrows(
-    () => parseGiftDraftInput({
+    () => parseGiftDraftInputRaw({
       amount: "1000",
       sender_message: "A gift.",
       recipient_notification_consent: true,
@@ -210,4 +220,22 @@ Deno.test("gift draft accepts an optional published digital envelope identifier"
     sender_message: "A gift.",
     envelope_design_id: "not-a-uuid",
   }), "Invalid identifier.");
+});
+
+
+Deno.test("gift draft allows the personal message to be omitted or left blank", () => {
+  const withoutMessage = parseGiftDraftInput({ amount: "1000" });
+  const blankMessage = parseGiftDraftInput({ amount: "1000", sender_message: "   " });
+  assert(withoutMessage.senderMessage === undefined, "A missing personal message should be accepted.");
+  assert(blankMessage.senderMessage === undefined, "A whitespace-only personal message should be treated as omitted.");
+});
+
+Deno.test("gift draft requires at least one recipient delivery destination", () => {
+  let rejected = false;
+  try {
+    parseGiftDraftInputRaw({ amount: "1000" });
+  } catch {
+    rejected = true;
+  }
+  assert(rejected, "A gift draft without an email, WhatsApp or SMS destination must be rejected.");
 });
