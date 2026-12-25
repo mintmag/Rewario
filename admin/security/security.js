@@ -109,8 +109,9 @@ function buildEventCard(event) {
   const values = [
     ["Actor", event.actor_name || (event.actor_user_id ? "Authenticated user" : "Anonymous / unverified")],
     ["Actor type / role", [event.actor_type, event.actor_role].filter(Boolean).join(" · ") || "Not identified"],
+    ["Actor reference", event.actor_reference || event.actor_user_id || "Not identified"],
     ["Affected account", event.affected_user_name || event.affected_user_id || "Not identified"],
-    ["Source IP", event.source_reference || "Unavailable"],
+    ["Source IP / source reference", event.source_reference || "Unavailable"],
     ["Approximate location", event.region_reference || event.country_code || "Not supplied"],
     ["Risk score", riskLabel(event.risk_score)],
     ["Source", event.source_type || "Not recorded"],
@@ -132,7 +133,15 @@ function buildEventCard(event) {
     ["Error code", metadata.error_code],
     ["User agent", metadata.user_agent],
     ["Geo precision", metadata.location_precision],
-  ].filter(([, value]) => value);
+    ["Security signal", metadata.signal_reason],
+    ["Payment provider", metadata.provider || metadata.provider_code],
+    ["Provider transaction ID", metadata.provider_transaction_id],
+    ["Provider configuration", metadata.provider_config_id || metadata.config_id],
+    ["Role / permission change", [metadata.role_key, metadata.permission_key].filter(Boolean).join(" · ")],
+    ["Changed table / operation", [metadata.table_name, metadata.operation].filter(Boolean).join(" · ")],
+    ["Admin network change", metadata.admin_network_country_changed ? "Country changed" : metadata.admin_network_ip_changed ? "IP changed" : null],
+    ["Super Admin login target", metadata.attempted_super_admin_login ? "Yes" : metadata.attempted_super_admin_password_reset ? "Password reset request" : null],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== "");
   for (const [label, value] of technicalValues) {
     const line = make("p");
     line.append(make("strong", "", label + ": "), document.createTextNode(String(value)));
