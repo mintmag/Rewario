@@ -131,14 +131,15 @@ DECLARE
     v_security_id UUID;
     v_actor_type TEXT := 'anonymous';
     v_actor_role TEXT := NULL;
+    v_actor_scope JSONB := '{}'::JSONB;
 BEGIN
     IF NOT private.audit_payload_is_safe(COALESCE(p_metadata, '{}'::JSONB)) THEN
         RAISE EXCEPTION 'Security event contains a prohibited sensitive field.';
     END IF;
 
     IF p_actor_user_id IS NOT NULL THEN
-      SELECT ur.role_key
-        INTO v_actor_role
+      SELECT ur.role_key, jsonb_build_object('scope_type', ur.scope_type, 'scope_id', ur.scope_id)
+        INTO v_actor_role, v_actor_scope
       FROM public.user_roles ur
       WHERE ur.user_id = p_actor_user_id
         AND (ur.role_key = 'super_admin' OR ur.role_key LIKE '%admin%' OR ur.role_key LIKE '%staff%')
@@ -165,6 +166,8 @@ BEGIN
         p_actor_type := v_actor_type,
         p_actor_user_id := p_actor_user_id,
         p_actor_role_snapshot := v_actor_role,
+        p_actor_scope_snapshot := v_actor_scope,
+        p_action_description := 'Security telemetry event: ' || p_event_type,
         p_target_type := CASE WHEN p_affected_user_id IS NULL THEN NULL ELSE 'user' END,
         p_target_id := p_affected_user_id::TEXT,
         p_result := CASE
