@@ -1,5 +1,5 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { getSupabaseEnvironment } from "../_shared/supabase.ts";
+import { createSupabaseServiceRoleClient, getSupabaseEnvironment } from "../_shared/supabase.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { composeSignatureCardSvg, type SignatureCardSide } from "../_shared/signature-card-compositor.ts";
@@ -128,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
     "message", "sender_display_name", "recipient_display_name",
-    "gift_value_label", "remaining_value_label",
+    "gift_value_label", "remaining_value_label", "design_id",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ValidationError("The card render request is invalid.", [
@@ -136,6 +136,22 @@ const handler = createEdgeHandler(async (request, context) => {
     ]);
   }
   const side = body.side;
+  const designId = body.design_id;
+  const contextType = body.context_type;
+  if (typeof designId !== "string" || !UUID.test(designId) ||
+      !["digital_gift","physical_surprise","corporate_gift"].includes(String(contextType))) {
+    throw new ValidationError("A published Rewario card design and valid gift context are required.");
+  }
+  const service = createSupabaseServiceRoleClient();
+  const designResult = await service.from("gift_card_designs")
+    .select("id,design_code,design_name,theme_config,decoration_config,supported_contexts")
+    .eq("id", designId).eq("is_active", true).eq("publication_status", "published").maybeSingle();
+  if (designResult.error || !designResult.data ||
+      !Array.isArray(designResult.data.supported_contexts) ||
+      !designResult.data.supported_contexts.includes(contextType)) {
+    throw new ValidationError("The selected Rewario card design is not approved for this gift type.");
+  }
+  const selectedDesign = designResult.data;
   if (side !== "front" && side !== "inside" && side !== "back") {
     throw new ValidationError("Choose a valid card side.", [{ path: "side", message: "Use front, inside or back." }]);
   }
@@ -190,6 +206,8 @@ const handler = createEdgeHandler(async (request, context) => {
     portraitDataUri,
     portraitStyle,
     artworkDataUri,
+    designName: selectedDesign.design_name,
+    theme: { ...(selectedDesign.theme_config ?? {}), ...(selectedDesign.decoration_config ?? {}) },
   });
   return new Response(svg, {
     status: 200,
