@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_deploy:
-        description: "Confirm deploying the customer gift services to Rewario production"
+        description: "Confirm deploying the approved customer, recipient and admin services to Rewario production"
         required: true
         type: boolean
         default: false
@@ -18,13 +18,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: rewario-customer-gift-edge-release
+  group: rewario-production-edge-function-release
   cancel-in-progress: false
 
 jobs:
   deploy:
     if: inputs.confirm_deploy == true && inputs.confirm_project_ref == 'ooofhmczghtfziwefhpq'
-    name: Deploy authenticated customer and admin platform services
+    name: Deploy approved customer, recipient and admin platform services
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -130,7 +130,17 @@ jobs:
             admin-delivery-operations
           do
             echo "Deploying ${function_name} to Rewario production…"
-            supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}"
+            case "${function_name}" in
+              recipient-gift-media|list-gift-redemption-options|list-gift-redemption-orders|reveal-gift|authorize-gift-redemption|create-gift-redemption-order|list-marketplace-catalogue|list-marketplace-product-stores|list-physical-card-catalogue)
+                # These endpoints intentionally authenticate with scoped recipient
+                # gift credentials or return rate-limited public catalogue data.
+                # Their handlers perform their own security checks.
+                supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}" --no-verify-jwt
+                ;;
+              *)
+                supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}"
+                ;;
+            esac
           done
 
       - name: Print required server-side AI configuration
