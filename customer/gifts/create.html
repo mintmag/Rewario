@@ -67,18 +67,18 @@
 
         </div>
         <div class="form-section gift-message-section">
-          <h2>Your personal message <span class="field-requirement is-optional">Optional</span></h2>
-          <p class="field-note">Your message is entirely optional. You can write your own words, use Message Studio to prepare a draft, or leave the card without a written message.</p>
-          <label for="sender_message">Message to the recipient <span class="field-requirement is-optional">Optional</span></label>
-          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write from the heart, or leave this blank."></textarea>
-          <p class="field-note">You can edit or remove this message before saving your gift.</p>
+          <h2>Your personal message <span class="field-requirement is-required">Required</span></h2>
+          <p class="field-note">Every Rewario Gift carries a personal message. Write your own words or use Message Studio to prepare and edit a draft.</p>
+          <label for="sender_message">Message to the recipient <span class="field-requirement is-required">Required</span></label>
+          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" minlength="2" required placeholder="Write the words you want the recipient to receive."></textarea>
+          <p class="field-note">Your message is saved with the gift and shown when the recipient unveils it.</p>
         </div>
         <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
           <h2 id="gift-envelope-title">The Rewario Signature envelope</h2>
           <p class="field-note">Every Rewario Gift arrives in the unmistakable Rewario envelope, carrying our signature ribbon-R identity. This keeps every gift recognisably Rewario. Corporate gifting has a separate approved branding option; the Rewario identity always remains visible.</p>
-          <div class="gift-envelope-brand-promise" aria-label="Rewario Signature envelope is standard">
-            <img class="gift-envelope-brand-promise__seal" src="/assets/images/brand/envelope-seal.svg" alt="Rewario integrated ribbon-R wax seal" width="48" height="48">
-            <span><strong>Always Rewario.</strong><small>Signature branding is part of every consumer gift.</small></span>
+          <div class="gift-envelope-brand-promise" aria-label="Official Rewario Signature envelope">
+            <img class="gift-envelope-signature-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="Official closed Rewario Signature envelope with champagne-gold ribbon and integrated ribbon-R seal" width="900" height="620">
+            <span><strong>Always Rewario.</strong><small>This is the fixed Rewario Signature envelope. Consumer gifts cannot replace or customise its Rewario identity.</small></span>
           </div>
         </div>
         <div class="form-section">
@@ -120,11 +120,11 @@
           <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">
+            <div><label for="recipient_sms_phone">Recipient phone number (SMS) <span class="field-requirement is-required">Required</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\\+[1-9][0-9]{7,14}" placeholder="+2348012345678" autocomplete="tel" required></div>
+            <div><label for="recipient_whatsapp_phone">Recipient WhatsApp number <span class="field-requirement is-required">Required</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\\+[1-9][0-9]{7,14}" placeholder="+2348012345678" required></div>
             <div><label for="recipient_email">Email address <span class="field-requirement is-optional">Optional</span></label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
-            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
-            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
           </div>
-          <p class="field-note">WhatsApp and SMS numbers are separate so you can provide the correct destination for each channel. Use international format beginning with +.</p>
+          <p class="field-note">Both phone numbers are required and may be different. Enter each in international format beginning with +. Email is an additional optional delivery channel.</p>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
           <p class="field-note">Only tick this box if the recipient has already agreed to receive notifications. Leaving it unchecked is perfectly fine; your gift draft can still be saved.</p>
         </div>
