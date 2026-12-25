@@ -153,7 +153,7 @@ const handler = createEdgeHandler(async (request, context) => {
     p_metadata: {
       auth_method: authMethod,
       client_reported: clientReported,
-      attempted_identifier_fingerprint: input.event_type === "login_failure" ? attemptedIdentifierFingerprint : null,
+      attempted_identifier_fingerprint: input.event_type !== "login_success" ? attemptedIdentifierFingerprint : null,
       attempted_super_admin_login: input.event_type === "login_failure" ? Boolean(affectedSuperAdminId) : false,\n      attempted_super_admin_password_reset: input.event_type === "password_reset_requested" ? Boolean(affectedSuperAdminId) : false,
       user_agent: location.userAgent,
       geo_city: location.city || null,
