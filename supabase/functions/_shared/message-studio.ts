@@ -134,7 +134,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   if (input.mode === "refine") {
     // Preserve the user's words and facts. Without a language model, a
     // deterministic formatter must not pretend to perform semantic rewriting.
-    return input.draft.replace(/\\s+/g, " ").trim();
+    return input.draft.replace(/\s+/g, " ").trim();
   }
 
   const greeting = input.occasion.toLowerCase().includes("corporate")
@@ -153,9 +153,6 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     formal: "Please accept this thoughtful gift with my sincere best wishes.",
     corporate: "With appreciation, we are pleased to recognise this moment and celebrate you.",
   };
-  const occasionText = input.occasion
-    ? input.occasion.charAt(0).toLowerCase() + input.occasion.slice(1)
-    : "this special moment";
   const occasionLines: Record<string, string> = {
     birthday: "May the year ahead bring you renewed joy, meaningful progress and beautiful moments.",
     anniversary: "May the journey you are celebrating continue to be filled with care, understanding and shared joy.",
@@ -179,11 +176,11 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     just_because: "No special occasion is needed to remind someone that they are valued.",
     corporate: "Thank you for your contribution; your effort and commitment are valued.",
   };
-  const key = input.occasion.toLowerCase().replace(/[^a-z0-9_ ]/g, "").replace(/\\s+/g, "_");
+  const key = input.occasion.toLowerCase().replace(/[^a-z0-9_ ]/g, "").replace(/\s+/g, "_");
   const occasionLine = occasionLines[key] ??
     "I hope this moment brings you happiness and reminds you that you are valued.";
   const notes = input.keyPoints
-    ? input.keyPoints.split(/\\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
+    ? input.keyPoints.split(/\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
     : [];
   const noteLine = notes.length
     ? "I especially want you to remember: " + notes.join("; ").replace(/[.!?]+$/, "") + "."
