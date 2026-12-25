@@ -46,6 +46,7 @@ type SecurityEventType =
   | "rate_limit_exceeded"
   | "webhook_signature_failure"
   | "sensitive_data_access"
+  | "suspicious_session"
   | "fraud_signal";
 
 function requestSecurityContext(request: Request) {
