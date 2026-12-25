@@ -55,7 +55,7 @@ async function accessToken() {
 }
 async function api(method = "GET", body = null) {
   const token = await accessToken();
-  const headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+  const headers = { Authorization: "Bearer " + token, apikey: config.supabasePublishableKey, Accept: "application/json" };
   if (body) headers["Content-Type"] = "application/json";
   const response = await fetch(config.supabaseUrl.replace(/\/$/, "") + "/functions/v1/admin-security-command-centre", {
     method,
