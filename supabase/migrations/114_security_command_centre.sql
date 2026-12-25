@@ -196,6 +196,102 @@ BEGIN
 END;
 $$;
 
+
+-- Authorization and role changes are high-risk security events. The trigger
+-- records the affected account and the assigning actor where the database row
+-- carries a trusted assigned_by/granted_by/revoked_by value.
+CREATE OR REPLACE FUNCTION private.audit_authorization_configuration_changes()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_row JSONB;
+  v_actor UUID;
+  v_target UUID;
+  v_role_key TEXT;
+  v_permission_key TEXT;
+  v_scope_type TEXT;
+  v_scope_id TEXT;
+  v_assigned_by TEXT;
+BEGIN
+  v_row := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
+  v_actor := COALESCE(
+    auth.uid(),
+    NULLIF(v_row->>'assigned_by','')::UUID,
+    NULLIF(v_row->>'granted_by','')::UUID,
+    NULLIF(v_row->>'revoked_by','')::UUID
+  );
+  v_target := NULLIF(v_row->>'user_id','')::UUID;
+  v_role_key := NULLIF(v_row->>'role_key','');
+  v_permission_key := NULLIF(v_row->>'permission_key','');
+  v_scope_type := NULLIF(v_row->>'scope_type','');
+  v_scope_id := NULLIF(v_row->>'scope_id','');
+  v_assigned_by := COALESCE(v_row->>'assigned_by', v_row->>'granted_by', v_row->>'revoked_by');
+
+  PERFORM public.record_security_event(
+    p_event_type := 'security_configuration_changed',
+    p_severity := 'critical',
+    p_actor_user_id := v_actor,
+    p_affected_user_id := v_target,
+    p_source_type := 'database_trigger',
+    p_source_reference := NULL,
+    p_country_code := NULL,
+    p_region_reference := NULL,
+    p_risk_score := 100,
+    p_metadata := jsonb_build_object(
+      'table_name', TG_TABLE_NAME,
+      'operation', TG_OP,
+      'role_key', v_role_key,
+      'permission_key', v_permission_key,
+      'scope_type', v_scope_type,
+      'scope_id', v_scope_id,
+      'assignment_actor_reference', v_assigned_by,
+      'actor_attribution', CASE WHEN v_actor IS NULL THEN 'not_available' ELSE 'database_claim_or_assignment_field' END
+    ),
+    p_request_id := NULL,
+    p_correlation_id := NULL,
+    p_occurred_at := NOW()
+  );
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS security_audit_user_roles ON public.user_roles;
+CREATE TRIGGER security_audit_user_roles
+AFTER INSERT OR UPDATE OR DELETE ON public.user_roles
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_user_permissions ON public.user_permissions;
+CREATE TRIGGER security_audit_user_permissions
+AFTER INSERT OR UPDATE OR DELETE ON public.user_permissions
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_role_permissions ON public.role_permissions;
+CREATE TRIGGER security_audit_role_permissions
+AFTER INSERT OR UPDATE OR DELETE ON public.role_permissions
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_regional_admin_assignments ON public.regional_admin_assignments;
+CREATE TRIGGER security_audit_regional_admin_assignments
+AFTER INSERT OR UPDATE OR DELETE ON public.regional_admin_assignments
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_app_roles ON public.app_roles;
+CREATE TRIGGER security_audit_app_roles
+AFTER INSERT OR UPDATE OR DELETE ON public.app_roles
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+DROP TRIGGER IF EXISTS security_audit_permissions ON public.permissions;
+CREATE TRIGGER security_audit_permissions
+AFTER INSERT OR UPDATE OR DELETE ON public.permissions
+FOR EACH ROW EXECUTE FUNCTION private.audit_authorization_configuration_changes();
+
+REVOKE ALL ON FUNCTION private.audit_authorization_configuration_changes() FROM PUBLIC, anon, authenticated, service_role;
+
 COMMENT ON TABLE public.security_event_reviews IS
 'Append-only Super Admin investigation notes and dispositions for immutable security events.';
 COMMENT ON TABLE public.security_alert_outbox IS
