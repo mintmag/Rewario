@@ -31,14 +31,12 @@
         <div class="form-section"><h2>Gift details</h2>
           <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
-          <label for="sender_message">Your personal message <span class="field-requirement is-required">Required</span></label>
-          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write something meaningful…" required></textarea>
           <section class="message-studio" aria-labelledby="message-studio-title">
             <div class="message-studio-heading">
               <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="message-studio-title">Find the right words</h3></div>
               <span class="message-studio-optional">Optional assistance</span>
             </div>
-            <p class="field-note">Create a first draft or refine your own words. Edit the message until it feels just right, or write your own from the beginning.</p>
+            <p class="field-note">Not sure what to write? Choose an occasion or add a few notes, then let Rewario prepare a first draft. You can edit every word before saving; nothing is sent automatically.</p>
             <div class="message-studio-grid">
               <div><label for="message-occasion">Occasion</label><select id="message-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
               <div><label for="message-tone">Tone</label><select id="message-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
@@ -53,6 +51,7 @@
             </div>
             <p id="message-studio-status" class="field-note" role="status" aria-live="polite"></p>
           </section>
+
         </div>
         <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
           <h2 id="gift-envelope-title">Choose your envelope <span class="field-requirement is-optional">Optional</span></h2>
@@ -81,7 +80,7 @@
             <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording selected.</p>
             <audio id="gift-media-audio-preview" controls hidden></audio>
             <video id="gift-media-video-preview" controls playsinline hidden></video>
-            <label class="consent-row"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share every person's voice or image included in this recording.</span></label>
+            <label class="consent-row"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share every person's voice or image included in this recording. <strong>Required only if you attach a recording.</strong></span></label>
             <p class="media-privacy-note">Your voice or video message will be saved with your gift. Please only share recordings you have permission to use.</p>
           </section>
         </div>
@@ -94,7 +93,7 @@
           <select id="gift-portrait-layout"><option value="framed">Elegant framed portrait</option><option value="circle">Classic circular portrait</option><option value="editorial">Editorial portrait panel</option></select>
           <div class="recipient-portrait-preview"><img id="gift-recipient-portrait-preview" alt="Recipient photo preview" hidden><p id="gift-recipient-portrait-status" class="field-note" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
           <button id="gift-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
-          <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card.</span></label>
+          <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
         <div class="form-section"><h2>Recipient details <span class="field-requirement is-optional">Optional</span></h2>
