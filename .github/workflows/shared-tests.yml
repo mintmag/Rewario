@@ -85,7 +85,7 @@ on:
       - "supabase/functions/admin-security-command-centre/**"
       - "supabase/functions/security-auth-event/**"
       - "supabase/migrations/114_security_command_centre.sql"
-      - "tests/architecture/security-command-centre-regression.test.ts"
+      - "tests/architecture/security-command-centre-regression.test.ts tests/architecture/corporate-envelope-branding-regression.test.ts"
       - "tests/sql/114_security_command_centre_smoke.sql"
       - "tests/customer/digital-gift-envelope-selection.test.ts"
       - "admin/staff/**"
