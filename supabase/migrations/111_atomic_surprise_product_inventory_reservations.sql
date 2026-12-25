@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS private.surprise_inventory_reservations (
     CHECK (reservation_status IN ('held', 'consumed', 'released', 'expired')),
   expires_at TIMESTAMPTZ NOT NULL,
   released_at TIMESTAMPTZ,
+  release_reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp(),
   CONSTRAINT surprise_inventory_reservation_item_order_fk
     FOREIGN KEY (order_item_id, order_id)
@@ -60,7 +61,7 @@ GRANT SELECT, INSERT, UPDATE ON private.surprise_inventory_reservations
 COMMENT ON TABLE private.surprise_inventory_reservations IS
   'Private time-limited stock holds for Rewario Surprises. Active holds count against supplier stock until consumed, released or expired. Never expose this table to customers or suppliers.';
 
-CREATE OR REPLACE FUNCTION private.reserve_surprise_product_items(
+CREATE OR REPLACE FUNCTION public.reserve_surprise_product_items(
   p_order_id UUID,
   p_sender_user_id UUID,
   p_items JSONB,
@@ -76,6 +77,7 @@ DECLARE
   v_offer public.supplier_product_offers%ROWTYPE;
   v_product public.marketplace_products%ROWTYPE;
   v_supplier public.suppliers%ROWTYPE;
+  v_variant_name TEXT;
   v_item JSONB;
   v_offer_id UUID;
   v_quantity INTEGER;
@@ -98,8 +100,11 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array'
-     OR pg_catalog.jsonb_array_length(p_items) < 1
+  IF pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Product lines must be supplied as an array'
+      USING ERRCODE = '22023';
+  END IF;
+  IF pg_catalog.jsonb_array_length(p_items) < 1
      OR pg_catalog.jsonb_array_length(p_items) > 10 THEN
     RAISE EXCEPTION 'Select between one and ten product lines'
       USING ERRCODE = '22023';
@@ -353,6 +358,20 @@ BEGIN
         USING ERRCODE = '22003';
     END IF;
 
+    v_variant_name := NULL;
+    IF v_offer.variant_id IS NOT NULL THEN
+      SELECT pv.variant_name
+        INTO v_variant_name
+        FROM public.marketplace_product_variants AS pv
+       WHERE pv.id = v_offer.variant_id
+         AND pv.product_id = v_product.id
+         AND pv.is_active = TRUE;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'A selected product variant is no longer available'
+          USING ERRCODE = '55000';
+      END IF;
+    END IF;
+
     INSERT INTO public.surprise_order_items (
       order_id,
       product_id,
@@ -375,7 +394,7 @@ BEGIN
       v_offer.id,
       v_supplier.id,
       v_product.product_name,
-      NULL,
+      v_variant_name,
       v_product.short_description,
       COALESCE(NULLIF(v_supplier.trading_name, ''), v_supplier.legal_business_name),
       v_quantity,
@@ -437,12 +456,12 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION private.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)
+REVOKE ALL ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)
+GRANT EXECUTE ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)
   TO service_role;
 
-CREATE OR REPLACE FUNCTION private.expire_surprise_inventory_reservations(
+CREATE OR REPLACE FUNCTION public.expire_surprise_inventory_reservations(
   p_batch_size INTEGER DEFAULT 500
 )
 RETURNS INTEGER
@@ -468,7 +487,8 @@ BEGIN
   )
   UPDATE private.surprise_inventory_reservations AS r
      SET reservation_status = 'expired',
-         released_at = pg_catalog.clock_timestamp()
+         released_at = pg_catalog.clock_timestamp(),
+         release_reason = 'hold_expired'
     FROM expired
    WHERE r.id = expired.id;
 
@@ -477,12 +497,12 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION private.expire_surprise_inventory_reservations(INTEGER)
+REVOKE ALL ON FUNCTION public.expire_surprise_inventory_reservations(INTEGER)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.expire_surprise_inventory_reservations(INTEGER)
+GRANT EXECUTE ON FUNCTION public.expire_surprise_inventory_reservations(INTEGER)
   TO service_role;
 
-CREATE OR REPLACE FUNCTION private.release_surprise_inventory_reservations(
+CREATE OR REPLACE FUNCTION public.release_surprise_inventory_reservations(
   p_order_id UUID,
   p_reason TEXT
 )
@@ -520,7 +540,8 @@ BEGIN
 
   UPDATE private.surprise_inventory_reservations
      SET reservation_status = 'released',
-         released_at = pg_catalog.clock_timestamp()
+         released_at = pg_catalog.clock_timestamp(),
+         release_reason = pg_catalog.left(pg_catalog.btrim(p_reason), 200)
    WHERE order_id = p_order_id
      AND reservation_status = 'held';
 
@@ -529,12 +550,12 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION private.release_surprise_inventory_reservations(UUID, TEXT)
+REVOKE ALL ON FUNCTION public.release_surprise_inventory_reservations(UUID, TEXT)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.release_surprise_inventory_reservations(UUID, TEXT)
+GRANT EXECUTE ON FUNCTION public.release_surprise_inventory_reservations(UUID, TEXT)
   TO service_role;
 
-COMMENT ON FUNCTION private.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER) IS
+COMMENT ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER) IS
   'Service-role-only atomic product reservation for an existing unpaid Surprise product draft. Revalidates product, supplier, stock, price and exact delivery location under row locks. Never accepts client prices or returns supplier details.';
 
 COMMIT;
