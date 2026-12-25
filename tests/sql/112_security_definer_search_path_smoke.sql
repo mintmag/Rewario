@@ -30,9 +30,10 @@ BEGIN
     RAISE EXCEPTION 'Unexpected customer-executable SECURITY DEFINER functions: %', v_public_callable_count;
   END IF;
 
-  IF NOT pg_catalog.has_function_privilege('anon', 'public.get_service_launch_status()', 'EXECUTE')
-     OR NOT pg_catalog.has_function_privilege('authenticated', 'public.get_service_launch_status()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'The intentionally public, allowlisted service launch status projection is no longer callable';
+  IF pg_catalog.has_function_privilege('anon', 'public.get_service_launch_status()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated', 'public.get_service_launch_status()', 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role', 'public.get_service_launch_status()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Service launch status RPC must be service-role-only after migration 113';
   END IF;
 END;
 $$;
