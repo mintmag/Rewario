@@ -67,8 +67,8 @@ export function parseConciergeInput(value: unknown): ConciergeInput {
   if (body.budget_naira !== undefined && body.budget_naira !== null && body.budget_naira !== "") {
     const amount = typeof body.budget_naira === "number" ? body.budget_naira :
       typeof body.budget_naira === "string" && /^\d{1,9}(?:\.\d{1,2})?$/.test(body.budget_naira.trim()) ? Number(body.budget_naira) : NaN;
-    if (!Number.isFinite(amount) || amount < 500 || amount > 10000000) {
-      throw new ConciergeValidationError("Enter a budget between ₦500 and ₦10,000,000, or leave it blank.");
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100))) {
+      throw new ConciergeValidationError("Enter a positive budget amount, or leave it blank.");
     }
     budgetNaira = Math.round(amount * 100) / 100;
   }
