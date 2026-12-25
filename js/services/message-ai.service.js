@@ -27,11 +27,13 @@ export async function generateGiftMessage(options = {}) {
     throw new TypeError("Add an occasion or a few notes before generating.");
   }
   const result = await invokeAuthenticatedFunction("generate-message", payload);
-  if (typeof result.message !== "string" || !result.message.trim()) {
-    throw new Error("The message service returned an invalid response.");
-  }
+  const messages = Array.isArray(result.messages)
+    ? result.messages.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()).slice(0, 3)
+    : (typeof result.message === "string" && result.message.trim() ? [result.message.trim()] : []);
+  if (!messages.length) throw new Error("The message service returned an invalid response.");
   return {
-    message: result.message.trim(),
+    message: messages[0],
+    messages,
     engine: typeof result.engine === "string" ? result.engine : "unknown",
     note: typeof result.note === "string" ? result.note : "",
   };
