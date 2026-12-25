@@ -86,16 +86,23 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const externalMessage = await tryExternalProvider(input);
   const message = externalMessage ?? buildInternalMessage(input);
-  const internalRefineNote = input.mode === "refine" && !externalMessage
-    ? "Your original wording has been preserved. The built-in composer does not perform a full rewrite; you can edit the draft yourself or enable advanced writing assistance later."
-    : null;
+  const notes: string[] = [];
+  if (!externalMessage) {
+    notes.push("Prepared with Rewario's built-in writing tools. You can edit the draft before using it.");
+  }
+  if (input.mode === "refine" && !externalMessage) {
+    notes.push("Your original wording has been preserved. The built-in composer does not perform a full rewrite; you can edit the draft yourself or enable advanced writing assistance later.");
+  }
+  if (!externalMessage && input.language.toLowerCase() !== "english") {
+    notes.push("The built-in composer currently drafts in English. A language-capable provider is needed for " + input.language + ".");
+  }
   return successResponse({
     message,
     mode: input.mode,
     editable: true,
     persisted: false,
     engine: externalMessage ? "external_provider" : "rewario_internal",
-    note: internalRefineNote,
+    note: notes.length ? notes.join(" ") : null,
   }, "Your message draft is ready to edit.", {
     requestId: context.requestId,
     cacheControl: "no-store",
