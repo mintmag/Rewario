@@ -39,7 +39,7 @@ SELECT
   1,
   'portrait',
   jsonb_build_object('template_key','rewario-luxe-portrait-v1','canvas_width',600,'canvas_height',840,'family',f.category_code,'variant',variants.variant_no,'logo_back_required',true),
-  jsonb_build_object('base',p.base,'accent',p.accent,'canvas',p.canvas,'family',f.category_code,'variant',p.n,'background_style',
+  jsonb_build_object('base',p.base,'accent',p.accent,'canvas',p.canvas,'family',f.category_code,'variant',variants.variant_no,'background_style',
     CASE (variants.variant_no % 5) WHEN 0 THEN 'silk' WHEN 1 THEN 'gradient' WHEN 2 THEN 'editorial' WHEN 3 THEN 'botanical' ELSE 'geometric' END),
   jsonb_build_object('heading','elegant-serif','body','modern-sans','accent','editorial-serif'),
   jsonb_build_object('ornament',CASE (variants.variant_no % 6) WHEN 0 THEN 'foil-lines' WHEN 1 THEN 'botanical' WHEN 2 THEN 'arch' WHEN 3 THEN 'starburst' WHEN 4 THEN 'ribbon' ELSE 'minimal' END,
@@ -48,7 +48,7 @@ SELECT
   (variants.variant_no = 1),
   true,
   'published',
-  (row_number() over (order by f.category_code,p.n))::integer
+  (row_number() over (order by f.category_code,variants.variant_no))::integer
 FROM families f
 CROSS JOIN generate_series(1,20) AS variants(variant_no)
 JOIN palettes p ON p.n = ((variants.variant_no - 1) % 10) + 1
