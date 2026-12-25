@@ -115,11 +115,15 @@ async function persistSecurityEvent(
       const previousAccess = await service.from("security_events")
         .select("source_reference,country_code")
         .eq("actor_user_id", actorUserId)
-        .in("event_type", ["sensitive_data_access", "suspicious_session"])
+        .in("event_type", ["login_success", "sensitive_data_access", "suspicious_session"])
         .order("occurred_at", { ascending: false })
         .limit(1);
       const previous = previousAccess.data?.[0];
-      if (!previousAccess.error && previous) {
+      if (!previousAccess.error && !previous) {
+        eventType = "suspicious_session";
+        severity = "high";
+        riskScore = 85;
+      } else if (!previousAccess.error && previous) {
         const previousCountry = typeof previous.country_code === "string" ? previous.country_code.trim() : "";
         const previousIp = typeof previous.source_reference === "string" ? previous.source_reference : "";
         baselineCountryChanged = Boolean(source.country && previousCountry && source.country !== previousCountry);
