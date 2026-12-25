@@ -41,7 +41,25 @@
   <p class="rewario-concierge__status" data-concierge-status role="status" aria-live="polite"></p>
   <div class="rewario-concierge__output" data-concierge-output hidden></div>
 </section>
-        <div class="form-section"><h2>Gift details</h2>
+        <div class="form-section"><h2>Choose your digital gift</h2>
+          <fieldset class="gift-choice-mode">
+            <legend>How should the recipient enjoy this gift?</legend>
+            <label class="gift-choice-option"><input type="radio" name="gift_choice_mode" value="free_choice" checked><span><strong>Free choice — Rewario Credit</strong><small>Fund the gift with Rewario Credit. The recipient chooses eligible merchants, partner experiences or value services.</small></span></label>
+            <label class="gift-choice-option"><input type="radio" name="gift_choice_mode" value="restricted"><span><strong>Restricted gift — choose an item or service</strong><small>Select an eligible merchant product, partner experience or supported value service. The recipient redeems according to your selection.</small></span></label>
+          </fieldset>
+          <section id="gift-restricted-selection" class="gift-restricted-selection" hidden>
+            <label for="gift-restricted-type">What would you like to select?</label>
+            <select id="gift-restricted-type">
+              <option value="merchant_product">A product from a participating merchant</option>
+              <option value="partner_service">A partner experience or service</option>
+              <option value="value_service">Airtime, data or utility value</option>
+            </select>
+            <div id="gift-restricted-items" class="gift-restricted-items" aria-live="polite"><p class="field-note">Loading eligible merchant and partner options…</p></div>
+            <input id="gift-restricted-id" name="restricted_redemption_id" type="hidden">
+            <input id="gift-restricted-kind" name="restricted_redemption_type" type="hidden">
+            <p id="gift-restricted-status" class="field-note" role="status" aria-live="polite"></p>
+          </section>
+          <p class="field-note">Airtime, data and supported utility payments can also be purchased independently, without sending a gift. <a href="/customer/value-services/">Go to standalone value services</a>.</p>
           <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
           <section class="message-studio" aria-labelledby="message-studio-title">
