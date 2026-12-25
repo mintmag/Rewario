@@ -133,6 +133,7 @@ function buildEventCard(event) {
     ["Error code", metadata.error_code],
     ["User agent", metadata.user_agent],
     ["Geo precision", metadata.location_precision],
+    ["Evidence source", metadata.client_reported ? "Browser-reported authentication outcome; cross-check Supabase Auth logs" : event.source_type],
     ["Security signal", metadata.signal_reason],
     ["Payment provider", metadata.provider || metadata.provider_code],
     ["Provider transaction ID", metadata.provider_transaction_id],
