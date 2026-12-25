@@ -1,0 +1,67 @@
+import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
+import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
+import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
+import { serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
+
+const RATE_LIMIT: RateLimitPolicy = { name: "surprise-product-addons", limit: 45, windowSeconds: 900 };
+const STOCK_FRESHNESS_MS = 24 * 60 * 60 * 1000;
+const clean = (value: string | null) => (value ?? "").trim().replace(/\s+/g, " ").slice(0, 100);
+
+const handler = createEdgeHandler(async (request, context) => {
+  const service = createSupabaseServiceRoleClient();
+  await requireRateLimit({ policy: RATE_LIMIT, identifier: getRequestIpIdentifier(request), store: createSupabaseRateLimitStore(service) });
+  const params = new URL(request.url).searchParams;
+  const stateName = clean(params.get("state")), cityName = clean(params.get("city"));
+  if (!stateName || !cityName) return new Response(JSON.stringify({ success: false, message: "Enter the recipient's state and city to check delivery availability." }), { status: 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+  const { data: country, error: countryError } = await service.from("countries").select("id").eq("iso2", "NG").eq("is_active", true).maybeSingle();
+  if (countryError || !country) return serviceUnavailableResponse("Delivery locations are temporarily unavailable.", { requestId: context.requestId, cacheControl: "no-store" });
+  const { data: state, error: stateError } = await service.from("states").select("id,code,name").eq("country_id", country.id).eq("is_active", true).ilike("name", stateName).maybeSingle();
+  if (stateError) return serviceUnavailableResponse("Delivery locations are temporarily unavailable.", { requestId: context.requestId, cacheControl: "no-store" });
+  if (!state) return successResponse({ currency: "NGN", state: stateName, city: cityName, products: [] }, "No delivery-confirmed product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+  const { data: city, error: cityError } = await service.from("cities").select("id,slug,name").eq("state_id", state.id).eq("is_active", true).ilike("name", cityName).maybeSingle();
+  if (cityError) return serviceUnavailableResponse("Delivery locations are temporarily unavailable.", { requestId: context.requestId, cacheControl: "no-store" });
+  if (!city) return successResponse({ currency: "NGN", state: state.name, city: cityName, products: [] }, "No delivery-confirmed product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+
+  const { data: availability, error: availabilityError } = await service.from("marketplace_product_availability").select("product_id,availability_status,minimum_delivery_days,maximum_delivery_days").eq("country_code", "NG").eq("state_code", state.code).eq("city_code", city.slug).eq("is_active", true).eq("delivery_supported", true).in("availability_status", ["available", "limited"]);
+  if (availabilityError) return serviceUnavailableResponse("Product delivery availability could not be checked.", { requestId: context.requestId, cacheControl: "no-store" });
+  const locationIds = [...new Set((availability ?? []).map((row) => row.product_id))];
+  if (!locationIds.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No delivery-confirmed product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+
+  const { data: products, error: productsError } = await service.from("marketplace_products").select("id,product_name,brand_name,short_description,product_type,condition_type,product_unit,category:marketplace_categories!inner(category_name,is_active)").in("id", locationIds).eq("product_status", "published").eq("is_marketplace_eligible", true).eq("category.is_active", true).order("product_name").limit(60);
+  if (productsError) return serviceUnavailableResponse("The product collection could not be loaded.", { requestId: context.requestId, cacheControl: "no-store" });
+  const productIds = (products ?? []).map((row) => row.id);
+  if (!productIds.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No orderable product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+
+  const { data: offers, error: offersError } = await service.from("supplier_product_offers").select("product_id,recommended_retail_price_minor,minimum_order_quantity,available_quantity,stock_status,lead_time_days,last_stock_update_at,valid_from,valid_until,supplier_id").in("product_id", productIds).eq("currency_code", "NGN").eq("offer_status", "approved").in("stock_status", ["in_stock", "low_stock"]).gt("recommended_retail_price_minor", 0).gt("available_quantity", 0).not("last_stock_update_at", "is", null).limit(500);
+  if (offersError) return serviceUnavailableResponse("Product availability could not be confirmed.", { requestId: context.requestId, cacheControl: "no-store" });
+  const supplierIds = [...new Set((offers ?? []).map((row) => row.supplier_id))];
+  if (!supplierIds.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No currently orderable product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+  const { data: suppliers, error: suppliersError } = await service.from("suppliers").select("id").in("id", supplierIds).eq("verification_status", "verified").eq("supplier_status", "active").eq("agreement_status", "signed");
+  if (suppliersError) return serviceUnavailableResponse("Product fulfilment eligibility could not be confirmed.", { requestId: context.requestId, cacheControl: "no-store" });
+  const trustedSupplierIds = new Set((suppliers ?? []).map((row) => row.id)), now = Date.now();
+  const bestOffer = new Map<string, Record<string, unknown>>();
+  for (const offer of offers ?? []) {
+    if (!trustedSupplierIds.has(offer.supplier_id)) continue;
+    const stockAt = Date.parse(String(offer.last_stock_update_at));
+    const from = offer.valid_from ? Date.parse(String(offer.valid_from)) : Number.NEGATIVE_INFINITY;
+    const until = offer.valid_until ? Date.parse(String(offer.valid_until)) : Number.POSITIVE_INFINITY;
+    if (!Number.isFinite(stockAt) || now - stockAt > STOCK_FRESHNESS_MS || stockAt > now + 300000 || from > now || until <= now) continue;
+    const price = Number(offer.recommended_retail_price_minor);
+    if (!Number.isSafeInteger(price) || price <= 0) continue;
+    const prior = bestOffer.get(offer.product_id);
+    if (!prior || price < Number(prior.unit_price_minor)) bestOffer.set(offer.product_id, { unit_price_minor: String(price), minimum_quantity: offer.minimum_order_quantity, available_quantity: offer.available_quantity, stock_status: offer.stock_status, lead_time_days: offer.lead_time_days, stock_confirmed_at: offer.last_stock_update_at });
+  }
+
+  const output = [];
+  for (const product of products ?? []) {
+    const offer = bestOffer.get(product.id);
+    if (!offer) continue;
+    const rel = product.category, category = Array.isArray(rel) ? rel[0] : rel;
+    const location = (availability ?? []).find((row) => row.product_id === product.id);
+    output.push({ id: product.id, name: product.product_name, brand: product.brand_name, description: product.short_description, type: product.product_type, condition: product.condition_type, unit: product.product_unit, category: category?.category_name ?? null, currency: "NGN", ...offer, delivery: { state: state.name, city: city.name, minimum_days: location?.minimum_delivery_days ?? null, maximum_days: location?.maximum_delivery_days ?? null } });
+  }
+  return successResponse({ currency: "NGN", location: { state: state.name, city: city.name }, products: output, catalogue_note: "Prices and stock are indicative until the server revalidates the selected product and prepares the final order quote." }, output.length ? "Delivery-eligible product add-ons loaded." : "No currently orderable product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
+}, { functionName: "list-surprise-product-addons", allowedMethods: ["GET"] });
+Deno.serve(handler);

@@ -73,6 +73,7 @@ jobs:
             notification-inbox \
             list-sent-gifts \
             list-marketplace-catalogue \
+            list-surprise-product-addons \
             list-marketplace-product-stores \
             list-physical-card-catalogue \
             create-surprise-order \
@@ -138,7 +139,7 @@ jobs:
           do
             echo "Deploying ${function_name} to Rewario production…"
             case "${function_name}" in
-              recipient-gift-media|list-gift-redemption-options|list-gift-redemption-orders|reveal-gift|authorize-gift-redemption|create-gift-redemption-order|list-marketplace-catalogue|list-marketplace-product-stores|list-physical-card-catalogue)
+              recipient-gift-media|list-gift-redemption-options|list-gift-redemption-orders|reveal-gift|authorize-gift-redemption|create-gift-redemption-order|list-marketplace-catalogue|list-surprise-product-addons|list-marketplace-product-stores|list-physical-card-catalogue)
                 # These endpoints intentionally authenticate with scoped recipient
                 # gift credentials or return rate-limited public catalogue data.
                 # Their handlers perform their own security checks.
