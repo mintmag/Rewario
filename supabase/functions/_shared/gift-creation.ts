@@ -29,7 +29,7 @@ const MAX_BIGINT = 9_223_372_036_854_775_807n;
 export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
-  senderMessage: string;
+  senderMessage?: string;
   recipientName?: string;
   recipientEmail?: string;
   recipientWhatsappPhone?: string;
@@ -136,10 +136,10 @@ export function parseGiftDraftInput(
     ]);
   }
 
-  const senderMessage = requiredString(value, "sender_message", {
-    minLength: 1,
+  const senderMessageValue = optionalString(value, "sender_message", {
     maxLength: 10000,
   });
+  const senderMessage = senderMessageValue?.trim() || undefined;
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
