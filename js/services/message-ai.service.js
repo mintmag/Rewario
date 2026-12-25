@@ -23,9 +23,6 @@ export async function generateGiftMessage(options = {}) {
     }
   }
   if (payload.mode === "refine" && !payload.draft) throw new TypeError("Add the message you want to refine.");
-  if (payload.mode === "generate" && !payload.occasion && !payload.key_points) {
-    throw new TypeError("Add an occasion or a few notes before generating.");
-  }
   const result = await invokeAuthenticatedFunction("generate-message", payload);
   const messages = Array.isArray(result.messages)
     ? result.messages.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()).slice(0, 3)
