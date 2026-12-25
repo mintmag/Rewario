@@ -580,6 +580,47 @@ GRANT EXECUTE ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSON
   TO service_role;
 
 
+
+CREATE OR REPLACE FUNCTION public.get_surprise_offer_reservable_stock(
+  p_offer_ids UUID[]
+)
+RETURNS TABLE(offer_id UUID, reservable_quantity BIGINT)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
+BEGIN
+  IF p_offer_ids IS NULL
+     OR pg_catalog.cardinality(p_offer_ids) < 1
+     OR pg_catalog.cardinality(p_offer_ids) > 500
+     OR EXISTS (SELECT 1 FROM pg_catalog.unnest(p_offer_ids) AS x(id) WHERE x.id IS NULL) THEN
+    RAISE EXCEPTION 'A valid list of up to 500 supplier offers is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+  SELECT o.id,
+         GREATEST(
+           COALESCE(o.available_quantity, 0) - COALESCE(pg_catalog.sum(r.quantity), 0),
+           0
+         )::BIGINT
+    FROM public.supplier_product_offers AS o
+    LEFT JOIN private.surprise_inventory_reservations AS r
+      ON r.offer_id = o.id
+     AND r.reservation_status = 'held'
+     AND r.expires_at > v_now
+   WHERE o.id = ANY (p_offer_ids)
+   GROUP BY o.id, o.available_quantity;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_surprise_offer_reservable_stock(UUID[])
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_surprise_offer_reservable_stock(UUID[])
+  TO service_role;
+
 CREATE OR REPLACE FUNCTION public.consume_surprise_inventory_reservations(
   p_order_id UUID
 )
