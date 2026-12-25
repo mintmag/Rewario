@@ -54,7 +54,7 @@ const handler = createEdgeHandler(async (request, context) => {
   });
 
   let actorUserId: string | null = null;
-  let eventType: "login_success" | "login_failure";
+  let eventType: "login_success" | "login_failure" | "suspicious_session";
   let severity: "info" | "low" | "high" | "critical";
   let riskScore: number;
   let clientReported = false;
@@ -68,6 +68,38 @@ const handler = createEdgeHandler(async (request, context) => {
     eventType = "login_success";
     severity = "info";
     riskScore = 5;
+    const superAdminRole = await service.from("user_roles")
+      .select("user_id").eq("user_id", user.id)
+      .eq("role_key", "super_admin").eq("scope_type", "global").eq("scope_id", "*")
+      .maybeSingle();
+    if (!superAdminRole.error && superAdminRole.data) {
+      const previousLogins = await service.from("security_events")
+        .select("source_reference,country_code,region_reference,metadata")
+        .eq("actor_user_id", user.id)
+        .in("event_type", ["login_success", "suspicious_session"])
+        .order("occurred_at", { ascending: false })
+        .limit(10);
+      const latest = previousLogins.data?.[0];
+      const currentIp = getRequestIpIdentifier(request).replace(/^ip:/, "");
+      const currentCountry = requestLocation(request).country;
+      if (!previousLogins.error && !latest) {
+        eventType = "suspicious_session";
+        severity = "high";
+        riskScore = 85;
+      } else if (!previousLogins.error && latest) {
+        const previousCountry = typeof latest.country_code === "string" ? latest.country_code.trim() : "";
+        const previousIp = typeof latest.source_reference === "string" ? latest.source_reference : "";
+        if (currentCountry && previousCountry && currentCountry !== previousCountry) {
+          eventType = "suspicious_session";
+          severity = "critical";
+          riskScore = 98;
+        } else if (currentIp && previousIp && currentIp !== previousIp) {
+          eventType = "suspicious_session";
+          severity = "medium";
+          riskScore = 65;
+        }
+      }
+    }
   } else {
     eventType = "login_failure";
     clientReported = true;
