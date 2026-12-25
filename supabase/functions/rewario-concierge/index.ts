@@ -35,8 +35,8 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const now = new Date().toISOString();
   const counts = await Promise.all([
-    service.from("marketplace_products").select("id", { count: "exact", head: true })
-      .eq("product_status", "published").eq("is_marketplace_eligible", true),
+    service.from("marketplace_products").select("id,category:marketplace_categories!inner(id)", { count: "exact", head: true })
+      .eq("product_status", "published").eq("is_marketplace_eligible", true).eq("category.is_active", true),
     service.from("gift_card_designs").select("id", { count: "exact", head: true })
       .contains("supported_contexts", ["physical_surprise"])
       .eq("is_active", true).eq("publication_status", "published")
@@ -65,7 +65,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const inventory: ConciergeInventory = {
     publishedMarketplaceProducts: counts[0].count ?? 0,
     publishedPhysicalCardDesigns: counts[1].count ?? 0,
-    availablePhysicalPrintOptions: counts[2].count ?? 0,
+    availablePhysicalPrintOptions: (counts[1].count ?? 0) > 0 ? (counts[2].count ?? 0) : 0,
     availablePhysicalPackagingOptions: counts[3].count ?? 0,
   };
   const advice = buildConciergeAdvice(input, inventory);
