@@ -30,6 +30,9 @@ export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
   designId: string;
+  giftChoiceMode: "free_choice" | "restricted";
+  restrictedRedemptionType?: "merchant_product" | "partner_service" | "value_service";
+  restrictedRedemptionId?: string;
   senderMessage: string;
   recipientName?: string;
   recipientEmail?: string;
@@ -46,6 +49,9 @@ export interface GiftDraftInput {
 const ALLOWED_KEYS = [
   "amount",
   "design_id",
+  "gift_choice_mode",
+  "restricted_redemption_type",
+  "restricted_redemption_id",
   "sender_message",
   "recipient_name",
   "recipient_email",
@@ -141,6 +147,20 @@ export function parseGiftDraftInput(
     throw new ValidationError("Choose a published Rewario card design.", [
       { path: "design_id", message: "A card design is required." },
     ]);
+  }
+
+  const giftChoiceMode = optionalString(value, "gift_choice_mode", { maxLength: 20 }) ?? "free_choice";
+  if (giftChoiceMode !== "free_choice" && giftChoiceMode !== "restricted") {
+    throw new ValidationError("Choose a valid digital gift choice mode.");
+  }
+  const restrictedRedemptionType = optionalString(value, "restricted_redemption_type", { maxLength: 30 });
+  const restrictedRedemptionId = optionalUuid(value, "restricted_redemption_id");
+  if (giftChoiceMode === "restricted") {
+    if (!restrictedRedemptionType || !["merchant_product","partner_service","value_service"].includes(restrictedRedemptionType) || !restrictedRedemptionId) {
+      throw new ValidationError("Choose a valid restricted merchant, partner or value-service selection.");
+    }
+  } else if (restrictedRedemptionType !== undefined || restrictedRedemptionId !== undefined) {
+    throw new ValidationError("Free-choice gifts cannot contain a restricted redemption selection.");
   }
 
   const senderMessageValue = requiredString(value, "sender_message", {
@@ -248,6 +268,9 @@ export function parseGiftDraftInput(
     amount,
     amountDecimal: moneyToDecimal(amount),
     designId,
+    giftChoiceMode,
+    restrictedRedemptionType: restrictedRedemptionType as GiftDraftInput["restrictedRedemptionType"],
+    restrictedRedemptionId,
     senderMessage,
     recipientName: optionalString(value, "recipient_name", { maxLength: 120 }),
     recipientEmail,
