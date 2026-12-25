@@ -556,7 +556,6 @@ BEGIN
              WHEN o.available_quantity - v_reservation.quantity = 0 THEN 'out_of_stock'
              ELSE o.stock_status
            END,
-           last_stock_update_at = v_now,
            updated_at = v_now
      WHERE o.id = v_reservation.offer_id
        AND o.available_quantity IS NOT NULL
