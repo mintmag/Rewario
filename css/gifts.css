@@ -183,3 +183,17 @@
   white-space:normal;
 }
 .gift-form-card,.gift-form-card form,.form-section{min-width:0;max-width:100%}
+
+.digital-card-design-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:.55rem .8rem;align-items:center;margin:.8rem 0}
+.digital-card-design-toolbar label{font-size:.82rem;font-weight:700;color:#5b2633}
+.digital-card-design-toolbar select,.digital-card-design-toolbar input{width:100%;min-width:0;min-height:42px;border:1px solid #dfd1c1;border-radius:9px;padding:.55rem .7rem;background:#fff}
+.gift-card-designs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.gift-card-design-option{display:grid;gap:.55rem;min-width:0;padding:.55rem;border:1px solid #e8ddcf;border-radius:13px;background:#fff;cursor:pointer;text-align:left}
+.gift-card-design-option[aria-pressed=true]{border:2px solid #8b1734;box-shadow:0 0 0 2px rgba(184,134,53,.18)}
+.gift-card-design-swatch{display:grid;place-items:center;aspect-ratio:5/7;overflow:hidden;border-radius:8px;padding:10%;background:var(--card-canvas,#f7f0e5);position:relative}
+.gift-card-design-swatch:before{content:"";position:absolute;inset:7%;border:1px solid var(--card-accent,#d4af68);border-radius:42% 42% 8px 8px;opacity:.85}
+.gift-card-design-swatch:after{content:"REWARIO";position:absolute;bottom:10%;font:700 .48rem/1 Arial,sans-serif;letter-spacing:.2em;color:var(--card-base,#4b1025)}
+.gift-card-design-swatch span{position:relative;z-index:1;color:var(--card-base,#4b1025);font:500 clamp(.8rem,2vw,1.2rem)/1.15 Georgia,serif;text-align:center}
+.gift-card-design-option strong{font-size:.78rem;line-height:1.3;color:#541326}
+.gift-card-design-option small{font-size:.68rem;color:#75645c}
+@media(max-width:560px){.gift-card-designs{grid-template-columns:repeat(2,minmax(0,1fr))}.digital-card-design-toolbar{grid-template-columns:1fr}}
