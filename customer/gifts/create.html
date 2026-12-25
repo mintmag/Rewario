@@ -8,8 +8,10 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/gifts.css">
+  <link rel="stylesheet" href="/css/concierge.css">
   <link rel="stylesheet" href="/css/media-studio.css">
   <script type="module" src="/js/gift-create.js"></script>
+  <script type="module" src="/js/concierge.js"></script>
   <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
 <body class="dashboard-page">
@@ -28,6 +30,18 @@
             <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Envelope</b></li><li><span>04</span><b>Personal touches</b></li>
           </ol>
         </div>
+        <section class="rewario-concierge" data-rewario-concierge data-concierge-mode="digital_gift" aria-labelledby="gift-concierge-title">
+  <div class="rewario-concierge__heading"><p class="eyebrow">REWARIO CONCIERGE</p><h2 id="gift-concierge-title">Not sure what to give?</h2></div>
+  <p class="rewario-concierge__intro">Get guidance on the value and gifting approach. Rewario Gifts always leaves the redemption choice with the recipient.</p>
+  <div class="rewario-concierge__fields">
+    
+    <div><label for="gift-concierge-priority">What matters most?</label><select id="gift-concierge-priority" data-concierge-priority><option value="not_sure">Help me decide</option><option value="flexibility">Recipient flexibility</option><option value="presentation">Beautiful presentation</option><option value="personalisation">Personal touch</option><option value="convenience">Convenience</option></select></div>
+    <div class="rewario-concierge__wide"><label for="gift-concierge-interests">Recipient interests <span>Optional</span></label><input id="gift-concierge-interests" data-concierge-interests maxlength="300" placeholder="e.g. books, fitness, family, technology"></div>
+  </div>
+  <button class="button button-secondary" type="button" data-concierge-submit>Get my Rewario guidance</button>
+  <p class="rewario-concierge__status" data-concierge-status role="status" aria-live="polite"></p>
+  <div class="rewario-concierge__output" data-concierge-output hidden></div>
+</section>
         <div class="form-section"><h2>Gift details</h2>
           <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
