@@ -29,15 +29,39 @@ export async function signUp({ email, password, displayName, returnTo }) {
   });
 }
 
+async function recordAuthenticationTelemetry(client, eventType, authMethod) {
+  try {
+    await client.functions.invoke("security-auth-event", {
+      body: { event_type: eventType, auth_method: authMethod },
+    });
+  } catch {
+    // Sign-in must never fail because optional security telemetry is unavailable.
+  }
+}
+
 export async function signInWithPassword({ email, password }) {
-  return getSupabaseClient().auth.signInWithPassword({
+  const client = getSupabaseClient();
+  const result = await client.auth.signInWithPassword({
     email: requireText(email, "Email").toLowerCase(),
     password: requireText(password, "Password"),
   });
+  if (result.error) {
+    void recordAuthenticationTelemetry(client, "login_failure", "password");
+  } else if (result.data?.session?.access_token) {
+    void recordAuthenticationTelemetry(client, "login_success", "password");
+  }
+  return result;
 }
 
 export async function signInWithPasskey() {
-  return getSupabaseClient().auth.signInWithPasskey();
+  const client = getSupabaseClient();
+  const result = await client.auth.signInWithPasskey();
+  if (result.error) {
+    void recordAuthenticationTelemetry(client, "login_failure", "passkey");
+  } else {
+    void recordAuthenticationTelemetry(client, "login_success", "passkey");
+  }
+  return result;
 }
 
 export async function registerPasskey() {
