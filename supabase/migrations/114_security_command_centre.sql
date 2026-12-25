@@ -141,7 +141,7 @@ BEGIN
         INTO v_actor_role
       FROM public.user_roles ur
       WHERE ur.user_id = p_actor_user_id
-        AND ur.role_key IN ('super_admin','admin','staff')
+        AND (ur.role_key = 'super_admin' OR ur.role_key LIKE '%admin%' OR ur.role_key LIKE '%staff%')
       ORDER BY CASE WHEN ur.scope_type = 'global' AND ur.scope_id = '*' THEN 0 ELSE 1 END,
         CASE ur.role_key
           WHEN 'super_admin' THEN 1
@@ -153,8 +153,8 @@ BEGIN
 
       v_actor_type := CASE
         WHEN v_actor_role = 'super_admin' THEN 'super_admin'
-        WHEN v_actor_role = 'admin' THEN 'admin'
-        WHEN v_actor_role = 'staff' THEN 'staff'
+        WHEN v_actor_role LIKE '%admin%' THEN 'admin'
+        WHEN v_actor_role LIKE '%staff%' THEN 'staff'
         ELSE 'customer'
       END;
     END IF;
