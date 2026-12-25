@@ -8,6 +8,7 @@
 
 import { createAuditService } from "../_shared/audit-service.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { recordSecuritySignal } from "../_shared/security-telemetry.ts";
 import { activatePaidGiftCredentials } from "../_shared/gift-activation.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
 import {
@@ -110,8 +111,15 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new Error("Unable to locate the Rewario payment for this webhook.");
   }
   if (!paymentResult.data) {
-    // Unknown references are not fulfilment instructions. Acknowledge to
-    // prevent retries for payments that do not belong to Rewario.
+    await recordSecuritySignal(service, request, context.requestId, {
+      eventType: "fraud_signal",
+      severity: "high",
+      riskScore: 90,
+      provider: "paystack",
+      reason: "signed_success_webhook_without_matching_rewario_payment",
+      providerTransactionId: String(providerTransactionId),
+      reference,
+    });
     return response(context.requestId, 200, "Webhook acknowledged; no matching Rewario payment was found.", {
       processed: false,
     });
@@ -217,6 +225,16 @@ const handler = createEdgeHandler(async (request, context) => {
       }, verified);
     } catch {
       await markEventFailed(service, eventId, claimToken);
+      await recordSecuritySignal(service, request, context.requestId, {
+        eventType: "fraud_signal",
+        severity: "high",
+        riskScore: 92,
+        provider: "paystack",
+        reason: "webhook_amount_currency_reference_or_customer_mismatch",
+        providerTransactionId: String(providerTransactionId),
+        reference,
+        affectedUserId: payment.user_id,
+      });
       return response(context.requestId, 200, "Webhook details did not match the server-verified payment. No gift value was issued.", {
         processed: false,
       });
@@ -224,6 +242,16 @@ const handler = createEdgeHandler(async (request, context) => {
 
     if (verified.id !== providerTransactionId) {
       await markEventFailed(service, eventId, claimToken);
+      await recordSecuritySignal(service, request, context.requestId, {
+        eventType: "fraud_signal",
+        severity: "critical",
+        riskScore: 98,
+        provider: "paystack",
+        reason: "provider_transaction_id_mismatch",
+        providerTransactionId: String(providerTransactionId),
+        reference,
+        affectedUserId: payment.user_id,
+      });
       return response(context.requestId, 200, "Webhook details did not match the server-verified payment. No gift value was issued.", {
         processed: false,
       });
