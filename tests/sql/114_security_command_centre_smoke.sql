@@ -102,5 +102,12 @@ BEGIN
   )) THEN
     RAISE EXCEPTION 'Security telemetry metadata must pass the audit-safe payload validator';
   END IF;
+  IF has_column_privilege('authenticated','public.corporate_gifting_campaigns','campaign_settings','SELECT') THEN
+    RAISE EXCEPTION 'Corporate members must not directly read private campaign branding snapshots';
+  END IF;
+  IF NOT has_column_privilege('authenticated','public.corporate_gifting_campaigns','campaign_name','SELECT')
+     OR NOT has_table_privilege('service_role','public.corporate_gifting_campaigns','SELECT') THEN
+    RAISE EXCEPTION 'Safe corporate campaign read access must remain available';
+  END IF;
 END;
 $$;
