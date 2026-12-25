@@ -16,7 +16,6 @@ export function bindRewarioConcierge(panel) {
   const button = panel.querySelector("[data-concierge-submit]");
   const status = panel.querySelector("[data-concierge-status]");
   const output = panel.querySelector("[data-concierge-output]");
-  const interests = panel.querySelector("[data-concierge-interests]");
   const priority = panel.querySelector("[data-concierge-priority]");
   const budget = panel.querySelector("[data-concierge-budget]");
 
@@ -76,7 +75,6 @@ export function bindRewarioConcierge(panel) {
         mode,
         occasion: occasionNode?.value || "",
         relationship: relationshipNode?.value || "",
-        recipient_interests: (interests?.value || "").split(/[,;\n]/).map(value => value.trim()).filter(Boolean),
         budget_naira: amount,
         state: stateNode?.value || "",
         city: cityNode?.value || "",
