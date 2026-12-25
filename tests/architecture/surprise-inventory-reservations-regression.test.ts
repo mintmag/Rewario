@@ -1,0 +1,89 @@
+const migrationPath = new URL("../../supabase/migrations/111_atomic_surprise_product_inventory_reservations.sql", import.meta.url);
+
+Deno.test("Surprises inventory reservations remain private and server-controlled", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  if (!sql.includes("CREATE TABLE IF NOT EXISTS private.surprise_inventory_reservations")) {
+    throw new Error("Private inventory reservation table is missing.");
+  }
+  for (const role of ["PUBLIC", "anon", "authenticated", "service_role"]) {
+    if (!sql.includes(`FROM ${role}`)) throw new Error(`Missing explicit privilege revocation for ${role}.`);
+  }
+  if (!sql.includes("TO service_role;")) throw new Error("Service-role-only grants are missing.");
+  if (!sql.includes("SET search_path = ''")) throw new Error("SECURITY DEFINER search_path is not pinned.");
+  if (!sql.includes("REVOKE ALL ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)")) {
+    throw new Error("Reservation RPC does not revoke default public execution.");
+  }
+  if (!sql.includes("GRANT EXECUTE ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)\n  TO service_role")) {
+    throw new Error("Reservation RPC is not restricted to service_role.");
+  }
+});
+
+Deno.test("Surprises reservation revalidates ownership, order state, supplier, stock, price and delivery", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  const required = [
+    "o.sender_user_id = p_sender_user_id",
+    "o.order_status <> 'draft'",
+    "o.payment_status <> 'unpaid'",
+    "o.total_amount_minor <> 0",
+    "FOR UPDATE;",
+    "s.verification_status = 'verified'",
+    "s.supplier_status = 'active'",
+    "s.agreement_status = 'signed'",
+    "o.offer_status <> 'approved'",
+    "o.recommended_retail_price_minor",
+    "o.last_stock_update_at < v_now - INTERVAL '24 hours'",
+    "a.offer_id IS NULL OR a.offer_id = v_offer.id",
+    "a.delivery_supported = TRUE",
+    "v_reserved_quantity + v_quantity > v_offer.available_quantity",
+  ];
+  for (const fragment of required) {
+    if (!sql.includes(fragment)) throw new Error(`Missing reservation safeguard: ${fragment}`);
+  }
+});
+
+Deno.test("Surprises reservation accepts offer IDs and quantities, never client prices or supplier IDs", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.reserve_surprise_product_items(");
+  const end = sql.indexOf("$function$;", start);
+  const body = sql.slice(start, end);
+  for (const key of ["'offer_id'", "'quantity'"]) {
+    if (!body.includes(key)) throw new Error(`Expected minimal product input key ${key}.`);
+  }
+  for (const forbidden of ["'unit_price_minor'", "'line_total_minor'", "'supplier_id'", "'supplier_price_minor'"]) {
+    if (body.includes(forbidden)) throw new Error(`Client-controlled or private input key found: ${forbidden}`);
+  }
+  if (!body.includes("v_offer.recommended_retail_price_minor")) {
+    throw new Error("Retail price is not loaded from the approved supplier offer.");
+  }
+  if (!body.includes("supplier_name_snapshot")) {
+    throw new Error("Private fulfilment snapshot is missing.");
+  }
+  const returned = body.slice(body.lastIndexOf("RETURN pg_catalog.jsonb_build_object"));
+  for (const privateKey of ["supplier_id", "supplier_name", "offer_id", "supplier_price"]) {
+    if (returned.includes(privateKey)) throw new Error(`Private supplier data exposed in reservation response: ${privateKey}`);
+  }
+});
+
+Deno.test("Surprises reservations are bounded, idempotent, expiring and cannot authorize payment", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  const required = [
+    "p_hold_seconds < 60 OR p_hold_seconds > 1800",
+    "UNIQUE (order_id, offer_id)",
+    "UNIQUE (order_item_id)",
+    "v_existing IS DISTINCT FROM v_requested",
+    "reservation_status = 'held'",
+    "reservation_status = 'expired'",
+    "release_reason = 'hold_expired'",
+    "pricing_status', 'quote_required'",
+    "Trusted full-order pricing must be completed before payment.",
+  ];
+  for (const fragment of required) {
+    if (!sql.includes(fragment)) throw new Error(`Missing reservation lifecycle safeguard: ${fragment}`);
+  }
+  if (!sql.includes("CREATE OR REPLACE FUNCTION public.expire_surprise_inventory_reservations")) {
+    throw new Error("Expired reservation cleanup function is missing.");
+  }
+  if (!sql.includes("CREATE OR REPLACE FUNCTION public.release_surprise_inventory_reservations")) {
+    throw new Error("Explicit reservation release function is missing.");
+  }
+});
