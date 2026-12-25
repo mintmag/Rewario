@@ -13,9 +13,12 @@ on:
       - "supabase/migrations/107_atomic_rewards_redemption_reservations.sql"
       - "supabase/migrations/108_rewards_fulfilment_lifecycle.sql"
       - "tests/sql/105_rewards_points_never_expire_smoke.sql"
+      - "tests/sql/109_promotion_redemption_policy_smoke.sql"
       - "tests/sql/106_rewards_catalogue_private_client_access_smoke.sql"
       - "tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql"
       - "tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql"
+      - "supabase/migrations/109_consolidate_promotion_redemption_select_policy.sql"
+      - "tests/sql/109_promotion_redemption_policy_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
@@ -197,6 +200,9 @@ jobs:
 
       - name: Verify Stage 9.5.242 Rewards fulfilment lifecycle and recovery controls
         run: supabase db query --file tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql --output json
+
+      - name: Verify consolidated promotion redemption customer access policy
+        run: supabase db query --file tests/sql/109_promotion_redemption_policy_smoke.sql --output json
 
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
