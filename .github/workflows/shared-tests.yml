@@ -405,6 +405,9 @@ jobs:
       - name: Type-check physical-card pre-print eligibility gate
         run: deno check supabase/functions/run-physical-card-preprint-gate/index.ts
 
+      - name: Type-check Rewario Concierge endpoint
+        run: deno check supabase/functions/rewario-concierge/index.ts
+
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts
 
