@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#4b0a1c"><title>Supplier Portal | Rewario</title>
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/supplier-portal/supplier-portal.css"></head><body>
+<header class="supplier-header"><a class="supplier-brand" href="/">REWARIO<span>®</span></a><div><span>SUPPLIER PORTAL</span><button id="supplier-signout" type="button" hidden>Sign out</button></div></header>
+<main class="supplier-main"><p class="supplier-eyebrow">PRIVATE PROCUREMENT NETWORK</p><h1>Supplier workspace</h1><p class="supplier-lead">Manage your authorised supplier account and team access. Rewario retains control of verification, agreements, product approval and activation.</p>
+<section id="supplier-auth" class="supplier-panel" hidden><h2>Sign in to continue</h2><p>Supplier access requires a verified Rewario account and a valid invitation.</p><a href="/auth/login.html">Open secure sign in</a></section>
+<p id="supplier-status" class="supplier-status" role="status" aria-live="polite">Checking secure account access…</p>
+<section id="supplier-workspace" hidden><section class="supplier-panel supplier-account"><div><p class="supplier-eyebrow">YOUR SUPPLIER ACCOUNT</p><h2 id="supplier-name">—</h2><p id="supplier-reference"></p></div><label>Supplier account<select id="supplier-select"></select></label><p id="supplier-role" class="supplier-role"></p></section>
+<div class="supplier-grid"><article class="supplier-panel"><span>Account status</span><strong id="supplier-state">—</strong></article><article class="supplier-panel"><span>Verification</span><strong id="supplier-verification">—</strong></article><article class="supplier-panel"><span>Agreement</span><strong id="supplier-agreement">—</strong></article></div>
+<section id="supplier-team" class="supplier-panel" hidden><div class="supplier-heading"><div><p class="supplier-eyebrow">SUPPLIER ACCOUNT ACCESS</p><h2>Team members & invitations</h2></div><button id="team-refresh" type="button">Refresh</button></div>
+<form id="supplier-invite-form"><label>Team member email<input id="invite-email" type="email" maxlength="254" required></label><label>Access role<select id="invite-role"><option value="manager">Manager</option><option value="catalogue_manager">Catalogue manager</option><option value="inventory_manager">Inventory manager</option><option value="staff">Staff</option></select></label>
+<fieldset><legend>Additional permissions</legend><label class="check"><input id="invite-products" type="checkbox"> Manage product submissions</label><label class="check"><input id="invite-inventory" type="checkbox"> Manage inventory submissions</label><label class="check"><input id="invite-prices" type="checkbox"> Manage price submissions</label><label class="check"><input id="invite-staff" type="checkbox"> Manage team invitations</label></fieldset>
+<button type="submit">Create invitation</button><p id="invite-status" role="status" aria-live="polite"></p></form>
+<div id="invite-token-panel" class="supplier-token" hidden><strong>One-time invitation token</strong><p>Copy and send this token privately. It is shown only once.</p><input id="invite-token" readonly><button id="invite-copy" type="button">Copy token</button><button id="invite-token-close" type="button">Close</button></div>
+<h3>Current members</h3><div id="supplier-members" class="supplier-list"></div><h3>Invitations</h3><div id="supplier-invitations" class="supplier-list"></div></section>
+<section class="supplier-panel supplier-offers-panel" aria-labelledby="supplier-offers-title">
+<div class="supplier-heading"><div><p class="supplier-eyebrow">PRODUCTS & COMMERCIAL OFFERS</p><h2 id="supplier-offers-title">Your product offers</h2></div><span class="supplier-coming-soon">Opening soon</span></div>
+<p>When product offers are open, you will be able to present products, confirm supply prices and availability, and respond to Rewario's purchasing enquiries here.</p>
+<div class="supplier-offer-preview">
+<div><strong>Offer an existing Rewario Marketplace product</strong><p>Provide your product reference, variant, supply price, minimum order quantity, stock position and expected supply time.</p></div>
+<div><strong>Suggest a new product</strong><p>Share a product for Rewario to review for possible inclusion in the Marketplace.</p></div>
+</div>
+<div class="supplier-offer-notice" role="status">Product offers and new product suggestions are not open for this account yet. Rewario will let you know when submissions are available.</div>
+<fieldset class="supplier-offer-fields" disabled aria-label="Product offer details">
+<legend>Offer details</legend>
+<label>Product or product reference<input type="text" placeholder="Product name or Rewario reference"></label>
+<label>Variant or model<input type="text" placeholder="Size, colour, model or variant"></label>
+<label>Supplier SKU <span>(optional)</span><input type="text" placeholder="Your internal product code"></label>
+<label>Supply price (NGN)<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+<label>Minimum order quantity<input type="number" min="1" step="1" value="1"></label>
+<label>Stock position<select><option value="">Choose stock position</option><option>In stock</option><option>Low stock</option><option>Out of stock</option><option>Pre-order</option><option>Made to order</option><option>Not yet confirmed</option></select></label>
+<label>Available quantity <span>(optional)</span><input type="number" min="0" step="1" placeholder="Quantity"></label>
+<label>Expected supply time (days)<input type="number" min="0" step="1" placeholder="Number of days"></label>
+<label>Offer valid until <span>(optional)</span><input type="date"></label>
+<label class="supplier-offer-wide">Supply notes <span>(optional)</span><textarea rows="3" maxlength="1000" placeholder="Packaging, warranty, delivery to Rewario and other supply details"></textarea></label>
+<button type="button" disabled>Submit product offer</button>
+</fieldset>
+</section>
+<section class="supplier-panel supplier-purchase-orders" aria-labelledby="supplier-orders-title">
+<div class="supplier-heading"><div><p class="supplier-eyebrow">PURCHASE ORDERS FROM REWARIO</p><h2 id="supplier-orders-title">Your purchase orders</h2></div><button id="supplier-orders-refresh" type="button">Refresh orders</button></div>
+<p>Review orders issued to your supplier account, including quantities, agreed unit prices and delivery expectations. Only orders addressed to this supplier account are shown.</p>
+<p id="supplier-orders-status" class="supplier-orders-status" role="status" aria-live="polite">Purchase orders will load when your supplier account is verified and active.</p>
+<div id="supplier-orders-list" class="supplier-orders-list"></div>
+<p class="supplier-footnote">This view is for reference. Confirmations, dispatch updates, goods receiving and any changes to an order must follow the approved Rewario procurement process.</p>
+</section></section></main>
+<footer class="supplier-footer">Rewario Supplier Portal · Tenant-scoped access</footer><script type="module" src="/supplier-portal/supplier-portal.js"></script></body></html>

@@ -14,7 +14,10 @@
     try {
       const user = await getVerifiedUser();
       if (!user) throw new Error("Your sign-in link could not be confirmed. Please sign in again.");
-      globalThis.location.replace("/customer/dashboard.html");
+      const requested = new URLSearchParams(globalThis.location.search).get("returnTo");
+      const destination = requested === "/merchant/" || requested === "/supplier/"
+        ? requested : "/customer/dashboard.html";
+      globalThis.location.replace(destination);
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : "Your link could not be confirmed.";
       document.querySelector("[data-callback-link]").hidden = false;

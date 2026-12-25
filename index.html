@@ -6,6 +6,11 @@
   <meta name="theme-color" content="#720D25">
   <meta name="description" content="Rewario makes digital gifting and thoughtful physical surprises more personal. Send value, let recipients choose, and make every moment count.">
   <title>Rewario — Make Every Gift Personal</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Rewario">
+  <meta property="og:title" content="Rewario — Make Every Gift Personal">
+  <meta property="og:description" content="Rewario makes digital gifting and thoughtful physical surprises more personal. Send value, let recipients choose, and make every moment count.">
+  <meta name="twitter:card" content="summary">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
   <!-- Load independent stylesheets directly so the browser can fetch them in parallel. -->
@@ -17,7 +22,8 @@
   <link rel="stylesheet" href="/css/cards.css">
   <link rel="stylesheet" href="/css/responsive.css">
   <link rel="stylesheet" href="/css/accessibility.css">
-  <link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/css/premium-experience.css?v=20261224-compact-gift-splash-3">
+  <link rel="stylesheet" href="/css/rewario-network.css">
 </head>
 <body>
   <header class="site-header">
@@ -49,9 +55,19 @@
           </div>
           <p class="hero-note">An elevated gifting experience. Thoughtfully given. Freely chosen.</p>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="gift-orbit"><div class="gift-envelope"><div class="envelope-seal"><img src="/assets/images/brand/envelope-seal.svg" alt=""></div></div></div>
-        </div>
+        <div class="hero-art hero-art--reveal" aria-hidden="true">
+          <div class="landing-gift-orbit">
+            <span class="gift-spark gift-spark--one">✦</span>
+            <span class="gift-spark gift-spark--two">✧</span>
+            <span class="gift-spark gift-spark--three">✦</span>
+            <span class="gift-spark gift-spark--four">✧</span>
+            <span class="gift-spark gift-spark--five">✦</span>
+            <span class="gift-spark gift-spark--six">✧</span>
+            <img class="landing-envelope-art" src="/assets/images/brand/landing-envelope-art.svg" alt="" width="1152" height="864" fetchpriority="high">
+            <img class="landing-envelope-seal" src="/assets/images/brand/envelope-seal.svg" alt="" width="500" height="500" loading="eager">
+          </div>
+          <p class="landing-reveal-caption">A little anticipation. A beautiful gift.</p>
+        </div>  </div>
       </div>
     </section>
     <section class="section" id="gifting">
@@ -93,15 +109,17 @@
     <section class="section" id="concierge">
       <div class="container">
         <div class="concierge">
-          <div><p class="eyebrow">THE REWARIO CONCIERGE</p><h2>Make the moment unforgettable.</h2><p>Gift Concierge is planned as an optional guide to help you think through a meaningful gift. The choice always stays with you and the recipient.</p></div>
+          <div><p class="eyebrow">THE REWARIO CONCIERGE</p><h2>Make the moment unforgettable.</h2><p>Not sure what to send? Explore Rewario's gifting experiences and find a thoughtful way to make someone's day.</p></div>
           <a class="button button-light" href="/auth/signup.html">Join Rewario</a>
         </div>
       </div>
     </section>
   </main>
   <footer class="site-footer">
+    <div class="container footer-network" data-rewario-network hidden aria-label="The Rewario Network"></div>
     <div class="container footer-inner"><span>© <span id="year">2026</span> Rewario. All rights reserved.</span><span>Thoughtfully given. Freely chosen.</span></div>
   </footer>
+  <script type="module" src="/js/rewario-network.js"></script>
   <script type="module" src="/js/pwa.js"></script>
 </body>
 </html>

@@ -40,6 +40,20 @@ const DEFAULT_ALLOWED_HEADERS = [
   "x-client-info",
   "x-request-id",
   "idempotency-key",
+  "x-rewario-action",
+  "x-verification-case-id",
+  "x-evidence-type",
+  "x-file-name",
+  "x-merchant-id",
+  "x-agreement-id",
+  "x-agreement-version",
+  "x-template-reference",
+  "x-agreement-expires-at",
+  "x-signer-name",
+  "x-signer-title",
+  "x-signer-email",
+  "x-signed-on",
+  "x-signer-authority-confirmed",
 ];
 
 const DEFAULT_EXPOSED_HEADERS = [

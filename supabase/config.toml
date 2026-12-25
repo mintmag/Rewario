@@ -91,3 +91,305 @@ verify_jwt = false
 # Privileged physical-card catalogue administration requires an authenticated user JWT.
 [functions.admin-physical-card-catalogue]
 verify_jwt = true
+
+# Optional AI-assisted message composition is authenticated. The feature
+# remains unavailable until a server-side provider endpoint, key and model
+# are configured; no AI credential belongs in browser configuration.
+[functions.generate-message]
+verify_jwt = true
+
+# Authenticated sender access to published digital envelope designs.
+# The endpoint signs only active assets from published digital-gift designs.
+[functions.list-digital-envelope-catalogue]
+verify_jwt = true
+
+# Authenticated customer support case creation and history.
+# The Edge Function verifies the JWT and scopes every customer query to it.
+[functions.support-tickets]
+verify_jwt = true
+
+# Authenticated customer replies to support cases.
+[functions.support-ticket-messages]
+verify_jwt = true
+
+# Staff-only support queue. JWT is verified, then Rewario roles, permissions
+# and active team assignments are checked server-side for every request.
+[functions.admin-support-queue]
+verify_jwt = true
+
+# Customer-safe public marketplace catalogue. Only published customer fields are exposed.
+[functions.list-marketplace-catalogue]
+verify_jwt = false
+
+# Marketplace administration requires an authenticated user and manage_marketplace permission.
+[functions.admin-marketplace-catalogue]
+verify_jwt = true
+
+
+# Customer-safe product-level merchant store discovery. The function returns
+# only verified retail partner names, public store addresses and published
+# retail listings; procurement/supplier records remain private.
+[functions.list-marketplace-product-stores]
+verify_jwt = false
+
+# Restricted merchant governance register; authenticated JWT and server permission required.
+[functions.admin-merchant-governance]
+verify_jwt = true
+
+# Authenticated merchant onboarding creation. The Edge Function verifies
+# manage_marketplace and the database transaction records an immutable audit event.
+[functions.admin-merchant-onboarding]
+verify_jwt = true
+
+ 
+# Authenticated merchant verification evidence upload, retrieval and review.
+# All files are uploaded through the server to a private Storage bucket;
+# direct anon/authenticated Storage access is intentionally not granted.
+[functions.admin-merchant-verification-evidence]
+verify_jwt = true
+
+
+# Independent maker-checker merchant verification decision workflow.
+[functions.admin-merchant-verification-decisions]
+verify_jwt = true
+
+
+# Private merchant agreement issuance, signature verification and activation gates.
+[functions.admin-merchant-agreements]
+verify_jwt = true
+
+# Authenticated merchant store registration, retail listing and approval workspace.
+[functions.admin-merchant-store-listings]
+verify_jwt = true
+
+# Authenticated Rewario staff and merchant-owner invitation management.
+[functions.admin-merchant-memberships]
+verify_jwt = true
+
+# Tenant-scoped merchant partner portal and invitation acceptance.
+[functions.merchant-portal-access]
+verify_jwt = true
+
+# Tenant-authorised merchant store and retail listing submissions.
+[functions.merchant-portal-submissions]
+verify_jwt = true
+
+# Private supplier governance register and pending supplier onboarding.
+[functions.admin-supplier-governance]
+verify_jwt = true
+
+[functions.admin-supplier-onboarding]
+verify_jwt = true
+
+# Authenticated supplier evidence upload, retrieval and independent review.
+# Files are validated server-side and stored only in a private Storage bucket.
+[functions.admin-supplier-verification-evidence]
+verify_jwt = true
+
+# Independent maker-checker supplier verification decisions.
+[functions.admin-supplier-verification-decisions]
+verify_jwt = true
+
+# Private supplier agreement issuance, signature verification and activation gates.
+[functions.admin-supplier-agreements]
+verify_jwt = true
+
+# Rewario supplier team invitation management and tenant-scoped portal access.
+[functions.admin-supplier-memberships]
+verify_jwt = true
+
+[functions.supplier-portal-access]
+verify_jwt = true
+
+# Supplier members can view purchase orders issued to their own verified supplier account.
+[functions.supplier-procurement-orders]
+verify_jwt = true
+
+# Authenticated gift-media upload sessions. Private object storage holds
+# audio/video binaries; PostgreSQL stores metadata and attachment references only.
+[functions.upload-gift-media]
+verify_jwt = true
+
+# Authenticated sender portrait uploads are JWT-protected and bound to owned draft gifts/orders.
+[functions.upload-recipient-portrait]
+verify_jwt = true
+
+# Internal portrait sanitisation worker authenticates with a dedicated secret.
+# It never serves images; moderation and signed access remain separate gates.
+[functions.process-recipient-portrait]
+verify_jwt = false
+
+# Account-free recipient playback uses the short-lived reveal session
+# issued after the sender-shared reveal PIN has been verified.
+[functions.recipient-gift-media]
+verify_jwt = false
+
+# Internal cleanup of expired, incomplete gift-media uploads. The worker requires
+# MEDIA_CLEANUP_SECRET and is intentionally not scheduled by this configuration.
+[functions.cleanup-expired-gift-media]
+verify_jwt = false
+
+# Recipient playback for physical and corporate gift media requires a short-lived
+# recipient grant created only after the relevant recipient verification flow.
+[functions.recipient-service-media]
+verify_jwt = false
+
+# Recipient service-media OTP endpoints authenticate through a one-time code
+# sent to the recipient contact already recorded on the gift.
+[functions.request-service-media-access]
+verify_jwt = false
+
+[functions.verify-service-media-access]
+verify_jwt = false
+
+# Public, rate-limited lookup of explicitly published regional support contacts.
+[functions.regional-support]
+verify_jwt = false
+
+# Authenticated corporate campaign draft creation with account RBAC and audit trail.
+[functions.corporate-campaigns]
+verify_jwt = true
+
+# Permission-protected read-only pricing governance workspace.
+[functions.admin-pricing]
+verify_jwt = true
+
+# Authenticated pricing proposal submission and independent approval queue.
+[functions.admin-pricing-changes]
+verify_jwt = true
+
+[functions.admin-pricing-decisions]
+verify_jwt = true
+
+# Permission-protected regional support administration workspace.
+[functions.admin-regional-settings]
+verify_jwt = true
+
+# Authenticated server-calculated physical card price preview.
+[functions.calculate-order-price]
+verify_jwt = true
+
+# Authenticated delivery operations monitoring; the endpoint enforces manage_delivery.
+[functions.admin-delivery-operations]
+verify_jwt = true
+
+
+# VTU purchase reconciliation is read-only and restricted to the global super-admin role.
+[functions.admin-vtu-reconciliation]
+verify_jwt = true
+
+# Supplier owner/manager acknowledgement of their own purchase orders.
+[functions.supplier-procurement-acknowledge]
+verify_jwt = true
+
+# Staff-only audited support replies, private notes and case status/priority controls.
+[functions.admin-support-actions]
+verify_jwt = true
+
+# Authenticated, audited support team assignment and reassignment.
+[functions.admin-support-assignment]
+verify_jwt = true
+
+# Staff-authorised escalation through active regional support rules.
+[functions.admin-support-escalation]
+verify_jwt = true
+
+# Super-admin-only audited support SLA policy management.
+[functions.admin-support-sla]
+verify_jwt = true
+
+# Signed internal scheduler receiver. JWT verification is disabled because the
+# endpoint verifies a timestamped HMAC signature over the exact raw request body.
+# SUPPORT_SLA_SCHEDULER_SECRET is configured only as an Edge Function secret.
+[functions.support-sla-scheduler]
+verify_jwt = false
+
+# Global Super Admin-only aggregate support SLA reporting.
+[functions.admin-support-sla-report]
+verify_jwt = true
+
+# These legacy or future workflow entry points are deliberately fail-closed.
+# They remain JWT-protected by default; no anonymous callback is accepted.
+[functions.admin-actions]
+verify_jwt = true
+
+[functions.gift-circle]
+verify_jwt = true
+
+[functions.gift-this]
+verify_jwt = true
+
+[functions.partner-webhooks]
+verify_jwt = true
+
+[functions.process-delivery]
+verify_jwt = true
+
+[functions.process-notification-response]
+verify_jwt = true
+
+[functions.send-voice-call]
+verify_jwt = true
+
+[functions.corporate-workspace]
+verify_jwt = true
+
+[functions.admin-staff-directory]
+verify_jwt = true
+
+[functions.admin-partner-services-directory]
+verify_jwt = true
+
+[functions.admin-partner-service-availability]
+verify_jwt = true
+
+# Independent staff moderation of recipient portraits; JWT and Rewario permission checks are required.
+[functions.admin-recipient-portrait-moderation]
+verify_jwt = true
+
+
+# Only the trusted card-rendering worker may request short-lived access to
+# independently approved recipient portraits. The endpoint verifies its own
+# high-entropy service secret; it is not a customer/browser image endpoint.
+[functions.issue-recipient-portrait-render-access]
+verify_jwt = false
+
+# Permission-protected payment gateway registry and primary-route administration.
+[functions.admin-payment-providers]
+verify_jwt = true
+
+# Private trusted print-converter callback. JWT verification is disabled only
+# because the service authenticates with REWARIO_PRODUCTION_EXPORT_SECRET.
+# The callback accepts no browser/user session and never dispatches printing.
+[functions.register-physical-card-production-artifact]
+verify_jwt = false
+
+# Staff-only metadata inspection for private physical-card production artifacts.
+[functions.inspect-physical-card-production-artifact]
+verify_jwt = true
+
+# Staff-only byte-level verification of private production PDFs; mismatches are quarantined.
+[functions.verify-physical-card-production-artifact-integrity]
+verify_jwt = true
+
+# Staff-only final pre-print eligibility check; a pass never authorises printer dispatch.
+[functions.run-physical-card-preprint-gate]
+verify_jwt = true
+
+# Customer wallet reads are authenticated and read-only; top-ups remain disabled.
+[functions.customer-wallet-overview]
+verify_jwt = true
+
+[functions.customer-wallet-transactions]
+verify_jwt = true
+
+# Customer Rewario Rewards balance and activity reads require verified user JWTs.
+[functions.customer-rewards-overview]
+verify_jwt = true
+
+[functions.customer-rewards-activity]
+verify_jwt = true
+
+# Authenticated, read-only Rewards catalogue and eligibility preview.
+[functions.customer-rewards-catalogue]
+verify_jwt = true

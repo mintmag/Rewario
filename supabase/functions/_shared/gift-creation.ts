@@ -18,6 +18,7 @@ import {
   optionalEmail,
   optionalPhoneNumber,
   optionalString,
+  optionalUuid,
   requiredString,
   type JsonObject,
   ValidationError,
@@ -39,6 +40,7 @@ export interface GiftDraftInput {
   companyName?: string;
   companyLogoUrl?: string;
   scheduledDeliveryAt?: string;
+  envelopeDesignId?: string;
 }
 
 const ALLOWED_KEYS = [
@@ -54,6 +56,7 @@ const ALLOWED_KEYS = [
   "company_name",
   "company_logo_url",
   "scheduled_delivery_at",
+  "envelope_design_id",
 ] as const;
 
 function optionalHttpsUrl(
@@ -232,6 +235,7 @@ export function parseGiftDraftInput(
     companyName,
     companyLogoUrl,
     scheduledDeliveryAt,
+    envelopeDesignId: optionalUuid(value, "envelope_design_id"),
   };
 }
 

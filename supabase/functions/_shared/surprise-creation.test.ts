@@ -67,3 +67,12 @@ Deno.test("does not accept a client-selected order status, price or sender ident
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, total_amount_minor: 1 }), "unsupported properties");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, sender_user_id: "attacker" }), "unsupported properties");
 });
+
+Deno.test("accepts only a valid optional physical print-option UUID", () => {
+  const result = parseSurpriseCardOrderInput({
+    ...valid,
+    print_option_id: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  assert(result.printOptionId === "123e4567-e89b-42d3-a456-426614174000", "Print option ID should be retained.");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, print_option_id: "not-a-uuid" }), "Invalid identifier");
+});

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Track a Rewario Surprise | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/delivery-tracking.css">
+  <script type="module" src="/customer/surprises/tracking.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <div class="container dashboard-header-inner">
+      <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+      <nav class="tracking-nav" aria-label="Customer navigation">
+        <a class="button button-secondary" href="/customer/dashboard.html">Dashboard</a>
+        <a class="button button-secondary" href="/customer/surprises/">Send a Surprise</a>
+        <button class="button button-secondary" id="sign-out" type="button">Sign out</button>
+      </nav>
+    </div>
+  </header>
+  <main class="container tracking-main">
+    <section class="tracking-intro">
+      <p class="eyebrow">REWARIO SURPRISES</p>
+      <h1>Follow every thoughtful delivery.</h1>
+      <p>See the latest progress of your physical card orders and delivery updates in one place.</p>
+    </section>
+    <div id="tracking-status" class="tracking-feedback" role="status" aria-live="polite" hidden></div>
+    <section class="tracking-panel" aria-labelledby="tracking-select-title">
+      <label id="tracking-select-title" for="tracking-order">Choose an order</label>
+      <div class="tracking-select-row">
+        <select id="tracking-order"><option value="">Loading your orders…</option></select>
+        <button class="button button-secondary" id="tracking-refresh" type="button">Refresh</button>
+      </div>
+    </section>
+    <section id="tracking-result" class="tracking-result" aria-live="polite">
+      <p class="tracking-empty">Your delivery updates will appear here.</p>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

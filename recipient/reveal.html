@@ -9,12 +9,12 @@
   <title>Reveal Your Rewario Gift</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/gift-reveal.css">
+  <link rel="stylesheet" href="/css/gift-reveal.css?v=20261224-message-clarity-223">
   <script type="module" src="/js/gift-reveal.js"></script>
   <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
 <body class="reveal-page">
-  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><a class="button button-secondary" href="/">Home</a></div></header>
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><nav aria-label="Recipient help"><a class="button button-secondary" href="/customer/support/help.html">Gift help</a><a class="button button-secondary" href="/">Home</a></nav></div></header>
   <main class="container reveal-main">
     <section class="reveal-intro">
       <p class="eyebrow">A GIFT IS WAITING FOR YOU</p>
@@ -23,6 +23,7 @@
     </section>
     <p id="gift-reveal-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
     <section id="gift-reveal-form-panel" class="reveal-card">
+      <img class="reveal-envelope-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="A sealed Rewario signature envelope in burgundy and champagne gold, bearing the integrated ribbon-R seal" width="1000" height="680">
       <form id="gift-reveal-form">
         <label for="gift_reference">Gift reference</label>
         <input id="gift_reference" name="gift_reference" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="RW…" required>
@@ -35,15 +36,40 @@
     <section id="gift-revealed-panel" class="reveal-card revealed-card" hidden>
       <p class="eyebrow">YOUR GIFT HAS BEEN REVEALED</p>
       <p id="revealed-recipient" class="revealed-recipient"></p>
-      <p class="revealed-sender-label">A message from</p>
-      <h2 id="revealed-sender"></h2>
-      <blockquote id="revealed-message" class="revealed-message"></blockquote>
-      <div class="revealed-values">
-        <div><span>Gift value</span><strong id="revealed-value"></strong></div>
-        <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+      <div id="envelope-opening-stage" class="envelope-opening-stage" role="img" aria-label="Your sealed Rewario envelope is opening">
+        <div class="animated-envelope">
+          <div class="animated-envelope__back"></div>
+                  <article id="portrait-gift-card" class="portrait-gift-card">
+          <img class="portrait-gift-card__artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="600" height="840">
+          <div class="portrait-gift-card__content">
+            <p class="portrait-gift-card__kicker">A THOUGHT FOR YOU</p>
+            <p class="revealed-sender-label">A message from</p>
+            <h2 id="revealed-sender"></h2>
+            <blockquote id="revealed-message" class="revealed-message"></blockquote>
+            <div class="revealed-values">
+              <div><span>Gift value</span><strong id="revealed-value"></strong></div>
+              <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+            </div>
+            <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
+            <p id="revealed-state" class="revealed-state"></p>
+          </div>
+        </article>
+          <div class="animated-envelope__pocket"></div>
+          <div class="animated-envelope__flap"></div>
+          <div class="animated-envelope__seal"><img src="/assets/images/brand/envelope-seal.svg" alt="" width="100" height="100"></div>
+          <img class="animated-envelope__decoration" alt="" hidden>
+        </div>
+        <p class="envelope-opening-caption">Your card is being lifted from its envelope</p>
       </div>
-      <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
-      <p id="revealed-state" class="revealed-state"></p>
+      <div class="portrait-card-scene" aria-label="Your Rewario portrait greeting card" aria-hidden="true"></div>
+      <section id="revealed-media-messages" class="revealed-media-messages" hidden aria-labelledby="revealed-media-title">
+        <div class="revealed-media-heading">
+          <div><p class="eyebrow">A MESSAGE JUST FOR YOU</p><h2 id="revealed-media-title">Voice and video messages</h2></div>
+          <button id="refresh-gift-media" class="button button-secondary" type="button">Refresh</button>
+        </div>
+        <p id="revealed-media-status" class="reveal-note" role="status" aria-live="polite"></p>
+        <div id="revealed-media-list" class="revealed-media-list"></div>
+      </section>
       <p class="reveal-note">You did not need an account to reveal this gift. Keep the separate redemption secret private; it is not shown on this page.</p>
       <a class="button button-secondary button-full" href="/">Return to Rewario</a>
     </section>
@@ -79,8 +105,9 @@
         <p id="redemption-history-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
         <div id="redemption-history-list" class="redemption-history-list"></div>
       </section>
-      <p class="reveal-note">A redemption request reserves the selected amount. The financial ledger is debited only after trusted fulfilment is confirmed. Failed or cancelled requests release the reservation.</p>
+      <p class="reveal-note">When you request a redemption, the selected amount is set aside. It is deducted from your gift only when the redemption is completed. If a request is unsuccessful or cancelled, the amount is returned to your available gift value.</p>
     </section>
   </main>
+  <script type="module" src="/js/pwa.js"></script>
 </body>
 </html>

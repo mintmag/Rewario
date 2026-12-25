@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Your Rewario Notifications</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/notifications.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <script type="module" src="/customer/account/notifications.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <div class="container dashboard-header-inner">
+      <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+      <nav class="value-nav" aria-label="Account navigation">
+        <a href="/customer/dashboard.html">Dashboard</a>
+        <a href="/customer/account/profile.html">My profile</a>
+        <a href="/customer/support/">Support</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container dashboard-main">
+    <div id="notifications-page-status" class="dashboard-error" role="status" aria-live="polite" hidden></div>
+    <div id="customer-notifications"></div>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

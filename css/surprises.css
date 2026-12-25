@@ -1,1 +1,62 @@
+.surprises-main{padding:2.5rem 0 5rem;max-width:1120px}.surprises-nav{display:flex;gap:1rem;flex-wrap:wrap}.surprises-nav a{color:#594b47;text-decoration:none}.surprises-hero{padding:2rem 0 1.6rem}.surprises-hero h1{font:500 clamp(2.3rem,6vw,4rem)/1.08 Georgia,serif;color:var(--rw-burgundy);margin:.55rem 0}.surprises-hero h1 em{color:#a17a43}.surprises-hero>p:last-child{max-width:720px;color:var(--rw-muted);line-height:1.75}.surprises-notice{display:grid;gap:.35rem;padding:1rem 1.2rem;border:1px solid #e1cfaa;background:#fbf7ef;border-radius:12px;color:#675333;line-height:1.55}.surprises-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,.8fr);gap:2rem;align-items:start;margin-top:2rem}.surprise-form{display:grid;gap:1rem}.surprise-section{padding:1.6rem;border:1px solid var(--rw-line);border-radius:16px;background:#fff;display:grid;gap:.8rem}.surprise-section h2,.surprise-aside h2{font:500 1.55rem Georgia,serif;color:var(--rw-burgundy);margin:0}.surprise-section label{font-weight:600;color:#493c38}.surprise-section label span{font-weight:400;color:#887d77}.surprise-section input:not([type=checkbox]):not([type=radio]),.surprise-section textarea,.surprise-section select{width:100%;min-height:46px;border:1px solid #d9d0c8;border-radius:8px;padding:.7rem .8rem;font:inherit;color:#382f2c;background:#fff}.surprise-section textarea{resize:vertical}.surprise-help,.surprise-muted{font-size:.92rem;color:#7b716c;line-height:1.6;margin:0}.surprise-two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.surprise-designs{display:grid;gap:.6rem}.surprise-design-option{display:flex;gap:.8rem;align-items:flex-start;padding:.9rem;border:1px solid #e8e0d9;border-radius:10px;cursor:pointer}.surprise-design-option input{width:18px;height:18px;margin-top:.2rem;accent-color:#720d25}.surprise-design-option span{display:grid;gap:.25rem}.surprise-design-option small{font-weight:400;color:#827771;line-height:1.45}.surprise-check{display:flex;gap:.7rem;align-items:flex-start;font-weight:400!important;line-height:1.5}.surprise-check input{width:18px;height:18px;margin-top:.2rem;accent-color:#720d25;flex:0 0 auto}.surprise-submit-area{padding:.5rem}.surprise-submit-area .button{min-height:50px}.surprise-submit-area p{min-height:1.5rem;color:#7a2b31;line-height:1.5}.surprise-aside{position:sticky;top:1rem;padding:1.6rem;border-radius:16px;background:#f7f2eb;border:1px solid #e8dfd4}.surprise-aside>p:not(.eyebrow){color:#776c64;line-height:1.7}.surprise-aside ul{padding-left:1.2rem;color:#625750;line-height:1.9}.surprise-price-note{display:grid;gap:.4rem;padding:1rem;background:#fff;border-radius:10px;color:#6f655e;line-height:1.55;font-size:.92rem}.surprise-price-note strong{color:#4d3d35}.surprise-order-result{margin-top:1rem;padding:1rem;border:1px solid #c8d9c9;background:#f3faf3;border-radius:10px;color:#355a39;line-height:1.6}.surprise-order-result p{margin:.4rem 0}.surprise-section input:focus-visible,.surprise-section textarea:focus-visible,.surprise-section select:focus-visible,.surprise-design-option:focus-within{outline:3px solid #bd9b63;outline-offset:2px}@media(max-width:760px){.surprises-layout{grid-template-columns:1fr}.surprise-aside{position:static;order:-1}.surprises-main{padding-top:1.4rem}}@media(max-width:520px){.surprise-section{padding:1.1rem}.surprise-two-col{grid-template-columns:1fr}.surprises-nav{gap:.65rem;font-size:.9rem}}
 
+
+.surprise-price-preview{display:grid;gap:.45rem;margin-top:.85rem;padding:1rem;border:1px solid #e4d4b8;border-radius:11px;background:#fffaf1;color:#62503a}.surprise-price-preview:empty{display:none}.surprise-price-preview p{margin:.2rem 0;font-size:.86rem;line-height:1.55}.surprise-price-preview-total{color:#5c1025;font:500 1.6rem Georgia,serif}.surprise-price-preview ul{margin:.2rem 0;padding-left:1.2rem;font-size:.82rem;line-height:1.7}.surprise-price-preview button{justify-self:start}
+
+
+/* Rewario signature card preview — one flat 5:7 portrait card, never a book mockup. */
+.surprise-card-preview{display:grid;gap:.8rem;margin:.5rem 0 1rem;padding:1rem;border:1px solid #e5d6bc;border-radius:14px;background:linear-gradient(145deg,#fbf7ef,#f1e7d8)}
+.surprise-card-preview__heading{display:flex;justify-content:space-between;align-items:start;gap:1rem}
+.surprise-card-preview__heading h3{margin:.15rem 0;color:#651126;font:500 1.35rem Georgia,serif}
+.surprise-card-preview__heading>span{font-size:.72rem;color:#7d6849}
+.surprise-card-preview__stage{display:grid;place-items:center;min-height:440px;padding:1rem}
+.surprise-card-mockup{position:relative;width:min(100%,300px);aspect-ratio:5/7;filter:drop-shadow(0 16px 20px rgba(52,23,29,.16))}
+.surprise-card-mockup>div{position:absolute;inset:0;display:none;overflow:hidden;aspect-ratio:5/7}
+.surprise-card-mockup[data-view="front"] .surprise-card-mockup__front,.surprise-card-mockup[data-view="inside"] .surprise-card-mockup__inside,.surprise-card-mockup[data-view="back"] .surprise-card-mockup__back{display:block}
+.surprise-card-mockup>div>img{display:block;width:100%;height:100%;object-fit:contain}
+.surprise-card-mockup__front #surprise-preview-design{position:absolute;left:12%;right:12%;bottom:14%;text-align:center;color:#927448;font:600 .58rem Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.surprise-card-inside-content{position:absolute;inset:17% 15% 15%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.surprise-card-inside-content p{max-width:100%;max-height:48%;margin:.35rem 0;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:#4e2932;font:500 clamp(.78rem,2.7vw,1rem)/1.55 Georgia,serif}
+.surprise-card-inside-content span{margin-top:.5rem;color:#8b1734;font:italic .85rem Georgia,serif}
+.surprise-card-preview__controls{display:flex;justify-content:center;gap:.5rem}
+.surprise-card-preview__controls button{border:1px solid #c8b38e;border-radius:999px;padding:.45rem .9rem;background:#fffaf2;color:#5c2635;font-size:.8rem}
+.surprise-card-preview__controls button[aria-pressed="true"]{background:#651126;border-color:#d4af68;color:#fff}
+.surprise-card-preview__note{margin:0;color:#7b716c;font-size:.78rem;line-height:1.5}
+@media(max-width:520px){.surprise-card-preview__stage{min-height:390px}.surprise-card-mockup{width:min(100%,260px)}}
+/* Sender-facing paper, finish and card-size selection. */
+.surprise-print-selection{display:grid;gap:.8rem;padding:1rem;border:1px solid #e5d6bc;border-radius:12px;background:#fffdf8}
+.surprise-print-selection h3{margin:.15rem 0;color:#651126;font:500 1.25rem Georgia,serif}
+.surprise-print-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.surprise-print-option{display:flex;gap:.7rem;align-items:flex-start;padding:.9rem;border:1px solid #e1d6c7;border-radius:10px;background:#fff;cursor:pointer;transition:border-color .2s ease,background .2s ease}
+.surprise-print-option input{width:18px;height:18px;flex:0 0 auto;margin-top:.2rem;accent-color:#720d25}
+.surprise-print-option.is-selected{border-color:#a98247;background:#fbf4e7;box-shadow:inset 0 0 0 1px #d4af68}
+.surprise-print-option__details{display:grid;gap:.28rem;min-width:0}
+.surprise-print-option__details strong{color:#5e1025;font:500 1rem Georgia,serif}
+.surprise-print-option__details small{color:#7b716c;font-size:.74rem;line-height:1.4}
+.surprise-print-option__details>span{color:#5f5149;font-size:.82rem;line-height:1.45}
+.surprise-print-option__details em{justify-self:start;padding:.2rem .5rem;border-radius:999px;background:#f1e5d1;color:#785b31;font-size:.68rem;font-style:normal}
+@media(max-width:620px){.surprise-print-options{grid-template-columns:1fr}}
+
+/* Optional recipient portrait composer — private local preview only until secure upload is implemented. */
+.recipient-portrait-preview{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:.75rem 0;padding:1rem;border:1px dashed #d4af68;border-radius:14px;background:#fcf9f3}
+.recipient-portrait-preview img{display:block;width:clamp(110px,24vw,180px);height:clamp(130px,28vw,210px);object-fit:cover;border-radius:12px;border:3px solid #fff;box-shadow:0 5px 18px rgba(45,25,20,.13)}
+.recipient-portrait-preview img[data-layout="circle"]{width:140px;height:140px;border-radius:50%;aspect-ratio:1}
+.recipient-portrait-preview img[data-layout="editorial"]{width:100%;max-width:320px;height:180px;border-radius:8px;object-position:center 35%}
+.recipient-portrait-panel{padding:1.1rem;border:1px solid #e8dfd4;border-radius:14px;background:#fffdf9;display:grid;gap:.65rem}
+.recipient-portrait-panel h3{margin:0;color:#720d25;font:500 1.25rem Georgia,serif}
+.recipient-portrait-panel h3 span{font:500 .8rem system-ui;color:#887d77}
+.recipient-portrait-panel input[type=file]{width:100%;padding:.65rem;border:1px solid #d9d0c8;border-radius:9px;background:#fff}
+
+.surprise-card-portrait{display:block;width:min(44%,150px);height:150px;object-fit:cover;object-position:center;border:3px solid #fff0b5;box-shadow:0 4px 14px rgba(0,0,0,.16);margin:.35rem auto .65rem;border-radius:12px}
+.surprise-card-portrait[data-layout=circle]{width:118px;height:118px;border-radius:50%}
+.surprise-card-portrait[data-layout=editorial]{width:82%;height:100px;max-width:250px;border-radius:7px}
+
+.surprise-card-portrait{display:block;width:min(42%,132px);max-height:132px;object-fit:cover;object-position:center;border:2px solid #d4af68;box-shadow:0 4px 14px rgba(0,0,0,.12);margin:0 auto .45rem;border-radius:50%}
+.surprise-card-portrait[data-layout="framed"]{border-radius:10px}
+.surprise-card-portrait[data-layout="editorial"]{width:82%;max-width:210px;height:85px;border-radius:7px}
+
+/* Keep optional portrait thumbnail sized inside the artwork; the base SVG alone fills the card. */
+.surprise-card-inside-content .surprise-card-portrait{width:min(42%,132px);height:132px;max-height:24%;object-fit:cover;flex:0 0 auto}
+.surprise-card-inside-content .surprise-card-portrait[data-layout="circle"]{width:108px;height:108px;border-radius:50%}
+.surprise-card-inside-content .surprise-card-portrait[data-layout="editorial"]{width:82%;height:80px;max-width:210px;border-radius:7px}
+.surprise-card-mockup [hidden]{display:none!important}

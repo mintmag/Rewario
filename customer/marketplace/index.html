@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <title>Rewario Marketplace | Thoughtful choices, beautifully selected</title>
+  <meta name="description" content="Explore the Rewario Marketplace and discover thoughtful gifts and products available for your location.">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/marketplace.css">
+  <script type="module" src="/js/customer-marketplace.js"></script>
+</head>
+<body class="dashboard-page marketplace-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="marketplace-nav" aria-label="Main navigation">
+      <a href="/customer/dashboard.html">My dashboard</a>
+      <a href="/customer/gifts/create.html">Send a gift</a>
+      <a href="/customer/support/">Support</a>
+    </nav>
+  </div></header>
+  <main class="container marketplace-main">
+    <section class="marketplace-hero">
+      <p class="eyebrow">THE REWARIO COLLECTION</p>
+      <h1>Discover something <em>meaningful.</em></h1>
+      <p>Explore thoughtfully selected products for gifting and everyday discovery. Availability is confirmed for the recipient's location before an order is accepted.</p>
+    </section>
+    <section class="marketplace-controls" aria-label="Find products">
+      <label class="marketplace-search-label" for="marketplace-search">Search the collection</label>
+      <div class="marketplace-search-row">
+        <input id="marketplace-search" type="search" maxlength="80" placeholder="Search products or brands…" autocomplete="off">
+        <button id="marketplace-search-button" class="button button-primary" type="button">Search</button>
+      </div>
+      <div id="marketplace-categories" class="marketplace-categories" aria-label="Product categories">
+        <button class="category-chip is-active" type="button" data-category="">All collections</button>
+      </div>
+    </section>
+    <div id="marketplace-status" class="marketplace-status" role="status" aria-live="polite">Loading the collection…</div>
+    <section id="marketplace-products" class="marketplace-grid" aria-label="Marketplace products"></section>
+    <dialog id="marketplace-product-dialog" class="marketplace-product-dialog" aria-labelledby="marketplace-dialog-title">
+      <div class="marketplace-dialog-shell">
+        <div class="marketplace-dialog-heading"><p class="eyebrow">THE REWARIO COLLECTION</p><button id="marketplace-dialog-close" class="marketplace-dialog-close" type="button" aria-label="Close product details">×</button></div>
+        <div id="marketplace-dialog-content" class="marketplace-dialog-content"></div>
+        <p class="marketplace-dialog-note">Availability may vary by location. We confirm the product, final price and delivery or collection options for your recipient before accepting an order.</p>
+      </div>
+    </dialog>
+    <div class="marketplace-load-more-wrap"><button id="marketplace-load-more" class="button button-secondary" type="button" hidden>Load more</button></div>
+    <p class="marketplace-footnote">Product images are for illustration. Product availability, final price and delivery options are confirmed before your order is accepted.</p>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

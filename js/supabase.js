@@ -15,6 +15,7 @@ export function getSupabaseClient() {
       persistSession: true,
       detectSessionInUrl: true,
       flowType: "pkce",
+      experimental: { passkey: true },
     },
     global: { headers: { "X-Client-Info": "rewario-web/0.1.0" } },
   });

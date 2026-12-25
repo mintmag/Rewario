@@ -9,6 +9,7 @@ import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { parseGiftRevealInput } from "../_shared/gift-reveal.ts";
 import { hashGiftCredential } from "../_shared/gift-credentials.ts";
+import { DIGITAL_ENVELOPE_ASSET_ROLES, parseDigitalEnvelopeRendererConfig } from "../_shared/gift-envelope.ts";
 import { constantTimeEqualHex, generateSecureUrlToken, sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest } from "../_shared/validation.ts";
 import { notFoundResponse, serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
@@ -32,6 +33,51 @@ interface GiftRevealRow {
   currency_code: string;
   currency_exponent: number;
   expires_at: string | null;
+  design_snapshot: unknown;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function createPublicEnvelopeSnapshot(
+  service: ReturnType<typeof createSupabaseServiceRoleClient>,
+  designSnapshot: unknown,
+): Promise<Record<string, unknown> | null> {
+  if (!isRecord(designSnapshot) || !isRecord(designSnapshot.digital_envelope)) return null;
+  const snapshot = designSnapshot.digital_envelope;
+  if (snapshot.snapshotSchemaVersion !== 1 ||
+      typeof snapshot.designId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(snapshot.designId) ||
+      typeof snapshot.designCode !== "string" || snapshot.designCode.length > 64 ||
+      typeof snapshot.designName !== "string" || snapshot.designName.length > 120 ||
+      !Number.isInteger(snapshot.designVersion) || Number(snapshot.designVersion) < 1 ||
+      typeof snapshot.capturedAt !== "string" || !Number.isFinite(Date.parse(snapshot.capturedAt)) ||
+      !Array.isArray(snapshot.assets) || snapshot.assets.length < 1 || snapshot.assets.length > 20) {
+    return null;
+  }
+  let renderer: ReturnType<typeof parseDigitalEnvelopeRendererConfig>;
+  try { renderer = parseDigitalEnvelopeRendererConfig(snapshot.rendererConfig); } catch { return null; }
+  const assets: Array<Record<string, string>> = [];
+  for (const raw of snapshot.assets) {
+    if (!isRecord(raw) ||
+        !DIGITAL_ENVELOPE_ASSET_ROLES.includes(raw.role as typeof DIGITAL_ENVELOPE_ASSET_ROLES[number]) ||
+        typeof raw.storageBucket !== "string" || !/^[a-z0-9][a-z0-9._-]{0,62}$/.test(raw.storageBucket) ||
+        typeof raw.storagePath !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,511}$/.test(raw.storagePath) ||
+        typeof raw.mimeType !== "string" || !["image/png","image/jpeg","image/webp","image/svg+xml"].includes(raw.mimeType)) {
+      return null;
+    }
+    const signed = await service.storage.from(raw.storageBucket).createSignedUrl(raw.storagePath, 600);
+    if (signed.error || !signed.data?.signedUrl) return null;
+    assets.push({ role: raw.role as string, url: signed.data.signedUrl, mime_type: raw.mimeType });
+  }
+  return {
+    design_code: snapshot.designCode,
+    design_name: snapshot.designName,
+    design_version: snapshot.designVersion,
+    renderer,
+    assets,
+  };
 }
 
 function readHashPepper(): string {
@@ -73,7 +119,7 @@ const handler = createEdgeHandler(async (request, context) => {
   });
 
   const result = await service.from("digital_gifts")
-    .select("id,gift_reference,reveal_pin_hash,sender_message,recipient_name,sender_display_mode,sender_display_name,company_name,company_logo_url,original_value_minor,remaining_value_minor,currency_code,currency_exponent,expires_at")
+    .select("id,gift_reference,reveal_pin_hash,sender_message,recipient_name,sender_display_mode,sender_display_name,company_name,company_logo_url,original_value_minor,remaining_value_minor,currency_code,currency_exponent,expires_at,design_snapshot")
     .eq("gift_reference", input.giftReference)
     .maybeSingle();
 
@@ -88,6 +134,8 @@ const handler = createEdgeHandler(async (request, context) => {
     await recordFailedAttempt(service, gift.id);
     return notFoundResponse("The gift reference or reveal PIN is invalid, or the gift is unavailable.", { requestId: context.requestId });
   }
+
+  const envelope = await createPublicEnvelopeSnapshot(service, gift.design_snapshot).catch(() => null);
 
   const accessToken = generateSecureUrlToken(32);
   const accessTokenHash = await sha256Hex(accessToken);
@@ -135,6 +183,7 @@ const handler = createEdgeHandler(async (request, context) => {
       currency_exponent: gift.currency_exponent,
       status: session.gift_status,
       expires_at: gift.expires_at,
+      envelope,
     },
   }, "Your Rewario gift has been revealed.", { requestId: context.requestId });
 }, { functionName: "reveal-gift", allowedMethods: ["POST"] });

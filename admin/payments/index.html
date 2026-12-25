@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4D0818"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="same-origin">
+<title>Payment Gateways | Rewario Administration</title>
+<link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/css/premium-experience.css"><link rel="stylesheet" href="/admin/payments/providers.css">
+</head>
+<body class="admin-shell">
+<a class="skip-link" href="#payments-main">Skip to payment gateway management</a>
+<aside class="admin-sidebar" aria-label="Administration navigation">
+<a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/"><span>◈</span>Service controls</a><a class="admin-nav-link" href="/admin/overview.html"><span>▦</span>Overview</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/marketplace/"><span>▤</span>Marketplace</a><a class="admin-nav-link" href="/admin/partner-services/"><span>⌁</span>Partner services</a><a class="admin-nav-link admin-nav-link--active" href="/admin/payments/" aria-current="page"><span>₦</span>Payment gateways</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">GOVERNANCE</p><a class="admin-nav-link" href="/admin/staff/"><span>♧</span>Staff & permissions</a><a class="admin-nav-link" href="/admin/reports/"><span>▧</span>Reports & audit</a></div>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot"></span>Authorised payment integration access</div>
+</aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">GOVERNANCE / PAYMENT GATEWAYS</p><h1>Payment gateways</h1></div><div class="admin-account"><span id="payment-identity" class="admin-account__identity">Verifying access…</span><button id="payment-sign-out" class="admin-button admin-button--secondary" type="button" hidden>Sign out</button></div></header>
+<main id="payments-main" class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">PAYMENT ROUTING & PROVIDER GOVERNANCE</p><h2>Choose how Rewario collects payments.</h2><p>Add gateways, configure their routes, activate approved integrations and select a primary gateway independently for each country, currency and payment method.</p></div><div class="admin-intro__seal" aria-hidden="true">R</div></section>
+<div id="payment-alert" class="admin-alert" role="status" aria-live="polite">Verifying payment integration permission.</div>
+<section id="payment-workspace" hidden>
+<section class="admin-panel payment-guidance"><h2>How gateway switching works</h2><ul><li>The primary gateway is selected separately for each country, currency and payment method.</li><li>Only enabled routes with a configured server secret and installed adapter can become primary.</li><li>Switching the primary affects new payment reservations only. Existing payments continue with their original gateway.</li><li>Rewario never stores gateway secret values in the database or browser.</li></ul></section>
+<section class="admin-panel"><div class="payment-section-heading"><div><p class="admin-eyebrow">REGISTER ANOTHER GATEWAY</p><h2>Add a provider route</h2></div><span class="payment-tag">Starts disabled</span></div>
+<form id="gateway-register-form" class="payment-register-grid">
+<label>Gateway code<input name="provider_code" required pattern="[a-z0-9][a-z0-9_-]{1,39}" maxlength="40" placeholder="e.g. stripe_ng"></label>
+<label>Gateway display name<input name="provider_name" required minlength="2" maxlength="100" placeholder="Provider name"></label>
+<label class="payment-span">Description<input name="provider_description" required minlength="10" maxlength="500" placeholder="What this gateway will be used for"></label>
+<label>Country<select name="country_id" id="payment-country" required><option value="">Loading countries…</option></select></label>
+<label>Currency<select name="currency_code" required><option value="NGN">NGN — Nigerian Naira</option><option value="GHS">GHS — Ghanaian Cedi</option><option value="USD">USD — US Dollar</option><option value="GBP">GBP — Pound Sterling</option><option value="EUR">EUR — Euro</option></select></label>
+<label>Payment method<select name="payment_method" required><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="bank_account">Bank account</option><option value="ussd">USSD</option><option value="mobile_money">Mobile money</option><option value="wallet">Wallet</option><option value="other">Other</option></select></label>
+<label>Supabase secret name<input name="credential_secret_name" required pattern="[A-Z][A-Z0-9_]{2,100}" maxlength="101" placeholder="NEW_GATEWAY_SECRET_KEY"></label>
+<label class="payment-span">Reason for registration<textarea name="reason" required minlength="20" maxlength="1000" rows="2" placeholder="Explain why this gateway route is being added."></textarea></label>
+<div class="payment-span"><button class="admin-button" type="submit">Register disabled gateway route</button></div>
+</form>
+<p class="payment-footnote">Registration creates a disabled, non-primary route only. It does not install gateway code or activate payments. A reviewed server-side adapter and secret must be configured separately.</p>
+</section>
+<section class="admin-panel"><div class="payment-section-heading"><div><p class="admin-eyebrow">LIVE CONFIGURATION REGISTER</p><h2>Provider routes</h2></div><button id="payment-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+<div id="payment-route-list" class="payment-route-list"></div>
+</section>
+</section>
+<p class="payment-footnote">Gateway changes are permission-protected and audited. Never paste an API secret into this page. Add secret values only through Supabase project secrets.</p>
+</main></div>
+<script type="module" src="/admin/payments/providers.js"></script>
+</body></html>

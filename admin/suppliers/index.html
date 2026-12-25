@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4D0818"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+<title>Supplier Governance | Rewario Administration</title>
+<link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/admin/suppliers/suppliers.css">
+<script type="module" src="/admin/suppliers/suppliers.js"></script>
+</head>
+<body class="admin-shell">
+<a class="skip-link" href="#supplier-main">Skip to supplier governance</a>
+<aside class="admin-sidebar" aria-label="Administration navigation">
+<a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/marketplace/">Marketplace catalogue</a><a class="admin-nav-link" href="/admin/merchants/">Merchant governance</a><a class="admin-nav-link" href="/admin/merchant-stores/">Merchant stores & listings</a><a class="admin-nav-link admin-nav-link--active" href="/admin/suppliers/" aria-current="page">Suppliers & procurement</a><a class="admin-nav-link" href="/admin/support/">Customer support</a></div>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+</aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS / PROCUREMENT</p><h1>Supplier governance</h1></div><div class="admin-account"><span id="supplier-identity" class="admin-account__identity">Verifying access…</span><button id="supplier-signout" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+<main id="supplier-main" class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">PRIVATE PROCUREMENT NETWORK</p><h2>Govern supplier relationships.</h2><p>Register prospective suppliers and track their verification and agreement readiness. Supplier identity, source locations, commercial terms and procurement costs remain internal to Rewario and are never exposed in the customer marketplace.</p></div><div class="admin-intro__seal" aria-hidden="true">✦</div></section>
+<div id="supplier-status" class="admin-alert" role="status" aria-live="polite">Checking supplier governance permissions…</div>
+<section id="supplier-onboarding-panel" class="admin-panel supplier-onboarding" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">NEW PROCUREMENT PARTNER</p><h2>Open a supplier onboarding case</h2></div></div>
+<p class="admin-footnote">This creates a pending supplier and a private verification case. It does not verify the supplier, sign an agreement, activate supplier access or approve any product offer.</p>
+<form id="supplier-onboarding-form" class="supplier-onboarding-form">
+<label>Legal business name<input id="supplier-legal-name" maxlength="200" autocomplete="organization" required></label>
+<label>Trading name <span>(optional)</span><input id="supplier-trading-name" maxlength="200"></label>
+<label>Business type<select id="supplier-business-type" required><option value="manufacturer">Manufacturer</option><option value="distributor">Distributor</option><option value="wholesaler">Wholesaler</option><option value="retailer">Retailer</option><option value="brand_owner">Brand owner</option><option value="individual_vendor">Individual vendor</option><option value="other">Other</option></select></label>
+<label>Country code (ISO 3166-1 alpha-2)<input id="supplier-country-code" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" value="NG" autocomplete="off" required></label>
+<label>Business email<input id="supplier-business-email" type="email" maxlength="254" autocomplete="email" required></label>
+<label>Business phone <span>(optional)</span><input id="supplier-business-phone" type="tel" maxlength="30" inputmode="tel"></label>
+<label>Website <span>(optional, HTTPS only)</span><input id="supplier-website" type="url" maxlength="2048" placeholder="https://example.com"></label>
+<label class="supplier-address-field">Business address <span>(optional)</span><textarea id="supplier-business-address" rows="2" maxlength="500"></textarea></label>
+<div class="supplier-form-actions"><button id="supplier-create" class="admin-button admin-button--primary" type="submit">Create pending supplier case</button><span id="supplier-create-result" role="status" aria-live="polite"></span></div>
+</form>
+</section>
+<section id="supplier-register" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE SUPPLIER REGISTER</p><h2>Supplier records</h2></div><button id="supplier-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+<div class="supplier-filters"><label>Verification status<select id="supplier-filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="verified">Verified</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select></label><label>Search supplier<input id="supplier-search" type="search" maxlength="80" placeholder="Legal name, trading name or reference"></label></div>
+<div class="supplier-table-wrap"><table class="supplier-table"><thead><tr><th>Supplier</th><th>Type / country</th><th>Verification</th><th>Agreement</th><th>Supplier status</th><th>Verification case</th><th>Evidence</th></tr></thead><tbody id="supplier-rows"><tr><td colspan="7">Loading supplier records…</td></tr></tbody></table></div>
+<div class="supplier-pagination"><span id="supplier-page">0 supplier records</span><button id="supplier-more" class="admin-button admin-button--secondary" type="button" hidden>Load more</button></div>
+</section>
+<section id="supplier-evidence-panel" class="admin-panel supplier-evidence" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE DUE-DILIGENCE FILES</p><h2 id="supplier-evidence-heading">Supplier verification evidence</h2><p id="supplier-evidence-case" class="admin-footnote"></p></div><button id="supplier-evidence-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-evidence-status" class="admin-alert" role="status" aria-live="polite"></div>
+<form id="supplier-evidence-upload" class="supplier-evidence-upload" hidden>
+<label>Evidence category<select id="supplier-evidence-type" required>
+<option value="cac_certificate">CAC certificate</option><option value="business_registration">Business registration</option><option value="tax_document">Tax document</option><option value="identity_document">Identity document</option><option value="address_proof">Proof of address</option><option value="bank_account_confirmation">Bank account confirmation</option><option value="signed_agreement">Signed agreement</option><option value="other">Other supporting evidence</option>
+</select></label>
+<label>PDF or image file (maximum 10 MB)<input id="supplier-evidence-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+<button id="supplier-evidence-submit" class="admin-button admin-button--primary" type="submit">Upload evidence securely</button>
+</form>
+<div id="supplier-evidence-list" class="supplier-evidence-list"><p class="admin-footnote">Select a verification case to view its evidence.</p></div>
+</section>
+<section id="supplier-decision-panel" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">INDEPENDENT VERIFICATION DECISION</p><h2>Maker-checker review</h2><p id="supplier-decision-case" class="admin-footnote"></p></div><button id="supplier-decision-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-decision-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<form id="supplier-decision-proposal" class="supplier-onboarding-form" hidden>
+<label>Proposed outcome<select id="supplier-decision-outcome"><option value="verified">Recommend verified</option><option value="rejected">Recommend rejected</option></select></label>
+<label>Reason<select id="supplier-decision-reason"><option value="identity_confirmed">Identity confirmed</option><option value="documents_satisfactory">Documents satisfactory</option><option value="legal_identity_mismatch">Legal identity mismatch</option><option value="invalid_documents">Invalid documents</option><option value="business_ineligible">Business ineligible</option><option value="duplicate_supplier">Duplicate supplier</option><option value="risk_concern">Risk concern</option><option value="unable_to_verify">Unable to verify</option><option value="other">Other</option></select></label>
+<label class="supplier-address-field">Decision summary<textarea id="supplier-decision-summary" rows="4" minlength="20" maxlength="2000" required></textarea></label>
+<button id="supplier-decision-submit" class="admin-button admin-button--primary" type="submit">Submit decision proposal</button>
+</form>
+<div id="supplier-decision-proposals" class="supplier-evidence-list"></div>
+</section>
+<section id="supplier-agreement-panel" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE SUPPLIER CONTRACT REGISTER</p><h2>Supplier agreements</h2><p id="supplier-agreement-summary" class="admin-footnote"></p></div><button id="supplier-agreement-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-agreement-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<form id="supplier-agreement-issue-form" class="supplier-onboarding-form" hidden><h3>Issue approved participation agreement</h3><label>Agreement version<input id="supplier-agreement-version" maxlength="40" required></label><label>Approved template reference<input id="supplier-agreement-template" maxlength="120" required></label><label>Expiry date (optional)<input id="supplier-agreement-expiry" type="date"></label><label>Issued agreement PDF (max 15 MB)<input id="supplier-agreement-issued-file" type="file" accept="application/pdf,.pdf" required></label><button class="admin-button admin-button--primary" type="submit">Issue agreement securely</button></form>
+<form id="supplier-agreement-signed-form" class="supplier-onboarding-form" hidden><h3>Receive supplier-signed copy</h3><label>Issued agreement<select id="supplier-agreement-signed-target" required></select></label><label>Signatory full name<input id="supplier-agreement-signer-name" maxlength="150" required></label><label>Signatory title<input id="supplier-agreement-signer-title" maxlength="100" required></label><label>Signatory email<input id="supplier-agreement-signer-email" type="email" maxlength="254" required></label><label>Signed date<input id="supplier-agreement-signed-on" type="date" required></label><label><input id="supplier-agreement-authority" type="checkbox" required> I confirm the signatory is authorised to bind this supplier.</label><label>Signed agreement PDF (max 15 MB)<input id="supplier-agreement-signed-file" type="file" accept="application/pdf,.pdf" required></label><button class="admin-button admin-button--primary" type="submit">Upload signed copy</button></form>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">AUDITABLE HISTORY</p><h3>Agreement records</h3></div><button id="supplier-agreement-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div><div id="supplier-agreement-list" class="supplier-evidence-list"></div>
+<label>Checker / termination note<textarea id="supplier-agreement-note" rows="3" maxlength="1000" placeholder="A reason is required for verification or termination."></textarea></label>
+<p class="admin-footnote">Verification and a signed agreement do not automatically activate a supplier. Activation is a separate, authorised action. Expiry or termination blocks supplier access.</p>
+</section>
+<section id="supplier-team-panel" class="admin-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">INITIAL SUPPLIER PORTAL ACCESS</p><h2>Invite supplier owner</h2><p id="supplier-team-summary" class="admin-footnote"></p></div><button id="supplier-team-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
+<div id="supplier-team-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<form id="supplier-owner-invite-form" class="supplier-onboarding-form"><label>Owner's verified Rewario account email<input id="supplier-owner-email" type="email" maxlength="254" required></label><div class="admin-footnote">The supplier must already be active, independently verified and covered by a current signed agreement. The invite grants only the initial supplier-owner role. Rewario does not send email automatically; the one-time token is shown once for secure delivery.</div><button class="admin-button admin-button--primary" type="submit">Create owner invitation</button></form>
+<div id="supplier-team-token-panel" class="supplier-evidence-item" hidden><strong>One-time supplier invitation token</strong><p>Copy this token and send it privately to the invited owner. It will not be shown again.</p><input id="supplier-team-token" readonly autocomplete="off"><button id="supplier-team-copy" class="admin-button admin-button--secondary" type="button">Copy token</button><button id="supplier-team-token-close" class="admin-button admin-button--quiet" type="button">Close token</button></div>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">AUDITABLE ACCESS REGISTER</p><h3>Supplier team</h3></div><button id="supplier-team-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+<div id="supplier-team-members" class="supplier-evidence-list"></div><h3>Invitations</h3><div id="supplier-team-invitations" class="supplier-evidence-list"></div>
+</section>
+<section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Supplier/customer separation</strong><p>Supplier profiles and procurement offers are private. Customer-facing products may be published under Rewario's marketplace identity only after separate product, pricing and fulfilment approval.</p></div></section>
+</main>
+<footer class="admin-footer"><span>© 2026 Rewario</span><span>Supplier governance actions are audited.</span></footer>
+</div>
+</body></html>

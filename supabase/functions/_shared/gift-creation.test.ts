@@ -195,3 +195,19 @@ Deno.test("recipient notification consent rejects invalid or destination-free at
     "Notification consent requires a recipient contact.",
   );
 });
+
+Deno.test("gift draft accepts an optional published digital envelope identifier", () => {
+  const selected = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A gift.",
+    envelope_design_id: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  assert(selected.envelopeDesignId === "123e4567-e89b-42d3-a456-426614174000", "Selected envelope design was not retained.");
+  const defaultDesign = parseGiftDraftInput({ amount: "1000", sender_message: "A gift." });
+  assert(defaultDesign.envelopeDesignId === undefined, "Default signature envelope should remain optional.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A gift.",
+    envelope_design_id: "not-a-uuid",
+  }), "Invalid identifier.");
+});

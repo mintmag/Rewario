@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4D0818">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>Reports & Audit | Rewario Administration</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/admin/reports/reports.css">
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#reports-main">Skip to reports</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/" aria-label="Rewario home">
+      <img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52">
+      <span>ADMINISTRATION</span>
+    </a>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">WORKSPACE</p>
+      <a class="admin-nav-link" href="/admin/"><span aria-hidden="true">◈</span> Service controls</a>
+      <a class="admin-nav-link" href="/admin/overview.html"><span aria-hidden="true">▦</span> Overview</a>
+      <a class="admin-nav-link" href="/admin/support/"><span aria-hidden="true">✉</span> Customer support</a>
+    </div>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">OPERATIONS</p>
+      <a class="admin-nav-link" href="/admin/marketplace/"><span aria-hidden="true">▤</span> Marketplace catalogue</a>
+      <a class="admin-nav-link" href="/admin/merchants/"><span aria-hidden="true">♧</span> Merchant governance</a>
+      <a class="admin-nav-link" href="/admin/suppliers/"><span aria-hidden="true">⌁</span> Suppliers & procurement</a>
+      <a class="admin-nav-link" href="/admin/delivery/"><span aria-hidden="true">⌖</span> Delivery operations</a>
+    </div>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">GOVERNANCE</p>
+      <a class="admin-nav-link" href="/admin/pricing/"><span aria-hidden="true">₦</span> Pricing configuration</a>
+      <a class="admin-nav-link" href="/admin/partner-services/"><span aria-hidden="true">⌁</span> Partner services</a>
+      <a class="admin-nav-link" href="/admin/staff/"><span aria-hidden="true">♧</span> Staff & permissions</a>
+      <a class="admin-nav-link admin-nav-link--active" href="/admin/reports/" aria-current="page"><span aria-hidden="true">▧</span> Reports & audit</a>
+    </div>
+    <div class="admin-sidebar__footer">
+      <span class="admin-secure-dot" aria-hidden="true"></span>
+      <span>Global Super Admin reporting</span>
+    </div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar">
+      <div><p class="admin-breadcrumb">GOVERNANCE / REPORTS & AUDIT</p><h1>Reports & audit</h1></div>
+      <div class="admin-account">
+        <span id="reports-identity" class="admin-account__identity">Verifying access…</span>
+        <button id="reports-sign-out" class="admin-button admin-button--secondary" type="button" hidden>Sign out</button>
+      </div>
+    </header>
+    <main id="reports-main" class="admin-main">
+      <section class="admin-intro">
+        <div>
+          <p class="admin-eyebrow">REWARIO OPERATIONAL INTELLIGENCE</p>
+          <h2>Decisions backed by operational evidence.</h2>
+          <p>Review aggregated support SLA performance and export a date-bounded report. This workspace is restricted to the global Super Admin.</p>
+        </div>
+        <div class="admin-intro__seal" aria-hidden="true">R</div>
+      </section>
+      <div id="reports-alert" class="admin-alert" role="status" aria-live="polite">Verifying your reporting permissions with Rewario.</div>
+      <section class="admin-panel reports-filter-panel">
+        <div><p class="admin-eyebrow">SUPPORT PERFORMANCE</p><h2>Service-level agreement report</h2><p>Aggregate measures only. Customer names, contact details and message contents are not included.</p></div>
+        <div class="reports-filters">
+          <label for="reports-from">From (WAT)<input id="reports-from" type="date" required></label>
+          <label for="reports-to">To (WAT)<input id="reports-to" type="date" required></label>
+          <button id="reports-run" class="admin-button admin-button--primary" type="button">Generate report</button>
+          <button id="reports-export" class="admin-button admin-button--secondary" type="button" disabled>Export CSV</button>
+        </div>
+        <p id="reports-status" class="reports-status" role="status" aria-live="polite">Choose a reporting period of up to 90 days.</p>
+      </section>
+      <section id="reports-results" hidden>
+        <div id="reports-metrics" class="reports-metrics"></div>
+        <section class="admin-panel reports-daily-panel">
+          <div class="reports-daily-heading"><div><p class="admin-eyebrow">DAILY TREND</p><h2>Tickets and SLA outcomes</h2></div><span id="reports-period-label"></span></div>
+          <div class="reports-table-wrap"><table class="reports-table"><thead><tr><th scope="col">Date (WAT)</th><th scope="col">Tickets</th><th scope="col">Response breaches</th><th scope="col">Resolution breaches</th></tr></thead><tbody id="reports-daily"></tbody></table></div>
+        </section>
+      </section>
+      <p class="reports-footnote">Reports are generated from server-side aggregate data. The selected period is limited to 90 days; all displayed dates use West Africa Time.</p>
+    </main>
+  </div>
+  <script type="module" src="/admin/reports/reports.js"></script>
+</body>
+</html>

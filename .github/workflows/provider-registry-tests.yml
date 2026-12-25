@@ -1,0 +1,29 @@
+name: Rewario Provider Registry Tests
+
+on:
+  pull_request:
+    paths:
+      - "js/providers/provider-registry.js"
+      - "js/providers/provider-registry.test.js"
+      - ".github/workflows/provider-registry-tests.yml"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "js/providers/provider-registry.js"
+      - "js/providers/provider-registry.test.js"
+      - ".github/workflows/provider-registry-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test provider readiness registry
+        run: deno test --allow-read=./ js/providers/provider-registry.test.js

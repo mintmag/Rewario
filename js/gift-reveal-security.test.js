@@ -27,3 +27,42 @@ Deno.test("fully redeemed gifts still permit a fresh secret check for redemption
   assertIncludes("if (BigInt(currentRemainingValueMinor) > 0n)", "branch for available value");
   assertIncludes("await loadRedemptionOrderHistory()", "history path when no value remains");
 });
+
+Deno.test("recipient voice and video playback uses the short-lived reveal session in page memory", () => {
+  assertIncludes("revealAccessToken = payload.access_token", "reveal session held in page memory");
+  assertIncludes('invokeFunction("recipient-gift-media"', "recipient media endpoint call");
+  assertIncludes("player.controls = true", "inline media playback controls");
+  assertIncludes("player.preload = \"metadata\"", "no automatic media download before playback");
+  assertExcludes("autoplay", "automatic playback");
+});
+
+
+Deno.test("recipient reveal animates the envelope before the greeting card", async () => {
+  const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
+  const styles = await Deno.readTextFile(new URL("../css/gift-reveal.css", import.meta.url));
+  const envelopeIndex = page.indexOf('id="envelope-opening-stage"');
+  const cardIndex = page.indexOf('id="portrait-gift-card"');
+  const sceneIndex = page.indexOf('class="portrait-card-scene"');
+  if (envelopeIndex < 0 || cardIndex < envelopeIndex || sceneIndex < cardIndex) {
+    throw new Error("The real portrait card must begin inside the envelope before its full-size scene.");
+  }
+  for (const selector of [
+    ".animated-envelope__flap", ".animated-envelope__seal",
+    ".animated-envelope__pocket", "@keyframes rewario-envelope-flap", "@keyframes rewario-card-emerge",
+  ]) {
+    if (!styles.includes(selector)) throw new Error("Missing envelope animation component: " + selector);
+  }
+  if (!styles.includes("@media(prefers-reduced-motion:reduce)")) {
+    throw new Error("Reduced-motion users need a direct reveal path.");
+  }
+  if (!source.includes("portraitScene.append(portraitCard)") || !source.includes("rewario-envelope-exit")) {
+    throw new Error("The same greeting card must physically emerge before its full-size presentation.");
+  }
+});
+
+Deno.test("the animated envelope seal uses Rewario's official ribbon-R artwork", async () => {
+  const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
+  if (!page.includes('/assets/images/brand/envelope-seal.svg')) {
+    throw new Error("The envelope animation must use the official Rewario seal artwork.");
+  }
+});

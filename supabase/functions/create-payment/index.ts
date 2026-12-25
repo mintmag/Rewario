@@ -1,11 +1,11 @@
 /**
  * Rewario — Create Gift Payment.
- * Paystack is the default primary route; Flutterwave is available only when
- * explicitly selected and its separately enabled backup route is configured.
+ * The configured primary collection route is the default. Any enabled secondary route
+ * may be explicitly selected when its server-side adapter is installed.
  *
  * Authenticated, server-side payment orchestration.
- * The browser may explicitly choose Paystack or the Flutterwave backup, but
- * never supplies amount, currency, sender identity or customer email.
+ * The browser may omit the provider to use the configured primary route or explicitly
+ * choose an enabled adapter-backed route; it never supplies amount, currency, sender identity or customer email.
  */
 
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
@@ -19,6 +19,7 @@ import {
 } from "../_shared/idempotency.ts";
 import { createPaystackAdapter } from "../_shared/payment-providers/paystack.ts";
 import { createFlutterwaveAdapter, isFlutterwaveCheckoutUrl } from "../_shared/payment-providers/flutterwave.ts";
+import { isPaymentAdapterRegistered } from "../_shared/payment-adapter-registry.ts";
 import { isPaystackCheckoutUrl } from "../_shared/payment-validation.ts";
 import {
   assertExistingGiftPaymentProvider,
@@ -112,7 +113,7 @@ function idempotencyKey(request: Request): string {
   return value;
 }
 
-function parseInput(body: unknown): { giftId: string; paymentMethod: string; provider: "paystack" | "flutterwave" | null } {
+function parseInput(body: unknown): { giftId: string; paymentMethod: string; provider: string | null } {
   assertObject(body);
   const keys = Object.keys(body);
   if (keys.some((key) => !["gift_id", "payment_method", "provider"].includes(key))) {
@@ -126,7 +127,7 @@ function parseInput(body: unknown): { giftId: string; paymentMethod: string; pro
       message: "The payment method is not supported.",
     }]);
   }
-  let provider: "paystack" | "flutterwave" | null;
+  let provider: string | null;
   try {
     provider = body.provider === undefined || body.provider === null
       ? null
@@ -148,7 +149,7 @@ function checkoutChannels(publicConfig: unknown): string[] | undefined {
   return channels.length ? [...new Set(channels)] : undefined;
 }
 
-function publicPayment(payment: PaymentRow, checkoutUrl: string, provider: "paystack" | "flutterwave") {
+function publicPayment(payment: PaymentRow, checkoutUrl: string, provider: string) {
   return {
     payment_transaction_id: payment.id,
     reference: payment.merchant_reference,
@@ -203,7 +204,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const requestFingerprint = {
     gift_id: input.giftId,
     payment_method: input.paymentMethod,
-    provider: input.provider ?? "paystack",
+    provider: input.provider ?? "configured_primary",
   };
   const decision = await beginIdempotentOperation<ReturnType<typeof publicPayment>>({
     key,
@@ -275,7 +276,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
     let providerConfig: Record<string, unknown> | null = null;
     let providerId: string;
-    let providerCode: "paystack" | "flutterwave";
+    let providerCode: string;
 
     if (payment) {
       if (
@@ -304,7 +305,10 @@ const handler = createEdgeHandler(async (request, context) => {
       } catch (error) {
         throw new ValidationError(error instanceof Error ? error.message : "This gift payment provider is invalid.");
       }
-      providerCode = providerResult.data.provider_code as "paystack" | "flutterwave";
+      providerCode = providerResult.data.provider_code;
+      if (!isPaymentAdapterRegistered(providerCode)) {
+        throw new ValidationError("The original gateway adapter is unavailable. Support must reconcile this payment; do not start a second payment.");
+      }
       if (!payment.provider_config_id) {
         throw new Error("The original payment provider configuration is missing.");
       }
@@ -344,19 +348,47 @@ const handler = createEdgeHandler(async (request, context) => {
         payment.provider_reference = reservedReference;
       }
     } else {
-      providerCode = input.provider ?? "paystack";
+      let selectedPrimaryConfigId: string | null = null;
+      if (input.provider === null) {
+        const primaryRoute = await service.from("payment_provider_configs")
+          .select("id,provider_id")
+          .eq("country_id", gift.country_id)
+          .eq("currency_code", "NGN")
+          .eq("payment_method", input.paymentMethod)
+          .eq("is_primary", true)
+          .eq("is_enabled", true)
+          .eq("maintenance_mode", false)
+          .maybeSingle();
+        if (primaryRoute.error || !primaryRoute.data) {
+          throw new ValidationError("No primary payment gateway is currently configured for this payment method.");
+        }
+        selectedPrimaryConfigId = String(primaryRoute.data.id);
+        providerId = String(primaryRoute.data.provider_id);
+      } else {
+        const selectedProvider = await service.from("payment_providers")
+          .select("id")
+          .eq("provider_code", input.provider)
+          .maybeSingle();
+        if (selectedProvider.error || !selectedProvider.data) {
+          throw new ValidationError("The selected payment gateway is not registered.");
+        }
+        providerId = String(selectedProvider.data.id);
+      }
+
       const providerResult = await service.from("payment_providers")
         .select("id,provider_code,is_active,maintenance_mode,supports_collections")
-        .eq("provider_code", providerCode)
+        .eq("id", providerId)
         .maybeSingle();
       if (providerResult.error || !providerResult.data ||
-          providerResult.data.provider_code !== providerCode ||
           !providerResult.data.is_active ||
           providerResult.data.maintenance_mode ||
           !providerResult.data.supports_collections) {
-        throw new ValidationError(`${providerCode === "paystack" ? "Paystack" : "Flutterwave"} is not currently available.`);
+        throw new ValidationError("The selected payment gateway is not currently available.");
       }
-      providerId = String(providerResult.data.id);
+      providerCode = String(providerResult.data.provider_code);
+      if (!isPaymentAdapterRegistered(providerCode)) {
+        throw new ValidationError("This gateway is registered but its secure checkout adapter has not yet been installed.");
+      }
 
       let configQuery = service.from("payment_provider_configs")
         .select("id,provider_id,public_config,is_enabled,maintenance_mode,minimum_amount_minor,maximum_amount_minor,is_primary")
@@ -366,13 +398,13 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("payment_method", input.paymentMethod)
         .eq("is_enabled", true)
         .eq("maintenance_mode", false);
-      if (providerCode === "paystack") configQuery = configQuery.eq("is_primary", true);
+      if (selectedPrimaryConfigId) configQuery = configQuery.eq("id", selectedPrimaryConfigId).eq("is_primary", true);
       const configResult = await configQuery
         .order("priority", { ascending: true })
         .limit(1)
         .maybeSingle();
       if (configResult.error || !configResult.data) {
-        throw new ValidationError(`This payment method is not enabled for ${providerCode}.`);
+        throw new ValidationError("This payment method is not enabled for the selected gateway.");
       }
       providerConfig = configResult.data as Record<string, unknown>;
       try {
@@ -428,10 +460,10 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("id", payment.provider_id)
         .maybeSingle();
       if (canonicalProvider.error || !canonicalProvider.data ||
-          !["paystack", "flutterwave"].includes(canonicalProvider.data.provider_code)) {
+          !isPaymentAdapterRegistered(canonicalProvider.data.provider_code)) {
         throw new Error("The reserved payment provider could not be verified.");
       }
-      providerCode = canonicalProvider.data.provider_code as "paystack" | "flutterwave";
+      providerCode = canonicalProvider.data.provider_code;
       providerId = payment.provider_id;
 
       const canonicalConfig = await service.from("payment_provider_configs")
@@ -506,7 +538,9 @@ const handler = createEdgeHandler(async (request, context) => {
       const storedUrl = initialization.checkout_url;
       const validStoredUrl = providerCode === "paystack"
         ? isPaystackCheckoutUrl(storedUrl)
-        : isFlutterwaveCheckoutUrl(storedUrl);
+        : providerCode === "flutterwave"
+        ? isFlutterwaveCheckoutUrl(storedUrl)
+        : false;
       if (!validStoredUrl) {
         throw new Error("The recorded checkout session failed provider validation.");
       }
@@ -550,7 +584,7 @@ const handler = createEdgeHandler(async (request, context) => {
             },
           });
           checkoutUrl = checkout.authorizationUrl;
-        } else {
+        } else if (providerCode === "flutterwave") {
           if (!flutterwaveRedirectUrl) {
             throw new Error("Flutterwave redirect URL is not configured.");
           }

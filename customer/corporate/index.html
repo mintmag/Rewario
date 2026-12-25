@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-NG">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#720D25"><title>Corporate Gifting | Rewario</title>
+<link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/css/main.css"><link rel="stylesheet" href="/css/dashboard.css"><link rel="stylesheet" href="/css/premium-experience.css"><link rel="stylesheet" href="/customer/corporate/corporate.css">
+<script type="module" src="/customer/corporate/corporate.js"></script></head>
+<body class="dashboard-page corporate-page">
+<header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><nav class="corporate-nav" aria-label="Customer navigation"><a class="button button-secondary" href="/customer/dashboard.html">Dashboard</a><a class="button button-secondary" href="/customer/support/">Support</a><button class="button button-secondary" id="corporate-sign-out" type="button">Sign out</button></nav></div></header>
+<main class="container corporate-main">
+<section class="corporate-hero"><p class="eyebrow">REWARIO FOR BUSINESS</p><h1>Make every business gift feel personal.</h1><p>Manage your company's gifting campaigns, brand presentation and campaign plans from one place.</p></section>
+<div id="corporate-status" class="corporate-feedback" role="status" aria-live="polite" hidden></div>
+<section id="corporate-no-account" class="corporate-panel" hidden><p class="eyebrow">BUSINESS GIFTING</p><h2>Your business workspace</h2><p>There is no business gifting account linked to this sign-in yet. Contact Rewario Customer Support to enquire about setting up your company's gifting account.</p><a class="button button-primary" href="/customer/support/">Contact Customer Support</a></section>
+<section id="corporate-workspace" hidden>
+<div class="corporate-account-bar"><label for="corporate-account-select">Business account</label><select id="corporate-account-select"></select><button class="button button-secondary" id="corporate-refresh" type="button">Refresh</button></div>
+<div id="corporate-account-summary" class="corporate-account-summary"></div>
+<div class="corporate-grid">
+<section class="corporate-panel"><p class="eyebrow">YOUR BRAND</p><h2>Brand profiles</h2><div id="corporate-brands" class="corporate-list"></div></section>
+<section class="corporate-panel"><p class="eyebrow">CAMPAIGN PLANNING</p><h2>Create a campaign draft</h2><p class="corporate-help">Start with the occasion and intended recipients. A draft is not approved, funded or sent.</p>
+<form id="corporate-campaign-form">
+<label for="campaign-name">Campaign name</label><input id="campaign-name" name="campaignName" minlength="2" maxlength="140" required placeholder="e.g. 2027 Customer Appreciation">
+<label for="campaign-description">Campaign brief <span>(optional)</span></label><textarea id="campaign-description" name="campaignDescription" rows="3" maxlength="1000" placeholder="Describe the occasion, intended recipients and tone of the gifting campaign."></textarea>
+<label for="campaign-type">Campaign purpose</label><select id="campaign-type" name="campaignType"><option value="customer_appreciation">Customer appreciation</option><option value="employee_appreciation">Employee appreciation</option><option value="festive_gifting">Festive gifting</option><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="wedding">Wedding</option><option value="graduation">Graduation</option><option value="employee_reward">Employee reward</option><option value="customer_reward">Customer reward</option><option value="business_event">Business event</option><option value="bulk_gifting">Bulk gifting</option><option value="custom">Other</option></select>
+<label for="campaign-service">Gifting service</label><select id="campaign-service" name="giftingService"><option value="mixed">Digital Gifts and Rewario Surprises</option><option value="digital_gifts">Digital Gifts</option><option value="physical_surprises">Rewario Surprises</option></select>
+<label for="campaign-brand">Approved brand profile <span>(optional)</span></label><select id="campaign-brand" name="brandProfileId"><option value="">Use the account's default presentation</option></select><div id="corporate-brand-preview" class="corporate-brand-preview" hidden></div>
+<div class="corporate-two-col"><div><label for="campaign-start">Start date <span>(optional)</span></label><input id="campaign-start" name="startsAt" type="datetime-local"></div><div><label for="campaign-end">End date <span>(optional)</span></label><input id="campaign-end" name="endsAt" type="datetime-local"></div></div>
+<label for="campaign-count">Planned number of recipients</label><input id="campaign-count" name="plannedRecipientCount" type="number" min="0" max="10000" step="1" value="0" required>
+<button class="button button-primary" id="corporate-campaign-submit" type="submit">Save campaign draft</button>
+</form></section>
+</div>
+<section class="corporate-panel corporate-campaigns-panel"><div class="corporate-heading"><div><p class="eyebrow">YOUR CAMPAIGNS</p><h2>Campaign history</h2></div></div><div id="corporate-campaigns" class="corporate-list"></div></section>
+<div class="corporate-operations-grid">
+  <section class="corporate-panel"><p class="eyebrow">FINANCIAL CONTROL</p><h2>Campaign budgets</h2><div id="corporate-budgets" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">GOVERNANCE</p><h2>Approval stages</h2><div id="corporate-approvals" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">RECIPIENT GROUPS</p><h2>Recipient lists</h2><div id="corporate-recipient-lists" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">FULFILMENT</p><h2>Gift batches</h2><div id="corporate-batches" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">DATA IMPORT</p><h2>Recipient imports</h2><div id="corporate-imports" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">ORGANISATION</p><h2>Departments and roles</h2><div id="corporate-organisation" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">BILLING</p><h2>Billing profiles</h2><div id="corporate-billing" class="corporate-list"></div></section>
+  <section class="corporate-panel"><p class="eyebrow">AUDIT TRAIL</p><h2>Recent activity</h2><div id="corporate-events" class="corporate-list"></div></section>
+</div>
+</section>
+</main>
+<script type="module" src="/js/pwa.js"></script>
+</body></html>
