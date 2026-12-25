@@ -1,4 +1,4 @@
-const migrationPath = new URL("../../supabase/migrations/111_atomic_surprise_product_inventory_reservations.sql", import.meta.url);
+const migrationPath = new URL("../../supabase/migrations/20261225184003_atomic_surprise_product_inventory_reservations.sql", import.meta.url);
 
 Deno.test("Surprises inventory reservations remain private and server-controlled", async () => {
   const sql = await Deno.readTextFile(migrationPath);
