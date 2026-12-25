@@ -45,7 +45,8 @@ type SecurityEventType =
   | "unauthorised_access_attempt"
   | "rate_limit_exceeded"
   | "webhook_signature_failure"
-  | "sensitive_data_access";
+  | "sensitive_data_access"
+  | "fraud_signal";
 
 function requestSecurityContext(request: Request) {
   const headers = request.headers;
@@ -135,12 +136,13 @@ function classifySecurityFailure(
   status: number,
   error: unknown,
 ): { eventType: SecurityEventType; severity: "medium" | "high" | "critical"; riskScore: number } | null {
-  if (![401, 403, 429].includes(status)) return null;
   const name = functionName.toLowerCase();
   const path = new URL(request.url).pathname.toLowerCase();
   const message = error instanceof Error ? error.message.toLowerCase() : "";
   const isWebhook = name.includes("webhook") || path.includes("webhook");
   const isAdmin = name.includes("admin") || path.includes("/admin");
+  if (isWebhook && status === 400) return { eventType: "fraud_signal", severity: "high", riskScore: 82 };
+  if (![401, 403, 429].includes(status)) return null;
   if (isWebhook && (status === 401 || status === 403 || message.includes("signature"))) {
     return { eventType: "webhook_signature_failure", severity: "critical", riskScore: 98 };
   }
@@ -266,6 +268,21 @@ export function createEdgeHandler(
       }
 
       const functionName = options.functionName;
+      if (!response.ok) {
+        const securityFailure = classifySecurityFailure(
+          request,
+          functionName,
+          response.status,
+          null,
+        );
+        if (securityFailure) {
+          await persistSecurityEvent(request, requestId, {
+            ...securityFailure,
+            functionName,
+            httpStatus: response.status,
+          });
+        }
+      }
       if (response.ok && functionName.toLowerCase().includes("admin")) {
         await persistSecurityEvent(request, requestId, {
           eventType: "sensitive_data_access",
