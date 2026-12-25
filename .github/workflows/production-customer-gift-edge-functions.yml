@@ -1,4 +1,4 @@
-name: Rewario Customer Gift Edge Function Release
+name: Rewario Customer Platform Edge Function Release
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   deploy:
     if: inputs.confirm_deploy == true && inputs.confirm_project_ref == 'ooofhmczghtfziwefhpq'
-    name: Deploy authenticated customer gift services
+    name: Deploy authenticated customer platform services
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -61,7 +61,20 @@ jobs:
             list-digital-envelope-catalogue \
             generate-message \
             upload-gift-media \
-            upload-recipient-portrait
+            upload-recipient-portrait \
+            upload-service-media \
+            notification-inbox \
+            list-sent-gifts \
+            list-marketplace-catalogue \
+            list-marketplace-product-stores \
+            list-physical-card-catalogue \
+            create-surprise-order \
+            calculate-order-price \
+            customer-wallet-overview \
+            customer-wallet-transactions \
+            customer-rewards-overview \
+            customer-rewards-activity \
+            customer-rewards-catalogue
           do
             echo "Deploying ${function_name} to Rewario production…"
             supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}"
@@ -71,7 +84,7 @@ jobs:
         shell: bash
         run: |
           cat <<'EOF'
-          Customer gift Edge Functions have been deployed.
+          Customer platform Edge Functions have been deployed.
           AI Message Studio additionally requires these Supabase Edge Function secrets:
             REWARIO_AI_CHAT_COMPLETIONS_URL
             REWARIO_AI_API_KEY
