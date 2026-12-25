@@ -90,5 +90,17 @@ BEGIN
      OR has_function_privilege('authenticated','public.is_payment_checkout_initialized(uuid,text,text)','EXECUTE') THEN
     RAISE EXCEPTION 'Only service role may verify internal payment checkout initialization';
   END IF;
+  IF NOT private.audit_payload_is_safe(jsonb_build_object(
+    'attempted_identifier_fingerprint','fingerprint',
+    'attempted_super_admin_login',true,
+    'attempted_super_admin_reset_request',true,
+    'provider_transaction_id','provider-tx',
+    'reference_fingerprint','fingerprint',
+    'provider_reference_configured',true,
+    'actor_user_reference','user-id',
+    'admin_network_country_changed',false
+  )) THEN
+    RAISE EXCEPTION 'Security telemetry metadata must pass the audit-safe payload validator';
+  END IF;
 END;
 $$;
