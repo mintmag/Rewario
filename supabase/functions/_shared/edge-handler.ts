@@ -98,6 +98,17 @@ async function persistSecurityEvent(
     let eventType = event.eventType;
     let severity = event.severity;
     let riskScore = event.riskScore;
+    if (eventType === "rate_limit_exceeded" && severity === "medium" && source.ip) {
+      const recentLimits = await service.from("security_events")
+        .select("id", { count: "exact", head: true })
+        .eq("event_type", "rate_limit_exceeded")
+        .eq("source_reference", source.ip)
+        .gte("occurred_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
+      if (!recentLimits.error && Number(recentLimits.count ?? 0) >= 4) {
+        severity = "high";
+        riskScore = 85;
+      }
+    }
     let baselineCountryChanged = false;
     let baselineIpChanged = false;
     if (event.eventType === "sensitive_data_access" && actorUserId) {
