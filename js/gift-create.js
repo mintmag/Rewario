@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
+import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalGiftCardDesigns } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
@@ -129,6 +129,86 @@ function optional(formData, key, payloadKey = key) {
   if (value) return { [payloadKey]: value };
   return {};
 }
+
+const designRoot = document.querySelector("#gift-card-designs");
+const designStatus = document.querySelector("#gift-card-design-status");
+const designCategory = document.querySelector("#gift-design-category");
+const designSearch = document.querySelector("#gift-design-search");
+const designIdInput = document.querySelector("#gift-card-design-id");
+let cardDesigns = [];
+let selectedCardDesignId = "";
+
+function renderGiftCardDesigns() {
+  if (!designRoot) return;
+  const category = designCategory?.value || "";
+  const query = (designSearch?.value || "").trim().toLowerCase();
+  const visible = cardDesigns.filter(item => {
+    const itemCategory = Array.isArray(item.category) ? item.category[0] : item.category;
+    return (!category || itemCategory?.category_code === category) &&
+      (!query || (item.design_name + " " + (item.design_description || "") + " " + (itemCategory?.category_name || "")).toLowerCase().includes(query));
+  });
+  designRoot.replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement("p");
+    empty.className = "field-note";
+    empty.textContent = "No card designs match those filters.";
+    designRoot.append(empty);
+    return;
+  }
+  for (const design of visible) {
+    const theme = design.theme_config || {};
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "gift-card-design-option";
+    button.setAttribute("aria-pressed", String(design.id === selectedCardDesignId));
+    const swatch = document.createElement("span");
+    swatch.className = "gift-card-design-swatch";
+    swatch.style.setProperty("--card-base", theme.base || "#4b1025");
+    swatch.style.setProperty("--card-accent", theme.accent || "#d4af68");
+    swatch.style.setProperty("--card-canvas", theme.canvas || "#f7f0e5");
+    const title = document.createElement("span");
+    title.textContent = design.design_name;
+    swatch.append(title);
+    const name = document.createElement("strong");
+    name.textContent = design.design_name;
+    const categoryLabel = Array.isArray(design.category) ? design.category[0]?.category_name : design.category?.category_name;
+    const meta = document.createElement("small");
+    meta.textContent = [categoryLabel, design.is_premium ? "Premium collection" : "Signature collection"].filter(Boolean).join(" · ");
+    button.append(swatch, name, meta);
+    button.addEventListener("click", () => {
+      selectedCardDesignId = design.id;
+      designIdInput.value = design.id;
+      renderGiftCardDesigns();
+      if (designStatus) designStatus.textContent = design.design_name + " selected. Your Rewario Signature envelope remains unchanged.";
+    });
+    designRoot.append(button);
+  }
+}
+async function initialiseGiftCardDesigns() {
+  if (!designRoot) return;
+  try {
+    const catalogue = await listDigitalGiftCardDesigns();
+    cardDesigns = catalogue.designs;
+    if (designCategory) {
+      for (const item of catalogue.categories) designCategory.add(new Option(item.category_name, item.category_code));
+    }
+    if (!cardDesigns.length) {
+      designRoot.textContent = "The card collection is being prepared. Please try again later.";
+      return;
+    }
+    const featured = cardDesigns.find(item => item.is_featured) || cardDesigns[0];
+    selectedCardDesignId = featured.id;
+    designIdInput.value = featured.id;
+    renderGiftCardDesigns();
+    if (designStatus) designStatus.textContent = cardDesigns.length + " published card designs are available. " + featured.design_name + " is selected.";
+  } catch (error) {
+    designRoot.textContent = error?.message || "The Rewario card collection could not be loaded.";
+  }
+}
+designCategory?.addEventListener("change", renderGiftCardDesigns);
+designSearch?.addEventListener("input", renderGiftCardDesigns);
+void initialiseGiftCardDesigns();
+
 function buildPayload() {
   const data = new FormData(form);
   const amount = String(data.get("amount") || "").trim();
@@ -145,9 +225,14 @@ function buildPayload() {
   if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) throw new Error("Enter the recipient's required phone number in international format, e.g. +2348012345678.");
   if (!/^\+[1-9][0-9]{7,14}$/.test(whatsapp)) throw new Error("Enter the recipient's required WhatsApp number in international format, e.g. +2348012345678.");
   if (message.length < 2) throw new Error("Write a personal message for the recipient before continuing.");
+  const designId = String(data.get("design_id") || "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(designId)) {
+    throw new Error("Choose a Rewario card design before continuing.");
+  }
 
   const payload = {
     amount,
+    design_id: designId,
     sender_message: message,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
