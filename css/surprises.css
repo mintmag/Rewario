@@ -97,3 +97,15 @@
 }
 .surprise-check span{display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .surprise-section,.surprise-form{min-width:0;max-width:100%}
+
+.surprise-design-option{min-width:0}
+.surprise-design-option__details{display:grid;grid-template-columns:3.6rem minmax(0,1fr);gap:.2rem .7rem;align-items:center;min-width:0}
+.surprise-design-option__details strong,.surprise-design-option__details small{grid-column:2;min-width:0}
+.surprise-design-swatch{grid-column:1;grid-row:1/3;display:grid;place-items:center;aspect-ratio:5/7;max-width:3.6rem;padding:.25rem;border-radius:5px;background:var(--card-canvas,#f7f0e5);border:1px solid var(--card-accent,#d4af68);color:var(--card-base,#4b1025);font:600 .42rem Georgia,serif;text-align:center;overflow:hidden}
+.surprise-design-option.is-selected{border-color:#8b1734;background:#fffaf2;box-shadow:0 0 0 1px rgba(139,23,52,.12)}
+.corporate-gifting-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:0 0 1.2rem}
+.corporate-gifting-type{padding:1.25rem;border:1px solid #e5d6c1;border-radius:16px;background:linear-gradient(145deg,#fffdf9,#f8f0e5)}
+.corporate-gifting-type h2{margin:.25rem 0 .6rem;color:#651126;font:500 1.45rem Georgia,serif}
+.corporate-gifting-type p:not(.eyebrow){color:#695a52;line-height:1.65}
+.corporate-gifting-type span{display:block;padding-top:.7rem;border-top:1px solid #eadcc8;color:#80633b;font-size:.82rem;line-height:1.5}
+@media(max-width:600px){.corporate-gifting-types{grid-template-columns:1fr}}
