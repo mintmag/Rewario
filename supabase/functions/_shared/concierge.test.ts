@@ -50,7 +50,7 @@ Deno.test("physical Concierge only mentions catalogued products and options", ()
   };
   const advice = buildConciergeAdvice(input, inventory);
   assert(advice.recommendations.some((item) => item.title.includes("physical card")), "Published physical card options may be recommended.");
-  assert(advice.recommendations.some((item) => item.title.includes("approved surprise items")), "Only published marketplace inventory may be described.");
+  assert(advice.recommendations.some((item) => item.title.includes("marketplace products separately")), "Only published marketplace inventory may be described.");
   assert(advice.catalogue.availablePhysicalPrintOptions === 4, "Catalogue counts must be retained.");
 });
 
