@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+<title>Digital Envelope Designs — Rewario Administration</title>
+<link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/css/premium-experience.css"><link rel="stylesheet" href="/admin/digital-envelopes/envelopes.css">
+</head><body class="admin-shell">
+<aside class="admin-sidebar"><a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">GIFT EXPERIENCE</p><a class="admin-nav-link admin-nav-link--active" href="/admin/digital-envelopes/" aria-current="page">Digital envelope designs</a><a class="admin-nav-link" href="/admin/marketplace/">Marketplace catalogue</a><a class="admin-nav-link" href="/admin/physical-cards/">Physical card catalogue</a></div>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot"></span><span>Protected administration</span></div></aside>
+<div class="admin-workspace"><header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / GIFT EXPERIENCE</p><h1>Digital envelope designs</h1></div><div class="admin-account"><span id="admin-identity" class="admin-account__identity">Checking secure session…</span><button id="admin-sign-out" class="admin-button admin-button--quiet" hidden>Sign out</button></div></header>
+<main class="admin-main"><section class="admin-intro"><div><p class="admin-eyebrow">PRIVATE ARTWORK COLLECTION</p><h2>Design the first moment of every digital gift.</h2><p>Create envelope drafts, upload the approved artwork layers, inspect private previews and publish only when all required assets are present. Existing gifts retain their saved design snapshot.</p></div><div class="admin-intro__seal">✦</div></section>
+<div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<section id="admin-access-panel" class="admin-panel admin-access"><h2 id="access-title">Verifying administrator access</h2><p id="admin-access-message">Checking your secure session and global gift-operation permissions.</p><a id="admin-login-link" class="admin-button admin-button--primary" href="/auth/login.html" hidden>Sign in</a></section>
+<section id="envelope-workspace" hidden>
+<div class="envelope-layout">
+<section class="admin-panel envelope-create"><p class="admin-eyebrow">NEW DESIGN</p><h2>Create an envelope draft</h2>
+<form id="create-form" class="admin-service-form">
+<label class="admin-field">Design code<input name="design_code" required minlength="2" maxlength="64" pattern="[a-z0-9][a-z0-9_-]{1,63}" placeholder="signature-gold"></label>
+<label class="admin-field">Display name<input name="design_name" required maxlength="120" placeholder="Signature Gold"></label>
+<label class="admin-field">Description<textarea name="design_description" maxlength="500" placeholder="A short customer-facing description (optional)."></textarea></label>
+<label class="admin-field">Display order<input name="display_order" type="number" min="0" max="10000" value="0"></label>
+<button class="admin-button admin-button--primary" type="submit">Create draft</button>
+</form></section>
+<section class="admin-panel envelope-guide"><p class="admin-eyebrow">PUBLICATION CHECKLIST</p><h2>Required artwork</h2><ul><li>Envelope exterior</li><li>Envelope flap</li><li>Envelope seal — use the approved Rewario ribbon-R symbol</li><li>Envelope preview</li></ul><p class="admin-form-note">PNG, JPEG or WebP. Maximum 15 MB per asset. All files remain private; preview links expire automatically. No placeholder art is published.</p></section>
+</div>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">DESIGN LIBRARY</p><h2>Envelope drafts and published designs</h2></div><button id="refresh-designs" class="admin-button admin-button--secondary">Refresh</button></div>
+<div id="design-list" class="envelope-design-list"></div>
+</section>
+<section class="admin-security-note"><span>⛨</span><div><strong>Private by design</strong><p>Artwork is stored in a non-public bucket. The browser receives only expiring preview URLs; customer selection is limited to published active designs.</p></div></section>
+</main><footer class="admin-footer"><span>© 2026 Rewario</span><span>All catalogue actions are audited.</span></footer></div>
+<script type="module" src="/admin/digital-envelopes/envelopes.js"></script>
+</body></html>
