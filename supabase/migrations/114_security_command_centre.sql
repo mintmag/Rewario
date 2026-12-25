@@ -407,6 +407,19 @@ REVOKE ALL ON FUNCTION public.is_payment_checkout_initialized(UUID, TEXT, TEXT)
 GRANT EXECUTE ON FUNCTION public.is_payment_checkout_initialized(UUID, TEXT, TEXT)
   TO service_role;
 
+
+-- Corporate campaign settings can contain private company-brand asset paths
+-- and immutable snapshots. Members may read safe campaign columns, but never
+-- the private campaign_settings JSON directly.
+REVOKE SELECT ON TABLE public.corporate_gifting_campaigns FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.corporate_gifting_campaigns TO service_role;
+GRANT SELECT (
+  id,corporate_account_id,campaign_reference,campaign_name,campaign_description,
+  campaign_type,gifting_service,department_id,brand_profile_id,billing_profile_id,
+  currency_code,planned_recipient_count,campaign_status,scheduled_at,starts_at,
+  ends_at,created_by,submitted_at,approved_at,completed_at,created_at,updated_at
+) ON TABLE public.corporate_gifting_campaigns TO authenticated;
+
 COMMENT ON TABLE public.security_event_reviews IS
 'Append-only Super Admin investigation notes and dispositions for immutable security events.';
 COMMENT ON TABLE public.security_alert_outbox IS
