@@ -21,7 +21,7 @@ Deno.test("Security Command Centre is global Super Admin only and uses server-si
   for (const fragment of ["security_alert_outbox", "security_event_reviews", "queue_super_admin_security_alerts", "security_event_reviews_immutable"]) {
     if (!migration.includes(fragment)) throw new Error("Security migration is missing: " + fragment);
   }
-  if (!page.includes("Global Super Admin only") || !ui.includes("admin-security-command-centre")) throw new Error("Security UI must use the protected Super Admin API.");
+  if (!page.includes("Global Super Admin only") || !ui.includes("admin-security-command-centre") || !ui.includes("Provider transaction ID") || !ui.includes("Actor reference")) throw new Error("Security UI must use the protected Super Admin API and show investigation context.");
   if (migration.includes("GRANT SELECT ON TABLE public.security_events TO authenticated")) throw new Error("Security events must never be directly readable by ordinary authenticated users.");
 });
 
