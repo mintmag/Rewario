@@ -71,6 +71,9 @@ const handler = createEdgeHandler(async (request, context) => {
     const privilegedRoles = await service.from("user_roles")
       .select("role_key,scope_type,scope_id")
       .eq("user_id", user.id);
+    const isSuperAdmin = !privilegedRoles.error && (privilegedRoles.data ?? []).some((role) =>
+      role.role_key === "super_admin" && role.scope_type === "global" && role.scope_id === "*"
+    );
     const hasPrivilegedRole = !privilegedRoles.error && (privilegedRoles.data ?? []).some((role) =>
       role.role_key === "super_admin" || role.role_key.includes("admin") || role.role_key.includes("staff")
     );
@@ -97,8 +100,8 @@ const handler = createEdgeHandler(async (request, context) => {
           riskScore = 98;
         } else if (currentIp && previousIp && currentIp !== previousIp) {
           eventType = "suspicious_session";
-          severity = "medium";
-          riskScore = 65;
+          severity = isSuperAdmin ? "high" : "medium";
+          riskScore = isSuperAdmin ? 88 : 65;
         }
       }
     }
