@@ -179,6 +179,8 @@ function classifySecurityFailure(
   if (isWebhook && (status === 401 || status === 403 || message.includes("signature"))) {
     return { eventType: "webhook_signature_failure", severity: "critical", riskScore: 98 };
   }
+  if (status === 429 && isAdmin) return { eventType: "rate_limit_exceeded", severity: "critical", riskScore: 95 };
+  if (status === 429 && (name.includes("payment") || path.includes("payment"))) return { eventType: "rate_limit_exceeded", severity: "high", riskScore: 82 };
   if (status === 429) return { eventType: "rate_limit_exceeded", severity: "medium", riskScore: 55 };
   if (status === 403 && isAdmin) {
     return { eventType: "privilege_escalation_attempt", severity: "critical", riskScore: 95 };
