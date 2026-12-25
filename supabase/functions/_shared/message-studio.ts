@@ -58,9 +58,6 @@ export function parseMessageStudioRequest(value: unknown): MessageStudioInput {
   const language = textField(body.language === undefined ? "English" : body.language, "Language", 40, true);
   const keyPoints = textField(body.key_points, "Message notes", 1000);
   const draft = textField(body.draft, "Existing message", 4000, mode === "refine");
-  if (mode === "generate" && !occasion && !keyPoints) {
-    throw new MessageStudioValidationError("Add an occasion or a few message notes before generating.");
-  }
   return Object.freeze({
     mode,
     tone: tone as MessageStudioInput["tone"],
