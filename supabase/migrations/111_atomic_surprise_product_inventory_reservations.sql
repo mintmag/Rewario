@@ -55,9 +55,8 @@ CREATE INDEX IF NOT EXISTS surprise_inventory_reservations_order_idx
 
 REVOKE ALL ON private.surprise_inventory_reservations
   FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, INSERT, UPDATE ON private.surprise_inventory_reservations
-  TO service_role;
-
+-- No direct API role receives table privileges; the narrowly scoped RPCs
+-- execute as the table owner and expose only customer-safe results.
 COMMENT ON TABLE private.surprise_inventory_reservations IS
   'Private time-limited stock holds for Rewario Surprises. Active holds count against supplier stock until consumed, released or expired. Never expose this table to customers or suppliers.';
 
