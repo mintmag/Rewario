@@ -393,3 +393,12 @@ verify_jwt = true
 # Authenticated, read-only Rewards catalogue and eligibility preview.
 [functions.customer-rewards-catalogue]
 verify_jwt = true
+
+# Authentication telemetry accepts unauthenticated failed-login reports but
+# verifies successful-login JWTs inside the handler and rate-limits both.
+[functions.security-auth-event]
+verify_jwt = false
+
+# Security Command Centre is authenticated and global Super Admin-only.
+[functions.admin-security-command-centre]
+verify_jwt = true
