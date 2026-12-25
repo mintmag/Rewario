@@ -141,6 +141,26 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new Error("The matched Rewario payment is not assigned to Paystack.");
   }
 
+  const checkoutState = await service.rpc("is_payment_checkout_initialized", {
+    p_payment_id: payment.id,
+    p_provider_code: "paystack",
+    p_provider_reference: reference,
+  });
+  if (checkoutState.error) throw new Error("The Rewario checkout authorization could not be verified.");
+  if (checkoutState.data !== true) {
+    await recordSecuritySignal(service, request, context.requestId, {
+      eventType: "fraud_signal",
+      severity: "critical",
+      riskScore: 99,
+      provider: "paystack",
+      reason: "provider_payment_without_platform_initialized_checkout",
+      providerTransactionId: String(providerTransactionId),
+      reference,
+      affectedUserId: payment.user_id,
+    });
+    return response(context.requestId, 200, "Payment event acknowledged for security review. No gift value was issued.", { processed: false });
+  }
+
   const eventKey = `paystack-webhook:${providerTransactionId}`;
   let eventId: string | null = null;
   let eventStatus: string | null = null;
