@@ -29,6 +29,7 @@ const MAX_BIGINT = 9_223_372_036_854_775_807n;
 export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
+  designId: string;
   senderMessage: string;
   recipientName?: string;
   recipientEmail?: string;
@@ -44,6 +45,7 @@ export interface GiftDraftInput {
 
 const ALLOWED_KEYS = [
   "amount",
+  "design_id",
   "sender_message",
   "recipient_name",
   "recipient_email",
@@ -131,6 +133,13 @@ export function parseGiftDraftInput(
   if (!isPositiveMoney(amount) || amount.amountMinor > MAX_BIGINT) {
     throw new ValidationError("Gift amount is outside the permitted range.", [
       { path: "amount", message: "Enter a positive NGN amount." },
+    ]);
+  }
+
+  const designId = optionalUuid(value, "design_id");
+  if (!designId) {
+    throw new ValidationError("Choose a published Rewario card design.", [
+      { path: "design_id", message: "A card design is required." },
     ]);
   }
 
@@ -238,6 +247,7 @@ export function parseGiftDraftInput(
   return {
     amount,
     amountDecimal: moneyToDecimal(amount),
+    designId,
     senderMessage,
     recipientName: optionalString(value, "recipient_name", { maxLength: 120 }),
     recipientEmail,
