@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertRejects, assertNotEquals } from "jsr:@std/assert@1";
 import {
+  assertGiftCredentialSecrets,
   createGiftCredentialBundle,
   hashGiftCredential,
   decryptGiftCredentialPayload,
@@ -85,4 +86,22 @@ Deno.test("gift credential HMACs are purpose-bound and deterministic", async () 
   assertEquals(revealHash, replayHash);
   assertNotEquals(revealHash, redemptionHash);
   await assertRejects(() => hashGiftCredential(giftId, "reveal", "00123456", "short"));
+});
+
+Deno.test("gift payment preflight validates all activation secrets without issuing credentials", () => {
+  assertGiftCredentialSecrets(secrets);
+  for (const invalid of [
+    { ...secrets, hashPepper: "short" },
+    { ...secrets, encryptionKeyBase64: "not-base64" },
+    { ...secrets, encryptionKeyBase64: btoa("short") },
+    { ...secrets, encryptionKeyVersion: "invalid version" },
+  ]) {
+    let rejected = false;
+    try {
+      assertGiftCredentialSecrets(invalid);
+    } catch {
+      rejected = true;
+    }
+    assert(rejected);
+  }
 });
