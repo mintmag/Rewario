@@ -35,6 +35,8 @@ type DesignRow = {
   design_description: string | null;
   design_version: number;
   aspect_ratio: string;
+  layout_config: Record<string, unknown>;
+  theme_config: Record<string, unknown>;
   is_featured: boolean;
   display_order: number;
   preview_bucket: string | null;
@@ -113,7 +115,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const [designResult, printResult, packagingResult] = await Promise.all([
     service
       .from("gift_card_designs")
-      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,is_featured,display_order,preview_bucket,preview_storage_path,category:gift_design_categories(category_code,category_name)")
+      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,layout_config,theme_config,is_featured,display_order,preview_bucket,preview_storage_path,category:gift_design_categories(category_code,category_name)")
       .contains("supported_contexts", ["physical_surprise"])
       .eq("is_active", true)
       .eq("publication_status", "published")
@@ -164,6 +166,8 @@ const handler = createEdgeHandler(async (request, context) => {
       description: row.design_description,
       version: row.design_version,
       aspect_ratio: row.aspect_ratio,
+      layout: row.layout_config,
+      theme: row.theme_config,
       featured: row.is_featured,
       display_order: row.display_order,
       category: category ? {
