@@ -213,9 +213,5 @@ export function buildInternalMessage(input: MessageStudioInput): string {
       ? sentences
       : [sentences[0], sentences[1], sentences[2], noteLine, sentences[sentences.length - 1]].filter(Boolean);
   let result = selected.join(" ");
-  if (input.language.toLowerCase() !== "english") {
-    result = "Language requested: " + input.language + ". " + result +
-      " (This built-in draft is currently composed in English; connect a language-capable provider for a translated version.)";
-  }
   return result.slice(0, 4800).trim();
 }
