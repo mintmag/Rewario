@@ -198,9 +198,43 @@ const handler = createEdgeHandler(async (request, context) => {
       giftMayHaveCommitted = true;
     } else {
       // Consumer Digital Gifts always use the Rewario Signature envelope.
-      // Corporate envelope personalisation is handled only by the separate
-      // corporate-gifting workflow and cannot be requested through this endpoint.
-      const envelopeSnapshot: Record<string, unknown> | null = null;
+      // The sender selects an inner-card design. The envelope is never selectable:
+      // every personal gift uses the official Rewario Signature envelope and seal.
+      const designResult = await serviceClient.from("gift_card_designs")
+        .select("id,design_code,design_name,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config")
+        .eq("id", input.designId)
+        .contains("supported_contexts", ["digital_gift"])
+        .eq("is_active", true)
+        .eq("publication_status", "published")
+        .or("available_from.is.null,available_from.lte." + new Date().toISOString())
+        .or("available_until.is.null,available_until.gt." + new Date().toISOString())
+        .maybeSingle();
+      if (designResult.error || !designResult.data) {
+        throw new ValidationError("The selected Rewario card design is not available.", [
+          { path: "design_id", message: "Choose a currently published digital card design." },
+        ]);
+      }
+      const selectedCardDesign = designResult.data;
+      const cardDesignSnapshot = {
+        id: selectedCardDesign.id,
+        code: selectedCardDesign.design_code,
+        name: selectedCardDesign.design_name,
+        version: selectedCardDesign.design_version,
+        aspect_ratio: selectedCardDesign.aspect_ratio,
+        layout: selectedCardDesign.layout_config,
+        theme: selectedCardDesign.theme_config,
+        typography: selectedCardDesign.typography_config,
+        decoration: selectedCardDesign.decoration_config,
+        rewario_logo_required: true,
+        rewario_logo_placement: "back",
+      };
+      const signatureEnvelopeSnapshot = {
+        design_code: "rewario_signature",
+        artwork_path: "/assets/images/brand/signature-envelope-closed.svg",
+        seal_path: "/assets/images/brand/envelope-seal.svg",
+        customer_selectable: false,
+        rewario_identity_required: true,
+      };
       const [revealPinHash, redemptionSecretHash] = await Promise.all([
         createUnissuedCredentialHash(),
         createUnissuedCredentialHash(),
@@ -228,8 +262,13 @@ const handler = createEdgeHandler(async (request, context) => {
           company_name: input.companyName ?? null,
           company_logo_url: input.companyLogoUrl ?? null,
           scheduled_delivery_at: input.scheduledDeliveryAt ?? null,
-          design_snapshot: envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {},
-          design_selected_at: envelopeSnapshot ? new Date().toISOString() : null,
+          design_id: selectedCardDesign.id,
+          design_version: selectedCardDesign.design_version,
+          design_snapshot: {
+            inner_card: cardDesignSnapshot,
+            digital_envelope: signatureEnvelopeSnapshot,
+          },
+          design_selected_at: new Date().toISOString(),
           status: "draft",
         })
         .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")
