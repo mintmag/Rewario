@@ -85,6 +85,11 @@ jobs:
             support-ticket-messages \
             corporate-workspace \
             corporate-campaigns \
+            merchant-portal-access \
+            merchant-portal-submissions \
+            supplier-portal-access \
+            supplier-procurement-orders \
+            supplier-procurement-acknowledge \
             customer-wallet-overview \
             customer-wallet-transactions \
             customer-rewards-overview \
