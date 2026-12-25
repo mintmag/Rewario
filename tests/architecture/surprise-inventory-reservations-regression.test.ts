@@ -34,6 +34,9 @@ Deno.test("Surprises reservation revalidates ownership, order state, supplier, s
     "v_offer.last_stock_update_at < v_now - INTERVAL '24 hours'",
     "a.offer_id IS NULL OR a.offer_id = v_offer.id",
     "a.delivery_supported = TRUE",
+    "a.gift_order_supported = TRUE",
+    "p.product_type = 'physical'",
+    "p.requires_delivery = TRUE",
     "v_reserved_quantity + v_quantity > v_offer.available_quantity",
   ];
   for (const fragment of required) {
