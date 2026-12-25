@@ -113,3 +113,19 @@ Deno.test("Paid Surprises orders commit stock exactly once and expired holds can
     throw new Error("Internal stock consumption must not falsify the supplier's stock-report timestamp.");
   }
 });
+
+Deno.test("Surprises product and reservation snapshots are immutable with one-way lifecycle transitions", async () => {
+  const sql = await Deno.readTextFile(migrationPath);
+  const required = [
+    "private.protect_surprise_order_item_snapshot()",
+    "surprise_order_item_snapshot_immutable",
+    "private.guard_surprise_inventory_reservation_transition()",
+    "surprise_inventory_reservation_transition_guard",
+    "surprise_inventory_reservation_terminal_state_valid",
+    "Inventory reservation commercial snapshots are immutable",
+    "Inventory reservation state transition is not permitted",
+  ];
+  for (const fragment of required) {
+    if (!sql.includes(fragment)) throw new Error(`Missing immutable snapshot safeguard: ${fragment}`);
+  }
+});
