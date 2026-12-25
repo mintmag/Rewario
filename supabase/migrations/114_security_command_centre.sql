@@ -168,7 +168,7 @@ BEGIN
         p_target_type := CASE WHEN p_affected_user_id IS NULL THEN NULL ELSE 'user' END,
         p_target_id := p_affected_user_id::TEXT,
         p_result := CASE
-          WHEN p_event_type IN ('login_failure','mfa_failure','permission_denied','privilege_escalation_attempt','unauthorised_access_attempt','rate_limit_exceeded','webhook_signature_failure','invalid_access_token') THEN 'denied'
+          WHEN p_event_type IN ('login_failure','mfa_failure','permission_denied','privilege_escalation_attempt','unauthorised_access_attempt','rate_limit_exceeded','webhook_signature_failure','invalid_access_token','fraud_signal') THEN 'denied'
           ELSE 'success'
         END,
         p_request_id := p_request_id,
