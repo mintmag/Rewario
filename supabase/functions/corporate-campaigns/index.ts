@@ -46,12 +46,12 @@ function parseInput(value: unknown) {
   const start = parseDate(startsAt, "starts_at");
   const end = parseDate(endsAt, "ends_at");
   if (start && end && Date.parse(end) <= Date.parse(start)) throw new ValidationError("The campaign end must be after its start.");
-  const envelopeBrandingValue = value.corporate_card_branding_enabled ?? false;
-  if (typeof envelopeBrandingValue !== "boolean") throw new ValidationError("Corporate envelope branding must be enabled or disabled.");
-  if (envelopeBrandingValue && (!brandId || service === "physical_surprises")) throw new ValidationError("Choose an approved company brand profile to apply co-branding to corporate gift cards.");
+  const cardBrandingValue = value.corporate_card_branding_enabled ?? false;
+  if (typeof cardBrandingValue !== "boolean") throw new ValidationError("Corporate card co-branding must be enabled or disabled.");
+  if (cardBrandingValue && !brandId) throw new ValidationError("Choose an approved company brand profile to apply co-branding to corporate gift cards.");
   const countValue: unknown = value.planned_recipient_count ?? 0;
   if (typeof countValue !== "number" || !Number.isSafeInteger(countValue) || countValue < 0 || countValue > 10000) throw new ValidationError("Enter a planned recipient count from 0 to 10,000.");
-  return { accountId, name, description, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue, corporateCardBrandingEnabled: envelopeBrandingValue };
+  return { accountId, name, description, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue, corporateCardBrandingEnabled: cardBrandingValue };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
@@ -119,6 +119,8 @@ const handler = createEdgeHandler(async (request, context) => {
         brand_profile_snapshot: approvedBrandSnapshot,
         rewario_identity_required: true,
         rewario_logo_required: true,
+        rewario_logo_placement: "back",
+        company_logo_placement: "front_or_inside",
         snapshot_created_at: new Date().toISOString(),
       },
     } : {};
