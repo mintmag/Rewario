@@ -265,7 +265,9 @@ if (form) {
     announce("Saving your gift details…");
     try {
       const payload = buildPayload();
-      if (!recipientPortrait.hasPermission()) throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
+      if (recipientPortrait.hasPhoto() && !recipientPortrait.hasPermission()) {
+        throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
+      }
       const recording = getGiftMediaRecording();
       if (recording && !recording.sharingConsent) {
         throw new Error("Please confirm that you have permission to share this recording.");

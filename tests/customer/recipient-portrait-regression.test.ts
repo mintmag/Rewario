@@ -29,7 +29,7 @@ Deno.test("portrait preview validates real image types, size and dimensions with
 Deno.test("both card journeys require photo permission only when a portrait is selected", async () => {
   const digital = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
   const physical = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
-  assertIncludes(digital, "recipientPortrait.hasPermission()", "digital photo permission gate");
+  assertIncludes(digital, "recipientPortrait.hasPhoto() && !recipientPortrait.hasPermission()", "photo permission is required only when a photo is selected");
   assertIncludes(digital, "uploadRecipientPortrait", "digital secure portrait upload");
   assertIncludes(digital, '"digital_gift"', "digital gift upload context");
   assertIncludes(physical, "recipientPortrait.hasPermission()", "physical photo permission gate");

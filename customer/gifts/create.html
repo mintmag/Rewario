@@ -15,21 +15,28 @@
 <body class="dashboard-page">
   <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><a class="button button-secondary" href="/customer/dashboard.html">My dashboard</a></div></header>
   <main class="container gift-page">
-    <div class="gift-page-heading"><p class="eyebrow">REWARIO GIFTS</p><h1>Send value. Let them choose.</h1><p>Choose the value and write your message. Your recipient will decide how to use the available value across eligible redemption choices.</p></div>
+    <div class="gift-page-heading"><p class="eyebrow">THE ART OF GIVING, REIMAGINED</p><h1>Give beautifully.<br><em>Let them choose.</em></h1><p>A Rewario Gift begins with your thoughtfulness. You choose the value and the moment; the recipient chooses how to enjoy it from eligible redemption options.</p><div class="gift-heading-signature"><span>REWARIO GIFTS</span><span>THOUGHTFULLY GIVEN. FREELY CHOSEN.</span></div></div>
     <div id="gift-create-status" class="form-status" role="status" aria-live="polite" hidden></div>
     <section id="gift-form-panel" class="gift-form-card" hidden>
       <form id="gift-create-form">
+        <div class="gift-flow-intro" aria-label="Gift creation steps">
+          <p class="gift-flow-kicker">A THOUGHTFUL WAY TO GIVE</p>
+          <h2>Make the moment memorable.</h2>
+          <p>Start with the value, add your words, then personalise the envelope. Everything marked optional can be skipped.</p>
+          <div class="gift-flow-legend"><span><i class="required-dot"></i> Required to save</span><span><i class="optional-dot"></i> Optional extras</span></div>
+          <ol class="gift-flow-steps">
+            <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Envelope</b></li><li><span>04</span><b>Personal touches</b></li>
+          </ol>
+        </div>
         <div class="form-section"><h2>Gift details</h2>
-          <label for="amount">Gift value (₦)</label>
+          <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
-          <label for="sender_message">Your personal message</label>
-          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write something meaningful…" required></textarea>
           <section class="message-studio" aria-labelledby="message-studio-title">
             <div class="message-studio-heading">
               <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="message-studio-title">Find the right words</h3></div>
               <span class="message-studio-optional">Optional assistance</span>
             </div>
-            <p class="field-note">Create a first draft or refine your own words. Edit the message until it feels just right, or write your own from the beginning.</p>
+            <p class="field-note">Not sure what to write? Choose an occasion or add a few notes, then let Rewario prepare a first draft. You can edit every word before saving; nothing is sent automatically.</p>
             <div class="message-studio-grid">
               <div><label for="message-occasion">Occasion</label><select id="message-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
               <div><label for="message-tone">Tone</label><select id="message-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
@@ -44,6 +51,15 @@
             </div>
             <p id="message-studio-status" class="field-note" role="status" aria-live="polite"></p>
           </section>
+
+        </div>
+        <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
+          <h2 id="gift-envelope-title">Choose your envelope <span class="field-requirement is-optional">Optional</span></h2>
+          <p class="field-note">Choose a visual style for the digital envelope. If you do not select another design, Rewario Signature will be used automatically.</p>
+          <div id="gift-envelope-options" class="gift-envelope-options">
+            <p class="field-note">Loading the envelope collection…</p>
+          </div>
+          <p id="gift-envelope-status" class="field-note" role="status" aria-live="polite"></p>
         </div>
         <div class="form-section">
           <section class="message-studio media-recording-studio" aria-labelledby="gift-media-title">
@@ -51,56 +67,48 @@
               <div><p class="eyebrow">A PERSONAL TOUCH</p><h3 id="gift-media-title">Add a voice or video message</h3></div>
               <span class="message-studio-optional">Optional</span>
             </div>
-            <p class="field-note">Record a voice note or video here, or choose one from your phone. Preview it, then save your gift to add the recording.</p>
-            <label for="gift-media-kind">Recording type</label>
+            <p class="field-note">Add a personal voice note or video after writing your message. Recording is optional; you can record now or select a file, then preview it before saving.</p>
+            <label for="gift-media-kind">Choose what to record</label>
             <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
             <div class="media-recording-actions">
               <button class="button button-secondary" id="gift-media-start" type="button">Record a message</button>
               <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
               <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Remove recording</button>
             </div>
-            <label for="gift-media-file">Or choose a recording from your device</label>
+            <label for="gift-media-file">Or choose an existing recording <span class="field-requirement is-optional">Optional</span></label>
             <input id="gift-media-file" type="file" accept="audio/webm,audio/ogg,audio/mp4,audio/mpeg,video/webm,video/mp4,video/quicktime">
             <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording selected.</p>
             <audio id="gift-media-audio-preview" controls hidden></audio>
             <video id="gift-media-video-preview" controls playsinline hidden></video>
-            <label class="consent-row"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share every person's voice or image included in this recording.</span></label>
+            <label class="consent-row"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share every person's voice or image included in this recording. <strong>Required only if you attach a recording.</strong></span></label>
             <p class="media-privacy-note">Your voice or video message will be saved with your gift. Please only share recordings you have permission to use.</p>
           </section>
-        </div>
-        <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
-          <h2 id="gift-envelope-title">Choose your envelope</h2>
-          <p class="field-note">Select a design to personalise the moment your recipient opens the gift. Your gift value remains yours to send; the recipient still chooses how to redeem it.</p>
-          <div id="gift-envelope-options" class="gift-envelope-options">
-            <p class="field-note">Loading the envelope collection…</p>
-          </div>
-          <p id="gift-envelope-status" class="field-note" role="status" aria-live="polite"></p>
         </div>
         <section class="form-section recipient-portrait-section" aria-labelledby="gift-portrait-title">
           <h2 id="gift-portrait-title">Add a recipient photo <span class="optional-label">Optional</span></h2>
           <p class="field-note">Make the card feel unmistakably theirs. Choose a portrait, preview its placement and remove it whenever you wish.</p>
-          <label for="gift-recipient-portrait">Choose recipient photo</label>
+          <label for="gift-recipient-portrait">Choose recipient photo <span class="field-requirement is-optional">Optional</span></label>
           <input id="gift-recipient-portrait" type="file" accept="image/jpeg,image/png,image/webp">
           <label for="gift-portrait-layout">Portrait style</label>
           <select id="gift-portrait-layout"><option value="framed">Elegant framed portrait</option><option value="circle">Classic circular portrait</option><option value="editorial">Editorial portrait panel</option></select>
           <div class="recipient-portrait-preview"><img id="gift-recipient-portrait-preview" alt="Recipient photo preview" hidden><p id="gift-recipient-portrait-status" class="field-note" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
           <button id="gift-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
-          <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card.</span></label>
+          <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
-        <div class="form-section"><h2>Recipient details <span class="optional-label">Optional</span></h2>
-          <label for="recipient_name">Recipient's name</label>
+        <div class="form-section"><h2>Recipient details <span class="field-requirement is-optional">Optional</span></h2>
+          <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">
-            <div><label for="recipient_email">Email address</label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
-            <div><label for="recipient_whatsapp_phone">WhatsApp number</label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
-            <div><label for="recipient_sms_phone">SMS number</label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
+            <div><label for="recipient_email">Email address <span class="field-requirement is-optional">Optional</span></label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
+            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
+            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
           </div>
           <p class="field-note">WhatsApp and SMS numbers are separate so you can provide the correct destination for each channel. Use international format beginning with +.</p>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
-          <p class="field-note">Leave this unchecked unless you have the recipient's permission. Rewario will not send recipient notifications without recorded consent.</p>
+          <p class="field-note">Only tick this box if the recipient has already agreed to receive notifications. Leaving it unchecked is perfectly fine; your gift draft can still be saved.</p>
         </div>
-        <div class="form-section"><h2>How your name appears</h2>
+        <div class="form-section"><h2>How your name appears</h2><p class="field-note">Choose how your recipient should see the sender. The default is your account name.</p>
           <label for="sender_display_mode">Sender display</label>
           <select id="sender_display_mode" name="sender_display_mode">
             <option value="named">Show my name</option>
@@ -113,15 +121,15 @@
             <label for="company_logo_url">Company logo URL <span class="optional-label">Optional, HTTPS</span></label><input id="company_logo_url" name="company_logo_url" type="url" placeholder="https://">
           </div>
         </div>
-        <div class="form-section"><h2>Delivery timing</h2>
+        <div class="form-section"><h2>Delivery timing <span class="field-requirement is-optional">Optional</span></h2>
           <label for="scheduled_delivery_at">Schedule delivery <span class="optional-label">Optional</span></label>
           <input id="scheduled_delivery_at" name="scheduled_delivery_at" type="datetime-local">
           <p class="field-note">Leave blank to continue with the standard gift process. Scheduled delivery must be in the future.</p>
         </div>
         <div class="form-section"><h2>Before you finish</h2>
-          <p class="field-note">You can prepare and save your gift details now. Checkout is not available at the moment, and you will not be charged on this page.</p>
+          <p class="gift-save-note"><strong>Your gift is not charged here.</strong> This step saves an unfunded draft only. Payment and delivery are separate steps; no money will be collected when you save this draft.</p>
         </div>
-        <button class="button button-primary button-full" type="submit">Save gift draft</button>
+        <button class="button button-primary button-full" type="submit">Save my gift details</button>
       </form>
     </section>
     <section id="gift-pending-panel" class="gift-form-card pending-card" hidden>

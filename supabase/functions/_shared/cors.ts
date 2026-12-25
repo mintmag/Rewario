@@ -66,6 +66,11 @@ const DEFAULT_EXPOSED_HEADERS = [
 
 const DEFAULT_MAX_AGE_SECONDS = 600;
 
+// Fail-closed production fallback for the live Rewario web application.
+// Additional trusted origins should be supplied explicitly through
+// REWARIO_ALLOWED_ORIGINS; never fall back to a wildcard origin.
+const DEFAULT_ALLOWED_ORIGINS = ["https://rewario.vercel.app"];
+
 const DENIED_PREFLIGHT_STATUS = 403;
 
 function readEnvironmentVariable(
@@ -130,6 +135,7 @@ function getEnvironmentOrigins(): string[] {
   if (appUrl) origins.push(appUrl);
   if (siteUrl) origins.push(siteUrl);
 
+  if (origins.length === 0) origins.push(...DEFAULT_ALLOWED_ORIGINS);
   return origins;
 }
 

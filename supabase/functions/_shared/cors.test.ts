@@ -53,3 +53,34 @@ Deno.test("merchant evidence preflight rejects an unapproved request header", ()
     throw new Error("Expected an unapproved evidence request header to be denied.");
   }
 });
+
+
+Deno.test("Rewario production web origin is allowed when no custom origin list is configured", () => {
+  const request = new Request("https://ooofhmczghtfziwefhpq.supabase.co/functions/v1/create-gift", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://rewario.vercel.app",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, apikey, content-type, x-client-info, idempotency-key",
+    },
+  });
+  const response = handleCorsPreflightRequest(request);
+  if (!response || response.status !== 204) {
+    throw new Error("The production Rewario browser origin must pass the default CORS preflight.");
+  }
+});
+
+Deno.test("Rewario CORS fallback does not allow arbitrary origins", () => {
+  const request = new Request("https://ooofhmczghtfziwefhpq.supabase.co/functions/v1/create-gift", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://attacker.example",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, apikey, content-type",
+    },
+  });
+  const response = handleCorsPreflightRequest(request);
+  if (!response || response.status !== 403) {
+    throw new Error("Unlisted browser origins must remain denied.");
+  }
+});

@@ -1,0 +1,80 @@
+name: Rewario Customer Gift Edge Function Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Confirm deploying the customer gift services to Rewario production"
+        required: true
+        type: boolean
+        default: false
+      confirm_project_ref:
+        description: "Type the exact Rewario production project reference"
+        required: true
+        type: string
+        default: "ooofhmczghtfziwefhpq"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rewario-customer-gift-edge-release
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: inputs.confirm_deploy == true && inputs.confirm_project_ref == 'ooofhmczghtfziwefhpq'
+    name: Deploy authenticated customer gift services
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: production
+    env:
+      SUPABASE_PROJECT_REF: ooofhmczghtfziwefhpq
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Check out the approved release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Validate release target and credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}" || { echo "Missing SUPABASE_ACCESS_TOKEN repository/environment secret." >&2; exit 1; }
+          test "${SUPABASE_PROJECT_REF}" = "ooofhmczghtfziwefhpq"
+          test "${{ inputs.confirm_project_ref }}" = "ooofhmczghtfziwefhpq"
+          supabase --version
+          supabase config validate --output-format json
+
+      - name: Deploy customer gift functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for function_name in \
+            create-gift \
+            list-digital-envelope-catalogue \
+            generate-message \
+            upload-gift-media \
+            upload-recipient-portrait
+          do
+            echo "Deploying ${function_name} to Rewario production…"
+            supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}"
+          done
+
+      - name: Print required server-side AI configuration
+        shell: bash
+        run: |
+          cat <<'EOF'
+          Customer gift Edge Functions have been deployed.
+          AI Message Studio additionally requires these Supabase Edge Function secrets:
+            REWARIO_AI_CHAT_COMPLETIONS_URL
+            REWARIO_AI_API_KEY
+            REWARIO_AI_MODEL
+          Do not put these credentials in browser code or GitHub frontend variables.
+          EOF

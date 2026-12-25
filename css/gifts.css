@@ -45,3 +45,95 @@
 .recipient-portrait-panel h3{margin:0;color:#720d25;font:500 1.25rem Georgia,serif}
 .recipient-portrait-panel h3 span{font:500 .8rem system-ui;color:#887d77}
 .recipient-portrait-panel input[type=file]{width:100%;padding:.65rem;border:1px solid #d9d0c8;border-radius:9px;background:#fff}
+
+
+/* ==========================================================
+   Rewario Signature Gift Composer — luxury editorial layout
+   ========================================================== */
+.gift-page{max-width:1040px;padding:clamp(2.2rem,5vw,4.8rem) 0 6rem}
+.gift-page-heading{position:relative;max-width:850px;margin:0 auto 2.2rem;padding:clamp(1.6rem,5vw,3.3rem);text-align:center;border:1px solid rgba(212,175,104,.34);border-radius:26px;background:radial-gradient(ellipse at 50% 0%,rgba(255,240,181,.23),transparent 55%),linear-gradient(145deg,#fffdf8 0%,#f8f1e7 100%);box-shadow:0 22px 60px rgba(50,18,27,.07)}
+.gift-page-heading:before,.gift-page-heading:after{content:"";position:absolute;left:50%;width:52px;height:1px;background:linear-gradient(90deg,transparent,#c49b57,transparent);transform:translateX(-50%)}
+.gift-page-heading:before{top:17px}.gift-page-heading:after{bottom:17px}
+.gift-page-heading .eyebrow,.gift-flow-kicker{letter-spacing:.24em;font-size:.66rem;font-weight:800;color:#98713d}
+.gift-page-heading h1{margin:.8rem 0 1rem;color:#541326;font:500 clamp(2.45rem,7vw,4.8rem)/.98 Georgia,"Times New Roman",serif;letter-spacing:-.045em}
+.gift-page-heading h1 em{color:#a47b43;font-weight:400}
+.gift-page-heading p:last-of-type{max-width:650px;margin:0 auto;color:#74665e;font-size:clamp(.94rem,2vw,1.08rem);line-height:1.75}
+.gift-heading-signature{display:flex;justify-content:center;gap:.8rem 1.2rem;flex-wrap:wrap;margin-top:1.55rem;color:#9a7849;font-size:.62rem;font-weight:800;letter-spacing:.16em}
+.gift-heading-signature span+span{padding-left:1.2rem;border-left:1px solid rgba(154,120,73,.35)}
+.gift-form-card{overflow:hidden;padding:clamp(1.1rem,4vw,2.6rem);border:1px solid rgba(184,134,53,.28);border-radius:26px;background:linear-gradient(160deg,#fffefa 0%,#fff 42%,#fbf7f0 100%);box-shadow:0 28px 80px rgba(52,13,28,.10)}
+.gift-flow-intro{margin:0 0 2rem;padding:1.4rem 1.5rem 1.25rem;border:1px solid rgba(212,175,104,.28);border-radius:18px;background:linear-gradient(120deg,#4a1022,#75172e 62%,#3b0b1a);color:#fff8e9}
+.gift-flow-intro h2{margin:.25rem 0 .4rem;color:#fff4df;font:500 clamp(1.45rem,3vw,2rem) Georgia,serif}
+.gift-flow-intro>p:not(.gift-flow-kicker){max-width:650px;margin:.4rem 0 .9rem;color:rgba(255,248,233,.78);font-size:.88rem;line-height:1.6}
+.gift-flow-kicker{margin:0;color:#e7c98e!important}
+.gift-flow-legend{display:flex;gap:.7rem 1.2rem;flex-wrap:wrap;color:#f3e4c9;font-size:.72rem}
+.gift-flow-legend span{display:inline-flex;align-items:center;gap:.4rem}
+.required-dot,.optional-dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+.required-dot{background:#f1cf83}.optional-dot{background:#c6b8aa}
+.gift-flow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:1.2rem 0 0;padding:0;list-style:none}
+.gift-flow-steps li{display:flex;align-items:center;gap:.55rem;min-width:0;padding:.65rem .7rem;border:1px solid rgba(255,240,210,.17);border-radius:10px;background:rgba(255,255,255,.055)}
+.gift-flow-steps li span{color:#e6c17e;font-size:.68rem;font-weight:800;letter-spacing:.08em}
+.gift-flow-steps li b{overflow:hidden;color:#fff8ed;font-size:.75rem;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.form-section{padding:0 0 1.85rem;margin:0 0 1.85rem;border-bottom:1px solid rgba(112,78,58,.13)}
+.form-section h2{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:0 0 .75rem;color:#541326;font:500 clamp(1.28rem,2.5vw,1.62rem) Georgia,"Times New Roman",serif}
+.field-requirement{display:inline-flex;align-items:center;padding:.25rem .48rem;border-radius:999px;font:700 .62rem/1.1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.field-requirement.is-required{background:#f8ead0;color:#80551e}
+.field-requirement.is-optional{background:#f1eee9;color:#756a62}
+.gift-form-card label{color:#46343a;font-size:.83rem;font-weight:700;letter-spacing:.005em}
+.gift-form-card input:not([type=checkbox]),.gift-form-card textarea,.gift-form-card select{min-height:50px;border:1px solid #ded3c7;border-radius:10px;background:#fffdfa;color:#302329;transition:border-color .18s ease,box-shadow .18s ease}
+.gift-form-card input:focus,.gift-form-card textarea:focus,.gift-form-card select:focus{border-color:#b58b4d;outline:0;box-shadow:0 0 0 3px rgba(212,175,104,.2)}
+.gift-form-card textarea{min-height:150px;line-height:1.7}
+#sender_message{font-family:Georgia,"Times New Roman",serif;font-size:1.02rem}
+.gift-form-card .field-note{color:#81746d;font-size:.78rem;line-height:1.65}
+.message-studio{margin-top:1.15rem;padding:1.2rem;border:1px solid rgba(190,151,87,.3);border-radius:15px;background:linear-gradient(145deg,#fbf6ec,#fffdfa 75%)}
+.message-studio-heading h3{font:500 1.25rem Georgia,serif}
+.message-studio-optional{padding:.32rem .55rem;border-radius:999px;background:#f0e7d8;color:#775a32;font-size:.67rem;font-weight:750;letter-spacing:.05em;text-transform:uppercase}
+.message-studio-actions .button{border-color:#b99a6a;color:#6d1830;background:#fffaf1}
+.message-studio-actions .button:hover{background:#f5ead7}
+.message-studio-actions .button:disabled{opacity:.6;cursor:wait}
+#message-studio-status[data-kind=error]{padding:.6rem .7rem;border-radius:9px;background:#fff0ef;color:#8c2430}
+#message-studio-status[data-kind=success]{padding:.6rem .7rem;border-radius:9px;background:#edf6ee;color:#21613b}
+.gift-envelope-selection .field-note{max-width:720px}
+.gift-envelope-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.gift-envelope-option{min-height:112px;padding:.85rem;border-radius:14px;border-color:#e5d9ca;background:#fffdfa;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.gift-envelope-option:hover{transform:translateY(-2px);border-color:#c7a36b;box-shadow:0 9px 24px rgba(60,20,32,.07)}
+.gift-envelope-option.is-selected{border-color:#b78c4c;background:#fbf4e8;box-shadow:inset 0 0 0 1px #d4af68,0 8px 20px rgba(60,20,32,.06)}
+.gift-envelope-option__preview{aspect-ratio:1.45/1;border:1px solid rgba(212,175,104,.4);box-shadow:0 5px 12px rgba(35,6,16,.14)}
+.gift-envelope-option__preview--signature{background:radial-gradient(circle at 50% 45%,#9e6e37,#6c142a 54%,#340815);font-family:Georgia,serif}
+.gift-envelope-option__details strong{font-size:1.05rem}
+.recipient-portrait-preview{border-style:solid;border-color:#e8d9c1;background:#fbf7f0}
+.consent-row{margin-top:1rem!important;border-color:#e6dccf;background:#fcfaf6}
+.consent-row span{color:#62544d;font-size:.78rem;font-weight:550}
+.gift-save-note{padding:1rem 1.1rem;border-left:3px solid #bd985c;border-radius:0 10px 10px 0;background:#f8f1e6;color:#6b594e;font-size:.84rem;line-height:1.65}
+.gift-save-note strong{display:block;margin-bottom:.2rem;color:#541326}
+#gift-create-form>[type=submit]{min-height:56px;border:1px solid #e4c27d;border-radius:12px;background:linear-gradient(115deg,#4b0d20,#831b37 58%,#4b0d20);box-shadow:0 12px 26px rgba(77,13,32,.2);color:#fff5df;font-size:.94rem;font-weight:800;letter-spacing:.04em}
+#gift-create-form>[type=submit]:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#gift-create-form>[type=submit]:disabled{opacity:.65;filter:grayscale(.2);transform:none}
+.form-status{border:1px solid #e8d9c4;border-radius:12px}
+.form-status[data-kind=error]{border-color:#e8bfc2}
+.pending-card{max-width:760px;margin:auto}
+@media(max-width:700px){
+ .gift-page{padding:1.5rem 0 3.5rem}
+ .gift-page-heading{margin-bottom:1.2rem;padding:1.8rem 1.2rem;border-radius:18px}
+ .gift-heading-signature{font-size:.56rem;letter-spacing:.11em}
+ .gift-heading-signature span+span{padding-left:.8rem}
+ .gift-form-card{padding:1rem;border-radius:18px}
+ .gift-flow-intro{padding:1.1rem;border-radius:14px}
+ .gift-flow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gift-flow-steps li{padding:.58rem}
+ .gift-flow-steps li b{font-size:.7rem}
+ .gift-envelope-options{grid-template-columns:1fr}
+ .gift-envelope-option{grid-template-columns:20px 96px minmax(0,1fr)}
+}
+@media(max-width:420px){
+ .gift-page-heading h1{font-size:2.5rem}
+ .gift-heading-signature{display:grid;gap:.35rem}
+ .gift-heading-signature span+span{padding:0;border:0}
+ .gift-flow-steps li{gap:.35rem}
+ .gift-flow-steps li span{font-size:.62rem}
+ .gift-flow-steps li b{font-size:.66rem}
+ .message-studio{padding:.85rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .gift-form-card *{scroll-behavior:auto;transition:none!important}
+ .gift-envelope-option:hover,#gift-create-form>[type=submit]:hover{transform:none}
+}
