@@ -197,3 +197,22 @@
 .gift-card-design-option strong{font-size:.78rem;line-height:1.3;color:#541326}
 .gift-card-design-option small{font-size:.68rem;color:#75645c}
 @media(max-width:560px){.gift-card-designs{grid-template-columns:repeat(2,minmax(0,1fr))}.digital-card-design-toolbar{grid-template-columns:1fr}}
+
+.gift-choice-mode{display:grid;gap:.7rem;margin:0;padding:1rem;border:1px solid #e5d8c8;border-radius:13px;background:#fffdf9}
+.gift-choice-mode legend{padding:0 .25rem;color:#5a1729;font-weight:750}
+.gift-choice-option{display:grid!important;grid-template-columns:1.1rem minmax(0,1fr);align-items:start;gap:.7rem;padding:.85rem;border:1px solid #eadfce;border-radius:10px;background:#fff}
+.gift-choice-option input{width:1rem!important;height:1rem;margin:.2rem 0 0!important;justify-self:start}
+.gift-choice-option span{display:grid;gap:.25rem;min-width:0}
+.gift-choice-option strong{color:#5a1729;font-size:.88rem}
+.gift-choice-option small{color:#71625a;font-size:.76rem;line-height:1.5;font-weight:450}
+.gift-choice-option:has(input:checked){border-color:#b88635;background:#fcf6eb}
+.gift-restricted-selection{display:grid;gap:.75rem;margin-top:.9rem;padding:1rem;border:1px solid #e5d5bc;border-radius:12px;background:#fbf7ef}
+.gift-restricted-selection select{width:100%;min-height:44px;border:1px solid #d9c9b3;border-radius:8px;padding:.6rem;background:#fff}
+.gift-restricted-items{display:grid;gap:.6rem}
+.gift-restricted-option{display:grid!important;grid-template-columns:1rem minmax(0,1fr);align-items:start;gap:.7rem;padding:.85rem;border:1px solid #e8ddcf;border-radius:10px;background:#fff;cursor:pointer}
+.gift-restricted-option input{width:1rem!important;height:1rem;margin:.2rem 0 0!important}
+.gift-restricted-option span{display:grid;gap:.3rem;min-width:0}
+.gift-restricted-option strong{color:#551426;font-size:.86rem}
+.gift-restricted-option small{color:#75645c;font-size:.75rem;line-height:1.45;overflow-wrap:anywhere}
+.gift-restricted-option.is-selected{border-color:#8b1734;background:#fffaf3}
+@media(max-width:560px){.gift-restricted-selection{padding:.8rem}.gift-choice-mode{padding:.8rem}}
