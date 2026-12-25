@@ -1,0 +1,125 @@
+/**
+ * Digital-gift-only redemption catalogue.
+ * Includes approved merchant retail listings and contracted partner services.
+ * It deliberately never reads the private Surprises supplier marketplace.
+ */
+import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
+import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
+import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
+import { serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
+
+const POLICY: RateLimitPolicy = { name: "gift-redemption-catalogue", limit: 60, windowSeconds: 900 };
+
+const handler = createEdgeHandler(async (request, context) => {
+  const service = createSupabaseServiceRoleClient();
+  await requireRateLimit({
+    policy: POLICY,
+    identifier: getRequestIpIdentifier(request),
+    store: createSupabaseRateLimitStore(service),
+  });
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const day = nowIso.slice(0, 10);
+  const freshness = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+
+  const [merchantResult, partnerResult, agreementResult, availabilityResult, valueResult] = await Promise.all([
+    service.from("marketplace_merchant_product_listings")
+      .select("id,retail_price_minor,currency_code,availability_status,price_checked_at,availability_checked_at,valid_until,product:marketplace_products!inner(id,product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,store_status,merchant:marketplace_merchants!inner(id,public_display_name,verification_status,agreement_status,merchant_status))")
+      .eq("listing_status", "published").eq("availability_status", "available")
+      .eq("gift_order_supported", true).eq("currency_code", "NGN")
+      .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
+      .eq("store.store_status", "active")
+      .eq("store.merchant.merchant_status", "active")
+      .eq("store.merchant.verification_status", "verified")
+      .eq("store.merchant.agreement_status", "signed")
+      .gte("price_checked_at", freshness).gte("availability_checked_at", freshness)
+      .or("valid_until.is.null,valid_until.gt." + nowIso)
+      .order("created_at", { ascending: false }).limit(100),
+    service.from("partner_service_offers")
+      .select("id,provider_id,offer_code,offer_name,offer_description,fulfilment_type,booking_mode,currency_code,indicative_price_minor,minimum_price_minor,maximum_price_minor,terms_and_conditions,restrictions,provider:partner_service_providers!inner(provider_name,provider_type,provider_status,verification_status),category:partner_service_categories!inner(category_name,service_type,is_active)")
+      .eq("offer_status", "published").eq("currency_code", "NGN")
+      .eq("provider.provider_status", "active").eq("provider.verification_status", "verified")
+      .eq("category.is_active", true).limit(100),
+    service.from("partner_service_agreements")
+      .select("provider_id,effective_from,effective_until")
+      .eq("agreement_status", "active")
+      .or("effective_from.is.null,effective_from.lte." + day)
+      .or("effective_until.is.null,effective_until.gte." + day),
+    service.from("partner_service_offer_availability")
+      .select("offer_id,country_code,availability_status,state_code,city_code,available_from,available_until")
+      .eq("country_code", "NG").eq("availability_status", "available")
+      .or("available_from.is.null,available_from.lte." + nowIso)
+      .or("available_until.is.null,available_until.gt." + nowIso),
+    service.from("gift_redemption_options")
+      .select("id,option_code,display_name,description,redemption_type,minimum_amount_minor,maximum_amount_minor,fulfillment_mode,requires_phone,requires_network,requires_offer,details_schema,display_order")
+      .eq("is_enabled", true).eq("country_code", "NG").eq("currency_code", "NGN")
+      .order("display_order", { ascending: true }).limit(100),
+  ]);
+
+  if (merchantResult.error || partnerResult.error || agreementResult.error || availabilityResult.error || valueResult.error) {
+    return serviceUnavailableResponse("The digital gift redemption catalogue is temporarily unavailable.", {
+      requestId: context.requestId, cacheControl: "no-store",
+    });
+  }
+
+  const agreements = new Set((agreementResult.data ?? []).map((row: any) => row.provider_id));
+  const availableOffers = new Set((availabilityResult.data ?? []).map((row: any) => row.offer_id));
+  const merchants = (merchantResult.data ?? []).map((row: any) => {
+    const product = Array.isArray(row.product) ? row.product[0] : row.product;
+    const store = Array.isArray(row.store) ? row.store[0] : row.store;
+    const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
+    return {
+      id: row.id,
+      product_id: product?.id,
+      name: product?.product_name,
+      description: product?.short_description,
+      price_minor: String(row.retail_price_minor),
+      currency: row.currency_code,
+      merchant_name: merchant?.public_display_name,
+      store_name: store?.store_name,
+      store_address: store?.address_line_1,
+      redemption_mode: "in_store",
+      redemption_type: "merchant_product",
+    };
+  }).filter((row: any) => row.product_id && row.merchant_name && row.store_name);
+
+  const partners = (partnerResult.data ?? []).filter((row: any) =>
+    agreements.has(row.provider_id) && availableOffers.has(row.id)
+  ).map((row: any) => {
+    const provider = Array.isArray(row.provider) ? row.provider[0] : row.provider;
+    const category = Array.isArray(row.category) ? row.category[0] : row.category;
+    return {
+      id: row.id,
+      code: row.offer_code,
+      name: row.offer_name,
+      description: row.offer_description,
+      partner_name: provider?.provider_name,
+      partner_type: provider?.provider_type,
+      category: category?.category_name,
+      service_type: category?.service_type,
+      fulfilment_type: row.fulfilment_type,
+      booking_mode: row.booking_mode,
+      indicative_price_minor: row.indicative_price_minor == null ? null : String(row.indicative_price_minor),
+      minimum_price_minor: row.minimum_price_minor == null ? null : String(row.minimum_price_minor),
+      maximum_price_minor: row.maximum_price_minor == null ? null : String(row.maximum_price_minor),
+      terms: row.terms_and_conditions,
+      restrictions: row.restrictions,
+      redemption_type: "partner_service",
+    };
+  });
+
+  return successResponse({
+    currency: "NGN",
+    merchant_items: merchants,
+    partner_services: partners,
+    value_services: valueResult.data ?? [],
+    free_choice_available: true,
+    catalogue_scope: "digital_gift_redemption_only",
+  }, "Digital gift redemption catalogue loaded.", {
+    requestId: context.requestId,
+    cacheControl: "no-store",
+  });
+}, { functionName: "list-gift-redemption-catalogue", allowedMethods: ["GET"] });
+
+Deno.serve(handler);
