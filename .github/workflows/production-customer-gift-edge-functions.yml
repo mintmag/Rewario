@@ -1,4 +1,4 @@
-name: Rewario Customer Platform Edge Function Release
+name: Rewario Production Edge Function Release
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   deploy:
     if: inputs.confirm_deploy == true && inputs.confirm_project_ref == 'ooofhmczghtfziwefhpq'
-    name: Deploy authenticated customer platform services
+    name: Deploy authenticated customer and admin platform services
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -89,7 +89,45 @@ jobs:
             customer-wallet-transactions \
             customer-rewards-overview \
             customer-rewards-activity \
-            customer-rewards-catalogue
+            customer-rewards-catalogue \
+            admin-service-launch \
+            admin-overview \
+            admin-digital-gifts \
+            admin-surprise-orders \
+            admin-physical-card-catalogue \
+            admin-regional-settings \
+            admin-marketplace-catalogue \
+            admin-merchant-store-listings \
+            admin-merchant-governance \
+            admin-merchant-memberships \
+            admin-merchant-onboarding \
+            admin-merchant-verification-evidence \
+            admin-merchant-verification-decisions \
+            admin-merchant-agreements \
+            admin-partner-services-directory \
+            admin-partner-service-availability \
+            admin-payment-providers \
+            admin-pricing \
+            admin-pricing-changes \
+            admin-pricing-decisions \
+            admin-pricing-revisions \
+            admin-pricing-revision-decisions \
+            admin-gift-redemption-orders \
+            admin-support-sla-report \
+            admin-staff-directory \
+            admin-supplier-governance \
+            admin-supplier-verification-evidence \
+            admin-supplier-onboarding \
+            admin-supplier-verification-decisions \
+            admin-supplier-agreements \
+            admin-supplier-memberships \
+            admin-support-queue \
+            admin-support-actions \
+            admin-support-assignment \
+            admin-support-escalation \
+            admin-support-sla \
+            admin-vtu-reconciliation \
+            admin-delivery-operations \
           do
             echo "Deploying ${function_name} to Rewario production…"
             supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}"
@@ -99,7 +137,7 @@ jobs:
         shell: bash
         run: |
           cat <<'EOF'
-          Customer platform Edge Functions have been deployed.
+          Rewario platform Edge Functions have been deployed.
           AI Message Studio additionally requires these Supabase Edge Function secrets:
             REWARIO_AI_CHAT_COMPLETIONS_URL
             REWARIO_AI_API_KEY
