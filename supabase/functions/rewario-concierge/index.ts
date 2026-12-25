@@ -42,7 +42,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("is_active", true).eq("publication_status", "published")
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`),
-    service.from("surprise_print_options").select("id", { count: "exact", head: true })
+    service.from("surprise_print_options").select("id,specification:surprise_print_specifications!inner(id)", { count: "exact", head: true })
       .eq("country_code", "NG").eq("currency_code", "NGN")
       .eq("is_customer_selectable", true).eq("is_temporarily_unavailable", false)
       .eq("is_active", true).eq("specification.is_active", true)
