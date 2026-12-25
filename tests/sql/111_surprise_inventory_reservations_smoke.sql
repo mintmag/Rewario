@@ -68,6 +68,35 @@ BEGIN
       FROM information_schema.triggers
      WHERE trigger_schema = 'public'
        AND event_object_table = 'surprise_order_items'
+       AND trigger_name = 'surprise_order_item_snapshot_immutable'
+  ) THEN
+    RAISE EXCEPTION 'Surprise product and supplier snapshots must be immutable';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM information_schema.triggers
+     WHERE trigger_schema = 'private'
+       AND event_object_table = 'surprise_inventory_reservations'
+       AND trigger_name = 'surprise_inventory_reservation_transition_guard'
+  ) THEN
+    RAISE EXCEPTION 'Inventory reservation lifecycle guard is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_catalog.pg_constraint
+     WHERE conrelid = 'private.surprise_inventory_reservations'::regclass
+       AND conname = 'surprise_inventory_reservation_terminal_state_valid'
+  ) THEN
+    RAISE EXCEPTION 'Inventory reservation terminal-state constraint is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM information_schema.triggers
+     WHERE trigger_schema = 'public'
+       AND event_object_table = 'surprise_order_items'
        AND trigger_name = 'surprise_order_item_assign_fulfilment_identity'
   ) THEN
     RAISE EXCEPTION 'Surprise product line-item fulfilment identity trigger is missing';
