@@ -76,6 +76,11 @@ jobs:
             list-physical-card-catalogue \
             create-surprise-order \
             calculate-order-price \
+            create-payment \
+            verify-payment \
+            vtu-data-bundles \
+            vtu-history \
+            vtu-requery \
             customer-wallet-overview \
             customer-wallet-transactions \
             customer-rewards-overview \
