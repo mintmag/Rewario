@@ -14,7 +14,7 @@ Deno.test("Security Command Centre is global Super Admin only and uses server-si
   const api = await Deno.readTextFile(new URL("../../supabase/functions/admin-security-command-centre/index.ts", import.meta.url));
   const page = await Deno.readTextFile(new URL("../../admin/security/index.html", import.meta.url));
   const ui = await Deno.readTextFile(new URL("../../admin/security/security.js", import.meta.url));
-  const migration = await Deno.readTextFile(new URL("../../supabase/migrations/114_security_command_centre.sql", import.meta.url));
+  const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20261225210955_security_command_centre.sql", import.meta.url));
   for (const fragment of ["requireAuthenticatedUser", "getUserAuthorization", "authorization.isSuperAdmin", "requireRateLimit", "safeEventMetadata", "SAFE_METADATA_KEYS", 'from("security_events")', 'from("security_event_reviews").insert']) {
     if (!api.includes(fragment)) throw new Error("Security API is missing safeguard: " + fragment);
   }
