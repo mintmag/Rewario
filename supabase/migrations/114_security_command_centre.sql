@@ -144,11 +144,10 @@ BEGIN
       WHERE ur.user_id = p_actor_user_id
         AND ur.role_key <> 'customer'
       ORDER BY CASE WHEN ur.scope_type = 'global' AND ur.scope_id = '*' THEN 0 ELSE 1 END,
-        CASE ur.role_key
-          WHEN 'super_admin' THEN 1
-          WHEN 'admin' THEN 2
-          WHEN 'staff' THEN 3
-          ELSE 4
+        CASE
+          WHEN ur.role_key = 'super_admin' THEN 1
+          WHEN ur.role_key LIKE '%admin%' THEN 2
+          ELSE 3
         END
       LIMIT 1;
 
