@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS private.surprise_inventory_reservations (
     CHECK (reservation_status IN ('held', 'consumed', 'released', 'expired')),
   expires_at TIMESTAMPTZ NOT NULL,
   released_at TIMESTAMPTZ,
+  consumed_at TIMESTAMPTZ,
   release_reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp(),
   CONSTRAINT surprise_inventory_reservation_item_order_fk
@@ -472,6 +473,122 @@ $function$;
 REVOKE ALL ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.reserve_surprise_product_items(UUID, UUID, JSONB, INTEGER)
+  TO service_role;
+
+
+CREATE OR REPLACE FUNCTION public.consume_surprise_inventory_reservations(
+  p_order_id UUID
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_order public.surprise_orders%ROWTYPE;
+  v_reservation RECORD;
+  v_new_quantity BIGINT;
+  v_count INTEGER := 0;
+  v_total INTEGER;
+  v_consumed INTEGER;
+  v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
+BEGIN
+  IF p_order_id IS NULL THEN
+    RAISE EXCEPTION 'A valid Surprise order is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT o.*
+    INTO v_order
+    FROM public.surprise_orders AS o
+   WHERE o.id = p_order_id
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Surprise order not found'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_order.payment_status <> 'paid'
+     OR v_order.paid_at IS NULL
+     OR v_order.payment_transaction_id IS NULL
+     OR v_order.order_status NOT IN ('paid', 'stock_confirmed', 'procurement_required', 'procurement') THEN
+    RAISE EXCEPTION 'Verified payment is required before committing product stock'
+      USING ERRCODE = '55000';
+  END IF;
+
+  SELECT pg_catalog.count(*),
+         pg_catalog.count(*) FILTER (WHERE r.reservation_status = 'consumed')
+    INTO v_total, v_consumed
+    FROM private.surprise_inventory_reservations AS r
+   WHERE r.order_id = p_order_id;
+
+  IF v_total = 0 THEN
+    RAISE EXCEPTION 'No product inventory reservations exist for this order'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_consumed = v_total THEN
+    RETURN v_total;
+  END IF;
+
+  IF v_consumed <> 0 THEN
+    RAISE EXCEPTION 'Product reservation state is inconsistent; manual reconciliation is required'
+      USING ERRCODE = '55000';
+  END IF;
+
+  FOR v_reservation IN
+    SELECT r.id, r.offer_id, r.quantity, r.reservation_status, r.expires_at
+      FROM private.surprise_inventory_reservations AS r
+     WHERE r.order_id = p_order_id
+     ORDER BY r.offer_id
+     FOR UPDATE
+  LOOP
+    IF v_reservation.reservation_status <> 'held'
+       OR v_reservation.expires_at <= v_now THEN
+      RAISE EXCEPTION 'A product reservation expired before payment commitment; manual payment reconciliation is required'
+        USING ERRCODE = '55000';
+    END IF;
+
+    UPDATE public.supplier_product_offers AS o
+       SET available_quantity = o.available_quantity - v_reservation.quantity,
+           stock_status = CASE
+             WHEN o.available_quantity - v_reservation.quantity = 0 THEN 'out_of_stock'
+             ELSE o.stock_status
+           END,
+           last_stock_update_at = v_now,
+           updated_at = v_now
+     WHERE o.id = v_reservation.offer_id
+       AND o.available_quantity IS NOT NULL
+       AND o.available_quantity >= v_reservation.quantity
+    RETURNING o.available_quantity INTO v_new_quantity;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Supplier stock changed before payment commitment; manual payment reconciliation is required'
+        USING ERRCODE = '55000';
+    END IF;
+
+    UPDATE private.surprise_inventory_reservations
+       SET reservation_status = 'consumed',
+           consumed_at = v_now
+     WHERE id = v_reservation.id
+       AND reservation_status = 'held';
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Inventory reservation changed during payment commitment'
+        USING ERRCODE = '55000';
+    END IF;
+
+    v_count := v_count + 1;
+  END LOOP;
+
+  RETURN v_count;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.consume_surprise_inventory_reservations(UUID)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_surprise_inventory_reservations(UUID)
   TO service_role;
 
 CREATE OR REPLACE FUNCTION public.expire_surprise_inventory_reservations(
