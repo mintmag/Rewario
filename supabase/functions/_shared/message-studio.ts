@@ -82,8 +82,8 @@ export function buildMessageStudioPrompt(input: MessageStudioInput) {
     "Tone: " + input.tone,
     "Language: " + input.language,
     "Sender notes: " + (input.keyPoints || "none"),
-    input.mode === "refine" ? "Draft to refine:\\n---\\n" + input.draft + "\\n---" : "",
-  ].filter(Boolean).join("\\n");
+    input.mode === "refine" ? "Draft to refine:\n---\n" + input.draft + "\n---" : "",
+  ].filter(Boolean).join("\n");
   const instruction = input.mode === "refine"
     ? "Create THREE genuinely different rewrites of the supplied draft. Preserve its meaning and facts; do not invent memories, promises or events."
     : "Brainstorm THREE distinct, polished gift-card messages. Use noticeably different openings, structure and emotional approach, not minor paraphrases. Use only supplied facts; do not invent memories, promises or personal details.";
@@ -98,9 +98,9 @@ export function extractMessageStudioOptions(payload: unknown): string[] {
   const choices = (payload as { choices?: Array<{ message?: { content?: unknown } }> }).choices;
   const content = choices?.[0]?.message?.content;
   const raw = typeof content === "string" ? content : Array.isArray(content)
-    ? content.map((part: unknown) => part && typeof part === "object" && typeof (part as {text?:unknown}).text === "string" ? (part as {text:string}).text : "").join("\\n")
+    ? content.map((part: unknown) => part && typeof part === "object" && typeof (part as {text?:unknown}).text === "string" ? (part as {text:string}).text : "").join("\n")
     : "";
-  const clean = raw.replace(/\\u0000/g, "").trim();
+  const clean = raw.replace(/\u0000/g, "").trim();
   let values: unknown[] = [];
   try { const parsed = JSON.parse(clean); if (Array.isArray(parsed)) values = parsed; } catch { /* Reject unstructured provider output. */ }
   const unique: string[] = [];
@@ -117,7 +117,7 @@ export function extractMessageStudioText(payload: unknown): string {
 }
 
 export function buildInternalMessageOptions(input: MessageStudioInput): string[] {
-  if (input.mode === "refine") return [input.draft.replace(/\\s+/g, " ").trim()];
+  if (input.mode === "refine") return [input.draft.replace(/\s+/g, " ").trim()];
   const sets: Record<MessageStudioInput["tone"], string[][]> = {
     heartfelt: [
       ["Some people make life richer simply by being part of it.", "Today, I wanted to remind you how deeply you are valued.", "May this little gesture carry the warmth that words do not always capture."],
