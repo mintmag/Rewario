@@ -35,7 +35,7 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new ValidationError("A valid authentication event is required.");
   }
   const input = body as Record<string, unknown>;
-  if (Object.keys(input).some((key) => !["event_type", "auth_method"].includes(key))) {
+  if (Object.keys(input).some((key) => !["event_type", "auth_method", "attempted_identifier"].includes(key))) {
     throw new ValidationError("Unsupported authentication telemetry fields.");
   }
   if (input.event_type !== "login_success" && input.event_type !== "login_failure") {
@@ -69,14 +69,41 @@ const handler = createEdgeHandler(async (request, context) => {
   } else {
     eventType = "login_failure";
     clientReported = true;
+    const attemptedIdentifier = typeof input.attempted_identifier === "string"
+      ? input.attempted_identifier.trim().toLowerCase().slice(0, 254)
+      : "";
+    let attemptedIdentifierFingerprint: string | null = null;
+    let affectedSuperAdminId: string | null = null;
+    const hmacSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (attemptedIdentifier && hmacSecret && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(attemptedIdentifier)) {
+      const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(hmacSecret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(attemptedIdentifier));
+      attemptedIdentifierFingerprint = Array.from(new Uint8Array(digest))
+        .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const superAdminRole = await service.from("user_roles")
+        .select("user_id").eq("role_key", "super_admin")
+        .eq("scope_type", "global").eq("scope_id", "*").limit(1).maybeSingle();
+      if (!superAdminRole.error && superAdminRole.data?.user_id) {
+        const account = await service.auth.admin.getUserById(superAdminRole.data.user_id);
+        if (!account.error && account.data.user?.email?.trim().toLowerCase() === attemptedIdentifier) {
+          affectedSuperAdminId = superAdminRole.data.user_id;
+        }
+      }
+    }
     const recent = await service.from("security_events")
       .select("id", { count: "exact", head: true })
       .eq("event_type", "login_failure")
       .eq("source_reference", ip.replace(/^ip:/, ""))
       .gte("occurred_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
     const attempts = recent.error ? 0 : Number(recent.count ?? 0) + 1;
-    severity = attempts >= 5 ? "high" : "low";
-    riskScore = attempts >= 5 ? 85 : 25 + attempts * 5;
+    severity = affectedSuperAdminId ? "critical" : attempts >= 5 ? "high" : "low";
+    riskScore = affectedSuperAdminId ? 99 : attempts >= 5 ? 85 : 25 + attempts * 5;
   }
 
   const location = requestLocation(request);
@@ -85,7 +112,7 @@ const handler = createEdgeHandler(async (request, context) => {
     p_event_type: eventType,
     p_severity: severity,
     p_actor_user_id: actorUserId,
-    p_affected_user_id: null,
+    p_affected_user_id: input.event_type === "login_failure" ? affectedSuperAdminId : null,
     p_source_type: clientReported ? "client_reported_auth" : "verified_auth",
     p_source_reference: sourceIp,
     p_country_code: location.country,
@@ -94,6 +121,8 @@ const handler = createEdgeHandler(async (request, context) => {
     p_metadata: {
       auth_method: authMethod,
       client_reported: clientReported,
+      attempted_identifier_fingerprint: input.event_type === "login_failure" ? attemptedIdentifierFingerprint : null,
+      attempted_super_admin_login: input.event_type === "login_failure" ? Boolean(affectedSuperAdminId) : false,
       user_agent: location.userAgent,
       geo_city: location.city || null,
       geo_region: location.region || null,
