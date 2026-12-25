@@ -83,6 +83,12 @@ function validateSecrets(secrets: GiftCredentialSecrets): Uint8Array<ArrayBuffer
   return key;
 }
 
+/** Validate all long-lived credential secrets without generating or persisting credentials. */
+export function assertGiftCredentialSecrets(secrets: GiftCredentialSecrets): void {
+  const key = validateSecrets(secrets);
+  key.fill(0);
+}
+
 function generateRevealPin(): string {
   const range = 100_000_000;
   const limit = 0x1_0000_0000 - (0x1_0000_0000 % range);
