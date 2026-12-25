@@ -22,7 +22,7 @@ BEGIN
      AND conname = 'digital_gift_message_length_valid';
 
   IF constraint_definition IS NULL
-     OR position('sender_message IS NULL' IN upper(constraint_definition)) = 0 THEN
+     OR position('SENDER_MESSAGE IS NULL' IN upper(constraint_definition)) = 0 THEN
     RAISE EXCEPTION 'digital_gift_message_length_valid must permit NULL messages';
   END IF;
 END;
