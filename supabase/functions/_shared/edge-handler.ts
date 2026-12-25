@@ -17,6 +17,7 @@ import {
 } from "./cors.ts";
 import { handleApiError, methodNotAllowedResponse } from "./response.ts";
 import { getRequestCorrelationId, logger, type RewarioLogger } from "./logger.ts";
+import { createSupabaseServiceRoleClient } from "./supabase.ts";
 
 export interface EdgeRequestContext {
   requestId: string;
@@ -32,6 +33,128 @@ export interface EdgeHandlerOptions {
   functionName: string;
   allowedMethods?: readonly string[];
   cors?: CorsOptions;
+}
+
+
+type SecurityEventType =
+  | "login_success"
+  | "login_failure"
+  | "invalid_access_token"
+  | "permission_denied"
+  | "privilege_escalation_attempt"
+  | "unauthorised_access_attempt"
+  | "rate_limit_exceeded"
+  | "webhook_signature_failure"
+  | "sensitive_data_access";
+
+function requestSecurityContext(request: Request) {
+  const headers = request.headers;
+  const candidates: Array<[string, string | null]> = [
+    ["cloudflare", headers.get("cf-connecting-ip")],
+    ["edge-real-ip", headers.get("x-real-ip")],
+    ["forwarded", headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null],
+  ];
+  const selected = candidates.find(([, value]) => Boolean(value?.trim()));
+  const country = (headers.get("cf-ipcountry") || headers.get("x-vercel-ip-country") || "").trim().toUpperCase();
+  const region = (headers.get("x-vercel-ip-country-region") || headers.get("cf-region") || "").trim().slice(0, 120);
+  let city = (headers.get("x-vercel-ip-city") || headers.get("cf-ipcity") || "").trim();
+  try { city = decodeURIComponent(city); } catch { /* Keep the encoded value. */ }
+  return {
+    ip: selected?.[1]?.slice(0, 100) ?? null,
+    ipSource: selected?.[0] ?? "unavailable",
+    country: /^[A-Z]{2}$/.test(country) ? country : null,
+    region: region || null,
+    city: city.slice(0, 120) || null,
+    userAgent: (headers.get("user-agent") || "").slice(0, 500) || null,
+  };
+}
+
+async function persistSecurityEvent(
+  request: Request,
+  requestId: string,
+  event: {
+    eventType: SecurityEventType;
+    severity: "info" | "low" | "medium" | "high" | "critical";
+    riskScore: number;
+    functionName: string;
+    httpStatus: number;
+    errorCode?: string | null;
+    actorUserId?: string | null;
+  },
+): Promise<void> {
+  try {
+    const service = createSupabaseServiceRoleClient();
+    let actorUserId = event.actorUserId ?? null;
+    if (!actorUserId) {
+      const token = request.headers.get("authorization")?.match(/^Bearer\\s+([^\\s]+)$/i)?.[1];
+      if (token) {
+        const verified = await service.auth.getUser(token);
+        actorUserId = verified.error ? null : verified.data.user?.id ?? null;
+      }
+    }
+    const source = requestSecurityContext(request);
+    const regionReference = [source.city, source.region, source.country].filter(Boolean).join(", ") || null;
+    const metadata = {
+      function_name: event.functionName,
+      request_path: new URL(request.url).pathname,
+      http_method: request.method.toUpperCase(),
+      http_status: event.httpStatus,
+      error_code: event.errorCode ?? null,
+      user_agent: source.userAgent,
+      ip_source: source.ipSource,
+      geo_city: source.city,
+      geo_region: source.region,
+      geo_country: source.country,
+      location_precision: source.city || source.region ? "edge_network_estimate" : "country_or_ip_only",
+    };
+    const result = await service.rpc("record_security_event", {
+      p_event_type: event.eventType,
+      p_severity: event.severity,
+      p_actor_user_id: actorUserId,
+      p_affected_user_id: null,
+      p_source_type: "edge_function",
+      p_source_reference: source.ip,
+      p_country_code: source.country,
+      p_region_reference: regionReference,
+      p_risk_score: event.riskScore,
+      p_metadata: metadata,
+      p_request_id: requestId,
+      p_correlation_id: requestId,
+      p_occurred_at: new Date().toISOString(),
+    });
+    if (result.error) throw new Error("Security event persistence failed.");
+  } catch {
+    // Telemetry must never replace the original API response. Operational
+    // monitoring should alert if the security event store is unavailable.
+  }
+}
+
+function classifySecurityFailure(
+  request: Request,
+  functionName: string,
+  status: number,
+  error: unknown,
+): { eventType: SecurityEventType; severity: "medium" | "high" | "critical"; riskScore: number } | null {
+  if (![401, 403, 429].includes(status)) return null;
+  const name = functionName.toLowerCase();
+  const path = new URL(request.url).pathname.toLowerCase();
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  const isWebhook = name.includes("webhook") || path.includes("webhook");
+  const isAdmin = name.includes("admin") || path.includes("/admin");
+  if (isWebhook && (status === 401 || status === 403 || message.includes("signature"))) {
+    return { eventType: "webhook_signature_failure", severity: "critical", riskScore: 98 };
+  }
+  if (status === 429) return { eventType: "rate_limit_exceeded", severity: "medium", riskScore: 55 };
+  if (status === 403 && isAdmin) {
+    return { eventType: "privilege_escalation_attempt", severity: "critical", riskScore: 95 };
+  }
+  if (status === 403) return { eventType: "permission_denied", severity: "high", riskScore: 80 };
+  const hasBearer = Boolean(request.headers.get("authorization"));
+  return {
+    eventType: hasBearer ? "invalid_access_token" : "unauthorised_access_attempt",
+    severity: isAdmin ? "critical" : "high",
+    riskScore: isAdmin ? 92 : 75,
+  };
 }
 
 const DEFAULT_ALLOWED_METHODS = ["POST"];
@@ -142,6 +265,17 @@ export function createEdgeHandler(
         throw new Error("Edge Function handler did not return a Response.");
       }
 
+      const functionName = options.functionName;
+      if (response.ok && functionName.toLowerCase().includes("admin")) {
+        await persistSecurityEvent(request, requestId, {
+          eventType: "sensitive_data_access",
+          severity: "info",
+          riskScore: 10,
+          functionName,
+          httpStatus: response.status,
+        });
+      }
+
       return withCorsHeaders(
         addStandardHeaders(response, requestId),
         request,
@@ -151,6 +285,22 @@ export function createEdgeHandler(
       requestLogger.error("Edge Function request failed.", error);
 
       const response = handleApiError(error, { requestId });
+      const securityFailure = classifySecurityFailure(
+        request,
+        options.functionName,
+        response.status,
+        error,
+      );
+      if (securityFailure) {
+        await persistSecurityEvent(request, requestId, {
+          ...securityFailure,
+          functionName: options.functionName,
+          httpStatus: response.status,
+          errorCode: error && typeof error === "object" && "code" in error
+            ? String((error as { code?: unknown }).code).slice(0, 100)
+            : null,
+        });
+      }
 
       return withCorsHeaders(
         addStandardHeaders(response, requestId),
