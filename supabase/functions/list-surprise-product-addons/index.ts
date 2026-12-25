@@ -80,6 +80,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .gt("available_quantity", 0).not("last_stock_update_at", "is", null).limit(500);
   if (offersError) return serviceUnavailableResponse("Product availability could not be confirmed.", { requestId: context.requestId, cacheControl: "no-store" });
   const offerRows = (offers ?? []) as OfferRow[];
+  if (!offerRows.length) return successResponse({ currency: "NGN", state: state.name, city: city.name, products: [] }, "No currently orderable product add-ons are available for this location.", { requestId: context.requestId, cacheControl: "no-store" });
   const { data: reservableStock, error: reservableStockError } = await service.rpc(
     "get_surprise_offer_reservable_stock",
     { p_offer_ids: offerRows.map((row) => row.id) },
