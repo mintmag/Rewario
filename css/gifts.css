@@ -151,3 +151,35 @@
   .gift-page-nav a{white-space:nowrap}
 }
 \n.gift-envelope-brand-promise{display:flex;align-items:center;gap:1rem;max-width:520px;padding:1rem 1.1rem;border:1px solid #dfd1b5;border-radius:12px;background:linear-gradient(120deg,#fffdf8,#f7f0e4)}.gift-envelope-brand-promise__seal{width:48px;height:48px;flex:0 0 48px;object-fit:contain;border-radius:50%}.gift-envelope-brand-promise strong,.gift-envelope-brand-promise small{display:block}.gift-envelope-brand-promise strong{color:#5b182a;font-size:.84rem}.gift-envelope-brand-promise small{margin-top:.25rem;color:#86787a;font-size:.73rem;line-height:1.4}\n
+/* Mobile-safe consent controls: checkbox and copy remain one bounded component. */
+.consent-row{
+  display:grid!important;
+  grid-template-columns:1.25rem minmax(0,1fr);
+  align-items:start;
+  gap:.75rem;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.consent-row input[type="checkbox"]{
+  display:block;
+  width:1.15rem!important;
+  min-width:1.15rem;
+  max-width:1.15rem;
+  height:1.15rem;
+  margin:.15rem 0 0!important;
+  padding:0;
+  flex:none;
+  justify-self:start;
+}
+.consent-row span{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  white-space:normal;
+}
+.gift-form-card,.gift-form-card form,.form-section{min-width:0;max-width:100%}
