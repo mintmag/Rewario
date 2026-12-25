@@ -30,5 +30,9 @@ export async function generateGiftMessage(options = {}) {
   if (typeof result.message !== "string" || !result.message.trim()) {
     throw new Error("The message service returned an invalid response.");
   }
-  return { message: result.message.trim() };
+  return {
+    message: result.message.trim(),
+    engine: typeof result.engine === "string" ? result.engine : "unknown",
+    note: typeof result.note === "string" ? result.note : "",
+  };
 }
