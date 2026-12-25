@@ -32,8 +32,8 @@ export interface GiftDraftInput {
   senderMessage?: string;
   recipientName?: string;
   recipientEmail?: string;
-  recipientWhatsappPhone?: string;
-  recipientSmsPhone?: string;
+  recipientWhatsappPhone: string;
+  recipientSmsPhone: string;
   recipientNotificationConsent: boolean;
   senderDisplayMode: "named" | "anonymous" | "company";
   senderDisplayName?: string;
@@ -134,14 +134,30 @@ export function parseGiftDraftInput(
     ]);
   }
 
-  const senderMessageValue = optionalString(value, "sender_message", {
+  const senderMessageValue = requiredString(value, "sender_message", {
+    minLength: 2,
     maxLength: 10000,
   });
-  const senderMessage = senderMessageValue?.trim() || undefined;
+  const senderMessage = senderMessageValue.trim();
+  if (senderMessage.length < 2) {
+    throw new ValidationError("A personal gift message is required.", [
+      { path: "sender_message", message: "Write at least two characters for the recipient." },
+    ]);
+  }
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
   const recipientSmsPhone = optionalPhoneNumber(value, "recipient_sms_phone");
+  if (!recipientWhatsappPhone) {
+    throw new ValidationError("The recipient WhatsApp number is required.", [
+      { path: "recipient_whatsapp_phone", message: "Provide a valid international WhatsApp number." },
+    ]);
+  }
+  if (!recipientSmsPhone) {
+    throw new ValidationError("The recipient phone number is required.", [
+      { path: "recipient_sms_phone", message: "Provide a valid international phone number." },
+    ]);
+  }
 
   const displayModeValue = optionalString(value, "sender_display_mode", {
     maxLength: 16,
@@ -203,15 +219,6 @@ export function parseGiftDraftInput(
   const hasRecipientContact = Boolean(
     recipientEmail || recipientWhatsappPhone || recipientSmsPhone
   );
-
-  if (!hasRecipientContact) {
-    throw new ValidationError("Recipient delivery details are required.", [
-      {
-        path: "recipient_email",
-        message: "Provide at least one recipient delivery destination: email, WhatsApp or SMS.",
-      },
-    ]);
-  }
 
   if (recipientNotificationConsent && !hasRecipientContact) {
     throw new ValidationError("Recipient notification consent requires a contact destination.", [
