@@ -73,6 +73,30 @@ Deno.test("gift draft supports anonymous and company display rules", () => {
   assert(company.companyLogoUrl === "https://example.com/logo.png", "Company logo URL was not retained.");
 });
 
+Deno.test("gift draft separates free-choice and restricted redemption modes", () => {
+  const freeChoice = parseGiftDraftInput({ amount: "2500", sender_message: "Enjoy choosing." });
+  assert(freeChoice.giftChoiceMode === "free_choice", "Free choice must remain the default.");
+  const restricted = parseGiftDraftInput({
+    amount: "2500",
+    sender_message: "A selected experience for you.",
+    gift_choice_mode: "restricted",
+    restricted_redemption_type: "merchant_product",
+    restricted_redemption_id: "123e4567-e89b-42d3-a456-426614174001",
+  });
+  assert(restricted.giftChoiceMode === "restricted", "Restricted gift mode was not retained.");
+  assert(restricted.restrictedRedemptionType === "merchant_product", "Restricted redemption type was not retained.");
+  assert(restricted.restrictedRedemptionId === "123e4567-e89b-42d3-a456-426614174001", "Restricted selection ID was not retained.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "2500", sender_message: "Invalid selection.",
+    gift_choice_mode: "restricted", restricted_redemption_type: "merchant_product",
+  }), "Restricted gifts must require a valid selected item.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "2500", sender_message: "Invalid free choice.",
+    restricted_redemption_type: "merchant_product",
+    restricted_redemption_id: "123e4567-e89b-42d3-a456-426614174001",
+  }), "Free-choice gifts must not carry restricted selections.");
+});
+
 Deno.test("gift draft rejects unknown identity, payment and status fields", () => {
   assertThrows(
     () => parseGiftDraftInput({
