@@ -46,9 +46,9 @@ export async function signInWithPassword({ email, password }) {
     password: requireText(password, "Password"),
   });
   if (result.error) {
-    void recordAuthenticationTelemetry(client, "login_failure", "password", email);
+    await recordAuthenticationTelemetry(client, "login_failure", "password", email);
   } else if (result.data?.session?.access_token) {
-    void recordAuthenticationTelemetry(client, "login_success", "password");
+    await recordAuthenticationTelemetry(client, "login_success", "password");
   }
   return result;
 }
@@ -57,9 +57,9 @@ export async function signInWithPasskey() {
   const client = getSupabaseClient();
   const result = await client.auth.signInWithPasskey();
   if (result.error) {
-    void recordAuthenticationTelemetry(client, "login_failure", "passkey");
+    await recordAuthenticationTelemetry(client, "login_failure", "passkey");
   } else {
-    void recordAuthenticationTelemetry(client, "login_success", "passkey");
+    await recordAuthenticationTelemetry(client, "login_success", "passkey");
   }
   return result;
 }
