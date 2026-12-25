@@ -242,7 +242,7 @@ const handler = createEdgeHandler(async (request, context) => {
           remaining_value_minor: "0",
           reveal_pin_hash: revealPinHash,
           redemption_secret_hash: redemptionSecretHash,
-          sender_message: input.senderMessage,
+          sender_message: input.senderMessage ?? null,
           recipient_name: input.recipientName ?? null,
           recipient_email: input.recipientEmail ?? null,
           recipient_whatsapp_phone: input.recipientWhatsappPhone ?? null,
