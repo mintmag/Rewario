@@ -227,7 +227,7 @@ async function resolveOffers(
   });
   if (stockResult.error) throw new Error("Unable to verify reservable product stock.");
   const stock = new Map<string, number>((stockResult.data ?? []).map((row: { offer_id: string; reservable_quantity: number | string }) =>
-    [row.offer_id, Number(row.reservable_quantity)]
+    [row.offer_id, Number(row.reservable_quantity)] as const
   ));
 
   const selected: Array<{ offer_id: string; quantity: number }> = [];
@@ -322,7 +322,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("order_reference", orderReference).maybeSingle();
     if (existingResult.error) throw new Error("Unable to verify the surprise order record.");
 
-    const selectedPrintOption: Record<string, unknown> | null = null;
+    let selectedPrintOption: Record<string, unknown> | null = null;
     if (input.orderType === "product_plus_card" && input.printOptionId) {
       const optionResult = await serviceClient.from("surprise_print_options")
         .select("id,option_code,option_name,description,print_method,finish_type,premium_option,available_from,available_until,specification:surprise_print_specifications!inner(id,specification_code,specification_name,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,size_tier,production_ready,is_active)")
@@ -335,6 +335,34 @@ const handler = createEdgeHandler(async (request, context) => {
       if (!withinWindow(option.available_from as string | null, option.available_until as string | null, Date.now())) {
         throw new ValidationError("That paper or finish is outside its current availability period.");
       }
+      const relation = option.specification;
+      const specificationValue = Array.isArray(relation) ? relation[0] : relation;
+      if (!specificationValue || typeof specificationValue !== "object") {
+        throw new ValidationError("The selected print specification is not ready. Choose another option.");
+      }
+      const specification = specificationValue as Record<string, unknown>;
+      selectedPrintOption = {
+        id: option.id,
+        code: option.option_code,
+        name: option.option_name,
+        description: option.description,
+        print_method: option.print_method,
+        finish: option.finish_type,
+        premium: option.premium_option === true,
+        size: {
+          specification_code: specification.specification_code,
+          specification_name: specification.specification_name,
+          width_mm: specification.card_width_mm,
+          height_mm: specification.card_height_mm,
+          orientation: specification.card_orientation,
+          paper_type: specification.paper_type,
+          paper_weight_gsm: specification.paper_weight_gsm,
+          print_sides: specification.print_sides,
+          finish: specification.finish_type,
+          fold_type: specification.fold_type,
+          size_tier: specification.size_tier,
+        },
+      };
     }
 
     let order: CreatedOrder;
