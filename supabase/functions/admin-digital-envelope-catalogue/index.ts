@@ -86,8 +86,8 @@ const handler = createEdgeHandler(async (request, context) => {
     const isJpeg = mime === "image/jpeg" && bytes[0]===255 && bytes[1]===216 && bytes[2]===255;
     const isWebp = mime === "image/webp" && String.fromCharCode(...bytes.slice(0,4))==="RIFF" && String.fromCharCode(...bytes.slice(8,12))==="WEBP";
     if (!(isPng || isJpeg || isWebp)) return jsonError("The file contents do not match the declared image type.", context.requestId);
-    const exists = await service.from("digital_envelope_designs").select("id").eq("id", designId).maybeSingle();
-    if (exists.error || !exists.data) return jsonError("The selected envelope design was not found.", context.requestId);
+    const exists = await service.from("digital_envelope_designs").select("id").eq("id", designId).eq("publication_status", "draft").maybeSingle();
+    if (exists.error || !exists.data) return jsonError("The selected draft was not found. Artwork can only be added to draft designs.", context.requestId);
     const ext = mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "webp";
     const path = designId + "/" + crypto.randomUUID() + "." + ext;
     const uploaded = await service.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
