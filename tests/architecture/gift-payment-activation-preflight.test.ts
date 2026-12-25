@@ -5,7 +5,7 @@ Deno.test("gift checkout fails closed before any payment reservation when activa
   const activation = await Deno.readTextFile(activationPath);
 
   const preflight = payment.indexOf("if (!isGiftActivationConfigurationReady())");
-  const idempotency = payment.indexOf("beginIdempotentOperation");
+  const idempotency = payment.indexOf("const decision = await beginIdempotentOperation");
   const reservation = payment.indexOf('service.rpc("reserve_digital_gift_payment"');
   if (preflight < 0 || idempotency < 0 || reservation < 0 ||
       preflight > idempotency || preflight > reservation) {
