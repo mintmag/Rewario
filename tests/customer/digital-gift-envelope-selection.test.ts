@@ -8,7 +8,12 @@ function assertExcludes(source: string, value: string, label: string) {
 Deno.test("consumer sender sees the permanent Rewario Signature envelope identity", async () => {
   const html = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
   const page = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const landing = await Deno.readTextFile(new URL("../../index.html", import.meta.url));
+  const seal = await Deno.readTextFile(new URL("../../assets/images/brand/envelope-seal.svg", import.meta.url));
   assertIncludes(html, "Every Rewario Gift arrives in the unmistakable Rewario envelope", "Rewario brand promise");
+  assertIncludes(html, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal in gift composer");
+  assertIncludes(landing, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal on landing envelope");
+  assertIncludes(seal, "official integrated Rewario ribbon-R symbol", "canonical Rewario wax seal artwork");
   assertIncludes(html, "Corporate gifting has a separate approved branding option", "corporate-only exception");
   assertExcludes(html, 'id="gift-envelope-options"', "customer envelope chooser");
   assertExcludes(page, "listDigitalEnvelopeCatalogue", "customer catalogue selector");
