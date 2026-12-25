@@ -27,7 +27,7 @@
           <p>Choose the value of your digital gift, add your personal message and recipient details, then review it. Photos, voice and video are optional extras.</p>
           <div class="gift-flow-legend"><span><i class="required-dot"></i> Required to save</span><span><i class="optional-dot"></i> Optional extras</span></div>
           <ol class="gift-flow-steps">
-            <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Envelope</b></li><li><span>04</span><b>Personal touches</b></li>
+            <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Card design</b></li><li><span>04</span><b>Personal touches</b></li>
           </ol>
         </div>
         <section class="rewario-concierge" data-rewario-concierge data-concierge-mode="digital_gift" aria-labelledby="gift-concierge-title">
@@ -70,14 +70,27 @@
           <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" minlength="2" required placeholder="Write the words you want the recipient to receive."></textarea>
           <p class="field-note">Your message is saved with the gift and shown when the recipient unveils it.</p>
         </div>
-        <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
-          <h2 id="gift-envelope-title">The Rewario Signature envelope</h2>
-          <p class="field-note">Every Rewario Gift arrives in the unmistakable Rewario envelope, carrying our signature ribbon-R identity. This keeps every gift recognisably Rewario. Corporate gifting has a separate approved branding option; the Rewario identity always remains visible.</p>
+        <section class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
+          <h2 id="gift-envelope-title">Your Rewario Signature envelope</h2>
+          <p class="field-note">Every personal Digital Gift uses the official Rewario Signature envelope and integrated ribbon-R seal. It is fixed brand packaging, not a customer-selectable design.</p>
           <div class="gift-envelope-brand-promise" aria-label="Official Rewario Signature envelope">
-            <img class="gift-envelope-signature-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="Official closed Rewario Signature envelope with champagne-gold ribbon and integrated ribbon-R seal" width="900" height="620">
-            <span><strong>Always Rewario.</strong><small>This is the fixed Rewario Signature envelope. Consumer gifts cannot replace or customise its Rewario identity.</small></span>
+            <img class="gift-envelope-signature-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="Official Rewario Signature envelope with integrated ribbon-R seal" width="900" height="620">
+            <span><strong>Always Rewario.</strong><small>One signature envelope. Hundreds of inner-card expressions.</small></span>
           </div>
-        </div>
+        </section>
+        <section class="form-section digital-card-design-section" aria-labelledby="digital-card-design-title">
+          <h2 id="digital-card-design-title">Choose your card design</h2>
+          <p class="field-note">Explore the Rewario card collection. Your chosen inner-card design is separate from the fixed Signature envelope.</p>
+          <div class="digital-card-design-toolbar">
+            <label for="gift-design-category">Collection</label>
+            <select id="gift-design-category"><option value="">All collections</option></select>
+            <label for="gift-design-search">Find a style</label>
+            <input id="gift-design-search" type="search" placeholder="Search card designs">
+          </div>
+          <div id="gift-card-designs" class="gift-card-designs" aria-live="polite"><p class="field-note">Loading the Rewario card collection…</p></div>
+          <input id="gift-card-design-id" name="design_id" type="hidden" required>
+          <p id="gift-card-design-status" class="field-note" role="status" aria-live="polite">Choose one card design to continue.</p>
+        </section>
         <div class="form-section">
           <section class="message-studio media-recording-studio" aria-labelledby="gift-media-title">
             <div class="message-studio-heading">
@@ -113,7 +126,7 @@
           <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
-        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. You may leave the other channels blank.</p>
+        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">The recipient phone number and WhatsApp number are both required. They may be different. The recipient does not need a Rewario account.</p>
           <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">
