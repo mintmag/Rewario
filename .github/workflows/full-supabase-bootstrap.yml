@@ -16,6 +16,8 @@ on:
       - "tests/sql/109_promotion_redemption_policy_smoke.sql"
       - "tests/sql/110_optional_gift_message_smoke.sql"
       - "tests/sql/111_surprise_inventory_reservations_smoke.sql"
+      - "supabase/migrations/112_pin_security_definer_search_paths.sql"
+      - "tests/sql/112_security_definer_search_path_smoke.sql"
       - "tests/sql/106_rewards_catalogue_private_client_access_smoke.sql"
       - "tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql"
       - "tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql"
@@ -211,6 +213,9 @@ jobs:
 
       - name: Verify atomic Surprises product inventory reservation security
         run: supabase db query --file tests/sql/111_surprise_inventory_reservations_smoke.sql --output json
+
+      - name: Verify all privileged RPC search paths and public execution boundaries
+        run: supabase db query --file tests/sql/112_security_definer_search_path_smoke.sql --output json
 
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
