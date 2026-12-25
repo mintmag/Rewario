@@ -204,7 +204,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $rewario_security$
 DECLARE
   v_row JSONB;
   v_old_row JSONB := '{}'::JSONB;
@@ -320,7 +320,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$;
+$rewario_security$;
 
 DROP TRIGGER IF EXISTS security_audit_user_roles ON public.user_roles;
 CREATE TRIGGER security_audit_user_roles
@@ -389,7 +389,7 @@ LANGUAGE SQL
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $rewario_checkout$
   SELECT EXISTS (
     SELECT 1
     FROM private.payment_checkout_initializations s
@@ -399,7 +399,7 @@ AS $
       AND s.initialization_status = 'ready'
       AND s.checkout_url IS NOT NULL
   );
-$;
+$rewario_checkout$;
 
 REVOKE ALL ON FUNCTION public.is_payment_checkout_initialized(UUID, TEXT, TEXT)
   FROM PUBLIC, anon, authenticated;
