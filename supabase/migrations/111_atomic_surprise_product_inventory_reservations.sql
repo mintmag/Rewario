@@ -77,12 +77,12 @@ DECLARE
   v_product public.marketplace_products%ROWTYPE;
   v_supplier public.suppliers%ROWTYPE;
   v_variant_name TEXT;
-  v_availability_id UUID;
   v_item JSONB;
   v_offer_id UUID;
   v_quantity INTEGER;
   v_state_code TEXT;
   v_city_code TEXT;
+  v_availability_id UUID;
   v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
   v_expires_at TIMESTAMPTZ;
   v_reserved_quantity BIGINT;
@@ -320,23 +320,24 @@ BEGIN
         USING ERRCODE = '55000';
     END IF;
 
-    IF NOT EXISTS (
-      SELECT 1
-        FROM public.marketplace_product_availability AS a
-       WHERE a.product_id = v_offer.product_id
-         AND (a.offer_id IS NULL OR a.offer_id = v_offer.id)
-         AND a.country_code = 'NG'
-         AND a.state_code = v_state_code
-         AND a.city_code = v_city_code
-         AND a.availability_status IN ('available', 'limited')
-         AND a.is_active = TRUE
-         AND a.delivery_supported = TRUE
-         AND (a.available_from IS NULL OR a.available_from <= v_now)
-         AND (a.available_until IS NULL OR a.available_until > v_now)
-       ORDER BY a.id
-       LIMIT 1
-       FOR SHARE
-    ) THEN
+    SELECT a.id
+      INTO v_availability_id
+      FROM public.marketplace_product_availability AS a
+     WHERE a.product_id = v_offer.product_id
+       AND (a.offer_id IS NULL OR a.offer_id = v_offer.id)
+       AND a.country_code = 'NG'
+       AND a.state_code = v_state_code
+       AND a.city_code = v_city_code
+       AND a.availability_status IN ('available', 'limited')
+       AND a.is_active = TRUE
+       AND a.delivery_supported = TRUE
+       AND (a.available_from IS NULL OR a.available_from <= v_now)
+       AND (a.available_until IS NULL OR a.available_until > v_now)
+     ORDER BY a.id
+     LIMIT 1
+     FOR SHARE;
+
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'A selected product cannot be delivered to this location'
         USING ERRCODE = '55000';
     END IF;
