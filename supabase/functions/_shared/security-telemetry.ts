@@ -49,6 +49,17 @@ export async function recordSecuritySignal(
   let city = (headers.get("x-vercel-ip-city") || headers.get("cf-ipcity") || "").trim();
   try { city = decodeURIComponent(city); } catch { /* Keep original. */ }
   const referenceFingerprint = input.reference ? await fingerprint(input.reference) : null;
+  if (input.providerTransactionId) {
+    const duplicate = await service.from("security_events")
+      .select("id", { count: "exact", head: true })
+      .eq("event_type", input.eventType)
+      .contains("metadata", {
+        provider: input.provider,
+        provider_transaction_id: input.providerTransactionId,
+      })
+      .gte("occurred_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    if (!duplicate.error && Number(duplicate.count ?? 0) > 0) return;
+  }
   const result = await service.rpc("record_security_event", {
     p_event_type: input.eventType,
     p_severity: input.severity,
