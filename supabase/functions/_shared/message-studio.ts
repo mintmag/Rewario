@@ -137,13 +137,11 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     return input.draft.replace(/\\s+/g, " ").trim();
   }
 
-  const recipient = input.relationship ? "" : "";
   const greeting = input.occasion.toLowerCase().includes("corporate")
     ? "A special note for you"
     : input.relationship
       ? "To someone who means so much"
       : "A thoughtful note for you";
-  const nameLine = recipient || "";
   const toneOpeners: Record<MessageStudioInput["tone"], string> = {
     heartfelt: "I want you to know how much you are appreciated.",
     romantic: "You hold a special place in my heart, and I am grateful for you.",
@@ -202,7 +200,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     corporate: "With appreciation, The Rewario team.",
   };
   const sentences = [
-    greeting + (nameLine ? " " + nameLine : "") + ".",
+    greeting + ".",
     toneOpeners[input.tone],
     occasionLine,
     noteLine,
@@ -218,11 +216,6 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   if (input.language.toLowerCase() !== "english") {
     result = "Language requested: " + input.language + ". " + result +
       " (This built-in draft is currently composed in English; connect a language-capable provider for a translated version.)";
-  }
-  if (input.recipientName) {
-    result = result.replace(/^A thoughtful note for you\\./, "Dear " + input.recipientName + ",");
-    result = result.replace(/^A special note for you\\./, "Dear " + input.recipientName + ",");
-    result = result.replace(/^To someone who means so much\\./, "Dear " + input.recipientName + ",");
   }
   return result.slice(0, 4800).trim();
 }
