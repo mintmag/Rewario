@@ -208,28 +208,56 @@ SET search_path = ''
 AS $
 DECLARE
   v_row JSONB;
+  v_old_row JSONB := '{}'::JSONB;
   v_actor UUID;
   v_target UUID;
   v_role_key TEXT;
+  v_old_role_key TEXT;
   v_permission_key TEXT;
   v_scope_type TEXT;
   v_scope_id TEXT;
   v_assigned_by TEXT;
 BEGIN
   v_row := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
+  v_old_row := CASE WHEN TG_OP = 'INSERT' THEN '{}'::JSONB ELSE to_jsonb(OLD) END;
   v_actor := COALESCE(
     auth.uid(),
     NULLIF(v_row->>'actor_user_id','')::UUID,
     NULLIF(v_row->>'assigned_by','')::UUID,
     NULLIF(v_row->>'granted_by','')::UUID,
-    NULLIF(v_row->>'revoked_by','')::UUID
+    NULLIF(v_row->>'revoked_by','')::UUID,
+    NULLIF(v_old_row->>'actor_user_id','')::UUID,
+    NULLIF(v_old_row->>'assigned_by','')::UUID,
+    NULLIF(v_old_row->>'granted_by','')::UUID,
+    NULLIF(v_old_row->>'revoked_by','')::UUID
   );
-  v_target := NULLIF(v_row->>'user_id','')::UUID;
-  v_role_key := NULLIF(v_row->>'role_key','');
-  v_permission_key := NULLIF(v_row->>'permission_key','');
-  v_scope_type := NULLIF(v_row->>'scope_type','');
-  v_scope_id := NULLIF(v_row->>'scope_id','');
-  v_assigned_by := COALESCE(v_row->>'assigned_by', v_row->>'granted_by', v_row->>'revoked_by');
+  v_target := COALESCE(NULLIF(v_row->>'user_id',''), NULLIF(v_old_row->>'user_id',''))::UUID;
+  v_role_key := COALESCE(NULLIF(v_row->>'role_key',''), NULLIF(v_old_row->>'role_key',''));
+  v_old_role_key := NULLIF(v_old_row->>'role_key','');
+  v_permission_key := COALESCE(NULLIF(v_row->>'permission_key',''), NULLIF(v_old_row->>'permission_key',''));
+  v_scope_type := COALESCE(NULLIF(v_row->>'scope_type',''), NULLIF(v_old_row->>'scope_type',''));
+  v_scope_id := COALESCE(NULLIF(v_row->>'scope_id',''), NULLIF(v_old_row->>'scope_id',''));
+  v_assigned_by := COALESCE(v_row->>'assigned_by', v_row->>'granted_by', v_row->>'revoked_by',
+    v_old_row->>'assigned_by', v_old_row->>'granted_by', v_old_row->>'revoked_by');
+
+  -- Ordinary customer-role creation is expected application activity, not
+  -- a privileged authorization change. Alert only on privileged role changes.
+  IF TG_TABLE_NAME = 'user_roles'
+     AND NOT (
+       v_role_key = 'super_admin' OR v_role_key LIKE '%admin%' OR v_role_key LIKE '%staff%'
+       OR v_old_role_key = 'super_admin' OR v_old_role_key LIKE '%admin%' OR v_old_role_key LIKE '%staff%'
+     )
+  THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_TABLE_NAME = 'app_roles'
+     AND NOT (v_role_key = 'super_admin' OR v_role_key LIKE '%admin%' OR v_role_key LIKE '%staff%')
+  THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
 
   PERFORM public.record_security_event(
     p_event_type := 'security_configuration_changed',
@@ -245,6 +273,7 @@ BEGIN
       'table_name', TG_TABLE_NAME,
       'operation', TG_OP,
       'role_key', v_role_key,
+      'previous_role_key', v_old_role_key,
       'permission_key', v_permission_key,
       'scope_type', v_scope_type,
       'scope_id', v_scope_id,
