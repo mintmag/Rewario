@@ -6,6 +6,69 @@ import { uploadServiceMediaRecording, uploadRecipientPortrait } from "/js/servic
 import { bindRecipientPortrait } from "/js/recipient-portrait-ui.js";
 
 const form = document.querySelector("#surprise-order-form");
+
+/* Location-based supplier marketplace discovery; supplier identity stays private. */
+const marketplaceRoot = document.querySelector("#surprise-marketplace-products");
+const marketplaceStatus = document.querySelector("#surprise-marketplace-status");
+const marketplaceSearch = document.querySelector("#surprise-catalogue-search");
+const marketplaceState = document.querySelector("#surprise-catalogue-state");
+const marketplaceCity = document.querySelector("#surprise-catalogue-city");
+async function loadMarketplaceProducts() {
+  const state = marketplaceState?.value.trim() || "";
+  const city = marketplaceCity?.value.trim() || "";
+  if (!state || !city) {
+    if (marketplaceStatus) marketplaceStatus.textContent = "Enter both the delivery state and city.";
+    return;
+  }
+  if (marketplaceSearch) marketplaceSearch.disabled = true;
+  if (marketplaceRoot) marketplaceRoot.textContent = "Checking approved products and delivery availability…";
+  try {
+    const { getRuntimeConfig } = await import("/js/config.js");
+    const config = getRuntimeConfig();
+    const url = new URL("/functions/v1/list-surprise-product-addons", config.supabaseUrl);
+    url.searchParams.set("state", state);
+    url.searchParams.set("city", city);
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { apikey: config.supabasePublishableKey, Accept: "application/json" },
+      credentials: "omit", cache: "no-store"
+    });
+    const payload = await response.json();
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.data?.products)) {
+      throw new Error(payload?.message || "The product catalogue could not be checked.");
+    }
+    const products = payload.data.products;
+    marketplaceRoot.replaceChildren();
+    if (!products.length) {
+      const empty = document.createElement("p");
+      empty.className = "surprise-muted";
+      empty.textContent = "There are currently no approved, in-stock supplier products with confirmed delivery to this city. You can still continue with a Rewario card-only order below.";
+      marketplaceRoot.append(empty);
+    } else {
+      for (const product of products) {
+        const article = document.createElement("article");
+        article.className = "surprise-marketplace-product";
+        const title = document.createElement("h3"); title.textContent = product.name || "Gift item";
+        const description = document.createElement("p"); description.textContent = product.description || product.category || "Approved physical gift item";
+        const price = document.createElement("strong");
+        price.textContent = new Intl.NumberFormat("en-NG", {style:"currency",currency:"NGN"}).format(Number(product.unit_price_minor)/100) + " each";
+        const availability = document.createElement("small");
+        availability.textContent = "Delivery: " + (product.delivery?.minimum_days ?? "—") + "–" + (product.delivery?.maximum_days ?? "—") + " days · Stock confirmed " + new Date(product.stock_confirmed_at).toLocaleDateString("en-NG");
+        article.append(title, description, price, availability);
+        marketplaceRoot.append(article);
+      }
+    }
+    if (marketplaceStatus) marketplaceStatus.textContent = payload.message || "Marketplace availability checked. Final product orders require fresh server-side stock and quote validation.";
+  } catch (error) {
+    if (marketplaceRoot) marketplaceRoot.textContent = error?.message || "Marketplace products are temporarily unavailable.";
+    if (marketplaceStatus) marketplaceStatus.textContent = "Please try again later. No product or price has been reserved.";
+  } finally {
+    if (marketplaceSearch) marketplaceSearch.disabled = false;
+  }
+}
+marketplaceSearch?.addEventListener("click", () => void loadMarketplaceProducts());
+
+
 const designsRoot = document.querySelector("#surprise-designs");
 const printOptionsRoot = document.querySelector("#surprise-print-options");
 const printSelectionStatus = document.querySelector("#surprise-print-selection-status");
