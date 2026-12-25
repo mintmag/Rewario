@@ -133,9 +133,16 @@ async function persistSecurityEvent(
           severity = "critical";
           riskScore = 98;
         } else if (baselineIpChanged) {
+          const superAdminRole = await service.from("user_roles")
+            .select("user_id")
+            .eq("user_id", actorUserId)
+            .eq("role_key", "super_admin")
+            .eq("scope_type", "global")
+            .eq("scope_id", "*")
+            .maybeSingle();
           eventType = "suspicious_session";
-          severity = "medium";
-          riskScore = 65;
+          severity = !superAdminRole.error && superAdminRole.data ? "high" : "medium";
+          riskScore = !superAdminRole.error && superAdminRole.data ? 88 : 65;
         }
       }
     }
