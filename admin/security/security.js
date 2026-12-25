@@ -206,7 +206,7 @@ function renderEvents() {
     const searchable = [
       event.event_type,event.severity,event.actor_name,event.actor_user_id,event.actor_role,
       event.source_reference,event.region_reference,event.country_code,event.request_id,
-      event.description,event.source_type,event.metadata?.function_name,event.metadata?.request_path,
+      event.description,event.source_type,event.metadata?.function_name,event.metadata?.request_path,event.metadata?.provider,event.metadata?.provider_transaction_id,event.metadata?.signal_reason,event.metadata?.provider_config_id,event.metadata?.role_key,event.metadata?.permission_key,
     ].filter(Boolean).join(" ").toLowerCase();
     return searchable.includes(query);
   });
