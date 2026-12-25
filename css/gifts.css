@@ -137,3 +137,16 @@
  .gift-form-card *{scroll-behavior:auto;transition:none!important}
  .gift-envelope-option:hover,#gift-create-form>[type=submit]:hover{transform:none}
 }
+
+
+/* Customer navigation on the Send Gift journey. */
+.dashboard-header-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.gift-page-nav{display:flex;align-items:center;justify-content:flex-end;gap:.35rem .9rem;flex-wrap:wrap}
+.gift-page-nav a{color:#5b2634;text-decoration:none;font-size:.78rem;font-weight:700;padding:.45rem .2rem;border-bottom:1px solid transparent}
+.gift-page-nav a:hover,.gift-page-nav a:focus-visible{color:#8b1734;border-bottom-color:#d4af68;outline:none}
+.gift-message-section textarea{min-height:140px;line-height:1.65}
+@media(max-width:680px){
+  .dashboard-header-inner{align-items:flex-start}
+  .gift-page-nav{width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:.25rem 0 .5rem}
+  .gift-page-nav a{white-space:nowrap}
+}
