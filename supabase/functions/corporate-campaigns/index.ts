@@ -23,7 +23,7 @@ function getIdempotencyKey(request: Request) {
 
 function parseInput(value: unknown) {
   assertObject(value);
-  assertAllowedKeys(value, ["corporate_account_id","campaign_name","campaign_description","campaign_type","gifting_service","brand_profile_id","starts_at","ends_at","planned_recipient_count"]);
+  assertAllowedKeys(value, ["corporate_account_id","campaign_name","campaign_description","campaign_type","gifting_service","brand_profile_id","starts_at","ends_at","planned_recipient_count","corporate_envelope_branding_enabled"]);
   const accountId = requiredString(value, "corporate_account_id", { minLength: 36, maxLength: 36 });
   if (!UUID.test(accountId)) throw new ValidationError("Choose a valid business account.");
   const name = requiredString(value, "campaign_name", { minLength: 2, maxLength: 140 });
@@ -46,9 +46,12 @@ function parseInput(value: unknown) {
   const start = parseDate(startsAt, "starts_at");
   const end = parseDate(endsAt, "ends_at");
   if (start && end && Date.parse(end) <= Date.parse(start)) throw new ValidationError("The campaign end must be after its start.");
+  const envelopeBrandingValue = value.corporate_envelope_branding_enabled ?? false;
+  if (typeof envelopeBrandingValue !== "boolean") throw new ValidationError("Corporate envelope branding must be enabled or disabled.");
+  if (envelopeBrandingValue && (!brandId || service === "physical_surprises")) throw new ValidationError("Choose an approved company brand profile and a Digital Gifts or mixed campaign to apply company envelope branding.");
   const countValue: unknown = value.planned_recipient_count ?? 0;
   if (typeof countValue !== "number" || !Number.isSafeInteger(countValue) || countValue < 0 || countValue > 10000) throw new ValidationError("Enter a planned recipient count from 0 to 10,000.");
-  return { accountId, name, description, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue };
+  return { accountId, name, description, type, service, brandId: brandId || null, startsAt: start, endsAt: end, plannedRecipientCount: countValue, corporateEnvelopeBrandingEnabled: envelopeBrandingValue };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
@@ -90,20 +93,45 @@ const handler = createEdgeHandler(async (request, context) => {
       throw Object.assign(new Error("Your business role does not allow campaign creation."), { status: 403, code: "CORPORATE_CAMPAIGN_PERMISSION_DENIED" });
     }
 
+    let approvedBrandSnapshot: Record<string, unknown> | null = null;
     if (input.brandId) {
       const { data: brand, error: brandError } = await service.from("corporate_brand_profiles")
-        .select("id,approved_at,is_active").eq("id", input.brandId)
+        .select("id,brand_name,logo_storage_bucket,logo_storage_path,primary_color,secondary_color,accent_color,approved_sender_name,approved_signature,approved_at,is_active")
+        .eq("id", input.brandId)
         .eq("corporate_account_id", input.accountId).maybeSingle();
       if (brandError || !brand || !brand.is_active || !brand.approved_at) throw new ValidationError("Choose an active, approved brand profile belonging to this business account.");
+      approvedBrandSnapshot = {
+        id: brand.id,
+        brand_name: brand.brand_name,
+        logo_storage_bucket: brand.logo_storage_bucket,
+        logo_storage_path: brand.logo_storage_path,
+        primary_color: brand.primary_color,
+        secondary_color: brand.secondary_color,
+        accent_color: brand.accent_color,
+        approved_sender_name: brand.approved_sender_name,
+        approved_signature: brand.approved_signature,
+        approved_at: brand.approved_at,
+      };
     }
+    const campaignSettings = input.corporateEnvelopeBrandingEnabled ? {
+      corporate_envelope_branding: {
+        enabled: true,
+        brand_profile_snapshot: approvedBrandSnapshot,
+        rewario_identity_required: true,
+        rewario_logo_required: true,
+        snapshot_created_at: new Date().toISOString(),
+      },
+    } : {};
 
     const existing = await service.from("corporate_gifting_campaigns")
-      .select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id")
+      .select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id,campaign_settings")
       .eq("campaign_reference", reference).maybeSingle();
     if (existing.error) throw new Error("The campaign request could not be checked.");
     let campaign = existing.data;
     if (campaign) {
       if (campaign.created_by !== user.id || campaign.corporate_account_id !== input.accountId) throw new Error("The campaign reference is already in use.");
+      const savedEnvelopeBranding = Boolean((campaign.campaign_settings as Record<string, any> | null)?.corporate_envelope_branding?.enabled);
+      if (savedEnvelopeBranding !== input.corporateEnvelopeBrandingEnabled) throw new Error("The campaign reference is already associated with a different envelope branding choice.");
       campaignMayHaveCommitted = true;
     } else {
       const { data, error } = await service.from("corporate_gifting_campaigns").insert({
@@ -111,13 +139,17 @@ const handler = createEdgeHandler(async (request, context) => {
         campaign_description: input.description, campaign_type: input.type, gifting_service: input.service, brand_profile_id: input.brandId,
         currency_code: account.default_currency_code || "NGN", starts_at: input.startsAt, ends_at: input.endsAt,
         planned_recipient_count: input.plannedRecipientCount, campaign_status: "draft", created_by: user.id,
-      }).select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id").single();
+        campaign_settings: campaignSettings,
+      }).select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,created_by,corporate_account_id,campaign_settings").single();
       if (error || !data) throw new Error("The campaign draft could not be created.");
       campaign = data;
       campaignMayHaveCommitted = true;
     }
 
     if (!campaign) throw new Error("The campaign draft could not be confirmed.");
+    const savedSettings = (campaign.campaign_settings ?? {}) as Record<string, any>;
+    const publicCampaign = { ...campaign, corporate_envelope_branding_enabled: Boolean(savedSettings.corporate_envelope_branding?.enabled) };
+    delete (publicCampaign as Record<string, unknown>).campaign_settings;
 
     await createAuditService(service).record({
       category: "customer", action: "created", outcome: "success",
@@ -125,10 +157,10 @@ const handler = createEdgeHandler(async (request, context) => {
       resource: { type: "other", id: campaign.id, name: campaign.campaign_reference },
       description: "A verified corporate account member created a campaign draft.",
       request: { requestId: context.requestId, correlationId: context.requestId, method: request.method, path: new URL(request.url).pathname },
-      metadata: { corporate_account_id: input.accountId, campaign_status: "draft", campaign_type: input.type, gifting_service: input.service },
+      metadata: { corporate_account_id: input.accountId, campaign_status: "draft", campaign_type: input.type, gifting_service: input.service, corporate_envelope_branding_enabled: input.corporateEnvelopeBrandingEnabled },
     });
-    await completeIdempotentOperation(execution, idempotencyStore, 201, campaign);
-    return createdResponse(campaign, "Your campaign draft has been created. It is not approved or funded yet.", { requestId: context.requestId });
+    await completeIdempotentOperation(execution, idempotencyStore, 201, publicCampaign);
+    return createdResponse(publicCampaign, "Your campaign draft has been created. It is not approved or funded yet.", { requestId: context.requestId });
   } catch (error) {
     if (!campaignMayHaveCommitted) {
       try {

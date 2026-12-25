@@ -386,6 +386,9 @@ jobs:
       - name: Verify atomic Rewards reservation and cancellation security
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql
 
+      - name: Verify Super Admin security alerts, append-only reviews and RLS boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/114_security_command_centre_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |

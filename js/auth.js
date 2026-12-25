@@ -29,15 +29,39 @@ export async function signUp({ email, password, displayName, returnTo }) {
   });
 }
 
+async function recordAuthenticationTelemetry(client, eventType, authMethod, attemptedIdentifier) {
+  try {
+    await client.functions.invoke("security-auth-event", {
+      body: { event_type: eventType, auth_method: authMethod, ...(attemptedIdentifier ? { attempted_identifier: attemptedIdentifier } : {}) },
+    });
+  } catch {
+    // Sign-in must never fail because optional security telemetry is unavailable.
+  }
+}
+
 export async function signInWithPassword({ email, password }) {
-  return getSupabaseClient().auth.signInWithPassword({
+  const client = getSupabaseClient();
+  const result = await client.auth.signInWithPassword({
     email: requireText(email, "Email").toLowerCase(),
     password: requireText(password, "Password"),
   });
+  if (result.error) {
+    await recordAuthenticationTelemetry(client, "login_failure", "password", email);
+  } else if (result.data?.session?.access_token) {
+    await recordAuthenticationTelemetry(client, "login_success", "password");
+  }
+  return result;
 }
 
 export async function signInWithPasskey() {
-  return getSupabaseClient().auth.signInWithPasskey();
+  const client = getSupabaseClient();
+  const result = await client.auth.signInWithPasskey();
+  if (result.error) {
+    await recordAuthenticationTelemetry(client, "login_failure", "passkey");
+  } else {
+    await recordAuthenticationTelemetry(client, "login_success", "passkey");
+  }
+  return result;
 }
 
 export async function registerPasskey() {
@@ -60,7 +84,10 @@ export async function requestPasswordReset(email, redirectTo) {
   if (target && target.origin !== globalThis.location.origin) {
     throw new TypeError("Password reset must return to this Rewario website.");
   }
-  return getSupabaseClient().auth.resetPasswordForEmail(safeEmail, { redirectTo: target.href });
+  const client = getSupabaseClient();
+  const result = await client.auth.resetPasswordForEmail(safeEmail, { redirectTo: target.href });
+  await recordAuthenticationTelemetry(client, "password_reset_requested", "password", safeEmail);
+  return result;
 }
 
 export async function updatePassword(password) {

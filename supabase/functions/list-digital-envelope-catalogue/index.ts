@@ -7,6 +7,7 @@
  */
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { getUserAuthorization, PermissionError } from "../_shared/permissions.ts";
 import { resolveDigitalEnvelopeCatalogueSelection } from "../_shared/digital-envelope-catalogue.ts";
 import {
   getUserRateLimitIdentifier,
@@ -60,6 +61,16 @@ const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
+  const authorization = await getUserAuthorization(user.id, service, {
+    scopeType: "global",
+    scopeId: "*",
+  });
+  if (!authorization.isSuperAdmin) {
+    throw new PermissionError(
+      "The standard Rewario envelope is fixed. Envelope catalogue previews are restricted to the global Super Admin.",
+      "SUPER_ADMIN_REQUIRED",
+    );
+  }
 
   await requireRateLimit({
     policy: RATE_LIMIT,

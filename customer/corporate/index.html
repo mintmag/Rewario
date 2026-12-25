@@ -21,6 +21,13 @@
 <label for="campaign-type">Campaign purpose</label><select id="campaign-type" name="campaignType"><option value="customer_appreciation">Customer appreciation</option><option value="employee_appreciation">Employee appreciation</option><option value="festive_gifting">Festive gifting</option><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="wedding">Wedding</option><option value="graduation">Graduation</option><option value="employee_reward">Employee reward</option><option value="customer_reward">Customer reward</option><option value="business_event">Business event</option><option value="bulk_gifting">Bulk gifting</option><option value="custom">Other</option></select>
 <label for="campaign-service">Gifting service</label><select id="campaign-service" name="giftingService"><option value="mixed">Digital Gifts and Rewario Surprises</option><option value="digital_gifts">Digital Gifts</option><option value="physical_surprises">Rewario Surprises</option></select>
 <label for="campaign-brand">Approved brand profile <span>(optional)</span></label><select id="campaign-brand" name="brandProfileId"><option value="">Use the account's default presentation</option></select><div id="corporate-brand-preview" class="corporate-brand-preview" hidden></div>
+<div class="corporate-envelope-brand-option">
+<label class="corporate-envelope-brand-option__label" for="campaign-brand-envelope">
+<input id="campaign-brand-envelope" name="brandEnvelope" type="checkbox" value="true" disabled>
+<span><strong>Apply company branding to the digital gift envelope</strong><small>Optional for corporate Digital Gifts. Your approved company logo and colours may appear alongside the Rewario Signature identity. The Rewario logo and branding can never be removed or replaced.</small></span>
+</label>
+<p id="corporate-envelope-brand-help" class="corporate-help">Select an approved brand profile and a Digital Gifts or mixed campaign to enable this option.</p>
+</div>
 <div class="corporate-two-col"><div><label for="campaign-start">Start date <span>(optional)</span></label><input id="campaign-start" name="startsAt" type="datetime-local"></div><div><label for="campaign-end">End date <span>(optional)</span></label><input id="campaign-end" name="endsAt" type="datetime-local"></div></div>
 <label for="campaign-count">Planned number of recipients</label><input id="campaign-count" name="plannedRecipientCount" type="number" min="0" max="10000" step="1" value="0" required>
 <button class="button button-primary" id="corporate-campaign-submit" type="submit">Save campaign draft</button>
