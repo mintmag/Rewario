@@ -94,6 +94,35 @@ async function persistSecurityEvent(
       }
     }
     const source = requestSecurityContext(request);
+    let eventType = event.eventType;
+    let severity = event.severity;
+    let riskScore = event.riskScore;
+    let baselineCountryChanged = false;
+    let baselineIpChanged = false;
+    if (event.eventType === "sensitive_data_access" && actorUserId) {
+      const previousAccess = await service.from("security_events")
+        .select("source_reference,country_code")
+        .eq("actor_user_id", actorUserId)
+        .in("event_type", ["sensitive_data_access", "suspicious_session"])
+        .order("occurred_at", { ascending: false })
+        .limit(1);
+      const previous = previousAccess.data?.[0];
+      if (!previousAccess.error && previous) {
+        const previousCountry = typeof previous.country_code === "string" ? previous.country_code.trim() : "";
+        const previousIp = typeof previous.source_reference === "string" ? previous.source_reference : "";
+        baselineCountryChanged = Boolean(source.country && previousCountry && source.country !== previousCountry);
+        baselineIpChanged = Boolean(source.ip && previousIp && source.ip !== previousIp);
+        if (baselineCountryChanged) {
+          eventType = "suspicious_session";
+          severity = "critical";
+          riskScore = 98;
+        } else if (baselineIpChanged) {
+          eventType = "suspicious_session";
+          severity = "medium";
+          riskScore = 65;
+        }
+      }
+    }
     const regionReference = [source.city, source.region, source.country].filter(Boolean).join(", ") || null;
     const metadata = {
       function_name: event.functionName,
@@ -107,17 +136,20 @@ async function persistSecurityEvent(
       geo_region: source.region,
       geo_country: source.country,
       location_precision: source.city || source.region ? "edge_network_estimate" : "country_or_ip_only",
+      admin_network_baseline_changed: baselineCountryChanged || baselineIpChanged,
+      admin_network_country_changed: baselineCountryChanged,
+      admin_network_ip_changed: baselineIpChanged,
     };
     const result = await service.rpc("record_security_event", {
-      p_event_type: event.eventType,
-      p_severity: event.severity,
+      p_event_type: eventType,
+      p_severity: severity,
       p_actor_user_id: actorUserId,
       p_affected_user_id: null,
       p_source_type: "edge_function",
       p_source_reference: source.ip,
       p_country_code: source.country,
       p_region_reference: regionReference,
-      p_risk_score: event.riskScore,
+      p_risk_score: riskScore,
       p_metadata: metadata,
       p_request_id: requestId,
       p_correlation_id: requestId,
