@@ -72,9 +72,7 @@ BEGIN
      OR COALESCE(NEW.risk_score, 0) >= 75
      OR NEW.event_type IN (
        'privilege_escalation_attempt',
-       'webhook_signature_failure',
-       'invalid_access_token',
-       'unauthorised_access_attempt'
+       'webhook_signature_failure'
      )
   THEN
     INSERT INTO public.security_alert_outbox (
@@ -282,7 +280,7 @@ BEGIN
     p_source_reference := NULL,
     p_country_code := NULL,
     p_region_reference := NULL,
-    p_risk_score := 100,
+    p_risk_score := 100::SMALLINT,
     p_metadata := jsonb_build_object(
       'table_name', TG_TABLE_NAME,
       'operation', TG_OP,
