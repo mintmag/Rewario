@@ -83,6 +83,8 @@ jobs:
             calculate-order-price \
             create-payment \
             verify-payment \
+            paystack-webhook \
+            flutterwave-webhook \
             vtu-data-bundles \
             vtu-history \
             vtu-requery \
@@ -143,7 +145,7 @@ jobs:
           do
             echo "Deploying ${function_name} to Rewario production…"
             case "${function_name}" in
-              security-auth-event|recipient-gift-media|list-gift-redemption-options|list-gift-redemption-orders|reveal-gift|authorize-gift-redemption|create-gift-redemption-order|list-marketplace-catalogue|list-surprise-product-addons|list-marketplace-product-stores|list-physical-card-catalogue|get-service-launch-status)
+              security-auth-event|paystack-webhook|flutterwave-webhook|recipient-gift-media|list-gift-redemption-options|list-gift-redemption-orders|reveal-gift|authorize-gift-redemption|create-gift-redemption-order|list-marketplace-catalogue|list-surprise-product-addons|list-marketplace-product-stores|list-physical-card-catalogue|get-service-launch-status)
                 # These endpoints intentionally authenticate with scoped recipient
                 # gift credentials or are rate-limited public catalogue/status data.
                 # Their handlers perform their own security checks.
