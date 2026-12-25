@@ -96,9 +96,20 @@ const handler = createEdgeHandler(async (request, context) => {
         review: latestReviews.get(event.id) ?? null,
       };
     });
+    const reviewedEventIds = new Set((reviewsResult.data ?? []).map((review: any) => review.security_event_id));
     const pendingAlertEventIds = new Set((alertsResult.data ?? [])
-      .filter((alert: any) => alert.delivery_status === "pending")
+      .filter((alert: any) => !reviewedEventIds.has(alert.security_event_id))
       .map((alert: any) => alert.security_event_id));
+    const undeliveredAlertIds = (alertsResult.data ?? [])
+      .filter((alert: any) => alert.delivery_status === "pending")
+      .map((alert: any) => alert.id);
+    if (undeliveredAlertIds.length) {
+      await service.from("security_alert_outbox")
+        .update({ delivery_status: "delivered", delivered_at: new Date().toISOString() })
+        .in("id", undeliveredAlertIds)
+        .eq("recipient_user_id", user.id)
+        .eq("channel", "in_app");
+    }
     return successResponse({
       events: eventData,
       alerts: alertsResult.data ?? [],
