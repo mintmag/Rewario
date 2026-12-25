@@ -15,6 +15,32 @@ import { successResponse } from "../_shared/response.ts";
 const POLICY: RateLimitPolicy = { name: "admin-security-command-centre", limit: 60, windowSeconds: 300 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REVIEW_STATES = new Set(["acknowledged", "investigating", "resolved", "false_positive"]);
+const SAFE_METADATA_KEYS = new Set([
+  "function_name","request_path","http_method","http_status","error_code","user_agent","ip_source",
+  "geo_city","geo_region","geo_country","location_precision","provider","signal_reason",
+  "provider_transaction_id","reference_fingerprint","auth_method","client_reported",
+  "attempted_identifier_fingerprint","attempted_super_admin_login","attempted_super_admin_password_reset",
+  "admin_network_baseline_changed","admin_network_country_changed","admin_network_ip_changed",
+  "table_name","operation","role_key","permission_key","scope_type","scope_id",
+  "assignment_actor_reference","actor_user_reference","provider_id","provider_code","config_id",
+  "payment_method","currency_code","environment","notification_channel","is_enabled","is_active",
+  "is_primary","maintenance_mode","provider_reference_configured","action_code","request_reference",
+  "actor_attribution",
+]);
+
+function safeEventMetadata(value: unknown): Record<string, string | number | boolean | null> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const source = value as Record<string, unknown>;
+  const safe: Record<string, string | number | boolean | null> = {};
+  for (const key of SAFE_METADATA_KEYS) {
+    const item = source[key];
+    if (typeof item === "string") safe[key] = item.slice(0, 500);
+    else if (typeof item === "number" && Number.isFinite(item)) safe[key] = item;
+    else if (typeof item === "boolean" || item === null) safe[key] = item;
+  }
+  return safe;
+}
+
 
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
@@ -83,13 +109,14 @@ const handler = createEdgeHandler(async (request, context) => {
       const affected = event.affected_user_id ? profiles.get(event.affected_user_id) as any : null;
       return {
         ...event,
+        metadata: safeEventMetadata(event.metadata),
         actor_name: actor?.display_name || [actor?.first_name, actor?.last_name].filter(Boolean).join(" ") || null,
         affected_user_name: affected?.display_name || [affected?.first_name, affected?.last_name].filter(Boolean).join(" ") || null,
         actor_type: audit?.actor_type ?? (event.actor_user_id ? "authenticated_user" : "anonymous"),
         actor_role: audit?.actor_role_snapshot ?? null,
         actor_reference: audit?.actor_reference ?? null,
         action: audit?.action ?? event.event_type,
-        description: audit?.action_description ?? event.event_type.replaceAll("_", " "),
+        description: String(audit?.action_description ?? event.event_type.replaceAll("_", " ")).slice(0, 400),
         request_id: audit?.request_id ?? null,
         review: latestReviews.get(event.id) ?? null,
       };
