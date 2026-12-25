@@ -18,7 +18,7 @@ const REVIEW_STATES = new Set(["acknowledged", "investigating", "resolved", "fal
 const SAFE_METADATA_KEYS = new Set([
   "function_name","request_path","http_method","http_status","error_code","user_agent","ip_source",
   "geo_city","geo_region","geo_country","location_precision","provider","signal_reason",
-  "provider_transaction_id","reference_fingerprint","auth_method","client_reported",
+  "provider_transaction_id","reference_fingerprint","provider_config_id","previous_primary_config_id","country_id","auth_method","client_reported",
   "attempted_identifier_fingerprint","attempted_super_admin_login","attempted_super_admin_password_reset",
   "admin_network_baseline_changed","admin_network_country_changed","admin_network_ip_changed",
   "table_name","operation","role_key","permission_key","scope_type","scope_id",
