@@ -81,7 +81,7 @@ const handler = createEdgeHandler(async (request, context) => {
     listResult, batchResult, importResult, eventResult, memberResult,
   ] = await Promise.all([
     service.from("corporate_gifting_campaigns")
-      .select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at")
+      .select("id,campaign_reference,campaign_name,campaign_description,campaign_type,gifting_service,campaign_status,starts_at,ends_at,planned_recipient_count,currency_code,created_at,campaign_settings")
       .eq("corporate_account_id", accountId).order("created_at", { ascending: false }).limit(50),
     service.from("corporate_brand_profiles")
       .select("id,brand_name,logo_storage_bucket,logo_storage_path,primary_color,secondary_color,accent_color,approved_sender_name,approved_signature,is_default,is_active,approved_at")
@@ -183,10 +183,15 @@ const handler = createEdgeHandler(async (request, context) => {
       },
       membership: { member_role: memberRole },
       brands,
-      campaigns: campaigns.map(campaign => ({
-        ...campaign,
-        recipient_status_counts: recipientStatusCounts[campaign.id] ?? {},
-      })),
+      campaigns: campaigns.map(campaign => {
+        const settings = (campaign.campaign_settings ?? {}) as Record<string, any>;
+        const { campaign_settings: _privateSettings, ...safeCampaign } = campaign;
+        return {
+          ...safeCampaign,
+          corporate_envelope_branding_enabled: Boolean(settings.corporate_envelope_branding?.enabled),
+          recipient_status_counts: recipientStatusCounts[campaign.id] ?? {},
+        };
+      }),
       budgets: safeBudgets,
       approvals,
       departments: departmentResult.data ?? [],
