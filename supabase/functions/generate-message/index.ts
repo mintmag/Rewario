@@ -48,8 +48,8 @@ async function tryExternalProvider(input: ReturnType<typeof parseMessageStudioRe
       body: JSON.stringify({
         model: provider.model,
         messages: buildMessageStudioPrompt(input),
-        temperature: 0.7,
-        max_tokens: input.length === "short" ? 180 : input.length === "long" ? 520 : 320,
+        temperature: 0.85,
+        max_tokens: input.length === "short" ? 700 : input.length === "long" ? 2200 : 1300,
       }),
       signal: controller.signal,
     });
