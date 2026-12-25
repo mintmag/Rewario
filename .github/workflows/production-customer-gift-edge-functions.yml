@@ -127,7 +127,7 @@ jobs:
             admin-support-escalation \
             admin-support-sla \
             admin-vtu-reconciliation \
-            admin-delivery-operations \
+            admin-delivery-operations
           do
             echo "Deploying ${function_name} to Rewario production…"
             supabase functions deploy "${function_name}" --project-ref "${SUPABASE_PROJECT_REF}"
