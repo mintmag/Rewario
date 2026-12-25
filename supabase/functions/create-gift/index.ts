@@ -215,6 +215,80 @@ const handler = createEdgeHandler(async (request, context) => {
         ]);
       }
       const selectedCardDesign = designResult.data;
+      let selectedRedemptionSnapshot: Record<string, unknown> = {};
+      if (input.giftChoiceMode === "restricted") {
+        const selectedId = input.restrictedRedemptionId!;
+        if (input.restrictedRedemptionType === "merchant_product") {
+          const listingResult = await serviceClient.from("marketplace_merchant_product_listings")
+            .select("id,retail_price_minor,currency_code,availability_status,listing_status,gift_order_supported,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,address_line_1,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
+            .eq("id", selectedId).eq("listing_status", "published")
+            .eq("availability_status", "available").eq("gift_order_supported", true)
+            .eq("currency_code", "NGN").maybeSingle();
+          if (listingResult.error || !listingResult.data) throw new ValidationError("The selected merchant item is no longer available.");
+          const listing = listingResult.data as any;
+          const product = Array.isArray(listing.product) ? listing.product[0] : listing.product;
+          const store = Array.isArray(listing.store) ? listing.store[0] : listing.store;
+          const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
+          if (!product || product.product_status !== "published" || !product.is_gift_eligible ||
+              !store || store.store_status !== "active" || !merchant || merchant.merchant_status !== "active" ||
+              merchant.verification_status !== "verified" || merchant.agreement_status !== "signed" ||
+              (listing.valid_until && new Date(listing.valid_until).getTime() <= Date.now()) ||
+              BigInt(String(listing.retail_price_minor)) !== input.amount.amountMinor) {
+            throw new ValidationError("The merchant item is not eligible at the entered gift value. Refresh the catalogue and try again.");
+          }
+          selectedRedemptionSnapshot = {
+            type: "merchant_product", listing_id: listing.id, product_name: product.product_name,
+            merchant_name: merchant.public_display_name, store_name: store.store_name,
+            store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),
+            currency_code: "NGN", redemption_mode: "in_store",
+          };
+        } else if (input.restrictedRedemptionType === "partner_service") {
+          const offerResult = await serviceClient.from("partner_service_offers")
+            .select("id,provider_id,offer_code,offer_name,offer_status,currency_code,indicative_price_minor,provider:partner_service_providers!inner(provider_name,provider_status,verification_status),category:partner_service_categories(category_name,service_type)")
+            .eq("id", selectedId).eq("offer_status", "published").eq("currency_code", "NGN").maybeSingle();
+          if (offerResult.error || !offerResult.data) throw new ValidationError("The selected partner experience is no longer available.");
+          const offer = offerResult.data as any;
+          const provider = Array.isArray(offer.provider) ? offer.provider[0] : offer.provider;
+          const [agreement, availability] = await Promise.all([
+            serviceClient.from("partner_service_agreements").select("id")
+              .eq("provider_id", offer.provider_id).eq("agreement_status", "active")
+              .or("effective_from.is.null,effective_from.lte." + new Date().toISOString().slice(0,10))
+              .or("effective_until.is.null,effective_until.gte." + new Date().toISOString().slice(0,10)).limit(1),
+            serviceClient.from("partner_service_offer_availability").select("id")
+              .eq("offer_id", offer.id).eq("country_code", "NG").eq("availability_status", "available")
+              .or("available_from.is.null,available_from.lte." + new Date().toISOString())
+              .or("available_until.is.null,available_until.gt." + new Date().toISOString()).limit(1),
+          ]);
+          if (provider?.provider_status !== "active" || provider?.verification_status !== "verified" ||
+              agreement.error || !agreement.data?.length || availability.error || !availability.data?.length ||
+              offer.indicative_price_minor == null || BigInt(String(offer.indicative_price_minor)) !== input.amount.amountMinor) {
+            throw new ValidationError("The selected partner experience needs a current active agreement, availability and confirmed matching value.");
+          }
+          const category = Array.isArray(offer.category) ? offer.category[0] : offer.category;
+          selectedRedemptionSnapshot = {
+            type: "partner_service", offer_id: offer.id, offer_code: offer.offer_code,
+            offer_name: offer.offer_name, partner_name: provider.provider_name,
+            category: category?.category_name, service_type: category?.service_type,
+            indicative_price_minor: String(offer.indicative_price_minor), currency_code: "NGN",
+          };
+        } else {
+          const optionResult = await serviceClient.from("gift_redemption_options")
+            .select("id,option_code,display_name,redemption_type,minimum_amount_minor,maximum_amount_minor,details_schema")
+            .eq("id", selectedId).eq("is_enabled", true).eq("country_code", "NG").eq("currency_code", "NGN").maybeSingle();
+          if (optionResult.error || !optionResult.data) throw new ValidationError("The selected airtime, data or utility gift option is not enabled.");
+          const option = optionResult.data;
+          const minimum = option.minimum_amount_minor == null ? null : BigInt(String(option.minimum_amount_minor));
+          const maximum = option.maximum_amount_minor == null ? null : BigInt(String(option.maximum_amount_minor));
+          if ((minimum !== null && input.amount.amountMinor < minimum) || (maximum !== null && input.amount.amountMinor > maximum)) {
+            throw new ValidationError("The gift value is outside the selected value-service limits.");
+          }
+          selectedRedemptionSnapshot = {
+            type: "value_service", option_id: option.id, option_code: option.option_code,
+            display_name: option.display_name, redemption_type: option.redemption_type,
+            details_schema: option.details_schema, amount_minor: input.amount.amountMinor.toString(), currency_code: "NGN",
+          };
+        }
+      }
       const cardDesignSnapshot = {
         id: selectedCardDesign.id,
         code: selectedCardDesign.design_code,
@@ -269,6 +343,8 @@ const handler = createEdgeHandler(async (request, context) => {
             digital_envelope: signatureEnvelopeSnapshot,
           },
           design_selected_at: new Date().toISOString(),
+          gift_choice_mode: input.giftChoiceMode,
+          selected_redemption_snapshot: selectedRedemptionSnapshot,
           status: "draft",
         })
         .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")
