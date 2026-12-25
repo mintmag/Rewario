@@ -44,7 +44,12 @@ CREATE TABLE IF NOT EXISTS private.surprise_inventory_reservations (
   CONSTRAINT surprise_inventory_reservation_order_offer_unique
     UNIQUE (order_id, offer_id),
   CONSTRAINT surprise_inventory_reservation_item_unique
-    UNIQUE (order_item_id)
+    UNIQUE (order_item_id),
+  CONSTRAINT surprise_inventory_reservation_terminal_state_valid CHECK (
+    (reservation_status = 'held' AND released_at IS NULL AND consumed_at IS NULL)
+    OR (reservation_status = 'consumed' AND consumed_at IS NOT NULL AND released_at IS NULL)
+    OR (reservation_status IN ('released', 'expired') AND released_at IS NOT NULL AND consumed_at IS NULL)
+  )
 );
 
 CREATE INDEX IF NOT EXISTS surprise_inventory_reservations_offer_active_idx
@@ -60,6 +65,102 @@ REVOKE ALL ON private.surprise_inventory_reservations
 -- execute as the table owner and expose only customer-safe results.
 COMMENT ON TABLE private.surprise_inventory_reservations IS
   'Private time-limited stock holds for Rewario Surprises. Active holds count against supplier stock until consumed, released or expired. Never expose this table to customers or suppliers.';
+
+
+-- Order item commercial and supplier snapshots cannot be edited after creation.
+-- Only operational personalisation/fulfilment-note fields remain mutable.
+CREATE OR REPLACE FUNCTION private.protect_surprise_order_item_snapshot()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Surprise order items cannot be deleted; cancel or refund the order instead';
+  END IF;
+
+  IF ROW(
+    OLD.id, OLD.order_id, OLD.product_id, OLD.variant_id,
+    OLD.supplier_offer_id, OLD.supplier_id, OLD.product_name_snapshot,
+    OLD.variant_name_snapshot, OLD.product_description_snapshot,
+    OLD.supplier_name_snapshot, OLD.quantity, OLD.unit_price_minor,
+    OLD.line_total_minor, OLD.currency_code, OLD.created_at
+  ) IS DISTINCT FROM ROW(
+    NEW.id, NEW.order_id, NEW.product_id, NEW.variant_id,
+    NEW.supplier_offer_id, NEW.supplier_id, NEW.product_name_snapshot,
+    NEW.variant_name_snapshot, NEW.product_description_snapshot,
+    NEW.supplier_name_snapshot, NEW.quantity, NEW.unit_price_minor,
+    NEW.line_total_minor, NEW.currency_code, NEW.created_at
+  ) THEN
+    RAISE EXCEPTION 'Surprise order commercial and supplier snapshots are immutable';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.protect_surprise_order_item_snapshot()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS surprise_order_item_snapshot_immutable
+  ON public.surprise_order_items;
+CREATE TRIGGER surprise_order_item_snapshot_immutable
+BEFORE UPDATE OR DELETE ON public.surprise_order_items
+FOR EACH ROW
+EXECUTE FUNCTION private.protect_surprise_order_item_snapshot();
+
+-- Reservation records have a one-way lifecycle and immutable commercial data.
+CREATE OR REPLACE FUNCTION private.guard_surprise_inventory_reservation_transition()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Inventory reservation records cannot be deleted';
+  END IF;
+
+  IF OLD.reservation_status <> 'held'
+     OR NEW.reservation_status NOT IN ('consumed', 'released', 'expired') THEN
+    RAISE EXCEPTION 'Inventory reservation state transition is not permitted';
+  END IF;
+
+  IF ROW(
+    OLD.id, OLD.order_id, OLD.order_item_id, OLD.product_id, OLD.offer_id,
+    OLD.supplier_id, OLD.quantity, OLD.unit_retail_price_minor,
+    OLD.currency_code, OLD.expires_at, OLD.created_at
+  ) IS DISTINCT FROM ROW(
+    NEW.id, NEW.order_id, NEW.order_item_id, NEW.product_id, NEW.offer_id,
+    NEW.supplier_id, NEW.quantity, NEW.unit_retail_price_minor,
+    NEW.currency_code, NEW.expires_at, NEW.created_at
+  ) THEN
+    RAISE EXCEPTION 'Inventory reservation commercial snapshots are immutable';
+  END IF;
+
+  IF NEW.reservation_status = 'consumed'
+     AND (NEW.consumed_at IS NULL OR NEW.released_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'Consumed reservations require a consumption timestamp only';
+  END IF;
+
+  IF NEW.reservation_status IN ('released', 'expired')
+     AND (NEW.released_at IS NULL OR NEW.consumed_at IS NOT NULL
+          OR NEW.release_reason IS NULL) THEN
+    RAISE EXCEPTION 'Released reservations require a release timestamp and reason';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.guard_surprise_inventory_reservation_transition()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS surprise_inventory_reservation_transition_guard
+  ON private.surprise_inventory_reservations;
+CREATE TRIGGER surprise_inventory_reservation_transition_guard
+BEFORE UPDATE OR DELETE ON private.surprise_inventory_reservations
+FOR EACH ROW
+EXECUTE FUNCTION private.guard_surprise_inventory_reservation_transition();
 
 CREATE OR REPLACE FUNCTION public.reserve_surprise_product_items(
   p_order_id UUID,
