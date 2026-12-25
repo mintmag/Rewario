@@ -29,11 +29,25 @@ Deno.test("Edge request failures generate security telemetry without trusting br
   const handler = await Deno.readTextFile(new URL("../../supabase/functions/_shared/edge-handler.ts", import.meta.url));
   const authApi = await Deno.readTextFile(new URL("../../supabase/functions/security-auth-event/index.ts", import.meta.url));
   const authUi = await Deno.readTextFile(new URL("../../js/auth.js", import.meta.url));
+  const paystack = await Deno.readTextFile(new URL("../../supabase/functions/paystack-webhook/index.ts", import.meta.url));
+  const flutterwave = await Deno.readTextFile(new URL("../../supabase/functions/flutterwave-webhook/index.ts", import.meta.url));
+  const signalHelper = await Deno.readTextFile(new URL("../../supabase/functions/_shared/security-telemetry.ts", import.meta.url));
   for (const fragment of ["record_security_event", "privilege_escalation_attempt", "webhook_signature_failure", "rate_limit_exceeded", "service.auth.getUser"]) {
     if (!handler.includes(fragment)) throw new Error("Edge telemetry is missing: " + fragment);
   }
   for (const fragment of ["client_reported_auth", "requireAuthenticatedUser", "getRequestIpIdentifier", "record_security_event"]) {
     if (!authApi.includes(fragment)) throw new Error("Authentication telemetry is missing: " + fragment);
   }
-  if (!authUi.includes("security-auth-event") || !authUi.includes("login_failure")) throw new Error("Password and passkey sign-in outcomes must be sent to security telemetry.");
+  if (!authUi.includes("security-auth-event") || !authUi.includes("login_failure") || !authUi.includes('("login_failure", "password", email)')) throw new Error("Password and passkey sign-in outcomes must be sent to security telemetry.");
+  for (const fragment of ["attempted_super_admin_login", "SUPABASE_SERVICE_ROLE_KEY", "HMAC", "client_reported_auth"]) {
+    if (!authApi.includes(fragment)) throw new Error("Super Admin login targeting detection is missing: " + fragment);
+  }
+  for (const [source, provider] of [[paystack, "paystack"], [flutterwave, "flutterwave"]]) {
+    if (!source.includes("recordSecuritySignal") || !source.includes("signed_success_webhook_without_matching_rewario_payment")) {
+      throw new Error(provider + " unmatched provider payment must create a Super Admin fraud signal.");
+    }
+  }
+  if (!signalHelper.includes("reference_fingerprint") || signalHelper.includes("p_metadata: {") && signalHelper.includes("raw_reference")) {
+    throw new Error("Payment anomaly telemetry must fingerprint references and never store raw references.");
+  }
 });
