@@ -81,6 +81,7 @@ export async function createCorporateCampaign(accountId, input) {
     starts_at: input.startsAt || null,
     ends_at: input.endsAt || null,
     planned_recipient_count: input.plannedRecipientCount ?? 0,
+    corporate_envelope_branding_enabled: input.corporateEnvelopeBrandingEnabled === true,
   }, input.idempotencyKey || ("corporate-campaign-" + crypto.randomUUID()));
 }
 
