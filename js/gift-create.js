@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalGiftCardDesigns } from "./services/gift.service.js";
+import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalGiftCardDesigns, listGiftRedemptionCatalogue } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
@@ -208,6 +208,119 @@ async function initialiseGiftCardDesigns() {
 designCategory?.addEventListener("change", renderGiftCardDesigns);
 designSearch?.addEventListener("input", renderGiftCardDesigns);
 void initialiseGiftCardDesigns();
+syncGiftChoiceMode();
+
+
+const giftChoiceRadios = [...document.querySelectorAll('input[name="gift_choice_mode"]')];
+const restrictedPanel = document.querySelector("#gift-restricted-selection");
+const restrictedType = document.querySelector("#gift-restricted-type");
+const restrictedItems = document.querySelector("#gift-restricted-items");
+const restrictedId = document.querySelector("#gift-restricted-id");
+const restrictedKind = document.querySelector("#gift-restricted-kind");
+const restrictedStatus = document.querySelector("#gift-restricted-status");
+const giftAmountInput = document.querySelector("#amount");
+let redemptionCatalogue = null;
+
+function selectedGiftChoiceMode() {
+  return giftChoiceRadios.find(item => item.checked)?.value || "free_choice";
+}
+function formatMinorNaira(value) {
+  return "₦" + (Number(value) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function renderRestrictedChoices() {
+  if (!restrictedItems) return;
+  restrictedItems.replaceChildren();
+  restrictedId.value = "";
+  restrictedKind.value = restrictedType.value;
+  if (!redemptionCatalogue) {
+    restrictedItems.textContent = "The digital redemption catalogue is not available yet.";
+    return;
+  }
+  const kind = restrictedType.value;
+  let items = [];
+  if (kind === "merchant_product") items = redemptionCatalogue.merchant_items || [];
+  else if (kind === "partner_service") items = redemptionCatalogue.partner_services || [];
+  else items = redemptionCatalogue.value_services || [];
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "field-note";
+    empty.textContent = kind === "merchant_product"
+      ? "No participating merchant products are currently published for gift redemption."
+      : kind === "partner_service"
+        ? "No contracted partner experiences are currently available for gift redemption."
+        : "No airtime, data or utility gift options are enabled yet. Standalone value-service purchasing is a separate journey.";
+    restrictedItems.append(empty);
+    return;
+  }
+  items.forEach(item => {
+    const label = document.createElement("label");
+    label.className = "gift-restricted-option";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "restricted_redemption_choice";
+    radio.value = item.id;
+    radio.required = true;
+    const detail = document.createElement("span");
+    const title = document.createElement("strong");
+    title.textContent = item.name || item.display_name || item.offer_name || "Rewario value service";
+    const meta = document.createElement("small");
+    if (kind === "merchant_product") {
+      meta.textContent = [item.merchant_name, item.store_name, formatMinorNaira(item.price_minor)].filter(Boolean).join(" · ");
+    } else if (kind === "partner_service") {
+      meta.textContent = [item.partner_name, item.category, item.indicative_price_minor ? "From " + formatMinorNaira(item.indicative_price_minor) : "Quote required"].filter(Boolean).join(" · ");
+    } else {
+      meta.textContent = item.description || item.option_code;
+    }
+    detail.append(title, meta);
+    if (item.description || item.short_description) {
+      const description = document.createElement("small");
+      description.textContent = item.description || item.short_description;
+      detail.append(description);
+    }
+    label.append(radio, detail);
+    radio.addEventListener("change", () => {
+      restrictedId.value = item.id;
+      restrictedKind.value = kind;
+      if (kind === "merchant_product" && item.price_minor) {
+        giftAmountInput.value = (Number(item.price_minor) / 100).toFixed(2);
+        giftAmountInput.readOnly = true;
+        restrictedStatus.textContent = "Selected at the merchant's current published retail price. The recipient redeems at the named participating merchant location.";
+      } else {
+        giftAmountInput.readOnly = false;
+        if (kind === "partner_service" && item.indicative_price_minor) {
+          giftAmountInput.value = (Number(item.indicative_price_minor) / 100).toFixed(2);
+          restrictedStatus.textContent = "Indicative partner value selected. Final service availability and price must be confirmed by the partner before fulfilment.";
+        } else if (kind === "value_service") {
+          restrictedStatus.textContent = "Selected value service. Enter the gift value above; applicable service rules will be shown before funding.";
+        }
+      }
+      restrictedItems.querySelectorAll(".gift-restricted-option").forEach(node => node.classList.toggle("is-selected", node === label));
+    });
+    restrictedItems.append(label);
+  });
+}
+async function loadGiftRedemptionCatalogue() {
+  try {
+    redemptionCatalogue = await listGiftRedemptionCatalogue();
+    renderRestrictedChoices();
+  } catch (error) {
+    if (restrictedItems) restrictedItems.textContent = error?.message || "The digital redemption catalogue could not be loaded.";
+  }
+}
+function syncGiftChoiceMode() {
+  const restricted = selectedGiftChoiceMode() === "restricted";
+  if (restrictedPanel) restrictedPanel.hidden = !restricted;
+  if (!restricted) {
+    restrictedId.value = "";
+    restrictedKind.value = "";
+    giftAmountInput.readOnly = false;
+  } else {
+    if (!redemptionCatalogue) void loadGiftRedemptionCatalogue();
+    else renderRestrictedChoices();
+  }
+}
+giftChoiceRadios.forEach(radio => radio.addEventListener("change", syncGiftChoiceMode));
+restrictedType?.addEventListener("change", renderRestrictedChoices);
 
 function buildPayload() {
   const data = new FormData(form);
@@ -230,9 +343,11 @@ function buildPayload() {
     throw new Error("Choose a Rewario card design before continuing.");
   }
 
+  const choiceMode = selectedGiftChoiceMode();
   const payload = {
     amount,
     design_id: designId,
+    gift_choice_mode: choiceMode,
     sender_message: message,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
@@ -241,6 +356,15 @@ function buildPayload() {
     ...optional(data, "recipient_whatsapp_phone"),
     ...optional(data, "recipient_sms_phone"),
   };
+  if (choiceMode === "restricted") {
+    const restrictedIdValue = String(data.get("restricted_redemption_id") || "").trim();
+    const restrictedKindValue = String(data.get("restricted_redemption_type") || "").trim();
+    if (!restrictedIdValue || !["merchant_product","partner_service","value_service"].includes(restrictedKindValue)) {
+      throw new Error("Choose an eligible merchant item, partner experience or value service for this restricted gift.");
+    }
+    payload.restricted_redemption_id = restrictedIdValue;
+    payload.restricted_redemption_type = restrictedKindValue;
+  }
   if (mode !== "anonymous") Object.assign(payload, optional(data, "sender_display_name"));
   if (mode === "company") {
     Object.assign(payload, optional(data, "company_name"));
