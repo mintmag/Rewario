@@ -98,6 +98,102 @@ FOR EACH ROW EXECUTE FUNCTION private.queue_super_admin_security_alerts();
 
 REVOKE ALL ON FUNCTION private.queue_super_admin_security_alerts() FROM PUBLIC, anon, authenticated, service_role;
 
+
+CREATE INDEX IF NOT EXISTS idx_security_events_source_reference
+  ON public.security_events (source_reference, occurred_at DESC)
+  WHERE source_reference IS NOT NULL;
+
+-- Preserve the real privileged actor class in the linked audit record.
+-- The previous implementation classified every authenticated event as a
+-- customer, which obscured administrator and Super Admin activity.
+CREATE OR REPLACE FUNCTION public.record_security_event(
+    p_event_type TEXT,
+    p_severity TEXT,
+    p_actor_user_id UUID DEFAULT NULL,
+    p_affected_user_id UUID DEFAULT NULL,
+    p_source_type TEXT DEFAULT NULL,
+    p_source_reference TEXT DEFAULT NULL,
+    p_country_code CHAR(2) DEFAULT NULL,
+    p_region_reference TEXT DEFAULT NULL,
+    p_risk_score SMALLINT DEFAULT NULL,
+    p_metadata JSONB DEFAULT '{}'::JSONB,
+    p_request_id TEXT DEFAULT NULL,
+    p_correlation_id TEXT DEFAULT NULL,
+    p_occurred_at TIMESTAMPTZ DEFAULT NOW()
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_audit_id UUID;
+    v_security_id UUID;
+    v_actor_type TEXT := 'anonymous';
+    v_actor_role TEXT := NULL;
+BEGIN
+    IF NOT private.audit_payload_is_safe(COALESCE(p_metadata, '{}'::JSONB)) THEN
+        RAISE EXCEPTION 'Security event contains a prohibited sensitive field.';
+    END IF;
+
+    IF p_actor_user_id IS NOT NULL THEN
+      SELECT ur.role_key
+        INTO v_actor_role
+      FROM public.user_roles ur
+      WHERE ur.user_id = p_actor_user_id
+        AND ur.scope_type = 'global'
+        AND ur.scope_id = '*'
+        AND ur.role_key IN ('super_admin','admin','staff')
+      ORDER BY CASE ur.role_key
+        WHEN 'super_admin' THEN 1
+        WHEN 'admin' THEN 2
+        WHEN 'staff' THEN 3
+        ELSE 4
+      END
+      LIMIT 1;
+
+      v_actor_type := CASE
+        WHEN v_actor_role = 'super_admin' THEN 'super_admin'
+        WHEN v_actor_role = 'admin' THEN 'admin'
+        WHEN v_actor_role = 'staff' THEN 'staff'
+        ELSE 'customer'
+      END;
+    END IF;
+
+    v_audit_id := public.append_audit_log(
+        p_event_category := 'security',
+        p_action := p_event_type,
+        p_actor_type := v_actor_type,
+        p_actor_user_id := p_actor_user_id,
+        p_actor_role_snapshot := v_actor_role,
+        p_target_type := CASE WHEN p_affected_user_id IS NULL THEN NULL ELSE 'user' END,
+        p_target_id := p_affected_user_id::TEXT,
+        p_result := CASE
+          WHEN p_event_type IN ('login_failure','mfa_failure','permission_denied','privilege_escalation_attempt','unauthorised_access_attempt','rate_limit_exceeded','webhook_signature_failure','invalid_access_token') THEN 'denied'
+          ELSE 'success'
+        END,
+        p_request_id := p_request_id,
+        p_correlation_id := p_correlation_id,
+        p_metadata := COALESCE(p_metadata, '{}'::JSONB),
+        p_occurred_at := p_occurred_at
+    );
+
+    INSERT INTO public.security_events (
+        audit_log_id,event_type,severity,actor_user_id,affected_user_id,
+        source_type,source_reference,country_code,region_reference,risk_score,
+        metadata,occurred_at
+    )
+    VALUES (
+        v_audit_id,p_event_type,p_severity,p_actor_user_id,p_affected_user_id,
+        p_source_type,p_source_reference,p_country_code,p_region_reference,p_risk_score,
+        COALESCE(p_metadata, '{}'::JSONB),COALESCE(p_occurred_at,NOW())
+    )
+    RETURNING id INTO v_security_id;
+
+    RETURN v_security_id;
+END;
+$$;
+
 COMMENT ON TABLE public.security_event_reviews IS
 'Append-only Super Admin investigation notes and dispositions for immutable security events.';
 COMMENT ON TABLE public.security_alert_outbox IS
