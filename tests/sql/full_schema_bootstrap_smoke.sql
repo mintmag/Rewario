@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 58 THEN
+  IF v_migration_count <> 108 THEN
     RAISE EXCEPTION
-      'Expected all 58 ordered migrations to be recorded; found %.',
+      'Expected all 108 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -31,7 +31,51 @@ BEGIN
       ('gift_value_ledger_entries'),
       ('payment_transactions'),
       ('audit_logs'),
-      ('gift_redemption_orders')
+      ('gift_redemption_orders'),
+      ('reward_accounts'),
+      ('reward_points_ledger'),
+      ('reward_catalogue_items'),
+      ('reward_redemptions'),
+      ('reward_redemption_reservations'),
+      ('reward_redemption_events'),
+      ('reward_redemption_fulfilment_jobs'),
+      ('marketplace_merchants'),
+      ('marketplace_merchant_stores'),
+      ('marketplace_merchant_store_create_requests'),
+      ('marketplace_merchant_listing_create_requests'),
+      ('marketplace_merchant_memberships'),
+      ('marketplace_merchant_invitations'),
+      ('marketplace_merchant_activity_events'),
+      ('marketplace_merchant_portal_submission_requests'),
+      ('supplier_verification_cases'),
+      ('supplier_onboarding_requests'),
+      ('supplier_activity_events'),
+      ('supplier_members'),
+      ('supplier_member_invitations'),
+      ('supplier_verification_evidence'),
+      ('supplier_verification_upload_sessions'),
+      ('supplier_verification_decision_proposals'),
+      ('supplier_agreements'),
+      ('supplier_agreement_upload_sessions'),
+      ('marketplace_merchant_product_listings'),
+      ('marketplace_merchant_onboarding_requests'),
+      ('marketplace_merchant_verification_cases'),
+      ('marketplace_merchant_verification_evidence'),
+      ('marketplace_merchant_verification_upload_sessions'),
+      ('marketplace_merchant_verification_decision_proposals'),
+      ('marketplace_merchant_agreements'),
+      ('marketplace_merchant_agreement_upload_sessions'),
+      ('recipient_portrait_access_events'),
+      ('payment_provider_routing_audit'),
+      ('service_media_verification_challenges'),
+      ('pricing_rule_change_requests'),
+      ('support_ticket_action_requests'),
+      ('support_ticket_escalation_requests'),
+      ('support_sla_policies'),
+      ('support_ticket_sla'),
+      ('support_ticket_sla_pauses'),
+      ('support_sla_policy_requests'),
+      ('support_sla_monitor_runs')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 
@@ -200,7 +244,31 @@ BEGIN
     RAISE EXCEPTION 'Checkout initialization RPC has incorrect execution privileges.';
   END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_proc WHERE oid='public.reserve_reward_redemption_atomic(uuid,uuid,text)'::regprocedure AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%')
+     OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_proc WHERE oid='public.cancel_reward_redemption_atomic(uuid,uuid)'::regprocedure AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%') THEN
+    RAISE EXCEPTION 'Atomic Rewards reservation and cancellation RPCs are missing security hardening.';
+  END IF;
+
   RAISE NOTICE
-    'Rewario full bootstrap passed: 58 migrations, required gift/payment/audit tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 108 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+
+  IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
+    RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';
+  END IF;
+  IF has_table_privilege('anon','public.payment_provider_routing_audit','SELECT')
+     OR has_table_privilege('authenticated','public.payment_provider_routing_audit','SELECT')
+     OR has_table_privilege('anon','public.payment_provider_routing_audit','INSERT')
+     OR has_table_privilege('authenticated','public.payment_provider_routing_audit','INSERT') THEN
+    RAISE EXCEPTION 'Payment provider routing audit is exposed to client roles.';
+  END IF;
+  IF has_function_privilege('anon','public.admin_set_primary_payment_route(uuid,uuid,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_set_primary_payment_route(uuid,uuid,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_set_payment_route_enabled(uuid,uuid,boolean,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_set_payment_route_enabled(uuid,uuid,boolean,text,text,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_register_payment_gateway_route(uuid,text,text,text,uuid,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_register_payment_gateway_route(uuid,text,text,text,uuid,text,text,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Payment gateway administration RPC is exposed to client roles.';
+  END IF;
+
 END;
 $bootstrap$;

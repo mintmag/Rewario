@@ -15,3 +15,5 @@
 .auth-links a,.back-home,.auth-card>[data-callback-link]{color:var(--rw-burgundy);font-weight:750}
 .back-home{display:inline-block;margin-top:1.8rem;font-size:.86rem;text-decoration:none}
 .auth-legal{margin:1rem 0 0;color:var(--rw-muted);font-size:.76rem;line-height:1.6}
+
+.auth-passkey-divider{display:flex;align-items:center;gap:.8rem;margin:.35rem 0;color:var(--rw-muted);font-size:.68rem;font-weight:800;letter-spacing:.12em}.auth-passkey-divider:before,.auth-passkey-divider:after{content:"";height:1px;flex:1;background:#e9e1d9}.auth-card [data-passkey-signin]{display:flex;align-items:center;justify-content:center;gap:.55rem}.auth-card [data-passkey-signin][hidden]{display:none}

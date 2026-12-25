@@ -20,12 +20,17 @@ const redemptionHistoryPanel = document.querySelector("#gift-redemption-history"
 const redemptionHistoryStatus = document.querySelector("#redemption-history-status");
 const redemptionHistoryList = document.querySelector("#redemption-history-list");
 const refreshRedemptionHistoryButton = document.querySelector("#refresh-redemption-history");
+const giftMediaPanel = document.querySelector("#revealed-media-messages");
+const giftMediaStatus = document.querySelector("#revealed-media-status");
+const giftMediaList = document.querySelector("#revealed-media-list");
+const refreshGiftMediaButton = document.querySelector("#refresh-gift-media");
 
 let currentGiftReference = null;
 let currentCurrencyCode = "NGN";
 let currentCurrencyExponent = 2;
 let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
+let revealAccessToken = null;
 let activeRedemptionOptions = [];
 
 function getTabStorage() {
@@ -55,9 +60,99 @@ async function invokeFunction(name, body) {
   return data.data;
 }
 
+
+function renderGiftMedia(items) {
+  giftMediaList?.replaceChildren();
+  if (!giftMediaList) return;
+  for (const item of items) {
+    if (!item || !["audio", "video"].includes(item.media_type) ||
+        typeof item.signed_url !== "string" || typeof item.mime_type !== "string") continue;
+    const card = document.createElement("article");
+    card.className = "revealed-media-item";
+    const heading = document.createElement("h3");
+    heading.textContent = item.media_type === "audio" ? "Voice message" : "Video message";
+    const player = document.createElement(item.media_type === "audio" ? "audio" : "video");
+    player.controls = true;
+    player.preload = "metadata";
+    player.src = item.signed_url;
+    if (item.media_type === "video") player.playsInline = true;
+    player.addEventListener("error", () => {
+      announce(giftMediaStatus, "This message could not be played. Refresh the messages and try again.", "error");
+    });
+    card.append(heading, player);
+    giftMediaList.append(card);
+  }
+}
+
+async function loadGiftMediaMessages() {
+  if (!revealAccessToken || !currentGiftReference || !giftMediaPanel) return;
+  giftMediaPanel.hidden = false;
+  giftMediaList?.replaceChildren();
+  announce(giftMediaStatus, "Loading your voice and video messages…");
+  if (refreshGiftMediaButton) refreshGiftMediaButton.disabled = true;
+  try {
+    const result = await invokeFunction("recipient-gift-media", {
+      gift_reference: currentGiftReference,
+      access_token: revealAccessToken,
+    });
+    const items = Array.isArray(result.media) ? result.media : [];
+    renderGiftMedia(items);
+    if (items.length === 0) {
+      giftMediaPanel.hidden = true;
+      return;
+    }
+    announce(giftMediaStatus, "Your messages are ready. Press play to listen or watch.");
+  } catch (error) {
+    announce(giftMediaStatus,
+      error instanceof Error ? error.message : "Your voice and video messages could not be loaded. Please refresh.",
+      "error");
+  } finally {
+    if (refreshGiftMediaButton) refreshGiftMediaButton.disabled = false;
+  }
+}
+
+refreshGiftMediaButton?.addEventListener("click", () => void loadGiftMediaMessages());
+
+function applyEnvelopeDesign(envelope) {
+  const scene = document.querySelector(".animated-envelope");
+  if (!scene || !envelope || !Array.isArray(envelope.assets)) return { enabled: true, durationMs: 2600 };
+  const assets = new Map(envelope.assets.filter(item => item && typeof item.role === "string" && typeof item.url === "string").map(item => [item.role, item]));
+  const background = (selector, role) => {
+    const asset = assets.get(role);
+    const target = scene.querySelector(selector);
+    if (!asset || !target) return;
+    target.style.backgroundImage = 'url("' + asset.url + '")';
+    target.style.backgroundSize = "cover";
+    target.style.backgroundPosition = "center";
+  };
+  background(".animated-envelope__back", "envelope_exterior");
+  background(".animated-envelope__flap", "envelope_flap");
+  background(".animated-envelope__pocket", "envelope_interior");
+  background(".animated-envelope", "envelope_texture");
+  const seal = assets.get("envelope_seal");
+  const sealImage = scene.querySelector(".animated-envelope__seal img");
+  if (seal && sealImage) sealImage.src = seal.url;
+  const decoration = assets.get("envelope_decoration");
+  const decorationImage = scene.querySelector(".animated-envelope__decoration");
+  if (decoration && decorationImage) {
+    decorationImage.src = decoration.url;
+    decorationImage.hidden = false;
+  }
+  const renderer = envelope.renderer && typeof envelope.renderer === "object" ? envelope.renderer : {};
+  const aspect = renderer.aspectRatio === "portrait" ? "1 / 1.35" : renderer.aspectRatio === "square" ? "1 / 1" : "1.62 / 1";
+  scene.style.aspectRatio = aspect;
+  const animation = renderer.animation && typeof renderer.animation === "object" ? renderer.animation : {};
+  const durationMs = Number.isInteger(animation.durationMs) ? Math.max(0, Math.min(2500, animation.durationMs)) : 1500;
+  const enabled = animation.enabled !== false && durationMs > 0;
+  scene.style.setProperty("--envelope-duration", durationMs + "ms");
+  scene.style.setProperty("--envelope-easing", ["ease", "ease-in-out", "linear"].includes(animation.easing) ? animation.easing : "ease-in-out");
+  return { enabled, durationMs: Math.max(500, durationMs) };
+}
+
 function renderGift(payload) {
   const gift = payload?.gift;
-  if (!gift || typeof gift.sender_message !== "string" ||
+  if (payload?.session_scope !== "reveal" || typeof payload?.access_token !== "string" ||
+      !gift || typeof gift.sender_message !== "string" ||
       typeof gift.gift_reference !== "string" ||
       typeof gift.remaining_value_minor !== "string") {
     throw new Error("The revealed gift details could not be displayed.");
@@ -68,6 +163,7 @@ function renderGift(payload) {
       ? (gift.company_name || "A company")
       : (gift.sender_display_name || "Your sender");
 
+  revealAccessToken = payload.access_token;
   document.querySelector("#revealed-sender").textContent = sender;
   document.querySelector("#revealed-message").textContent = gift.sender_message;
   document.querySelector("#revealed-reference").textContent = gift.gift_reference;
@@ -80,6 +176,7 @@ function renderGift(payload) {
   const recipient = document.querySelector("#revealed-recipient");
   recipient.textContent = gift.recipient_name ? "A gift for " + gift.recipient_name : "A gift prepared with care";
   const state = document.querySelector("#revealed-state");
+  const envelopeAnimation = applyEnvelopeDesign(gift.envelope);
   state.textContent = gift.status === "redeemed"
     ? "This gift has already been fully redeemed."
     : gift.status === "partially_redeemed"
@@ -92,11 +189,55 @@ function renderGift(payload) {
   currentRemainingValueMinor = gift.remaining_value_minor;
   revealFormPanel.hidden = true;
   giftPanel.hidden = false;
+  const envelopeStage = document.querySelector("#envelope-opening-stage");
+  const portraitScene = document.querySelector(".portrait-card-scene");
+  const portraitCard = document.querySelector("#portrait-gift-card");
+  const showGreetingCard = () => {
+    // Move the same card node from the envelope into its full-size reading scene.
+    // This makes the card itself emerge; the small slip is not a separate fake card.
+    if (portraitCard && portraitScene && portraitCard.parentElement !== portraitScene) {
+      portraitCard.classList.remove("is-emerging");
+      portraitScene.append(portraitCard);
+    }
+    if (envelopeStage) envelopeStage.hidden = true;
+    if (portraitScene) portraitScene.setAttribute("aria-hidden", "false");
+    if (portraitCard) {
+      portraitCard.classList.remove("is-visible");
+      if (typeof globalThis.requestAnimationFrame === "function") {
+        globalThis.requestAnimationFrame(() => portraitCard.classList.add("is-visible"));
+      } else {
+        portraitCard.classList.add("is-visible");
+      }
+    }
+  };
+  if (envelopeStage && portraitScene && envelopeAnimation.enabled && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    if (portraitCard) {
+      portraitCard.classList.remove("is-visible");
+      portraitCard.classList.add("is-emerging");
+    }
+    envelopeStage.hidden = false;
+    envelopeStage.classList.remove("is-opening");
+    // Reflow restarts the CSS sequence when a recipient retries a valid reveal.
+    void envelopeStage.offsetWidth;
+    envelopeStage.classList.add("is-opening");
+    envelopeStage.addEventListener("animationend", (event) => {
+      if (event.target === envelopeStage && event.animationName === "rewario-envelope-exit") {
+        showGreetingCard();
+      }
+    }, { once: true });
+    globalThis.setTimeout(() => {
+      if (!envelopeStage.hidden) showGreetingCard();
+    }, Math.round(envelopeAnimation.durationMs * 1.6) + 350);
+  } else {
+    if (envelopeStage) envelopeStage.hidden = true;
+    showGreetingCard();
+  }
 
   const canRedeem = (gift.status === "opened" || gift.status === "partially_redeemed") &&
     BigInt(gift.remaining_value_minor) > 0n;
   redemptionPanel.hidden = false;
   void restoreRedemptionSession(canRedeem);
+  void loadGiftMediaMessages();
 }
 
 function createField(labelText, id, inputType = "text") {

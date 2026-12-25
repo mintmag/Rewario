@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#4b0a1c">
+  <title>Merchant Stores & Listings | Rewario Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/merchant-stores/merchant-stores.css">
+</head>
+<body>
+<div class="admin-shell">
+  <header class="admin-topbar"><a class="admin-brand" href="/admin/">REWARIO <span>ADMINISTRATION</span></a><div><a href="/admin/merchants/">Merchant governance</a> <button id="admin-sign-out" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+  <main class="merchant-stores-main">
+    <p class="admin-eyebrow">RETAIL NETWORK GOVERNANCE</p>
+    <h1>Merchant stores & product listings</h1>
+    <p class="merchant-stores-intro">Register verified partner locations, maintain retail prices and availability, and approve what customers can see. Supplier and procurement records are never exposed here.</p>
+    <p id="store-listing-status" class="merchant-stores-status" role="status" aria-live="polite">Checking your administrative access…</p>
+    <section id="store-listing-content" hidden>
+      <section class="merchant-stores-panel">
+        <div class="merchant-stores-heading"><div><p class="admin-eyebrow">LOCATION RECORD</p><h2>Register a merchant store</h2></div></div>
+        <form id="store-create-form" class="merchant-stores-form">
+          <label>Verified merchant<select id="store-merchant" required></select></label>
+          <label>Store reference<input id="store-reference" maxlength="32" placeholder="ABUJA-WUSE-01" required></label>
+          <label>Public store name<input id="store-name" maxlength="160" required></label>
+          <label>Address line 1<input id="store-address1" maxlength="250" required></label>
+          <label>Address line 2<input id="store-address2" maxlength="250"></label>
+          <label>State<select id="store-state" required></select></label>
+          <label>City<select id="store-city" required disabled></select></label>
+          <label>Postal code<input id="store-postal" maxlength="20"></label>
+          <label>Public phone<input id="store-phone" maxlength="30" inputmode="tel"></label>
+          <button class="admin-button admin-button--primary" type="submit">Submit store for approval</button>
+          <p id="store-create-result" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="merchant-stores-panel">
+        <div class="merchant-stores-heading"><div><p class="admin-eyebrow">RETAIL OFFER</p><h2>Create a product listing</h2></div></div>
+        <form id="listing-create-form" class="merchant-stores-form">
+          <label>Merchant store<select id="listing-store" required></select></label>
+          <label>Rewario Marketplace product<select id="listing-product" required></select></label>
+          <label>Retail price (₦)<input id="listing-price" type="number" min="0.01" max="90071992547409.91" step="0.01" required></label>
+          <label>Availability<select id="listing-availability" required><option value="available">Available</option><option value="limited">Limited</option><option value="out_of_stock">Out of stock</option><option value="preorder">Pre-order</option><option value="made_to_order">Made to order</option><option value="unknown">Unknown</option></select></label>
+          <fieldset><legend>Fulfilment options</legend><label class="merchant-check"><input type="checkbox" name="fulfilment" value="delivery" checked> Delivery</label><label class="merchant-check"><input type="checkbox" name="fulfilment" value="collection"> Store collection</label></fieldset>
+          <label class="merchant-check"><input id="listing-gift" type="checkbox"> Eligible for gift redemption</label>
+          <button class="admin-button admin-button--primary" type="submit">Submit listing for approval</button>
+          <p id="listing-create-result" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="merchant-stores-panel">
+        <div class="merchant-stores-heading"><div><p class="admin-eyebrow">GOVERNANCE QUEUE</p><h2>Stores and listings</h2></div><button id="store-listing-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+        <div class="merchant-stores-table-wrap"><table class="merchant-stores-table"><thead><tr><th>Merchant / store</th><th>Location</th><th>Store status</th><th>Listings</th><th>Actions</th></tr></thead><tbody id="store-rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+        <p class="merchant-stores-footnote">Publishing requires an active store, verified merchant, signed current agreement, published Rewario product, NGN price and fresh price/availability confirmation. Updates return listings to review.</p>
+      </section>
+    </section>
+  </main>
+  <footer class="admin-footer"><span>© 2026 Rewario</span><span>All changes are audited.</span></footer>
+</div>
+<script type="module" src="/admin/merchant-stores/merchant-stores.js"></script>
+</body></html>

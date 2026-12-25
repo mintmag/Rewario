@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Rewario Surprises | Send a physical card</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/surprises.css">
+  <link rel="stylesheet" href="/css/media-studio.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <script type="module" src="/customer/surprises/surprises.js"></script>
+</head>
+<body class="dashboard-page surprises-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="surprises-nav" aria-label="Customer navigation">
+      <a href="/customer/dashboard.html">Dashboard</a><a href="/customer/gifts/create.html">Digital Gifts</a><a href="/customer/media-studio/">Message Studio</a><a href="/customer/support/">Support</a>
+    </nav>
+  </div></header>
+  <main class="container surprises-main">
+    <section class="surprises-hero">
+      <p class="eyebrow">REWARIO SURPRISES</p>
+      <h1>A thoughtful gesture, <em>delivered.</em></h1>
+      <p>Send a beautifully printed, premium portrait-format greeting card to someone special. A physical product is not required: the card itself can be your entire surprise.</p>
+    </section>
+    <div class="surprises-notice" role="status"><strong>Prepare your card order</strong><span>Choose your design and delivery details. We will confirm availability and the full price, including printing, packaging and delivery, before you pay.</span></div>
+    <section class="surprises-layout">
+      <form id="surprise-order-form" class="surprise-form">
+        <section class="surprise-section">
+          <p class="eyebrow">01 · THE CARD</p><h2>Choose a card design</h2>
+          <p class="surprise-help">Rewario's signature physical card is a single portrait-format card. Its front, inside and back are presented separately without a thick book-like stack.</p>
+          <div id="surprise-designs" class="surprise-designs"><p class="surprise-muted">Loading available card designs…</p></div>
+          <div class="surprise-print-selection"><div><p class="eyebrow">PAPER, FINISH & SIZE</p><h3>Choose how your card feels</h3><p class="surprise-help">Select an available paper and finish. Standard, large, giant and mega-giant formats appear only when production-ready options are available. Final pricing is confirmed in your quote.</p></div><div id="surprise-print-options" class="surprise-print-options"><p class="surprise-muted">Loading available paper and finish options…</p></div><p id="surprise-print-selection-status" class="surprise-help" role="status" aria-live="polite"></p></div>
+          <div class="surprise-card-preview" aria-labelledby="surprise-card-preview-title">
+            <div class="surprise-card-preview__heading"><div><p class="eyebrow">YOUR CARD, BEFORE IT IS PRINTED</p><h3 id="surprise-card-preview-title">Explore the card</h3></div><span>5:7 portrait artwork</span></div>
+            <div class="surprise-card-preview__stage">
+              <div id="surprise-card-mockup" class="surprise-card-mockup" data-view="front">
+                <div class="surprise-card-mockup__front"><img src="/assets/images/cards/rewario-signature-card.svg" alt="Rewario signature card front artwork" width="600" height="840"><small id="surprise-preview-design">SIGNATURE COLLECTION</small></div>
+                <div class="surprise-card-mockup__inside"><img class="surprise-card-artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="Rewario card inside artwork" width="600" height="840"><div class="surprise-card-inside-content"><img id="surprise-recipient-portrait-preview" class="surprise-card-portrait" alt="Recipient portrait preview" hidden><p id="surprise-preview-message">Your personal message will appear here.</p><span id="surprise-preview-sender">With love</span></div></div>
+                <div class="surprise-card-mockup__back"><img src="/assets/images/cards/rewario-signature-card-back.svg" alt="Rewario signature card back artwork" width="600" height="840"></div>
+              </div>
+            </div>
+            <div class="surprise-card-preview__controls" role="group" aria-label="Card preview side">
+              <button type="button" data-card-view="front" aria-pressed="true">Front</button>
+              <button type="button" data-card-view="inside" aria-pressed="false">Inside</button>
+              <button type="button" data-card-view="back" aria-pressed="false">Back</button>
+            </div>
+            <p class="surprise-card-preview__note">One flat portrait card, shown at its exact 5:7 artwork ratio. The final print proof will use supplier-confirmed trim dimensions, with bleed and safe-area guides outside the artwork.</p>
+          </div>
+
+          <section class="recipient-portrait-panel" aria-labelledby="surprise-portrait-title">
+            <h3 id="surprise-portrait-title">Make it personal with their photo <span>(optional)</span></h3>
+            <p class="surprise-help">Add a recipient portrait to the printed card. You can preview it, change its style or remove it.</p>
+            <label for="surprise-recipient-portrait">Choose recipient photo</label>
+            <input id="surprise-recipient-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+            <label for="surprise-portrait-layout">Portrait style</label>
+            <select id="surprise-portrait-layout"><option value="framed">Elegant framed portrait</option><option value="circle">Classic circular portrait</option><option value="editorial">Editorial portrait panel</option></select>
+            <div class="recipient-portrait-preview"><p id="surprise-recipient-portrait-status" class="surprise-help" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
+            <button id="surprise-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
+            <label class="surprise-check"><input id="surprise-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their printed card.</span></label>
+            <p class="surprise-help">After you save the card order, your photo is uploaded to private storage, sanitised and queued for independent review. It will not be sent to print until approved and included in a secure print proof.</p>
+          </section>
+          <label for="surprise-card-message">Your message inside the card</label>
+          <textarea id="surprise-card-message" name="cardMessage" rows="6" maxlength="5000" required placeholder="Write the words you want them to keep."></textarea>
+          <section class="message-studio" aria-labelledby="surprise-message-studio-title">
+            <div class="message-studio-heading">
+              <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="surprise-message-studio-title">Find the right words</h3></div>
+              <span class="message-studio-optional">Optional assistance</span>
+            </div>
+            <p class="field-note">Create or refine a heartfelt message for the inside of your physical card. You can always write your own words and edit any generated draft.</p>
+            <div class="message-studio-grid">
+              <div><label for="surprise-message-occasion">Occasion</label><select id="surprise-message-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
+              <div><label for="surprise-message-tone">Tone</label><select id="surprise-message-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
+              <div><label for="surprise-message-relationship">Your relationship</label><input id="surprise-message-relationship" maxlength="80" placeholder="e.g. Parent, partner, friend"></div>
+              <div><label for="surprise-message-length">Length</label><select id="surprise-message-length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></div>
+            </div>
+            <label for="surprise-message-notes">A few things you want to express <span>(optional)</span></label>
+            <textarea id="surprise-message-notes" rows="2" maxlength="1000" placeholder="A quality you appreciate, a memory or the feeling you want to convey."></textarea>
+            <div class="message-studio-actions">
+              <button class="button button-secondary" id="surprise-message-generate" type="button">Create a message</button>
+              <button class="button button-secondary" id="surprise-message-refine" type="button">Refine my message</button>
+            </div>
+            <p id="surprise-message-status" class="field-note" role="status" aria-live="polite"></p>
+          </section>
+          <div class="surprise-two-col">
+            <div><label for="surprise-sender-name">Name shown on card <span>(optional)</span></label><input id="surprise-sender-name" name="cardSenderDisplayName" maxlength="120" placeholder="Your name or company"></div>
+            <div><label for="surprise-recipient-display">Recipient name on card <span>(optional)</span></label><input id="surprise-recipient-display" name="cardRecipientDisplayName" maxlength="120" placeholder="Their name"></div>
+          </div>
+        </section>
+        <section class="surprise-section message-studio" aria-labelledby="surprise-media-title">
+          <p class="eyebrow">A PERSONAL TOUCH</p>
+          <h2 id="surprise-media-title">Add your voice or video</h2>
+          <p class="surprise-help">Record a personal message now, or choose an existing recording from your phone. Preview it before adding it to your card order.</p>
+          <label for="gift-media-kind">Message type</label>
+          <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
+          <div class="media-studio-actions">
+            <button class="button button-secondary" id="gift-media-start" type="button">Start recording</button>
+            <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
+            <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Discard recording</button>
+          </div>
+          <label for="gift-media-file">Or choose a recording from your device</label>
+          <input id="gift-media-file" type="file" accept="audio/*,video/*">
+          <audio id="gift-media-audio-preview" controls hidden></audio>
+          <video id="gift-media-video-preview" controls playsinline hidden></video>
+          <label class="surprise-check"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share this recording, including from anyone else who appears or speaks in it.</span></label>
+          <p id="gift-media-status" class="field-note" role="status" aria-live="polite"></p>
+          <p id="surprise-media-upload-status" class="field-note" role="status" aria-live="polite"></p>
+          <button id="surprise-media-retry" class="button button-secondary" type="button" hidden>Try adding my recording again</button>
+        </section>
+        <section class="surprise-section">
+          <p class="eyebrow">02 · THE RECIPIENT</p><h2>Where should we deliver?</h2>
+          <label for="surprise-recipient-name">Recipient's full name</label><input id="surprise-recipient-name" name="recipientName" maxlength="120" autocomplete="name" required>
+          <div class="surprise-two-col">
+            <div><label for="surprise-recipient-phone">Recipient phone number</label><input id="surprise-recipient-phone" name="recipientPhone" type="tel" inputmode="tel" placeholder="+2348012345678" maxlength="16" required></div>
+            <div><label for="surprise-recipient-email">Email address <span>(optional)</span></label><input id="surprise-recipient-email" name="recipientEmail" type="email" maxlength="254"></div>
+          </div>
+          <label for="surprise-whatsapp">WhatsApp number <span>(optional)</span></label><input id="surprise-whatsapp" name="recipientWhatsapp" type="tel" inputmode="tel" placeholder="+2348012345678" maxlength="16">
+          <div class="surprise-two-col">
+            <div><label for="surprise-state">State</label><input id="surprise-state" name="deliveryState" maxlength="100" placeholder="e.g. FCT" required></div>
+            <div><label for="surprise-city">City / town</label><input id="surprise-city" name="deliveryCity" maxlength="100" placeholder="e.g. Abuja" required></div>
+          </div>
+          <label for="surprise-area">Area / district <span>(optional)</span></label><input id="surprise-area" name="deliveryArea" maxlength="120" placeholder="e.g. Wuse 2">
+          <label for="surprise-address">Full delivery address</label><textarea id="surprise-address" name="deliveryAddress" rows="3" maxlength="500" required placeholder="House number, street, estate or building"></textarea>
+          <label for="surprise-landmark">Nearby landmark <span>(optional)</span></label><input id="surprise-landmark" name="deliveryLandmark" maxlength="200">
+          <label for="surprise-instructions">Delivery instructions <span>(optional)</span></label><textarea id="surprise-instructions" name="deliveryInstructions" rows="2" maxlength="1000"></textarea>
+          <label for="surprise-date">Preferred delivery date <span>(optional)</span></label><input id="surprise-date" name="preferredDeliveryDate" type="date">
+        </section>
+        <section class="surprise-section">
+          <p class="eyebrow">03 · THE REVEAL</p><h2>Preserve the surprise</h2>
+          <label class="surprise-check"><input type="checkbox" name="preserveSurprise" checked><span>Keep the contents a surprise until the recipient opens the card.</span></label>
+          <label class="surprise-check"><input type="checkbox" name="revealSenderIdentity" checked><span>Show my name as the sender.</span></label>
+          <label for="surprise-contact-preference">May Rewario contact the recipient before delivery?</label>
+          <select id="surprise-contact-preference" name="recipientContactPreference"><option value="no_advance_call">No advance call — preserve the surprise</option><option value="discreet_availability_call">Discreetly confirm availability</option><option value="delivery_coordination_call">Call to coordinate delivery</option></select>
+          <label class="surprise-check" id="surprise-contact-consent-wrap" hidden><input type="checkbox" name="recipientContactAuthorised"><span>I confirm that the recipient has authorised this contact.</span></label>
+          <p class="surprise-help">We will only contact the recipient if you confirm that they have given permission.</p>
+        </section>
+        <div class="surprise-submit-area"><button class="button button-primary" id="surprise-submit" type="submit" disabled>Continue</button><p id="surprise-form-status" role="status" aria-live="polite"></p></div>
+      </form>
+      <aside class="surprise-aside">
+        <p class="eyebrow">THE REWARIO PROMISE</p><h2>More than a card.</h2>
+        <p>A considered gesture, prepared with care and delivered to the person you have in mind.</p>
+        <ul><li>Premium printed portrait-format card</li><li>Personal message inside</li><li>Optional discreet sender identity</li><li>Branded Rewario packaging</li><li>Delivery coordination and tracking after confirmation</li></ul>
+        <div class="surprise-price-note"><strong>Transparent pricing</strong><span>You will see the full price, including printing, packaging and delivery, before making payment.</span></div>
+        <div id="surprise-order-result" class="surprise-order-result" hidden></div>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

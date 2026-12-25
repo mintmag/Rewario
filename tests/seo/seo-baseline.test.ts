@@ -52,3 +52,31 @@ Deno.test("PWA manifest declares the Nigeria-first locale", async () => {
     throw new Error("Manifest must retain the public root as its install scope.");
   }
 });
+
+Deno.test("SEO metadata does not publish an SSO-protected preview host as canonical", async () => {
+  const html = await read("../../index.html");
+  const robots = await read("../../robots.txt");
+  if (html.includes("rewario.vercel.app") || robots.includes("rewario.vercel.app")) {
+    throw new Error("Do not publish a protected Vercel deployment host as a canonical or sitemap origin.");
+  }
+  if (/<link rel="canonical"/i.test(html) || /<meta property="og:url"/i.test(html)) {
+    throw new Error("Canonical URLs must wait until a public custom domain is configured.");
+  }
+  if (!robots.includes("Disallow: /merchant-portal/") ||
+      !robots.includes("Disallow: /supplier-portal/")) {
+    throw new Error("Private partner portals must remain crawl-disallowed.");
+  }
+});
+
+Deno.test("homepage has consistent social-sharing metadata", async () => {
+  const html = await read("../../index.html");
+  for (const token of [
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="Rewario">',
+    '<meta property="og:title" content="Rewario — Make Every Gift Personal">',
+    '<meta property="og:description" content="Rewario makes digital gifting and thoughtful physical surprises more personal. Send value, let recipients choose, and make every moment count.">',
+    '<meta name="twitter:card" content="summary">',
+  ]) {
+    if (!html.includes(token)) throw new Error(`Missing social metadata: ${token}`);
+  }
+});

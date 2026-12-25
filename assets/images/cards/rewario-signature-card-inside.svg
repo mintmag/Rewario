@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" role="img" aria-labelledby="title desc">
+<title id="title">Rewario signature portrait gift card — inside</title>
+<desc id="desc">The inside surface of the same single portrait-format card, with a warm ivory paper texture and a restrained champagne-gold frame for a personal message.</desc>
+<defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFEFA"/><stop offset="1" stop-color="#F2E7D5"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B5"/><stop offset="1" stop-color="#B88635"/></linearGradient></defs>
+<rect x="1" y="1" width="598" height="838" fill="url(#paper)" stroke="#D4AF68" stroke-width="2"/>
+<rect x="25" y="25" width="550" height="790" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+<path d="M100 120 H500" stroke="#D4AF68" stroke-opacity=".65"/>
+<text x="300" y="100" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="13" letter-spacing="4">A NOTE FROM THE HEART</text>
+<path d="M100 720 H500" stroke="#D4AF68" stroke-opacity=".45"/>
+<text x="300" y="760" text-anchor="middle" fill="#927448" font-family="Georgia,serif" font-size="16" letter-spacing="2">WITH WARMTH</text>
+</svg>

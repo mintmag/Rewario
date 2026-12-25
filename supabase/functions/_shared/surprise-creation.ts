@@ -37,6 +37,7 @@ export interface SurpriseCardOrderInput {
   preserveSurprise: boolean;
   revealSenderIdentity: boolean;
   cardDesignId?: string;
+  printOptionId?: string;
   cardMessage: string;
   cardSenderDisplayName?: string;
   cardRecipientDisplayName?: string;
@@ -48,7 +49,7 @@ const ALLOWED_KEYS = [
   "delivery_address", "delivery_landmark", "delivery_instructions",
   "preferred_delivery_date", "recipient_contact_preference",
   "recipient_contact_authorised", "preserve_surprise", "reveal_sender_identity",
-  "card_design_id", "card_message", "card_sender_display_name",
+  "card_design_id", "print_option_id", "card_message", "card_sender_display_name",
   "card_recipient_display_name",
 ] as const;
 
@@ -115,6 +116,7 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
     preserveSurprise: booleanValue("preserve_surprise", true),
     revealSenderIdentity: booleanValue("reveal_sender_identity", true),
     cardDesignId: optionalUuid(value, "card_design_id"),
+    printOptionId: optionalUuid(value, "print_option_id"),
     cardMessage: requiredString(value, "card_message", { maxLength: 5000 }),
     cardSenderDisplayName: optionalString(value, "card_sender_display_name", { maxLength: 120 }),
     cardRecipientDisplayName: optionalString(value, "card_recipient_display_name", { maxLength: 120 }),

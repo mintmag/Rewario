@@ -4,8 +4,67 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "tests/sql/101_physical_card_production_artifact_smoke.sql"
+      - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
+      - "tests/sql/103_physical_card_production_artifact_integrity_smoke.sql"
+      - "tests/sql/104_physical_card_preprint_release_gate_smoke.sql"
+      - "supabase/migrations/105_rewards_points_never_expire.sql"
+      - "supabase/migrations/106_rewards_catalogue_private_client_access.sql"
+      - "supabase/migrations/107_atomic_rewards_redemption_reservations.sql"
+      - "supabase/migrations/108_rewards_fulfilment_lifecycle.sql"
+      - "tests/sql/105_rewards_points_never_expire_smoke.sql"
+      - "tests/sql/106_rewards_catalogue_private_client_access_smoke.sql"
+      - "tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql"
+      - "tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql"
+      - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
+      - "supabase/migrations/080_audited_staff_support_actions.sql"
+      - "tests/sql/080_audited_staff_support_actions_smoke.sql"
+      - "tests/sql/081_audited_support_team_assignment_smoke.sql"
+      - "tests/sql/082_rule_driven_support_escalation_smoke.sql"
+      - "tests/sql/083_support_sla_policy_and_ticket_deadlines_smoke.sql"
+      - "tests/sql/084_support_sla_policy_admin_smoke.sql"
+      - "tests/sql/085_support_sla_breach_sweep_smoke.sql"
+      - "tests/sql/086_scheduled_support_sla_monitor_smoke.sql"
+      - "tests/sql/087_regional_business_hours_sla_clock_smoke.sql"
+      - "tests/sql/088_support_sla_clock_mode_admin_smoke.sql"
+      - "tests/sql/089_support_sla_customer_wait_pause_resume_smoke.sql"
+      - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
+      - "tests/sql/091_support_sla_warning_thresholds_smoke.sql"
+      - "tests/sql/092_support_sla_performance_reporting_smoke.sql"
+      - "tests/sql/093_physical_card_print_option_availability_smoke.sql"
+      - "tests/sql/094_audited_partner_service_availability_smoke.sql"
+      - "tests/admin/admin-partner-service-availability-regression.test.ts"
+      - "tests/admin/physical-card-catalogue-availability-regression.test.ts"
+      - "admin/physical-cards.js"
+      - "supabase/functions/admin-physical-card-catalogue/**"
+      - "supabase/functions/list-physical-card-catalogue/**"
+      - "tests/admin/support-sla-performance-report-regression.test.ts"
+      - "supabase/functions/admin-support-sla-report/**"
+      - "admin/support/**"
+      - "tests/admin/support-sla-warning-thresholds-regression.test.ts"
+      - "admin/support/**"
+      - "supabase/functions/admin-support-sla/**"
+      - "docs/STAGE-9.5.197-SUPPORT-SLA-WARNING-THRESHOLDS.md"
+      - "docs/STAGE-9.5.198-SUPPORT-SLA-PERFORMANCE-REPORTING.md"
+      - "tests/admin/support-sla-breach-notifications-regression.test.ts"
+      - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
+      - "tests/admin/support-sla-customer-wait-pause-regression.test.ts"
+      - "docs/STAGE-9.5.195-SUPPORT-SLA-CUSTOMER-WAIT-PAUSE-RESUME.md"
+      - "docs/STAGE-9.5.194-SUPPORT-SLA-CLOCK-MODE-ADMIN.md"
+      - "tests/admin/support-sla-clock-mode-ui-regression.test.ts"
+      - "docs/STAGE-9.5.193-REGIONAL-BUSINESS-HOURS-SLA-CLOCK.md"
+      - "supabase/migrations/086_scheduled_support_sla_monitor.sql"
+      - "tests/admin/support-sla-scheduler-regression.test.ts"
+      - "supabase/functions/support-sla-scheduler/index.ts"
+      - "docs/STAGE-9.5.192-SCHEDULED-SUPPORT-SLA-MONITOR.md"
+      - "tests/admin/support-sla-breach-sweep-regression.test.ts"
+      - "tests/admin/support-sla-admin-regression.test.ts"
+      - "tests/admin/support-sla-endpoint-regression.test.ts"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
+      - "tests/admin/support-sla-breach-notifications-regression.test.ts"
+      - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
       - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
       - "tests/sql/payment_event_claim_fencing.sh"
       - "tests/sql/payment_event_retry_exhaustion.sh"
@@ -13,6 +72,37 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql"
+      - "tests/sql/062_marketplace_merchant_onboarding_smoke.sql"
+      - "supabase/migrations/062_marketplace_merchant_onboarding_cases.sql"
+      - "tests/sql/063_marketplace_merchant_evidence_upload_review_smoke.sql"
+      - "supabase/migrations/063_marketplace_merchant_evidence_upload_review.sql"
+      - "tests/sql/064_marketplace_merchant_verification_maker_checker_smoke.sql"
+      - "supabase/migrations/064_marketplace_merchant_verification_maker_checker.sql"
+      - "tests/sql/065_marketplace_merchant_agreement_lifecycle_smoke.sql"
+      - "supabase/migrations/065_marketplace_merchant_agreement_lifecycle.sql"
+      - "tests/sql/066_marketplace_merchant_store_and_listing_governance_smoke.sql"
+      - "supabase/migrations/066_marketplace_merchant_store_and_listing_governance.sql"
+      - "supabase/migrations/067_marketplace_merchant_portal_memberships.sql"
+      - "supabase/migrations/068_marketplace_merchant_self_service_submissions.sql"
+      - "supabase/migrations/069_supplier_onboarding_governance_foundation.sql"
+      - "supabase/migrations/071_supplier_verification_maker_checker.sql"
+      - "supabase/migrations/072_supplier_agreement_lifecycle.sql"
+      - "tests/sql/072_supplier_agreement_lifecycle_smoke.sql"
+      - "supabase/migrations/073_supplier_portal_memberships.sql"
+      - "supabase/migrations/074_service_media_recipient_verification.sql"
+      - "tests/sql/074_service_media_recipient_verification_smoke.sql"
+      - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
+      - "tests/sql/076_pricing_rule_version_history_smoke.sql"
+      - "tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql"
+      - "tests/sql/073_supplier_portal_memberships_smoke.sql"
+      - "supabase/migrations/074_service_media_recipient_verification.sql"
+      - "tests/sql/074_service_media_recipient_verification_smoke.sql"
+      - "tests/sql/069_supplier_onboarding_governance_smoke.sql"
+      - "tests/sql/071_supplier_verification_maker_checker_smoke.sql"
+      - "tests/sql/072_supplier_agreement_lifecycle_smoke.sql"
+      - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
+      - "tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql"
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
@@ -21,8 +111,15 @@ on:
       - "**"
     paths:
       - "supabase/migrations/**"
+      - "tests/sql/101_physical_card_production_artifact_smoke.sql"
+      - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
+      - "tests/sql/103_physical_card_production_artifact_integrity_smoke.sql"
+      - "tests/sql/105_rewards_points_never_expire_smoke.sql"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/075_pricing_rule_maker_checker_smoke.sql"
+      - "tests/sql/076_pricing_rule_version_history_smoke.sql"
+      - "tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql"
       - "tests/sql/atomic_gift_payment_reservation_concurrency.sh"
       - "tests/sql/payment_event_claim_fencing.sh"
       - "tests/sql/payment_event_retry_exhaustion.sh"
@@ -30,13 +127,18 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "tests/sql/066_marketplace_merchant_store_and_listing_governance_smoke.sql"
+      - "tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql"
+      - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
+      - "tests/sql/069_supplier_onboarding_governance_smoke.sql"
+      - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
 # Concurrency prevents overlapping boots of the same local stack.
 concurrency:
-  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.sha }}
+  group: rewario-full-supabase-bootstrap-${{ github.repository }}-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -81,6 +183,30 @@ jobs:
       - name: Verify migration history, critical tables, NGN and RLS
         run: supabase db query --file tests/sql/full_schema_bootstrap_smoke.sql --output json
 
+      - name: Verify Stage 9.5.196 staff-only SLA breach notifications
+        run: supabase db query --file tests/sql/090_support_sla_staff_breach_notifications_smoke.sql --output json
+
+      - name: Verify Stage 9.5.197 configurable staff-only SLA warnings
+        run: supabase db query --file tests/sql/091_support_sla_warning_thresholds_smoke.sql --output json
+
+      - name: Verify Stage 9.5.198 private support SLA performance reporting
+        run: supabase db query --file tests/sql/092_support_sla_performance_reporting_smoke.sql --output json
+
+      - name: Verify administrator pause and resume of temporarily unavailable print stocks
+        run: supabase db query --file tests/sql/093_physical_card_print_option_availability_smoke.sql --output json
+
+      - name: Verify Stage 9.5.242 Rewards fulfilment lifecycle and recovery controls
+        run: supabase db query --file tests/sql/108_rewards_fulfilment_lifecycle_smoke.sql --output json
+
+      - name: Verify Stage 9.5.209 audited partner service availability controls
+        run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
+
+      - name: Verify private recipient portrait media schema and access boundaries
+        run: supabase db query --file tests/sql/095_recipient_portrait_media_foundation_smoke.sql --output json
+
+      - name: Verify recipient portrait moderation and maker-checker boundaries
+        run: supabase db query --file tests/sql/096_recipient_portrait_moderation_smoke.sql --output json
+
       - name: Install PostgreSQL client for multi-session concurrency test
         run: |
           sudo apt-get update
@@ -116,14 +242,136 @@ jobs:
       - name: Verify physical card catalogue admin governance and audit boundaries
         run: supabase db query --file tests/sql/058_admin_physical_card_catalogue_manager_smoke.sql --output json
 
+      - name: Verify atomic customer support intake and API privilege boundaries
+        run: supabase db query --file tests/sql/059_atomic_customer_support_intake_smoke.sql --output json
+
+      - name: Verify atomic customer support reply ownership and privilege boundaries
+        run: supabase db query --file tests/sql/060_atomic_customer_support_replies_smoke.sql --output json
+
+      - name: Verify merchant store catalogue separation and client privilege boundaries
+        run: supabase db query --file tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql --output json
+
+      - name: Verify merchant onboarding idempotency, evidence privacy and audit boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/062_marketplace_merchant_onboarding_smoke.sql
+
+      - name: Verify private merchant evidence upload, review and storage boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/063_marketplace_merchant_evidence_upload_review_smoke.sql
+
+      - name: Verify merchant verification maker-checker decisions and activation separation
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/064_marketplace_merchant_verification_maker_checker_smoke.sql
+
+      - name: Verify merchant agreement lifecycle and activation gates
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/065_marketplace_merchant_agreement_lifecycle_smoke.sql
+
+      - name: Verify merchant store and retail listing governance boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/066_marketplace_merchant_store_and_listing_governance_smoke.sql
+
+      - name: Verify merchant portal membership invitations and tenant boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql
+
+      - name: Verify merchant self-service store and listing submissions
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql
+
+      - name: Verify private supplier onboarding governance boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/069_supplier_onboarding_governance_smoke.sql
+
+      - name: Verify private supplier evidence upload, independent review and storage boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/070_supplier_verification_evidence_upload_review_smoke.sql
+
+      - name: Verify supplier maker-checker decisions and activation separation
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/071_supplier_verification_maker_checker_smoke.sql
+
+      - name: Verify supplier agreement lifecycle, independent signature checks and activation gates
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/072_supplier_agreement_lifecycle_smoke.sql
+
+      - name: Verify supplier portal invitation lifecycle and tenant boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/073_supplier_portal_memberships_smoke.sql
+
+      - name: Verify supplier purchase-order acknowledgement security and RPC boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/079_supplier_procurement_acknowledgement_smoke.sql
+
+      - name: Verify recipient OTP attempt limits, single-use consumption and media grant boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/074_service_media_recipient_verification_smoke.sql
+
+      - name: Verify pricing maker-checker table and RPC privilege boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/075_pricing_rule_maker_checker_smoke.sql
+
+      - name: Verify immutable pricing-rule version history boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/076_pricing_rule_version_history_smoke.sql
+
+      - name: Verify existing pricing-rule revision governance and RPC boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/077_pricing_rule_revision_maker_checker_smoke.sql
+
+      - name: Verify VTU credit reservation, refund and access boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/078_vtu_credit_reservation_smoke.sql
+
+      - name: Verify audited staff support actions, private notes and permission boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/080_audited_staff_support_actions_smoke.sql
+
+      - name: Verify audited support assignment and team scope boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/081_audited_support_team_assignment_smoke.sql
+
+      - name: Verify rule-driven support escalation and audit boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/082_rule_driven_support_escalation_smoke.sql
+
+      - name: Verify support SLA policy snapshots, deadlines and access boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/083_support_sla_policy_and_ticket_deadlines_smoke.sql
+
+      - name: Verify audited Super Admin support SLA policy management
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/084_support_sla_policy_admin_smoke.sql
+
+      - name: Verify audited Super Admin support SLA breach sweep
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/085_support_sla_breach_sweep_smoke.sql
+
+      - name: Verify scheduled support SLA monitor run ledger and RPC security
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/086_scheduled_support_sla_monitor_smoke.sql
+
+      - name: Verify regional business-minute SLA deadlines and holiday overrides
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/087_regional_business_hours_sla_clock_smoke.sql
+
+      - name: Verify audited Super Admin SLA clock-mode administration
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/088_support_sla_clock_mode_admin_smoke.sql
+
+      - name: Verify customer-wait resolution SLA pause and resume
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/089_support_sla_customer_wait_pause_resume_smoke.sql
+
+      - name: Verify private append-only recipient portrait access audit boundaries
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/097_recipient_portrait_access_audit_smoke.sql
+
+      - name: Verify payment gateway registry, route switching and audit security
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/098_payment_gateway_management_smoke.sql
+
+      - name: Verify private production PDF registry, approved revision binding and CMYK attestation gates
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/101_physical_card_production_artifact_smoke.sql
+
+      - name: Verify private production artifact inspection and staff access audit
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/102_physical_card_production_artifact_access_smoke.sql
+
+      - name: Verify private production PDF byte integrity and quarantine controls
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/103_physical_card_production_artifact_integrity_smoke.sql
+
+      - name: Verify final transactional physical-card pre-print eligibility gate
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/104_physical_card_preprint_release_gate_smoke.sql
+
+      - name: Verify permanent non-expiring Rewario Rewards points policy
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/105_rewards_points_never_expire_smoke.sql
+
+      - name: Verify private Rewards catalogue client access boundary
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/106_rewards_catalogue_private_client_access_smoke.sql
+
+      - name: Verify atomic Rewards reservation and cancellation security
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/107_atomic_rewards_redemption_reservations_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
           supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
           cat production-smoke.json
-          jq -e '.[0] | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true' production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .recipient_portrait_access_audit_rls_ok == true and .recipient_portrait_access_audit_private_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .reward_points_never_expire_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true and .support_escalation_rls_ok == true and .support_escalation_private_ok == true and .support_sla_policies_rls_ok == true and .support_ticket_sla_rls_ok == true and .support_sla_policy_requests_rls_ok == true and .support_sla_policy_requests_private_ok == true and .support_sla_monitor_runs_rls_ok == true and .support_sla_monitor_runs_private_ok == true and .support_sla_business_clock_ok == true and .support_sla_clock_admin_ok == true and .support_sla_pause_private_ok == true and .support_sla_pause_trigger_ok == true and .support_sla_private_ok == true and .support_sla_warning_policies_rls_ok == true and .support_sla_warning_policies_private_ok == true and .support_sla_warning_trigger_ok == true and .support_sla_report_security_definer == true and .support_sla_report_private_execution == true and .physical_card_pause_column_ok == true and .physical_card_pause_rpc_ok == true and .partner_service_action_requests_rls_ok == true and .partner_service_action_requests_private_ok == true and .partner_service_action_rpc_security_definer == true and .partner_service_action_rpc_private == true and .payment_gateway_audit_rls_ok == true and .payment_gateway_audit_private_ok == true and .payment_gateway_rpc_private_ok == true and .reward_catalogue_private_ok == true and .rewards_reservation_security_ok == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop
+
+

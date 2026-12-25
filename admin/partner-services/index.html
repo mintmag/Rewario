@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#4D0818">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+<title>Partner Services | Rewario Administration</title>
+<link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/variables.css">
+<link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/css/premium-experience.css"><link rel="stylesheet" href="/admin/partner-services/partner-services.css">
+</head><body class="admin-shell">
+<a class="skip-link" href="#partner-main">Skip to partner services</a>
+<aside class="admin-sidebar" aria-label="Administration navigation">
+<a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/"><span>◈</span>Service controls</a><a class="admin-nav-link" href="/admin/overview.html"><span>▦</span>Overview</a><a class="admin-nav-link" href="/admin/support/"><span>✉</span>Customer support</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link admin-nav-link--active" href="/admin/partner-services/" aria-current="page"><span>⌁</span>Partner services</a><a class="admin-nav-link" href="/admin/marketplace/"><span>▤</span>Marketplace catalogue</a><a class="admin-nav-link" href="/admin/merchants/"><span>♧</span>Merchant governance</a><a class="admin-nav-link" href="/admin/suppliers/"><span>⌖</span>Suppliers & procurement</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">GOVERNANCE</p><a class="admin-nav-link" href="/admin/staff/"><span>♧</span>Staff & permissions</a><a class="admin-nav-link" href="/admin/reports/"><span>▧</span>Reports & audit</a><a class="admin-nav-link" href="/admin/pricing/"><span>₦</span>Pricing configuration</a></div>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot"></span>Global Super Admin access</div>
+</aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">OPERATIONS / PARTNER SERVICES</p><h1>Partner services</h1></div><div class="admin-account"><span id="partner-identity" class="admin-account__identity">Verifying access…</span><button id="partner-sign-out" class="admin-button admin-button--secondary" type="button" hidden>Sign out</button></div></header>
+<main id="partner-main" class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">TRAVEL, MOBILITY & VALUE SERVICES</p><h2>Partner readiness at a glance.</h2><p>Review provider approvals, integration health, agreements and offer availability. Credentials remain protected; this workspace is read-only.</p></div><div class="admin-intro__seal" aria-hidden="true">R</div></section>
+<div id="partner-alert" class="admin-alert" role="status" aria-live="polite">Verifying global Super Admin access.</div>
+<section id="partner-results" hidden>
+<div id="partner-summary" class="partner-summary"></div>
+<section class="admin-panel partner-filter-panel"><div><p class="admin-eyebrow">DIRECTORY</p><h2>Approved partner network</h2></div><label for="partner-search">Search provider<input id="partner-search" type="search" placeholder="Name or provider code"></label></section>
+<div id="partner-provider-list" class="partner-provider-list"></div>
+<section class="admin-panel"><p class="admin-eyebrow">SERVICE TAXONOMY</p><h2>Partner service categories</h2><div id="partner-category-list" class="partner-category-list"></div></section>
+</section>
+<p class="partner-footnote">No API keys, webhook secrets, credential names, private contact details, agreement documents or customer orders are displayed. Activation and secret configuration remain separate audited operations.</p>
+</main></div>
+<script type="module" src="/admin/partner-services/partner-services.js"></script>
+</body></html>

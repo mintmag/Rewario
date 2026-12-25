@@ -8,6 +8,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/gifts.css">
+  <link rel="stylesheet" href="/css/media-studio.css">
   <script type="module" src="/js/gift-create.js"></script>
   <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
@@ -23,7 +24,70 @@
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
           <label for="sender_message">Your personal message</label>
           <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write something meaningful…" required></textarea>
+          <section class="message-studio" aria-labelledby="message-studio-title">
+            <div class="message-studio-heading">
+              <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="message-studio-title">Find the right words</h3></div>
+              <span class="message-studio-optional">Optional assistance</span>
+            </div>
+            <p class="field-note">Create a first draft or refine your own words. Edit the message until it feels just right, or write your own from the beginning.</p>
+            <div class="message-studio-grid">
+              <div><label for="message-occasion">Occasion</label><select id="message-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
+              <div><label for="message-tone">Tone</label><select id="message-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
+              <div><label for="message-relationship">Your relationship</label><input id="message-relationship" type="text" maxlength="80" placeholder="e.g. Sister, friend, colleague"></div>
+              <div><label for="message-length">Length</label><select id="message-length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></div>
+            </div>
+            <label for="message-notes">A few things you want to express <span class="optional-label">Optional</span></label>
+            <textarea id="message-notes" rows="2" maxlength="1000" placeholder="A quality you appreciate, a hope, a memory, or the feeling you want to convey. Avoid private or sensitive details."></textarea>
+            <div class="message-studio-actions">
+              <button class="button button-secondary" id="message-studio-generate" type="button">Create a message</button>
+              <button class="button button-secondary" id="message-studio-refine" type="button">Refine my message</button>
+            </div>
+            <p id="message-studio-status" class="field-note" role="status" aria-live="polite"></p>
+          </section>
         </div>
+        <div class="form-section">
+          <section class="message-studio media-recording-studio" aria-labelledby="gift-media-title">
+            <div class="message-studio-heading">
+              <div><p class="eyebrow">A PERSONAL TOUCH</p><h3 id="gift-media-title">Add a voice or video message</h3></div>
+              <span class="message-studio-optional">Optional</span>
+            </div>
+            <p class="field-note">Record a voice note or video here, or choose one from your phone. Preview it, then save your gift to add the recording.</p>
+            <label for="gift-media-kind">Recording type</label>
+            <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
+            <div class="media-recording-actions">
+              <button class="button button-secondary" id="gift-media-start" type="button">Record a message</button>
+              <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
+              <button class="button button-secondary" id="gift-media-discard" type="button" disabled>Remove recording</button>
+            </div>
+            <label for="gift-media-file">Or choose a recording from your device</label>
+            <input id="gift-media-file" type="file" accept="audio/webm,audio/ogg,audio/mp4,audio/mpeg,video/webm,video/mp4,video/quicktime">
+            <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording selected.</p>
+            <audio id="gift-media-audio-preview" controls hidden></audio>
+            <video id="gift-media-video-preview" controls playsinline hidden></video>
+            <label class="consent-row"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share every person's voice or image included in this recording.</span></label>
+            <p class="media-privacy-note">Your voice or video message will be saved with your gift. Please only share recordings you have permission to use.</p>
+          </section>
+        </div>
+        <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
+          <h2 id="gift-envelope-title">Choose your envelope</h2>
+          <p class="field-note">Select a design to personalise the moment your recipient opens the gift. Your gift value remains yours to send; the recipient still chooses how to redeem it.</p>
+          <div id="gift-envelope-options" class="gift-envelope-options">
+            <p class="field-note">Loading the envelope collection…</p>
+          </div>
+          <p id="gift-envelope-status" class="field-note" role="status" aria-live="polite"></p>
+        </div>
+        <section class="form-section recipient-portrait-section" aria-labelledby="gift-portrait-title">
+          <h2 id="gift-portrait-title">Add a recipient photo <span class="optional-label">Optional</span></h2>
+          <p class="field-note">Make the card feel unmistakably theirs. Choose a portrait, preview its placement and remove it whenever you wish.</p>
+          <label for="gift-recipient-portrait">Choose recipient photo</label>
+          <input id="gift-recipient-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+          <label for="gift-portrait-layout">Portrait style</label>
+          <select id="gift-portrait-layout"><option value="framed">Elegant framed portrait</option><option value="circle">Classic circular portrait</option><option value="editorial">Editorial portrait panel</option></select>
+          <div class="recipient-portrait-preview"><img id="gift-recipient-portrait-preview" alt="Recipient photo preview" hidden><p id="gift-recipient-portrait-status" class="field-note" role="status" aria-live="polite">No recipient photo selected. This is optional.</p></div>
+          <button id="gift-recipient-portrait-remove" class="button button-secondary" type="button" hidden>Remove photo</button>
+          <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card.</span></label>
+          <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
+        </section>
         <div class="form-section"><h2>Recipient details <span class="optional-label">Optional</span></h2>
           <label for="recipient_name">Recipient's name</label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
@@ -54,22 +118,24 @@
           <input id="scheduled_delivery_at" name="scheduled_delivery_at" type="datetime-local">
           <p class="field-note">Leave blank to continue with the standard gift process. Scheduled delivery must be in the future.</p>
         </div>
-        <div class="form-section"><h2>Payment</h2>
-          <label for="payment_method">Payment method</label>
-          <select id="payment_method" name="payment_method"><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="bank_account">Bank account</option><option value="ussd">USSD</option></select>
-          <p class="field-note">Paystack is Rewario's primary payment route. The Flutterwave backup is not enabled in this environment; no automatic provider switching occurs.</p>
+        <div class="form-section"><h2>Before you finish</h2>
+          <p class="field-note">You can prepare and save your gift details now. Checkout is not available at the moment, and you will not be charged on this page.</p>
         </div>
-        <button class="button button-primary button-full" type="submit">Create gift and continue to payment</button>
+        <button class="button button-primary button-full" type="submit">Save gift draft</button>
       </form>
     </section>
     <section id="gift-pending-panel" class="gift-form-card pending-card" hidden>
-      <p class="eyebrow">GIFT DRAFT CREATED</p><h2>Your gift is ready for payment.</h2>
+      <p class="eyebrow">GIFT DETAILS SAVED</p><h2>Your gift details are saved.</h2>
       <p>Gift reference: <strong id="pending-gift-reference"></strong></p>
       <p>Gift value: <strong id="pending-gift-amount"></strong></p>
-      <p>Your gift is not funded or redeemable until the payment provider confirms the payment.</p>
-      <button id="resume-payment" class="button button-primary button-full" type="button">Continue to secure Paystack checkout</button>
-      <a class="back-home" href="/customer/dashboard.html">Return to dashboard</a>
+      <p>Your gift details have been saved. Your gift has not been paid for or sent yet.</p>
+      <p class="field-note">Checkout is not available just yet. Keep your gift reference if you need to contact our support team.</p>
+      <p id="pending-gift-media-status" class="field-note" role="status" aria-live="polite"></p>
+      <button id="pending-gift-media-retry" class="button button-secondary button-full" type="button" hidden>Retry adding recording</button>
+      <button id="pending-gift-portrait-retry" class="button button-secondary button-full" type="button" hidden>Retry recipient photo upload</button>
+      <a class="button button-secondary button-full" href="/customer/dashboard.html">Return to dashboard</a>
     </section>
   </main>
-  <script type="module" src="/js/pwa.js"></script>\n</body>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
 </html>

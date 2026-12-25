@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#4D0818">
+  <title>Delivery Operations | Rewario Admin</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/delivery/delivery.css">
+  <script type="module" src="/admin/delivery/delivery.js"></script>
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#delivery-main">Skip to delivery operations</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a></div>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/surprises.html">Rewario Surprises</a><a class="admin-nav-link" href="/admin/suppliers/">Suppliers & procurement</a><a class="admin-nav-link admin-nav-link--active" href="/admin/delivery/" aria-current="page">Delivery operations</a><a class="admin-nav-link" href="/admin/support/">Customer support</a></div>
+    <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS</p><h1>Delivery operations</h1></div><div class="admin-account"><span id="delivery-identity">Checking secure session…</span><button id="delivery-sign-out" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+    <main id="delivery-main" class="admin-main">
+      <section class="admin-intro"><div><p class="admin-eyebrow">FULFILMENT & PARCELS</p><h2>Follow every physical gift through fulfilment.</h2><p>Review fulfilment progress, parcel references, carrier details and expected delivery dates.</p></div></section>
+      <div id="delivery-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+      <section class="admin-panel delivery-panel">
+        <div class="delivery-toolbar"><div><label for="delivery-filter">Fulfilment status</label><select id="delivery-filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="stock_check">Stock check</option><option value="procurement_required">Procurement required</option><option value="awaiting_production">Awaiting production</option><option value="awaiting_packaging">Awaiting packaging</option><option value="ready_for_dispatch">Ready for dispatch</option><option value="dispatched">Dispatched</option><option value="partially_delivered">Partially delivered</option><option value="delivered">Delivered</option><option value="delivery_failed">Delivery failed</option><option value="returned">Returned</option><option value="on_hold">On hold</option><option value="cancelled">Cancelled</option></select></div><button id="delivery-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+        <p id="delivery-count" class="delivery-count" aria-live="polite">Loading fulfilments…</p>
+        <div id="delivery-list" class="delivery-list"><p class="admin-empty">Loading delivery operations…</p></div>
+        <div class="delivery-pagination"><span id="delivery-page">Page 1</span><div><button id="delivery-prev" class="admin-button admin-button--secondary" type="button" disabled>Previous</button><button id="delivery-next" class="admin-button admin-button--secondary" type="button" disabled>Next</button></div></div>
+      </section>
+      <p class="delivery-note">This view is for progress monitoring. Changes to fulfilment, carrier assignments and delivery events will be introduced through separately controlled operational actions.</p>
+    </main>
+    <footer class="admin-footer"><span>© 2026 Rewario</span><span>Delivery access is permission-controlled.</span></footer>
+  </div>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

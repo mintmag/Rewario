@@ -1,3 +1,4 @@
+import { getSupabaseClient } from "../supabase.js";
 import { invokeAuthenticatedFunction } from "./edge-functions.js";
 import { createIdempotencyKey } from "./payment-contract.js";
 
@@ -8,4 +9,22 @@ export function newGiftDraftIdempotencyKey() {
 export async function createGiftDraft(payload, idempotencyKey) {
   if (!idempotencyKey) throw new TypeError("A gift draft idempotency key is required.");
   return invokeAuthenticatedFunction("create-gift", payload, idempotencyKey);
+}
+
+export async function listDigitalEnvelopeCatalogue() {
+  const { data, error } = await getSupabaseClient().functions.invoke("list-digital-envelope-catalogue", { method: "GET" });
+  if (error) {
+    let message = "The envelope collection could not be loaded.";
+    if (error.context instanceof Response) {
+      try {
+        const payload = await error.context.clone().json();
+        if (typeof payload?.message === "string") message = payload.message;
+      } catch { /* Keep the safe fallback. */ }
+    }
+    throw new Error(message);
+  }
+  if (data?.success !== true || !Array.isArray(data?.data?.designs)) {
+    throw new Error(data?.message || "The envelope collection could not be loaded.");
+  }
+  return data.data.designs;
 }
