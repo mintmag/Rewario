@@ -84,7 +84,10 @@ export async function requestPasswordReset(email, redirectTo) {
   if (target && target.origin !== globalThis.location.origin) {
     throw new TypeError("Password reset must return to this Rewario website.");
   }
-  return getSupabaseClient().auth.resetPasswordForEmail(safeEmail, { redirectTo: target.href });
+  const client = getSupabaseClient();
+  const result = await client.auth.resetPasswordForEmail(safeEmail, { redirectTo: target.href });
+  await recordAuthenticationTelemetry(client, "password_reset_requested", "password", safeEmail);
+  return result;
 }
 
 export async function updatePassword(password) {
