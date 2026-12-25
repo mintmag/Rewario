@@ -29,7 +29,7 @@ const MAX_BIGINT = 9_223_372_036_854_775_807n;
 export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
-  senderMessage?: string;
+  senderMessage: string;
   recipientName?: string;
   recipientEmail?: string;
   recipientWhatsappPhone: string;
