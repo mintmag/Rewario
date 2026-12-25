@@ -5,7 +5,7 @@
  */
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
-import { getUserAuthorization } from "../_shared/permissions.ts";
+import { getUserAuthorization, PermissionError } from "../_shared/permissions.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
@@ -22,9 +22,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const service = createSupabaseServiceRoleClient();
   const authorization = await getUserAuthorization(user.id, service, { scopeType: "global", scopeId: "*" });
   if (!authorization.isSuperAdmin) {
-    const error = new Error("The Security Command Centre is restricted to the global Super Admin.");
-    Object.assign(error, { status: 403, code: "SUPER_ADMIN_REQUIRED" });
-    throw error;
+    throw new PermissionError("The Security Command Centre is restricted to the global Super Admin.", "SUPER_ADMIN_REQUIRED");
   }
 
   await requireRateLimit({
