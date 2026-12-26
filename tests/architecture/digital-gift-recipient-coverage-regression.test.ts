@@ -60,7 +60,7 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
   const page = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
 
-  for (const field of ["product_id: listing.product_id", "merchant_id: merchant.id", "retail_price_minor: String(listing.retail_price_minor)", "same_merchant_product_variant_at_committed_price"]) {
+  for (const field of ["product_id: listing.product_id", "variant_id: listing.variant_id ?? null", "merchant_id: merchant.id", "retail_price_minor: String(listing.retail_price_minor)", "same_merchant_product_variant_at_committed_price", "variant_name: selectedVariant?.variant_name"]) {
     if (!create.includes(field)) throw new Error("Restricted product snapshot is missing " + field);
   }
   if (!options.includes('query = query.eq("product_id", String(snapshot.product_id || ""))') ||
@@ -68,6 +68,7 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
       !options.includes('.eq("store.merchant.id", String(snapshot.merchant_id || ""))') ||
       !options.includes('query.eq("variant_id", String(snapshot.variant_id))') ||
       !options.includes('query.is("variant_id", null)') ||
+      !options.includes("variant_name: mode === \"restricted\" ? snapshot.variant_name ?? null : null") ||
       !options.includes("row.merchant_id === snapshot.merchant_id")) {
     throw new Error("Recipient must see only the same product, same merchant and committed price across eligible branches.");
   }
@@ -76,6 +77,7 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
   }
   if (!order.includes("selectedListing?.product_id !== snapshot.product_id") ||
       !order.includes("(selectedListing?.variant_id ?? null) !== (snapshot.variant_id ?? null)") ||
+      !order.includes("variantResult.error || !variantResult.data") ||
       !order.includes("selectedMerchant?.id !== snapshot.merchant_id") ||
       !order.includes('BigInt(String(snapshot.retail_price_minor || "0")) !== BigInt(input.amountMinor)') ||
       order.includes("snapshot.listing_id !== listingId")) {
