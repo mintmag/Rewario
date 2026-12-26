@@ -56,7 +56,7 @@ Progression should be proportionate and explained as a benefit of growth, not a 
 ## Role-specific application
 
 - **Merchants:** welcome smaller retailers and local businesses. Start with reachable contact details, a real trading presence and manually reviewed stores/listings. Do not make CAC paperwork or a long signed PDF a universal barrier for every low-risk pilot merchant. Keep the same Rewario redemption rules and settlement controls.
-- **Service partners:** use the existing partner-provider and partner-agreement framework for simple commercial pilot terms. A full integration agreement or automated API is required only when the capability actually needs it. Live customer services still require a tested, dependable fulfilment path.
+- **Service partners:** use the existing partner-provider and partner-agreement framework with a recorded pilot acceptance and simple active commercial terms. A full integration agreement or automated API is required only when the capability actually needs it. Live customer services still require a tested, dependable fulfilment path. Pilot providers remain clearly marked `pilot_basic`.
 - **Suppliers:** allow a light-touch private supplier relationship for samples, quotations and supervised purchase orders. Do not require the full merchant-style onboarding journey for a supplier that never interacts with customers. Confirm goods, price, quality and delivery before accepting inventory or releasing payment.
 - **Delivery, printing and packaging operators:** start with supervised capacity and clearly bounded service areas. Statewide Surprises must not be promised until the operational network can credibly fulfil across the activated state.
 
