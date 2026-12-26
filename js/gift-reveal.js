@@ -12,6 +12,11 @@ const retryOptionsButton = document.querySelector("#retry-redemption-options");
 const orderPanel = document.querySelector("#gift-redemption-order-panel");
 const orderForm = document.querySelector("#gift-redemption-order-form");
 const orderStatus = document.querySelector("#gift-redemption-order-status");
+const topUpQuotePanel = document.querySelector("#recipient-top-up-quote-panel");
+const topUpQuoteDetails = document.querySelector("#recipient-top-up-quote-details");
+const approveTopUpButton = document.querySelector("#approve-recipient-top-up");
+const declineTopUpButton = document.querySelector("#decline-recipient-top-up");
+const topUpQuoteStatus = document.querySelector("#recipient-top-up-quote-status");
 const optionSelect = document.querySelector("#redemption_option");
 const optionDescription = document.querySelector("#redemption-option-description");
 const redemptionChoiceNotice = document.querySelector("#redemption-choice-notice");
@@ -33,6 +38,7 @@ let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
 let revealAccessToken = null;
 let activeRedemptionOptions = [];
+let activeTopUpQuoteId = null;
 
 function getTabStorage() {
   try { return globalThis.sessionStorage; } catch { return null; }
@@ -500,12 +506,93 @@ async function restoreRedemptionSession(canRedeem = true) {
   // Bearer tokens remain memory-only. Reloading requires the recipient to
   // enter the separate redemption secret again.
   redemptionAccessToken = null;
+  hideTopUpQuote();
   orderPanel.hidden = true;
   retryOptionsButton.hidden = true;
   redemptionForm.hidden = false;
   if (!canRedeem) {
     announce(redemptionStatus, "This gift has no value available for new requests. Enter the separate redemption secret to review previous requests.");
   }
+}
+
+
+function hideTopUpQuote() {
+  activeTopUpQuoteId = null;
+  if (topUpQuotePanel) topUpQuotePanel.hidden = true;
+  if (topUpQuoteDetails) topUpQuoteDetails.replaceChildren();
+  if (approveTopUpButton) approveTopUpButton.hidden = false;
+  if (declineTopUpButton) declineTopUpButton.hidden = false;
+  announce(topUpQuoteStatus, "");
+}
+
+function addQuoteLine(parent, label, value, emphasize = false) {
+  const line = document.createElement("p");
+  line.className = emphasize ? "reveal-quote-line reveal-quote-line-total" : "reveal-quote-line";
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  const amount = document.createElement(emphasize ? "strong" : "span");
+  amount.textContent = value;
+  line.append(caption, amount);
+  parent.append(line);
+}
+
+function renderTopUpQuote(preview) {
+  const terms = preview?.terms;
+  const item = terms?.item;
+  if (!topUpQuotePanel || !topUpQuoteDetails || !terms || !item ||
+      typeof terms.shortfall_minor !== "string" || typeof terms.item_price_minor !== "string" ||
+      typeof terms.gift_contribution_minor !== "string") {
+    throw new Error("The recipient approval terms could not be displayed safely.");
+  }
+  activeTopUpQuoteId = String(preview.quote_id);
+  topUpQuoteDetails.replaceChildren();
+  const heading = document.createElement("h4");
+  heading.textContent = item.product_name || "Selected merchant product";
+  topUpQuoteDetails.append(heading);
+  const merchant = document.createElement("p");
+  merchant.className = "reveal-note";
+  merchant.textContent = [item.merchant_name, item.store_name].filter(Boolean).join(" · ");
+  topUpQuoteDetails.append(merchant);
+  addQuoteLine(topUpQuoteDetails, "Item price", formatMinor(terms.item_price_minor, terms.currency_code, currentCurrencyExponent));
+  addQuoteLine(topUpQuoteDetails, "Gift value applied", formatMinor(terms.gift_contribution_minor, terms.currency_code, currentCurrencyExponent));
+  addQuoteLine(topUpQuoteDetails, "Additional payment you would need to make", formatMinor(terms.shortfall_minor, terms.currency_code, currentCurrencyExponent), true);
+  const consent = document.createElement("p");
+  consent.className = "reveal-note";
+  consent.textContent = String(terms.consent_text || "");
+  topUpQuoteDetails.append(consent);
+  const expiry = document.createElement("p");
+  expiry.className = "reveal-note";
+  const expiryDate = new Date(terms.expires_at);
+  expiry.textContent = "Quote expires " + (Number.isFinite(expiryDate.getTime()) ? expiryDate.toLocaleString("en-NG") : "soon") + ".";
+  topUpQuoteDetails.append(expiry);
+  topUpQuotePanel.hidden = false;
+  approveTopUpButton.hidden = false;
+  declineTopUpButton.hidden = false;
+  announce(topUpQuoteStatus, "Review every amount and item detail before choosing approve or decline.");
+}
+
+async function createRecipientTopUpQuote(listingId) {
+  if (!redemptionAccessToken || !currentGiftReference) throw new Error("Verify your separate redemption secret again.");
+  const auth = await getSupabaseClient().auth.getSession();
+  if (auth.error || !auth.data?.session?.user?.id) {
+    throw new Error("Sign in to your Rewario account to review and approve an additional payment. You will not be charged by signing in.");
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(listingId)) throw new Error("Choose a valid merchant product listing.");
+  hideTopUpQuote();
+  announceOrder("Checking the live merchant price and preparing an exact shortfall quote…");
+  const quote = await invokeFunction("create-recipient-redemption-top-up-quote", {
+    gift_reference: currentGiftReference,
+    access_token: redemptionAccessToken,
+    listing_id: listingId,
+    idempotency_key: "recipient-top-up:" + crypto.randomUUID(),
+  });
+  const preview = await invokeFunction("decide-recipient-redemption-top-up", {
+    quote_id: quote.quote_id,
+    access_token: redemptionAccessToken,
+    decision: "preview",
+  });
+  renderTopUpQuote(preview);
+  announceOrder("The exact shortfall is shown below. No redemption has been reserved and no payment has been taken.");
 }
 
 function announceOrder(message, kind = "info") {
@@ -569,6 +656,49 @@ redemptionForm?.addEventListener("submit", async (event) => {
   }
 });
 
+approveTopUpButton?.addEventListener("click", async () => {
+  if (!activeTopUpQuoteId || !redemptionAccessToken) return;
+  approveTopUpButton.disabled = true;
+  declineTopUpButton.disabled = true;
+  announce(topUpQuoteStatus, "Recording your approval for these exact terms…");
+  try {
+    const result = await invokeFunction("decide-recipient-redemption-top-up", {
+      quote_id: activeTopUpQuoteId,
+      access_token: redemptionAccessToken,
+      decision: "approve",
+    });
+    approveTopUpButton.hidden = true;
+    declineTopUpButton.hidden = true;
+    announce(topUpQuoteStatus, result.message || "Approval recorded. No payment has been taken and checkout is not enabled.", "success");
+  } catch (error) {
+    announce(topUpQuoteStatus, error instanceof Error ? error.message : "Your approval could not be recorded. Review the quote again.", "error");
+  } finally {
+    approveTopUpButton.disabled = false;
+    declineTopUpButton.disabled = false;
+  }
+});
+
+declineTopUpButton?.addEventListener("click", async () => {
+  if (!activeTopUpQuoteId || !redemptionAccessToken) return;
+  approveTopUpButton.disabled = true;
+  declineTopUpButton.disabled = true;
+  try {
+    const result = await invokeFunction("decide-recipient-redemption-top-up", {
+      quote_id: activeTopUpQuoteId,
+      access_token: redemptionAccessToken,
+      decision: "decline",
+    });
+    announce(topUpQuoteStatus, result.message || "You declined the additional payment. No payment was taken.", "success");
+    approveTopUpButton.hidden = true;
+    declineTopUpButton.hidden = true;
+  } catch (error) {
+    announce(topUpQuoteStatus, error instanceof Error ? error.message : "Your decision could not be recorded.", "error");
+  } finally {
+    approveTopUpButton.disabled = false;
+    declineTopUpButton.disabled = false;
+  }
+});
+
 retryOptionsButton?.addEventListener("click", () => void loadRedemptionOptions());
 refreshRedemptionHistoryButton?.addEventListener("click", () => void loadRedemptionOrderHistory());
 
@@ -592,7 +722,12 @@ orderForm?.addEventListener("submit", async (event) => {
     const maximum = option.maximum_amount_minor == null ? null : BigInt(String(option.maximum_amount_minor));
     if (BigInt(amountMinor) < minimum) throw new Error("The amount is below the minimum for this option.");
     if (maximum !== null && BigInt(amountMinor) > maximum) throw new Error("The amount exceeds the maximum for this option.");
-    if (BigInt(amountMinor) > BigInt(currentRemainingValueMinor)) throw new Error("The amount exceeds the available gift value.");
+    if (BigInt(amountMinor) > BigInt(currentRemainingValueMinor)) {
+      if (option.option_code !== "merchant_voucher_ng") throw new Error("This redemption option costs more than the available gift value. Additional-payment approval is currently supported only for eligible merchant products.");
+      const listingField = orderForm.elements.namedItem("offer_reference");
+      await createRecipientTopUpQuote(String(listingField?.value || "").trim());
+      return;
+    }
 
     const details = {};
     for (const name of ["phone_number", "network", "offer_reference"]) {
@@ -646,6 +781,7 @@ orderForm?.addEventListener("submit", async (event) => {
         typeof shortfall.item_price_minor === "string" &&
         typeof shortfall.gift_contribution_minor === "string" &&
         typeof shortfall.shortfall_minor === "string") {
+      hideTopUpQuote();
       announceOrder(
         "Item price: " + formatMinor(shortfall.item_price_minor, currentCurrencyCode, currentCurrencyExponent) +
         ". Gift contribution: " + formatMinor(shortfall.gift_contribution_minor, currentCurrencyCode, currentCurrencyExponent) +
