@@ -148,14 +148,14 @@ async function saveDeliveryCalendar(event) {
     const state=$("#sq-calendar-state").value.trim().toUpperCase();
     const min=Number($("#sq-calendar-prep-min").value), max=Number($("#sq-calendar-prep-max").value);
     const working=[...document.querySelectorAll('input[name="sq-working-day"]:checked')].map(el=>Number(el.value));
-    const exceptions=$("#sq-calendar-holidays").value.split("\\n").map(line=>line.trim()).filter(Boolean).map(line=>{
+    const exceptions=$("#sq-calendar-holidays").value.split("\n").map(line=>line.trim()).filter(Boolean).map(line=>{
       const parts=line.split("|"); if(parts.length<2) throw new Error("Each holiday must use YYYY-MM-DD | Name.");
       return {exception_date:parts[0].trim(),exception_name:parts.slice(1).join("|").trim(),is_working_day:false};
     });
     if(!state||!working.length||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min) throw new Error("Complete the state, working days and valid preparation range.");
     const body={reason:$("#sq-calendar-reason").value.trim(),timezone_name:$("#sq-calendar-timezone").value.trim(),order_cutoff_local:$("#sq-calendar-cutoff").value,preparation_minimum_business_days:min,preparation_maximum_business_days:max,working_days:working,exceptions};
     const config=getRuntimeConfig();
-    const response=await fetch(config.supabaseUrl.replace(/\\/$/,"")+"/functions/v1/admin-surprise-delivery-calendar?country_code="+encodeURIComponent(country)+"&state_code="+encodeURIComponent(state),{
+    const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/functions/v1/admin-surprise-delivery-calendar?country_code="+encodeURIComponent(country)+"&state_code="+encodeURIComponent(state),{
       method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",Accept:"application/json"},
       body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
     });
