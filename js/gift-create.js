@@ -293,7 +293,7 @@ function renderRestrictedChoices() {
       if (kind === "merchant_product" && item.price_minor) {
         giftAmountInput.value = (Number(item.price_minor) / 100).toFixed(2);
         giftAmountInput.readOnly = true;
-        restrictedStatus.textContent = "Selected at the merchant's current published retail price. The recipient redeems at the named participating merchant location.";
+        restrictedStatus.textContent = "Selected at this merchant's current published retail price. The recipient may choose any eligible participating branch of this same merchant; another merchant cannot be substituted.";
       } else {
         giftAmountInput.readOnly = false;
         if (kind === "partner_service" && item.indicative_price_minor) {
