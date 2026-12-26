@@ -64,8 +64,15 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       return await service.from("states").select("id,code,name").eq("country_id", country.data.id).eq("is_active", true).eq("code", stateInput.toUpperCase()).maybeSingle();
     });
   if (state.error || !state.data) throw new ValidationError("That state or region is not in Rewario's location directory.");
+  // The recipient supplies a real delivery town/address. The directory match
+  // enriches discovery, but an unlisted town is not a separate launch gate.
   const city = await service.from("cities").select("id,name,slug").eq("state_id", state.data.id).eq("is_active", true).ilike("name", cityInput).maybeSingle();
-  if (city.error || !city.data) throw new ValidationError("That city or town is not in Rewario's location directory.");
+  if (city.error) throw new Error("Delivery city metadata could not be checked.");
+  const resolvedCity = city.data ?? {
+    id: null,
+    name: cityInput,
+    slug: cityInput.toLowerCase().replace(/[^\\p{L}\\p{M}0-9]+/gu, "-").replace(/^-|-$/g, ""),
+  };
 
   const policyResult = await service.from("surprise_delivery_policy_settings").select("*").eq("country_code", countryCode).maybeSingle();
   if (policyResult.error || !policyResult.data) throw new ValidationError("Surprises delivery policy is not configured for this country.");
@@ -89,7 +96,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   const zones = (zoneResult.data ?? []).filter((zone: any) => {
     const cityCode = typeof zone.city_code === "string" ? zone.city_code.trim() : "";
     if (!cityCode || cityCode === "*") return true;
-    return [city.data.slug, city.data.name, city.data.id]
+    return [resolvedCity.slug, resolvedCity.name, resolvedCity.id]
       .some((value) => String(value).toLowerCase() === cityCode.toLowerCase());
   });
   const localOption = policy.same_state_delivery_enabled === true ? zones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
@@ -128,7 +135,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   }
 
   if (!localOption && !routeId) {
-    throw new ValidationError("Rewario Surprises delivery is not currently available in " + city.data.name + ", " + state.data.name + ". We cannot accept this physical delivery location yet.");
+    throw new ValidationError("Rewario Surprises delivery is not currently available in " + resolvedCity.name + ", " + state.data.name + ". We cannot accept this physical delivery location yet.");
   }
 
   if (feeMinor !== null && (!Number.isSafeInteger(feeMinor) || feeMinor < 0)) {
@@ -137,12 +144,12 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
 
   const scheduleResult = await service.from("surprise_delivery_state_schedules").select("*")
     .eq("country_code", countryCode).eq("state_code", state.data.code).eq("schedule_status", "active")
-    .in("city_code", [city.data.slug, "*"]);
+    .in("city_code", [resolvedCity.slug, "*"]);
   if (scheduleResult.error) throw new Error("The local delivery calendar could not be checked.");
   const schedules = scheduleResult.data ?? [];
   // A city-specific calendar overrides the state-wide fallback. The city code
   // represents the whole activated city, not individual streets or districts.
-  const schedule = schedules.find((row: any) => row.city_code === city.data.slug)
+  const schedule = schedules.find((row: any) => row.city_code === resolvedCity.slug)
     ?? schedules.find((row: any) => row.city_code === "*")
     ?? null;
   let earliestDate: string | null = null;
@@ -157,7 +164,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       if (local.time >= String(schedule.order_cutoff_local).slice(0, 5)) start = addCalendarDay(start);
       const exceptionResult = await service.from("surprise_delivery_calendar_exceptions")
         .select("exception_date,is_working_day,city_code").eq("country_code", countryCode).eq("state_code", state.data.code)
-        .in("city_code", ["*", city.data.slug])
+        .in("city_code", ["*", resolvedCity.slug])
         .gte("exception_date", start).lte("exception_date", addBusinessDays(start, Number(schedule.preparation_maximum_business_days) + maximumDays + 45, schedule.working_days, new Map()));
       if (exceptionResult.error) throw new Error("Calendar exceptions could not be loaded.");
       const exceptions = new Map<string, boolean>();
@@ -165,7 +172,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       for (const row of (exceptionResult.data ?? []).filter((item: any) => item.city_code === "*")) {
         exceptions.set(String(row.exception_date), row.is_working_day === true);
       }
-      for (const row of (exceptionResult.data ?? []).filter((item: any) => item.city_code === city.data.slug)) {
+      for (const row of (exceptionResult.data ?? []).filter((item: any) => item.city_code === resolvedCity.slug)) {
         exceptions.set(String(row.exception_date), row.is_working_day === true);
       }
       const workingDays = (schedule.working_days as number[]).map(Number);
@@ -186,7 +193,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
     country_code: countryCode,
     state_code: state.data.code,
     state_name: state.data.name,
-    city_name: city.data.name,
+    city_name: resolvedCity.name,
     route_type: routeType,
     route_rule_id: routeId,
     estimate_status: estimateStatus,
