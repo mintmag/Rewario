@@ -88,7 +88,29 @@ function renderProviders(){
   card.append(integrations);
   const agreements=node("section","partner-subsection");agreements.append(node("h4","","Agreements"));
   if(!provider.agreements.length)agreements.append(node("p","partner-empty","No agreement records."));
-  for(const item of provider.agreements){const row=node("div","partner-simple-row");const pilot=item.commercial_terms?.participation_tier==="pilot";row.append(node("strong","",item.agreement_reference),node("span","",label(item.agreement_type)+" · "+label(item.agreement_status)+(pilot?" · Pilot terms "+item.commercial_terms.terms_version:"")),node("small","",date(item.effective_from)+" – "+date(item.effective_until)));agreements.append(row);}
+  for(const item of provider.agreements){
+   const row=node("div","partner-simple-row");const pilot=item.commercial_terms?.participation_tier==="pilot";
+   row.append(node("strong","",item.agreement_reference),node("span","",label(item.agreement_type)+" · "+label(item.agreement_status)+(pilot?" · Pilot terms "+item.commercial_terms.terms_version:"")),node("small","",date(item.effective_from)+" – "+date(item.effective_until)));
+   if(pilot&&item.commercial_terms?.pilot_acceptance_id){
+    const controls=node("div","partner-action-controls");const reason=document.createElement("input");reason.type="text";reason.minLength=10;reason.maxLength=1000;reason.placeholder="Reason to move this provider to standard onboarding";
+    const button=node("button","admin-button admin-button--secondary","Move to standard onboarding");button.type="button";
+    button.addEventListener("click",async()=>{
+     if(reason.value.trim().length<10){announce("Enter a progression reason of at least 10 characters.","warning");return;}
+     button.disabled=true;
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-partner-services-directory",config.supabaseUrl),{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json","X-Rewario-Action":"move-to-standard",Accept:"application/json"},
+       body:JSON.stringify({acceptanceId:item.commercial_terms.pilot_acceptance_id,reason:reason.value.trim()}),
+       cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Partner progression failed.");
+      announce(payload.message||"Provider moved to standard onboarding.","success");render(await load());
+     }catch(error){announce(error instanceof Error?error.message:"Partner progression failed.","error");button.disabled=false;}
+    });
+    controls.append(reason,button);row.append(controls);
+   }
+   agreements.append(row);
+  }
   card.append(agreements);
   const offers=node("section","partner-subsection");offers.append(node("h4","","Service offers"));
   if(!provider.offers.length)offers.append(node("p","partner-empty","No service offers."));
