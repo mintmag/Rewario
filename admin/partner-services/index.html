@@ -32,7 +32,7 @@
       <option value="ride_hailing">Ride-hailing</option><option value="transport_operator">Transport operator</option>
       <option value="car_rental">Car rental</option><option value="experience_provider">Experience provider</option><option value="other">Other</option>
     </select></label>
-    <label>Country<select name="countryCode" required><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option></select></label>
+    <label>Country code<input name="countryCode" value="NG" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" required></label>
     <label>Website (optional)<input name="websiteUrl" type="url" placeholder="https://"></label>
     <label>Short description (optional)<input name="publicDescription" maxlength="2000"></label>
     <button class="admin-button admin-button--primary" type="submit">Create partner prospect</button>
