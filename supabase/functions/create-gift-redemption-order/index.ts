@@ -48,7 +48,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (option.option_code === "merchant_voucher_ng") {
     const listingId = input.details.offer_reference;
     const listingResult = await service.from("marketplace_merchant_product_listings")
-      .select("id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
+      .select("id,product_id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,store_status,merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
       .eq("id", listingId).eq("listing_status", "published").eq("availability_status", "available")
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", gift.currency_code)
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
@@ -57,10 +57,19 @@ const handler = createEdgeHandler(async (request, context) => {
       .gte("price_checked_at", new Date(Date.now() - 86400000).toISOString())
       .gte("availability_checked_at", new Date(Date.now() - 86400000).toISOString())
       .or("valid_until.is.null,valid_until.gt." + new Date().toISOString()).maybeSingle();
-    if (listingResult.error || !listingResult.data ||
-        BigInt(String(listingResult.data.retail_price_minor)) !== BigInt(input.amountMinor) ||
-        (gift.gift_choice_mode === "restricted" && snapshot.listing_id !== listingId)) {
-      return conflictResponse("The selected merchant item is no longer available at that value.", { requestId: context.requestId });
+    const selectedListing = listingResult.data as any;
+    const selectedStore = Array.isArray(selectedListing?.store) ? selectedListing.store[0] : selectedListing?.store;
+    const selectedMerchant = Array.isArray(selectedStore?.merchant) ? selectedStore.merchant[0] : selectedStore?.merchant;
+    const restrictedProductMismatch = gift.gift_choice_mode === "restricted" && (
+      snapshot.type !== "merchant_product" ||
+      selectedListing?.product_id !== snapshot.product_id ||
+      selectedMerchant?.id !== snapshot.merchant_id ||
+      BigInt(String(snapshot.retail_price_minor || "0")) !== BigInt(input.amountMinor)
+    );
+    if (listingResult.error || !selectedListing ||
+        BigInt(String(selectedListing.retail_price_minor)) !== BigInt(input.amountMinor) ||
+        restrictedProductMismatch) {
+      return conflictResponse("This gift can only be redeemed for the selected product through the sender-approved merchant at its committed price. Choose an eligible branch of that merchant.", { requestId: context.requestId });
     }
   } else if (option.option_code === "partner_service_ng") {
     const offerId = input.details.offer_reference;
