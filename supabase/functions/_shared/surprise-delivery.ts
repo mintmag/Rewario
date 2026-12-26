@@ -64,6 +64,13 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       return await service.from("states").select("id,code,name").eq("country_id", country.data.id).eq("is_active", true).eq("code", stateInput.toUpperCase()).maybeSingle();
     });
   if (state.error || !state.data) throw new ValidationError("That state or region is not in Rewario's location directory.");
+  const launchResult = await service.rpc("get_state_customer_launch_status", {
+    p_country_code: countryCode,
+    p_state_code: state.data.code,
+  });
+  if (launchResult.error || !launchResult.data || launchResult.data.available !== true) {
+    throw new ValidationError("Rewario Surprises is not yet available in " + state.data.name + ". Statewide digital redemption and physical fulfilment must both be approved before launch.");
+  }
   // The recipient supplies a real delivery town/address. The directory match
   // enriches discovery, but an unlisted town is not a separate launch gate.
   const city = await service.from("cities").select("id,name,slug").eq("state_id", state.data.id).eq("is_active", true).ilike("name", cityInput).maybeSingle();
