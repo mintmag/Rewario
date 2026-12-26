@@ -85,3 +85,25 @@ Deno.test("signature compositor embeds bounded SVG artwork for self-contained ou
     if (!rejected) throw new Error("An unsafe embedded artwork source was accepted.");
   }
 });
+
+Deno.test("signature compositor renders validated Card Studio artwork on the approved card base", () => {
+  const svg = composeSignatureCardSvg({
+    side: "front",
+    recipientDisplayName: "Ada",
+    cardDesign: {
+      theme: "romantic", palette: "crimson", elements: ["rose","heart","ribbon"],
+      heartPlacement: "upper-right", heartCount: 3, roseCount: 2, roseScale: 1.1,
+    },
+  });
+  if (!svg.includes("#F07A88") || !svg.includes("A gift for Ada") || !svg.includes("viewBox=\"0 0 600 840\"")) {
+    throw new Error("The approved card design was not rendered on the branded card.");
+  }
+  let rejected = false;
+  try {
+    composeSignatureCardSvg({ side: "front", cardDesign: {
+      theme: "romantic", palette: "javascript", elements: ["rose"],
+      heartPlacement: "center", heartCount: 1, roseCount: 1, roseScale: 1,
+    } as never });
+  } catch { rejected = true; }
+  if (!rejected) throw new Error("An unsupported palette must be rejected.");
+});
