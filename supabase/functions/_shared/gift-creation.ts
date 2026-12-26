@@ -37,7 +37,7 @@ export interface GiftDraftInput {
   recipientName?: string;
   recipientCountryCode: string;
   recipientState: string;
-  recipientCity: string;
+  recipientCity?: string;
   recipientLocationAcknowledged: boolean;
   recipientEmail?: string;
   recipientWhatsappPhone: string;
@@ -187,7 +187,7 @@ export function parseGiftDraftInput(
     throw new ValidationError("Digital redemption is currently available only in supported Nigerian locations.");
   }
   const recipientState = requiredString(value, "recipient_state", { minLength: 2, maxLength: 100 });
-  const recipientCity = requiredString(value, "recipient_city", { minLength: 2, maxLength: 100 });
+  const recipientCity = optionalString(value, "recipient_city", { minLength: 2, maxLength: 100 });
   const locationAcknowledgement = value.recipient_location_acknowledged;
   if (locationAcknowledgement !== undefined && typeof locationAcknowledgement !== "boolean") {
     throw new ValidationError("Recipient location acknowledgement must be confirmed explicitly.");
