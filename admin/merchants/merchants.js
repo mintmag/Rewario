@@ -776,6 +776,7 @@ merchantPilotForm.addEventListener("submit", async (event) => {
       headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", "X-Rewario-Action": "record-pilot-acceptance", Accept: "application/json" },
       body: JSON.stringify({
         merchantId: agreementMerchantId.value.trim(),
+        termsConfirmed: document.querySelector("#merchant-pilot-terms-confirmed").checked,
         contactName: document.querySelector("#merchant-pilot-contact-name").value.trim(),
         contactTitle: document.querySelector("#merchant-pilot-contact-title").value.trim() || null,
         contactEmail: email || null, contactPhone: phone || null,
