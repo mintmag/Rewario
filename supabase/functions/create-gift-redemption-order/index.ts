@@ -9,7 +9,7 @@ import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { parseGiftRedemptionOrderInput } from "../_shared/gift-redemption-orders.ts";
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
-import { conflictResponse, createdResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
+import { conflictResponse, createdResponse, errorResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
 
 const IP_RATE_LIMIT: RateLimitPolicy = { name: "gift-redemption-order-ip", limit: 30, windowSeconds: 900 };
 const GIFT_RATE_LIMIT: RateLimitPolicy = { name: "gift-redemption-order-gift", limit: 10, windowSeconds: 900 };
@@ -146,7 +146,44 @@ const handler = createEdgeHandler(async (request, context) => {
         return conflictResponse("Your redemption authorization has expired. Verify the separate redemption secret again.", { requestId: context.requestId });
       }
       if (/amount|balance/i.test(reason)) {
-        return conflictResponse("This item costs more than the gift value currently available. No additional payment has been taken. Any shortfall must be shown separately and explicitly approved by the recipient through a secure payment step before redemption; that additional-payment step is not enabled yet.", { requestId: context.requestId });
+        // Re-read the authoritative account after the reservation RPC rejects
+        // the request. The RPC is the serialization boundary; this read is
+        // informational only and never reserves or debits additional value.
+        const accountResult = await service.from("gift_value_accounts")
+          .select("balance_minor,reserved_balance_minor,currency_code,status")
+          .eq("gift_id", giftResult.data.id)
+          .maybeSingle();
+        if (!accountResult.error && accountResult.data &&
+            accountResult.data.status === "active") {
+          const balance = BigInt(String(accountResult.data.balance_minor));
+          const reserved = BigInt(String(accountResult.data.reserved_balance_minor));
+          const available = balance > reserved ? balance - reserved : 0n;
+          const itemPrice = BigInt(input.amountMinor);
+          if (available < itemPrice && available > 0n) {
+            const contribution = available;
+            const shortfall = itemPrice - contribution;
+            return errorResponse(
+              "This item is above the available gift value. Gift contribution: " +
+                contribution.toString() + " minor units; additional payment required: " +
+                shortfall.toString() + " minor units. No payment has been taken. Recipient-approved top-up checkout is not enabled yet, so this item cannot be reserved.",
+              {
+                status: 409,
+                code: "REDEMPTION_SHORTFALL_REQUIRES_APPROVAL",
+                requestId: context.requestId,
+                details: {
+                  item_price_minor: itemPrice.toString(),
+                  gift_contribution_minor: contribution.toString(),
+                  shortfall_minor: shortfall.toString(),
+                  available_gift_value_minor: available.toString(),
+                  currency_code: String(accountResult.data.currency_code).trim(),
+                  checkout_enabled: false,
+                  payment_taken: false,
+                },
+              },
+            );
+          }
+        }
+        return conflictResponse("This item costs more than the gift value currently available. No additional payment has been taken. Recipient-approved top-up checkout is not enabled yet, so the item cannot be reserved.", { requestId: context.requestId });
       }
       if (/option/i.test(reason)) {
         return conflictResponse("The selected redemption option is no longer available.", { requestId: context.requestId });
