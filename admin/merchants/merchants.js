@@ -481,6 +481,8 @@ const agreementActionNote = document.querySelector("#agreement-action-note");
 const agreementActionResult = document.querySelector("#agreement-action-result");
 const agreementIssueResult = document.querySelector("#agreement-issue-result");
 const agreementSignedResult = document.querySelector("#agreement-signed-result");
+const merchantPilotForm = document.querySelector("#merchant-pilot-acceptance-form");
+const merchantPilotResult = document.querySelector("#merchant-pilot-result");
 let agreementCapabilities = { canManage: false, canVerify: false, canActivate: false, canTerminate: false };
 let agreementMerchant = null;
 let issuedUploadKey = null, issuedUploadFingerprint = "";
@@ -539,6 +541,10 @@ async function loadAgreements() {
       ["not_signed", "expired"].includes(agreementMerchant.agreementStatus) &&
       ["pending", "inactive"].includes(agreementMerchant.merchantStatus);
     agreementIssuedForm.hidden = !canIssue;
+    merchantPilotForm.hidden = !agreementCapabilities.canManage ||
+      !["pending", "inactive"].includes(agreementMerchant.merchantStatus) ||
+      ["rejected", "suspended"].includes(agreementMerchant.verificationStatus) ||
+      ["expired", "terminated"].includes(agreementMerchant.agreementStatus);
     const issuedAgreements = payload.data.agreements.filter((item) => item.status === "issued");
     agreementSignedForm.hidden = !agreementCapabilities.canManage || issuedAgreements.length === 0;
     const target = document.querySelector("#agreement-signed-target");
@@ -735,6 +741,38 @@ async function runAgreementAction(action, agreement) {
     agreementActionResult.textContent = error instanceof Error ? error.message : "The agreement action failed.";
   }
 }
+
+merchantPilotForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = merchantPilotForm.querySelector('button[type="submit"]');
+  const email = document.querySelector("#merchant-pilot-contact-email").value.trim().toLowerCase();
+  const phone = document.querySelector("#merchant-pilot-contact-phone").value.trim();
+  if (!email && !phone) { merchantPilotResult.textContent = "Enter at least one reachable email or phone number."; return; }
+  button.disabled = true; merchantPilotResult.textContent = "Recording pilot acceptance…";
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-merchant-agreements", config.supabaseUrl), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", "X-Rewario-Action": "record-pilot-acceptance", Accept: "application/json" },
+      body: JSON.stringify({
+        merchantId: agreementMerchantId.value.trim(),
+        contactName: document.querySelector("#merchant-pilot-contact-name").value.trim(),
+        contactTitle: document.querySelector("#merchant-pilot-contact-title").value.trim() || null,
+        contactEmail: email || null, contactPhone: phone || null,
+        acceptanceChannel: document.querySelector("#merchant-pilot-channel").value,
+        identityCheckMethod: document.querySelector("#merchant-pilot-check-method").value,
+        identityCheckNote: document.querySelector("#merchant-pilot-check-note").value.trim(),
+        evidenceReference: document.querySelector("#merchant-pilot-evidence").value.trim() || null,
+      }), cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    const result = await response.json();
+    if (!response.ok || result?.success !== true) throw new Error(result?.message || "Pilot acceptance could not be recorded.");
+    merchantPilotForm.reset();
+    merchantPilotResult.textContent = "Pilot acceptance recorded. A separate authorised administrator must activate the merchant.";
+    await loadAgreements(); offset = 0; await load();
+  } catch (error) {
+    merchantPilotResult.textContent = error instanceof Error ? error.message : "Pilot acceptance could not be recorded.";
+  } finally { button.disabled = false; }
+});
 
 agreementIssuedForm.addEventListener("submit", (event) => {
   event.preventDefault();
