@@ -56,3 +56,11 @@ Deno.test("recipient reveal renders a saved Card Studio design without replacing
   assertStringIncludes(source, "URL.createObjectURL");
   assertStringIncludes(composer, "if(input.artworkOnly)");
 });
+
+
+Deno.test("gift reveal returns only the validated saved Card Studio design", async () => {
+  const source = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
+  assertStringIncludes(source, "createPublicCardDesignSnapshot(gift.design_snapshot)");
+  assertStringIncludes(source, "card_design: cardDesign");
+  assertStringIncludes(source, "function createPublicCardDesignSnapshot(value: unknown)");
+});
