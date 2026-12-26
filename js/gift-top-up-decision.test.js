@@ -49,3 +49,23 @@ Deno.test("recipient reveal page presents a clear exact-terms review and explici
     throw new Error("Shortfall quote UI must remain restricted to supported merchant product listings.");
   }
 });
+
+
+Deno.test("recipient top-up payment is bound to recipient, approved quote and exact shortfall", async () => {
+  const endpoint = await Deno.readTextFile(new URL("../supabase/functions/create-recipient-redemption-top-up-payment/index.ts", import.meta.url));
+  const migration = await Deno.readTextFile(new URL("../supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql", import.meta.url));
+  for (const fragment of ["requireAuthenticatedUser", "p_recipient_user_id:user.id", "p_quote_id:quoteId", "String(payment.amount_minor)!==String(quote.shortfall_minor)", "payment.user_id!==user.id"]) {
+    if (!endpoint.includes(fragment)) throw new Error("Missing recipient payment identity check: " + fragment);
+  }
+  for (const fragment of ["v_quote.recipient_approved_user_id IS DISTINCT FROM p_recipient_user_id", "v_quote.shortfall_minor", "'redemption_top_up'", "'gift_redemption_top_up'", "checkout_enabled"]) {
+    if (!migration.includes(fragment)) throw new Error("Missing approved quote payment invariant: " + fragment);
+  }
+});
+
+Deno.test("recipient top-up checkout fails closed while provider webhook settlement is not released", async () => {
+  const endpoint = await Deno.readTextFile(new URL("../supabase/functions/create-recipient-redemption-top-up-payment/index.ts", import.meta.url));
+  const migration = await Deno.readTextFile(new URL("../supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql", import.meta.url));
+  if (!endpoint.includes("quote.checkout_enabled!==true")) throw new Error("Checkout endpoint must enforce the database feature switch.");
+  if (!endpoint.includes("No payment has been started")) throw new Error("Disabled checkout must clearly disclose no payment was started.");
+  if (!migration.includes("checkout_enabled,FALSE")) throw new Error("Migration must not enable recipient top-up checkout.");
+});
