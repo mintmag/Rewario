@@ -54,6 +54,6 @@ Deno.test("Send Gift page asks for recipient redemption location and checks merc
   assert(html.includes('id="gift-check-redemption-coverage"'), "Sender must be able to check merchant availability.");
   assert(html.includes('id="recipient_location_acknowledged"'), "Sender must acknowledge when recipient city has no local merchants.");
   assert(script.includes("await checkGiftRedemptionCoverage"), "Gift submission must revalidate recipient coverage.");
-  assert(script.includes("The recipient may also redeem at any other eligible Rewario merchant location in the network."), "Coverage notice must explain network-wide redemption.");
+  assert(script.includes("The recipient may also redeem through any other eligible Rewario merchant or partner location in the network."), "Coverage notice must explain network-wide redemption.");
   assert(script.includes("recipient_location_acknowledged: locationAck?.checked === true"), "The sender acknowledgement must be sent for server-side validation.");
 });
