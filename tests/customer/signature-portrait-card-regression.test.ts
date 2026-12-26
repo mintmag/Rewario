@@ -46,3 +46,13 @@ Deno.test("recipient sees the actual portrait card rise from inside the envelope
   assertStringIncludes(css, "translateY(-68%)");
   assertStringIncludes(css, "calc(var(--envelope-duration,1500ms)*1.3)");
 });
+
+Deno.test("recipient reveal renders a saved Card Studio design without replacing the existing card content", async () => {
+  const source = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+  const composer = await Deno.readTextFile(new URL("../../js/card-studio/svg-composer.js", import.meta.url));
+  assertStringIncludes(source, "gift.card_design");
+  assertStringIncludes(source, "composeGiftCardSvg");
+  assertStringIncludes(source, "artworkOnly: true");
+  assertStringIncludes(source, "URL.createObjectURL");
+  assertStringIncludes(composer, "if(input.artworkOnly)");
+});
