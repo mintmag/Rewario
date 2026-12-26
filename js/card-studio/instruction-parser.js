@@ -35,14 +35,14 @@ export function parseDesignInstruction(instruction,previous=null){
  else if(/\b(more|additional|extra)\s+hearts?\b|\badd\s+(?:some\s+)?hearts?\b/.test(text))design.heartCount=Math.min(8,design.heartCount+1);
  else if(/\b(lots of|many)\s+hearts?\b/.test(text))design.heartCount=5;
  else if(/\b(fewer|less)\s+hearts?\b/.test(text))design.heartCount=Math.max(1,design.heartCount-1);
- const roseQuantity=text.match(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(more\s+)?(?:roses?|flowers?)\b/);
+ const roseQuantity=text.match(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(more\s+)?(?:roses?|flowers?|tulips?|sunflowers?|lilies)\b/);
  if(roseQuantity)design.roseCount=Math.min(8,Math.max(0,roseQuantity[2]?design.roseCount+readQuantity(roseQuantity[1]):readQuantity(roseQuantity[1])));
- else if(/\b(more|additional|extra)\s+(?:roses?|flowers?)\b|\badd\s+(?:some\s+)?(?:roses?|flowers?)\b/.test(text))design.roseCount=Math.min(8,design.roseCount+1);
- else if(/\b(lots of|many)\s+(?:roses?|flowers?)\b/.test(text))design.roseCount=5;
- else if(/\b(fewer|less)\s+(?:roses?|flowers?)\b/.test(text))design.roseCount=Math.max(1,design.roseCount-1);
+ else if(/\b(more|additional|extra)\s+(?:roses?|flowers?|tulips?|sunflowers?|lilies)\b|\badd\s+(?:some\s+)?(?:roses?|flowers?|tulips?|sunflowers?|lilies)\b/.test(text))design.roseCount=Math.min(8,design.roseCount+1);
+ else if(/\b(lots of|many)\s+(?:roses?|flowers?|tulips?|sunflowers?|lilies)\b/.test(text))design.roseCount=5;
+ else if(/\b(fewer|less)\s+(?:roses?|flowers?|tulips?|sunflowers?|lilies)\b/.test(text))design.roseCount=Math.max(1,design.roseCount-1);
 
  for(const [name,pattern] of rules)if(pattern.test(text))design.elements.includes(name)||design.elements.push(name);
- const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
+ const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["tulip",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?tulips?\b/],["sunflower",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?sunflowers?\b/],["lily",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?lilies\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
  for(const [name,pattern] of removals)if(pattern.test(text)){design.elements=design.elements.filter(item=>item!==name);if(name==="heart")design.heartCount=0;if(["rose","tulip","sunflower","lily"].includes(name))design.roseCount=0;}
  if(/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
  else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
