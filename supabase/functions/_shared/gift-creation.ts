@@ -40,7 +40,7 @@ export interface GiftDraftInput {
   companyName?: string;
   companyLogoUrl?: string;
   scheduledDeliveryAt?: string;
-  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; roseScale: number };
+  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; heartCount: number; roseCount: number; roseScale: number };
 }
 
 const ALLOWED_KEYS = [
@@ -234,7 +234,7 @@ export function parseGiftDraftInput(
   if (value.card_design !== undefined && value.card_design !== null) {
     const design = value.card_design as JsonObject;
     assertObject(design);
-    assertAllowedKeys(design, ["theme", "palette", "elements", "heart_placement", "rose_scale"]);
+    assertAllowedKeys(design, ["theme", "palette", "elements", "heart_placement", "heart_count", "rose_count", "rose_scale"]);
     const theme = requiredString(design, "theme", { minLength: 1, maxLength: 24 });
     const palette = requiredString(design, "palette", { minLength: 1, maxLength: 24 });
     const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
@@ -242,18 +242,22 @@ export function parseGiftDraftInput(
     const elementsAllowed = ["rose", "heart", "ribbon", "petals", "stars", "confetti", "leaves"];
     const elements = design.elements;
     const heartPlacement = requiredString(design, "heart_placement", { minLength: 1, maxLength: 24 });
+    const heartCount = design.heart_count;
+    const roseCount = design.rose_count;
     const roseScale = design.rose_scale;
     if (!themes.includes(theme) || !palettes.includes(palette) ||
         !Array.isArray(elements) || elements.length > elementsAllowed.length ||
         elements.some((item) => typeof item !== "string" || !elementsAllowed.includes(item)) ||
         new Set(elements).size !== elements.length ||
         !["balanced", "upper-left", "upper-right", "center"].includes(heartPlacement) ||
+        !Number.isInteger(heartCount) || heartCount < 0 || heartCount > 8 ||
+        !Number.isInteger(roseCount) || roseCount < 0 || roseCount > 8 ||
         typeof roseScale !== "number" || !Number.isFinite(roseScale) || roseScale < 0.65 || roseScale > 1.8) {
       throw new ValidationError("The card design is not supported.", [
         { path: "card_design", message: "Choose a supported theme, colour palette and decorative layout." },
       ]);
     }
-    cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, roseScale };
+    cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, heartCount, roseCount, roseScale };
   }
 
   return {
