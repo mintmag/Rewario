@@ -51,3 +51,34 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
     throw new Error("The public coverage check must use the same trusted location resolver.");
   }
 });
+
+
+Deno.test("restricted physical product gifts lock merchant, product and price while allowing same-merchant branches", async () => {
+  const create = await Deno.readTextFile(new URL("../../supabase/functions/create-gift/index.ts", import.meta.url));
+  const options = await Deno.readTextFile(new URL("../../supabase/functions/list-gift-redemption-options/index.ts", import.meta.url));
+  const order = await Deno.readTextFile(new URL("../../supabase/functions/create-gift-redemption-order/index.ts", import.meta.url));
+  const page = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+
+  for (const field of ["product_id: listing.product_id", "merchant_id: merchant.id", "retail_price_minor: String(listing.retail_price_minor)", "same_merchant_and_product_at_committed_price"]) {
+    if (!create.includes(field)) throw new Error("Restricted product snapshot is missing " + field);
+  }
+  if (!options.includes('query.eq("product_id", String(snapshot.product_id || ""))') ||
+      !options.includes('.eq("retail_price_minor", String(snapshot.retail_price_minor || ""))') ||
+      !options.includes("row.merchant_id === snapshot.merchant_id")) {
+    throw new Error("Recipient must see only the same product, same merchant and committed price across eligible branches.");
+  }
+  if (!options.includes("city_name: city?.name") || !options.includes("store_address: store?.address_line_1")) {
+    throw new Error("Recipient branch choices must include real location details.");
+  }
+  if (!order.includes("selectedListing?.product_id !== snapshot.product_id") ||
+      !order.includes("selectedMerchant?.id !== snapshot.merchant_id") ||
+      !order.includes('BigInt(String(snapshot.retail_price_minor || "0")) !== BigInt(input.amountMinor)') ||
+      order.includes("snapshot.listing_id !== listingId")) {
+    throw new Error("Redemption order must enforce the original merchant and committed price without locking one branch.");
+  }
+  if (!page.includes("locked to the selected merchant and committed price") ||
+      !script.includes("eligible participating branch of this same merchant")) {
+    throw new Error("Sender-facing copy must explain merchant-locked product redemption.");
+  }
+});
