@@ -32,8 +32,12 @@ BEGIN
     SELECT 1 FROM pg_catalog.pg_proc
     WHERE oid='public.record_supplier_pilot_acceptance(uuid,text,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
       AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.record_partner_service_provider_pilot_acceptance(uuid,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
   ) THEN
-    RAISE EXCEPTION 'Progressive merchant and supplier pilot participation controls are missing or insecure.';
+    RAISE EXCEPTION 'Progressive merchant, supplier and service-partner pilot participation controls are missing or insecure.';
   END IF;
 
   IF NOT EXISTS (
@@ -101,6 +105,7 @@ BEGIN
       ('marketplace_merchant_agreement_upload_sessions'),
       ('marketplace_merchant_pilot_acceptances'),
       ('supplier_pilot_acceptances'),
+      ('partner_service_provider_pilot_acceptances'),
       ('recipient_portrait_access_events'),
       ('payment_provider_routing_audit'),
       ('service_media_verification_challenges'),
