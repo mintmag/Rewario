@@ -10,3 +10,32 @@ Deno.test("composer rejects excessive or control-character copy",()=>{let a=fals
 Deno.test("parser understands additional everyday colour descriptions",()=>{assertEquals(parseDesignInstruction("Make a red and ruby themed card with roses.").palette,"crimson");assertEquals(parseDesignInstruction("Use a soft lilac purple background.").palette,"lavender");assertEquals(parseDesignInstruction("Give it a black tie charcoal look.").palette,"onyx");assertEquals(parseDesignInstruction("Use a sage green background.").palette,"sage");});
 
 Deno.test("parser understands quantities and iterative requests for more decoration",()=>{const first=parseDesignInstruction("Create a card with three roses and two hearts.");assertEquals(first.roseCount,3);assertEquals(first.heartCount,2);const next=parseDesignInstruction("Add more hearts and two more roses.",first);assertEquals(next.heartCount,3);assertEquals(next.roseCount,5);const svg=composeGiftCardSvg(next);assert(svg.includes("viewBox=\"0 0 600 840\""));});
+
+
+Deno.test("parser recognises distinct tulip, sunflower and lily artwork", () => {
+  const tulips = parseDesignInstruction("Create a birthday card with three tulips and gold details.");
+  assert(tulips.elements.includes("tulip"));
+  assertEquals(tulips.roseCount, 3);
+  const sunflowers = parseDesignInstruction("Add two sunflowers to the design.");
+  assert(sunflowers.elements.includes("sunflower"));
+  assertEquals(sunflowers.roseCount, 2);
+  const lilies = parseDesignInstruction("I would like white lilies with a champagne ribbon.");
+  assert(lilies.elements.includes("lily"));
+  assert(lilies.elements.includes("ribbon"));
+});
+
+Deno.test("composer renders the selected flower varieties as SVG artwork", () => {
+  for (const flower of ["tulip", "sunflower", "lily"]) {
+    const design = parseDesignInstruction("Create a card with two " + (flower === "lily" ? "lilies" : flower + "s") + ".");
+    const svg = composeGiftCardSvg(design);
+    assertStringIncludes(svg, "<svg");
+    assertStringIncludes(svg, flower === "sunflower" ? "#E6B84F" : "397A58");
+  }
+});
+
+Deno.test("flower refinements can remove a selected variety", () => {
+  const start = parseDesignInstruction("Create a card with three tulips and two hearts.");
+  const refined = parseDesignInstruction("Remove the tulips.", start);
+  assert(!refined.elements.includes("tulip"));
+  assertEquals(refined.roseCount, 0);
+});
