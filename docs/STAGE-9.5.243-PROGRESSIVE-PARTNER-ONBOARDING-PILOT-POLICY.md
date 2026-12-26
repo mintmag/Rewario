@@ -30,6 +30,14 @@ This is a progressive trust model, not a reduction in customer protection. Rewar
 - Full legal, compliance, security, financial, operational and technical due diligence before activation.
 - This level applies where the partner handles regulated services, significant customer funds, sensitive personal data, high-value fulfilment, payment processing, travel issuance or other elevated-risk activity.
 
+## How Rewario should welcome early participants
+
+- Do not impose a joining, onboarding or listing fee during the pilot by default. If a direct third-party cost is unavoidable, disclose it and obtain approval before committing the participant.
+- Keep introductory commissions and supplier margins flexible and negotiable. Record the agreed commercial terms per relationship; do not promise a universal rate or guaranteed sales volume.
+- Offer manual onboarding help, catalogue setup assistance, sample/quotation opportunities and a named Rewario contact where practical.
+- Do not require an API integration, a dedicated business email, CAC registration or a lengthy signed PDF as a universal condition for a low-risk pilot. A reachable phone/WhatsApp contact and proportionate checks may be sufficient.
+- Never use a commercial incentive to bypass customer pricing disclosure, order confirmation, refund rights, ledger integrity or fulfilment checks.
+
 ## Non-negotiable protections at every level
 
 1. **One Rewario customer policy:** the same customer-facing gift, redemption, cancellation, refund, complaint and disclosure rules apply across participating merchants. A merchant cannot invent a different redemption rule for Rewario customers.
