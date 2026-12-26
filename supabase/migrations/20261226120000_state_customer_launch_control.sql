@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS private.state_customer_launch_events (
 REVOKE ALL ON TABLE private.state_customer_launch_events
 FROM PUBLIC, anon, authenticated, service_role;
 
+ALTER TABLE private.state_customer_launch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.state_customer_launch_events ENABLE ROW LEVEL SECURITY;
+
 CREATE OR REPLACE FUNCTION private.prevent_state_launch_event_mutation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
