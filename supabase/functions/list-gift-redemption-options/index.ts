@@ -71,7 +71,8 @@ const handler = createEdgeHandler(async (request, context) => {
       // The sender locks the product, merchant and committed price—not one branch.
       // The recipient may choose another eligible branch of that same merchant.
       query = query.eq("product_id", String(snapshot.product_id || ""))
-        .eq("retail_price_minor", String(snapshot.retail_price_minor || ""));
+        .eq("retail_price_minor", String(snapshot.retail_price_minor || ""))
+        .eq("store.merchant.id", String(snapshot.merchant_id || ""));
     }
     const result = await query;
     if (result.error) throw new Error("Eligible merchant redemption items could not be loaded.");
