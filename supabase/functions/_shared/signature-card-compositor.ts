@@ -91,7 +91,7 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (design.elements.includes("leaves")) nodes.push(`<g fill="none" stroke="${p.accent}" stroke-width="3" opacity=".75"><path d="M55 620q20-45 55-55m-37 29q-2-20-18-25m28 12q18-18 33-14M545 230q-20 45-55 55m37-29q2 20 18 25m-28-12q-18 18-33 14"/></g>`);
   return nodes.join("");
 }
-\nfunction safeText(value: unknown, label: string, max: number): string {
+function safeText(value: unknown, label: string, max: number): string {
   if (value === null || value === undefined || value === "") return "";
   if (typeof value !== "string") throw new Error("Invalid card " + label + ".");
   const text = value.normalize("NFC").replace(/\r\n?/g, "\n").trim();
