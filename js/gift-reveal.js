@@ -53,6 +53,12 @@ async function invokeFunction(name, body) {
       try {
         const payload = await error.context.clone().json();
         if (typeof payload?.message === "string") message = payload.message;
+        const details = payload?.error?.details;
+        if (details && typeof details === "object") {
+          const enriched = new Error(message) as Error & { details?: Record<string, unknown> };
+          enriched.details = details as Record<string, unknown>;
+          throw enriched;
+        }
       } catch { /* Keep the SDK error message. */ }
     }
     throw new Error(message);
@@ -635,6 +641,22 @@ orderForm?.addEventListener("submit", async (event) => {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "The redemption request could not be reserved.";
+    const shortfall = error instanceof Error
+      ? (error as Error & { details?: Record<string, unknown> }).details
+      : undefined;
+    if (shortfall?.checkout_enabled === false &&
+        typeof shortfall.item_price_minor === "string" &&
+        typeof shortfall.gift_contribution_minor === "string" &&
+        typeof shortfall.shortfall_minor === "string") {
+      announceOrder(
+        "Item price: " + formatMinor(shortfall.item_price_minor, currentCurrencyCode, currentCurrencyExponent) +
+        ". Gift contribution: " + formatMinor(shortfall.gift_contribution_minor, currentCurrencyCode, currentCurrencyExponent) +
+        ". Additional payment required: " + formatMinor(shortfall.shortfall_minor, currentCurrencyCode, currentCurrencyExponent) +
+        ". No payment has been taken. Recipient approval and secure checkout are not enabled yet, so this item has not been reserved.",
+        "error",
+      );
+      return;
+    }
     if (/redemption authorization has expired/i.test(message)) {
       redemptionAccessToken = null;
       redemptionForm.hidden = false;
