@@ -48,6 +48,11 @@ Deno.test("Surprises checkout revalidates approved routes and calculates estimat
       !resolver.includes("const resolvedCity = city.data ??")) {
     throw new Error("A delivery town absent from the directory must still use state-wide coverage and address-level delivery details.");
   }
+  if (!resolver.includes("const statewideZones = zones.filter") ||
+      !resolver.includes("const statewideSchedule = schedules.find((row: any) => row.city_code === \"*\")") ||
+      !resolver.includes("Statewide delivery operations are not yet configured")) {
+    throw new Error("A city-only delivery zone or calendar must never activate physical service for only part of a state.");
+  }
   if (!resolver.includes("activeRoutes.length > 1") ||
       !resolver.includes("must select a single active fulfilment route")) {
     throw new Error("Inter-state quotes must fail closed when more than one dispatch origin is active for the destination.");
