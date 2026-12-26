@@ -279,5 +279,5 @@ Deno.test("gift draft requires a recipient redemption state and city", () => {
 Deno.test("gift draft records explicit acknowledgement when local merchant coverage is absent", () => {
   const gift = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:true});
   assert(gift.recipientLocationAcknowledged === true, "Sender acknowledgement must be retained.");
-  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:"yes"}), "Acknowledgement must be boolean.");
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:"yes"}), "confirmed explicitly");
 });
