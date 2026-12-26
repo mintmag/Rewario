@@ -364,7 +364,6 @@ async function runRecipientCoverageCheck() {
 coverageButton?.addEventListener("click", runRecipientCoverageCheck);
 [recipientState, recipientCity, recipientCountry].filter(Boolean).forEach(node => node.addEventListener("input", () => {
   if (coverageStatus) coverageStatus.textContent = "Recipient location changed. Check redemption availability again.";
-  if (restrictedPanel && !restrictedPanel.hidden) void loadGiftRedemptionCatalogue();
 }));
 [recipientState, recipientCity, recipientCountry].filter(Boolean).forEach(node => node.addEventListener("change", () => {
   if (restrictedPanel && !restrictedPanel.hidden) void loadGiftRedemptionCatalogue();
