@@ -107,12 +107,12 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
     assertAllowedKeys(design, ["theme","palette","elements","heart_placement","heart_count","rose_count","rose_scale"]);
     const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
     const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
-    const allowedElements = ["rose","heart","ribbon","petals","stars","confetti","leaves"];
+    const allowedElements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"];
     const heartPlacement = requiredString(design,"heart_placement",{maxLength:24});
     const heartCount = design.heart_count, roseCount = design.rose_count, roseScale = design.rose_scale;
     if (typeof design.theme !== "string" || !themes.includes(design.theme) ||
         typeof design.palette !== "string" || !palettes.includes(design.palette) ||
-        !Array.isArray(design.elements) || design.elements.length > 7 ||
+        !Array.isArray(design.elements) || design.elements.length > 10 ||
         design.elements.some((item) => typeof item !== "string" || !allowedElements.includes(item)) ||
         new Set(design.elements).size !== design.elements.length ||
         !["balanced","upper-left","upper-right","center"].includes(heartPlacement) ||
