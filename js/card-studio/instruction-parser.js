@@ -11,7 +11,7 @@ export const CARD_PALETTES = Object.freeze({
   onyx:{background:"#202124",ink:"#FFF4E2",accent:"#D6B66F",rose:"#C95B70",soft:"#34363A"},
   sage:{background:"#E4EDE3",ink:"#2F4A3B",accent:"#B58A4B",rose:"#A84B5B",soft:"#F8FBF4"}
 });
-const ELEMENTS=new Set(["rose","heart","ribbon","petals","stars","confetti","leaves"]);
+const ELEMENTS=new Set(["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"]);
 function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:["rose","ribbon"],heartPlacement:value?.heartPlacement||"balanced",heartCount:Number.isFinite(value?.heartCount)?Math.min(8,Math.max(0,value.heartCount)):2,roseCount:Number.isFinite(value?.roseCount)?Math.min(8,Math.max(0,value.roseCount)):2,roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
 /** @param {string} instruction @param {(Omit<ReturnType<typeof clone>, "elements"> & { elements: readonly string[] }) | null} [previous=null] */
 export function parseDesignInstruction(instruction,previous=null){
@@ -27,7 +27,7 @@ export function parseDesignInstruction(instruction,previous=null){
  const palettes=[["champagne",/\b(champagne|gold|golden)\b/],["burgundy",/\b(burgundy|wine red|maroon)\b/],["crimson",/\b(crimson|scarlet|ruby|red background|red theme)\b/],["emerald",/\b(emerald|forest green)\b/],["sage",/\b(sage|olive|moss green)\b/],["blush",/\b(blush|pink|rose pink)\b/],["lavender",/\b(lavender|purple|lilac|violet)\b/],["ocean",/\b(ocean|blue|teal|turquoise)\b/],["onyx",/\b(onyx|black|charcoal|black tie)\b/],["ivory",/\b(ivory|cream|white)\b/],["midnight",/\b(midnight|navy|dark blue)\b/]];
  for(const [name,pattern] of palettes)if(pattern.test(text)){design.palette=name;break;}
  design.background=CARD_PALETTES[design.palette].background;
- const rules=[["rose",/\b(rose|roses|flower|flowers|floral)\b/],["heart",/\b(heart|hearts)\b/],["ribbon",/\b(ribbon|bow)\b/],["petals",/\b(petal|petals)\b/],["stars",/\b(star|stars|sparkle|sparkles)\b/],["confetti",/\b(confetti)\b/],["leaves",/\b(leaf|leaves|foliage)\b/]];
+ const rules=[["rose",/\b(rose|roses|flower|flowers|floral)\b/],["tulip",/\b(tulip|tulips)\b/],["sunflower",/\b(sunflower|sunflowers)\b/],["lily",/\b(lily|lilies)\b/],["heart",/\b(heart|hearts)\b/],["ribbon",/\b(ribbon|bow)\b/],["petals",/\b(petal|petals)\b/],["stars",/\b(star|stars|sparkle|sparkles)\b/],["confetti",/\b(confetti)\b/],["leaves",/\b(leaf|leaves|foliage)\b/]];
  const quantityWords={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
  const readQuantity=(match)=>/^\d+$/.test(match)?Number(match):quantityWords[match]||1;
  const heartQuantity=text.match(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(more\s+)?hearts?\b/);
@@ -43,7 +43,7 @@ export function parseDesignInstruction(instruction,previous=null){
 
  for(const [name,pattern] of rules)if(pattern.test(text))design.elements.includes(name)||design.elements.push(name);
  const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
- for(const [name,pattern] of removals)if(pattern.test(text)){design.elements=design.elements.filter(item=>item!==name);if(name==="heart")design.heartCount=0;if(name==="rose")design.roseCount=0;}
+ for(const [name,pattern] of removals)if(pattern.test(text)){design.elements=design.elements.filter(item=>item!==name);if(name==="heart")design.heartCount=0;if(["rose","tulip","sunflower","lily"].includes(name))design.roseCount=0;}
  if(/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
  else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
  else if(/\b(center|middle)\b/.test(text))design.heartPlacement="center";
