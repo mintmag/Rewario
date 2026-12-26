@@ -152,7 +152,8 @@ export async function resolveGiftRecipientRedemptionRegion(
   const localPartnerOfferIds = new Set(eligiblePartnerRows.filter((row: any) => {
     const stateCode = typeof row.state_code === "string" ? row.state_code.trim().toUpperCase() : "";
     const cityCode = typeof row.city_code === "string" ? row.city_code.trim().toLowerCase() : "";
-    const stateMatches = !stateCode || stateCode === stateResult.data.code.toUpperCase();
+    const stateMatches = stateCode === stateResult.data.code.toUpperCase() ||
+      (!stateCode && !cityCode); // A country-wide offer must have neither state nor city restriction.
     const cityMatches = !cityCode || cityCode === cityResult.data.slug.toLowerCase() || cityCode === cityResult.data.name.toLowerCase();
     return stateMatches && cityMatches;
   }).map((row: any) => row.offer_id));
