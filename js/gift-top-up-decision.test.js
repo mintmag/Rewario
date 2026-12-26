@@ -67,5 +67,5 @@ Deno.test("recipient top-up checkout fails closed while provider webhook settlem
   const migration = await Deno.readTextFile(new URL("../supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql", import.meta.url));
   if (!endpoint.includes("quote.checkout_enabled!==true")) throw new Error("Checkout endpoint must enforce the database feature switch.");
   if (!endpoint.includes("No payment has been started")) throw new Error("Disabled checkout must clearly disclose no payment was started.");
-  if (!migration.includes("checkout_enabled,FALSE")) throw new Error("Migration must not enable recipient top-up checkout.");
+  if (!migration.includes("IF COALESCE(v_enabled,FALSE) IS NOT TRUE")) throw new Error("Payment reservation RPC must enforce the disabled database switch.");
 });
