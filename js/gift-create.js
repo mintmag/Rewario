@@ -350,24 +350,24 @@ async function runRecipientCoverageCheck() {
     return;
   }
   coverageButton.disabled = true;
-  coverageStatus.textContent = "Checking active Rewario merchant locations…";
+  coverageStatus.textContent = "Checking active Rewario merchant locations and partner services…";
   try {
     const result = await checkGiftRedemptionCoverage(location);
     if (result.available) {
       if (locationAckWrap) locationAckWrap.hidden = true;
       if (locationAck) locationAck.checked = false;
-      coverageStatus.textContent = "Coverage confirmed: " + result.eligible_merchant_locations +
-        " eligible merchant location(s) are available in " + result.city_name + ", " + result.state_name +
-        ". The recipient may also redeem at any other eligible Rewario merchant location in the network.";
+      coverageStatus.textContent = "Coverage confirmed in " + result.city_name + ", " + result.state_name + ": " +
+        result.eligible_merchant_locations + " eligible merchant location(s) and " +
+        (result.eligible_partner_services || 0) + " partner service(s) are available. The recipient may also redeem through any other eligible Rewario merchant or partner location in the network.";
     } else {
       if (locationAckWrap) locationAckWrap.hidden = false;
       if (locationAck) locationAck.checked = false;
-      coverageStatus.textContent = "No eligible Rewario merchant is currently available in " + result.city_name + ", " + result.state_name +
-        ". The recipient can still redeem at another eligible merchant location elsewhere in the Rewario network. Acknowledgement is required to continue.";
+      coverageStatus.textContent = "No eligible Rewario merchant or partner service is currently available in " + result.city_name + ", " + result.state_name +
+        ". The recipient can still redeem through another eligible merchant or partner service in the Rewario network. Acknowledgement is required to continue.";
     }
   } catch (error) {
     coverageStatus.textContent = error instanceof Error ? error.message :
-      "No eligible Rewario redemption merchants are currently available in that location.";
+      "No eligible Rewario merchant or partner redemption service is currently available in that location.";
   } finally {
     coverageButton.disabled = false;
   }
@@ -471,7 +471,7 @@ if (form) {
       const coverage = await checkGiftRedemptionCoverage({countryCode:payload.recipient_country_code,state:payload.recipient_state,city:payload.recipient_city});
       if (!coverage.available && !payload.recipient_location_acknowledged) {
         if (locationAckWrap) locationAckWrap.hidden = false;
-        throw new Error("There is no eligible merchant in the recipient’s city. Confirm that the recipient can redeem at another Rewario network location to continue.");
+        throw new Error("There is no eligible merchant or partner service in the recipient’s city. Confirm that the recipient can redeem through another Rewario network location or service to continue.");
       }
       if (recipientPortrait.hasPhoto() && !recipientPortrait.hasPermission()) {
         throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
