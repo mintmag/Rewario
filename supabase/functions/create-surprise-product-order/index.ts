@@ -349,6 +349,9 @@ const handler = createEdgeHandler(async (request, context) => {
         print_method: option.print_method,
         finish: option.finish_type,
         premium: option.premium_option === true,
+        production_ready: specification.production_ready === true,
+        selection_status: specification.production_ready === true ? "production_ready" : "preference_only",
+        quote_required: true,
         size: {
           specification_code: specification.specification_code,
           specification_name: specification.specification_name,
