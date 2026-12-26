@@ -52,8 +52,15 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
       !catalogue.includes("network_available: region.networkAvailable")) {
     throw new Error("Local coverage gaps must be disclosed and acknowledged without restricting the network catalogue.");
   }
-  if (!endpoint.includes("resolveGiftRecipientRedemptionRegion") || !endpoint.includes("network_available")) {
-    throw new Error("The public coverage check must use the same trusted location resolver.");
+  if (!endpoint.includes("resolveGiftRecipientRedemptionRegion") ||
+      !endpoint.includes("available: region.networkAvailable") ||
+      !endpoint.includes("local_available: region.localAvailable") ||
+      !endpoint.includes("network_available")) {
+    throw new Error("The public coverage check must use network availability while reporting nearby coverage separately.");
+  }
+  if (!coverage.includes('cityCode === "*"') ||
+      !coverage.includes("!resolvedCity.slug")) {
+    throw new Error("Statewide partner availability must not depend on a city directory match.");
   }
 });
 
