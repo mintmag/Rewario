@@ -9,7 +9,7 @@ on:
       - ".github/workflows/gift-creation-tests.yml"
       - "supabase/functions/_shared/gift-redemption-coverage.ts"
       - "supabase/functions/check-gift-redemption-coverage/**"
-      - "supabase/functions/list-gift-redemption-catalogue/**"
+      - "supabase/functions/list-gift-redemption-catalogue/**"\n      - "supabase/functions/list-gift-redemption-options/**"\n      - "supabase/functions/create-gift-redemption-order/**"
       - "supabase/functions/admin-surprise-delivery-policy/**"
       - "supabase/functions/_shared/surprise-creation.ts"
       - "supabase/functions/_shared/surprise-creation.test.ts"
@@ -78,7 +78,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check gift creation modules
-        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/_shared/gift-creation.test.ts supabase/functions/_shared/gift-redemption-coverage.ts supabase/functions/create-gift/index.ts supabase/functions/check-gift-redemption-coverage/index.ts supabase/functions/list-gift-redemption-catalogue/index.ts supabase/functions/admin-surprise-delivery-policy/index.ts supabase/functions/_shared/surprise-creation.ts supabase/functions/_shared/surprise-creation.test.ts supabase/functions/create-surprise-order/index.ts
+        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/_shared/gift-creation.test.ts supabase/functions/_shared/gift-redemption-coverage.ts supabase/functions/create-gift/index.ts supabase/functions/check-gift-redemption-coverage/index.ts supabase/functions/list-gift-redemption-catalogue/index.ts supabase/functions/admin-surprise-delivery-policy/index.ts supabase/functions/_shared/surprise-creation.ts supabase/functions/_shared/surprise-creation.test.ts supabase/functions/create-surprise-order/index.ts supabase/functions/list-gift-redemption-options/index.ts supabase/functions/create-gift-redemption-order/index.ts
 
       - name: Run gift draft and Surprises contract tests
         run: deno test supabase/functions/_shared/gift-creation.test.ts supabase/functions/_shared/surprise-creation.test.ts
