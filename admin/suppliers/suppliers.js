@@ -461,6 +461,7 @@ supplierPilotForm.addEventListener("submit",async e=>{
  try{
   const result=await supplierAgreementRequest("record-pilot-acceptance",{
    supplierId:activeAgreementSupplierId,
+   termsConfirmed:document.querySelector("#supplier-pilot-terms-confirmed").checked,
    contactName:document.querySelector("#supplier-pilot-contact-name").value.trim(),
    contactTitle:document.querySelector("#supplier-pilot-contact-title").value.trim()||null,
    contactEmail:email||null,contactPhone:phone||null,
