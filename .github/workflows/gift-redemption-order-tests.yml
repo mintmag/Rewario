@@ -6,6 +6,9 @@ on:
       - "supabase/migrations/046_gift_redemption_catalogue_and_orders.sql"
       - "supabase/functions/create-gift-redemption-order/index.ts"
       - "supabase/functions/create-recipient-redemption-top-up-quote/index.ts"
+      - "supabase/functions/decide-recipient-redemption-top-up/index.ts"
+      - "supabase/migrations/20261226210000_recipient_redemption_top_up_recipient_decisions.sql"
+      - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
       - "js/gift-reveal.js"
       - "js/gift-reveal-security.test.js"
       - "supabase/migrations/20261226190000_recipient_redemption_top_up_quote_creation.sql"
@@ -62,6 +65,8 @@ jobs:
         run: deno test --allow-read js/gift-reveal-security.test.js
       - name: Type-check authenticated recipient shortfall quote endpoint
         run: deno check supabase/functions/create-recipient-redemption-top-up-quote/index.ts
+      - name: Type-check recipient approval and decline endpoint
+        run: deno check supabase/functions/decide-recipient-redemption-top-up/index.ts
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
