@@ -28,3 +28,12 @@ Deno.test("trusted renderer embeds only the selected brand artwork and emits a n
   assertStringIncludes(source, 'Content-Type": "image/svg+xml; charset=utf-8"');
   assertStringIncludes(source, "default-src 'none'; img-src data:");
 });
+
+Deno.test("trusted renderer accepts only a validated structured Card Studio design", async () => {
+  const source = await Deno.readTextFile(new URL("../../supabase/functions/render-signature-card/index.ts", import.meta.url));
+  const compositor = await Deno.readTextFile(new URL("../../supabase/functions/_shared/signature-card-compositor.ts", import.meta.url));
+  assertStringIncludes(source, '"card_design"');
+  assertStringIncludes(source, "cardDesign,");
+  assertStringIncludes(compositor, "composeDesignOrnaments");
+  assertStringIncludes(compositor, "DESIGN_PALETTES");
+});
