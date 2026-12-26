@@ -11,10 +11,26 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 122 THEN
+  IF v_migration_count <> 123 THEN
     RAISE EXCEPTION
-      'Expected all 122 ordered migrations to be recorded; found %.',
+      'Expected all 123 ordered migrations to be recorded; found %.',
       v_migration_count;
+  END IF;
+
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.role_permissions
+    WHERE role_key = 'regional_admin' AND permission_key = 'manage_delivery'
+  ) THEN
+    RAISE EXCEPTION 'Regional administrators must have the scoped delivery-management permission.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'surprise_delivery_state_schedules'
+      AND column_name = 'city_code'
+  ) THEN
+    RAISE EXCEPTION 'City-wide delivery calendar scope is missing.';
   END IF;
 
   SELECT string_agg(required.table_name, ', ' ORDER BY required.table_name)
