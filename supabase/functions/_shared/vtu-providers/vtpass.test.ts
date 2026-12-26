@@ -1,5 +1,5 @@
 import {
-  createVtpassAdapter, createVtpassRequestId, VTPASS_SANDBOX_BASE_URL,
+  createVtpassAdapter, createVtpassRequestId, VTPASS_LIVE_BASE_URL, VTPASS_SANDBOX_BASE_URL,
 } from "./vtpass.ts";
 
 function assert(value: unknown, message: string): asserts value {
@@ -188,5 +188,28 @@ Deno.test("VTpass requery uses the original request ID and returns current state
   const result = await adapter.requery("202612221200requery1");
   assert(body, "VTpass requery body should be captured.");
   equal(body.request_id, "202612221200requery1");
+  equal(result.status, "success");
+});
+
+Deno.test("VTpass live purchase uses the official live host when live credentials are configured", async () => {
+  let capturedUrl = "";
+  const adapter = createVtpassAdapter({
+    environment: "live",
+    apiKey: "live-api-key",
+    secretKey: "SK_live-secret",
+    publicKey: "PK_live-public",
+    fetcher: async (url) => {
+      capturedUrl = String(url);
+      return response({
+        code: "000", response_description: "TRANSACTION SUCCESSFUL",
+        content: { transactions: { status: "delivered", transactionId: "live-provider-1" } },
+      });
+    },
+  });
+  const result = await adapter.buyAirtime({
+    network: "mtn", phone: "08012345678", amount: 100,
+    requestId: "202612221200live123",
+  });
+  equal(capturedUrl, VTPASS_LIVE_BASE_URL + "/pay");
   equal(result.status, "success");
 });
