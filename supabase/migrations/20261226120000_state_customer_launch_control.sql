@@ -192,7 +192,7 @@ BEGIN
       'surprises_fulfilment_ready', COALESCE(l.surprises_fulfilment_ready, FALSE),
       'surprises_readiness_note', l.surprises_readiness_note,
       'surprises_verified_at', l.surprises_verified_at,
-      'version', COALESCE(l.version, 0),
+      'version', COALESCE(l.version, 1),
       'updated_at', l.updated_at,
       'updated_by', l.updated_by,
       'internal_reason', l.internal_reason
