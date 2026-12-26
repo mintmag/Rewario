@@ -44,7 +44,8 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
       !create.includes("eligible_partner_services: redemptionRegion.localPartnerServiceCount") ||
       !create.includes("network_partner_services: redemptionRegion.networkPartnerServiceCount") ||
       !create.includes("networkEligibleListingIds") ||
-      !create.includes("recipientLocationAcknowledged")) {
+      !create.includes("Local branch coverage is advisory only") ||
+      create.includes("if (!redemptionRegion.localAvailable && !input.recipientLocationAcknowledged)")) {
     throw new Error("Gift creation must revalidate and snapshot the recipient's canonical redemption region.");
   }
   if (!page.includes("recipient_location_acknowledged") || !script.includes("locationAckWrap") ||
