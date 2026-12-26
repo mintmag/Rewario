@@ -63,6 +63,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const restrictedProductMismatch = gift.gift_choice_mode === "restricted" && (
       snapshot.type !== "merchant_product" ||
       selectedListing?.product_id !== snapshot.product_id ||
+      (selectedListing?.variant_id ?? null) !== (snapshot.variant_id ?? null) ||
       selectedMerchant?.id !== snapshot.merchant_id ||
       BigInt(String(snapshot.retail_price_minor || "0")) !== BigInt(input.amountMinor)
     );
