@@ -1,0 +1,79 @@
+import { requireAuthenticatedUser } from "../_shared/auth.ts";
+import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { PermissionError, hasRole } from "../_shared/permissions.ts";
+import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
+import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
+import { successResponse } from "../_shared/response.ts";
+
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new ValidationError("A delivery calendar configuration is required.");
+  return value as Record<string, unknown>;
+}
+function text(value: unknown, label: string, max = 100): string {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > max) throw new ValidationError(label + " is required.");
+  return value.trim();
+}
+
+const handler = createEdgeHandler(async (request, context) => {
+  const userClient = createSupabaseUserClient(request);
+  const user = await requireAuthenticatedUser(request, userClient);
+  const service = createSupabaseServiceRoleClient();
+  if (!await hasRole(user.id, "super_admin", service, { scopeType: "global", scopeId: "*" })) {
+    throw new PermissionError("Only the Global Super Admin can configure worldwide Surprises delivery calendars.");
+  }
+  const url = new URL(request.url);
+  const countryCode = (url.searchParams.get("country_code") || "NG").trim().toUpperCase();
+  const stateCode = (url.searchParams.get("state_code") || "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(countryCode) || !/^[A-Z0-9_-]{2,12}$/.test(stateCode)) throw new ValidationError("Choose a valid country and state code.");
+
+  if (request.method === "GET") {
+    const [schedule, exceptions] = await Promise.all([
+      service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).maybeSingle(),
+      service.from("surprise_delivery_calendar_exceptions").select("*").eq("country_code", countryCode).eq("state_code", stateCode).gte("exception_date", new Date().toISOString().slice(0,10)).order("exception_date").limit(100),
+    ]);
+    if (schedule.error || exceptions.error) throw new Error("The delivery calendar could not be loaded.");
+    return successResponse({ country_code: countryCode, state_code: stateCode, schedule: schedule.data, exceptions: exceptions.data ?? [] }, "Surprises delivery calendar loaded.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
+
+  const body = object(await parseJsonRequest(request, 16 * 1024));
+  const reason = text(body.reason, "A reason for changing the delivery calendar", 500);
+  const timezone = text(body.timezone_name, "A valid IANA time zone", 100);
+  try { new Intl.DateTimeFormat("en", { timeZone: timezone }).format(new Date()); }
+  catch { throw new ValidationError("Enter a valid IANA time zone."); }
+  const workingDays = body.working_days;
+  if (!Array.isArray(workingDays) || !workingDays.length || workingDays.length > 7 ||
+      workingDays.some((day) => !Number.isInteger(day) || Number(day) < 1 || Number(day) > 7) ||
+      new Set(workingDays).size !== workingDays.length) {
+    throw new ValidationError("Choose one or more unique working weekdays (1=Monday through 7=Sunday).");
+  }
+  const cutoff = text(body.order_cutoff_local, "A local order cut-off time", 5);
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(cutoff)) throw new ValidationError("Enter the cut-off in 24-hour HH:MM format.");
+  const prepMin = body.preparation_minimum_business_days;
+  const prepMax = body.preparation_maximum_business_days;
+  if (!Number.isSafeInteger(prepMin) || !Number.isSafeInteger(prepMax) || Number(prepMin) < 0 || Number(prepMax) < Number(prepMin) || Number(prepMax) > 60) {
+    throw new ValidationError("Enter valid minimum and maximum preparation business days.");
+  }
+  const country = await service.from("countries").select("id").eq("iso2", countryCode).eq("is_active", true).maybeSingle();
+  if (country.error || !country.data) throw new ValidationError("The country is not active in Rewario.");
+  const state = await service.from("states").select("code").eq("country_id", country.data.id).eq("code", stateCode).eq("is_active", true).maybeSingle();
+  if (state.error || !state.data) throw new ValidationError("The state is not active in the Rewario location directory.");
+
+  const previous = await service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).maybeSingle();
+  if (previous.error) throw new Error("The existing delivery calendar could not be read.");
+  const saved = await service.from("surprise_delivery_state_schedules").upsert({
+    country_code: countryCode, state_code: stateCode, timezone_name: timezone,
+    working_days: workingDays, order_cutoff_local: cutoff,
+    preparation_minimum_business_days: Number(prepMin), preparation_maximum_business_days: Number(prepMax),
+    schedule_status: "active", updated_by: user.id, change_reason: reason, updated_at: new Date().toISOString(),
+  }, { onConflict: "country_code,state_code" }).select("*").single();
+  if (saved.error || !saved.data) throw new Error("The delivery calendar could not be saved.");
+
+  const audit = await service.from("surprise_delivery_policy_audit").insert({
+    country_code: countryCode, actor_user_id: user.id, action: "calendar_updated",
+    previous_values: previous.data ?? {}, new_values: saved.data, reason,
+  });
+  if (audit.error) throw new Error("The calendar was saved but its audit record could not be written. Contact platform operations.");
+  return successResponse({ schedule: saved.data }, "State delivery calendar updated by the Global Super Admin.", { requestId: context.requestId, cacheControl: "no-store" });
+}, { functionName: "admin-surprise-delivery-calendar", allowedMethods: ["GET", "POST"] });
+
+Deno.serve(handler);
