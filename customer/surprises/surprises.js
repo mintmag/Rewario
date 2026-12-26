@@ -155,9 +155,9 @@ function renderPrintOptions(data) {
   if (!options.length) {
     const empty = document.createElement("p");
     empty.className = "surprise-muted";
-    empty.textContent = "No production-ready paper or finish options are currently available. Please check back when stock is confirmed.";
+    empty.textContent = "The print preference catalogue is being prepared. A physical card design can be saved only after a size, paper and finish preference has been configured.";
     printOptionsRoot.append(empty);
-    if (printSelectionStatus) printSelectionStatus.textContent = "Order submission is unavailable until a print option is ready.";
+    if (printSelectionStatus) printSelectionStatus.textContent = "No print preferences are available yet.";
     if (submit) submit.disabled = true;
     return;
   }
@@ -171,7 +171,9 @@ function renderPrintOptions(data) {
     radio.required = true;
     radio.addEventListener("change", () => {
       printOptionsRoot.querySelectorAll(".surprise-print-option").forEach(item => item.classList.toggle("is-selected", item === label));
-      if (printSelectionStatus) printSelectionStatus.textContent = "Selected: " + option.name + " · " + (option.size?.label || "Card size") + ". Final price will be confirmed in your quote.";
+      if (printSelectionStatus) printSelectionStatus.textContent = option.size?.production_ready
+        ? "Selected: " + option.name + " · " + (option.size?.label || "Card size") + ". Final price will be confirmed in your quote."
+        : "Preference saved: " + option.name + " · " + (option.size?.label || "Card size") + ". Printer proof, production approval and a confirmed quote are still required before payment or dispatch.";
       if (submit) submit.disabled = false;
     });
     const details = document.createElement("span");
@@ -185,13 +187,15 @@ function renderPrintOptions(data) {
     const dimensions = document.createElement("small");
     dimensions.textContent = option.size?.width_mm + " × " + option.size?.height_mm + " mm · " + (option.size?.print_sides || "Print specification");
     const tag = document.createElement("em");
-    tag.textContent = option.premium ? "Premium finish" : "Signature finish";
+    tag.textContent = option.size?.production_ready
+      ? (option.premium ? "Premium finish" : "Signature finish")
+      : "Preference only · proof and quote required";
     details.append(heading, meta, description, dimensions, tag);
     label.append(radio, details);
     printOptionsRoot.append(label);
   }
   if (submit) submit.disabled = true;
-  if (printSelectionStatus) printSelectionStatus.textContent = "Choose one available paper and finish option to continue.";
+  if (printSelectionStatus) printSelectionStatus.textContent = "Choose your preferred card size, paper texture and finish. Provisional options can be saved as an unpaid draft; production requires a verified printer proof and quote.";
 }
 
 function renderDesigns(data) {
