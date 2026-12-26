@@ -16,14 +16,6 @@ BEGIN
        SET launch_state = 'disabled'
      WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
 
-    UPDATE private.state_customer_launch
-       SET launch_state = 'disabled',
-           digital_redemption_ready = FALSE,
-           digital_verified_at = NULL,
-           surprises_fulfilment_ready = FALSE,
-           surprises_verified_at = NULL
-     WHERE state_id = v_state;
-
     INSERT INTO auth.users (
         id, aud, role, email, encrypted_password,
         email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
@@ -223,6 +215,14 @@ BEGIN
     UPDATE private.service_launch_config
        SET launch_state = 'disabled'
      WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
+
+    UPDATE private.state_customer_launch
+       SET launch_state = 'disabled',
+           digital_redemption_ready = FALSE,
+           digital_verified_at = NULL,
+           surprises_fulfilment_ready = FALSE,
+           surprises_verified_at = NULL
+     WHERE state_id = v_state;
 
     -- Fixture rows remain isolated in the disposable CI database.
 END;
