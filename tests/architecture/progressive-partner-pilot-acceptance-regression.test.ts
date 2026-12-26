@@ -45,7 +45,7 @@ Deno.test("merchant and supplier admin endpoints expose separately authorised pi
 });
 
 Deno.test("service partners retain the simpler existing commercial agreement model", () => {
-  assert(partnerBase.includes("CREATE TABLE public.partner_service_agreements"));
+  assert(partnerBase.includes("create table public.partner_service_agreements"));
   assert(partnerBase.includes("agreement_document_path text"));
   assert(partnerBase.includes("'active'"));
   assert(policy.includes("use the existing partner-provider and partner-agreement framework"));
