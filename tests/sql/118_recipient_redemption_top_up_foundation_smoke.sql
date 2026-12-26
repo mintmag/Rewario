@@ -48,5 +48,46 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Checkout state must require a linked payment transaction.';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.payment_transactions'::regclass
+      AND conname='payment_transaction_purpose_valid'
+      AND pg_get_constraintdef(oid) LIKE '%redemption_top_up%'
+  ) THEN
+    RAISE EXCEPTION 'Central payment ledger does not recognise the dedicated redemption_top_up purpose.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.payment_transactions'::regclass
+      AND conname='payment_related_entity_type_valid'
+      AND pg_get_constraintdef(oid) LIKE '%gift_redemption_top_up%'
+  ) THEN
+    RAISE EXCEPTION 'Central payment ledger does not recognise the redemption top-up quote entity.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='private'
+      AND table_name='gift_redemption_top_up_quotes'
+      AND column_name='recipient_user_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='private'
+      AND table_name='gift_redemption_top_up_quotes'
+      AND column_name='recipient_approved_user_id'
+  ) THEN
+    RAISE EXCEPTION 'Top-up approval must be bound to an authenticated recipient identity.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='private.gift_redemption_top_up_quotes'::regclass
+      AND conname='gift_redemption_top_up_approval_consistent'
+      AND pg_get_constraintdef(oid) LIKE '%recipient_approved_user_id%'
+  ) THEN
+    RAISE EXCEPTION 'Top-up approval constraint does not bind approval to the recipient account.';
+  END IF;
 END;
 $test$;
