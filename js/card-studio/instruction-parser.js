@@ -8,6 +8,7 @@ export const CARD_PALETTES = Object.freeze({
 });
 const ELEMENTS=new Set(["rose","heart","ribbon","petals","stars","confetti","leaves"]);
 function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:["rose","ribbon"],heartPlacement:value?.heartPlacement||"balanced",roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
+/** @param {string} instruction @param {ReturnType<typeof clone> | null} [previous=null] */
 export function parseDesignInstruction(instruction,previous=null){
  if(typeof instruction!=="string")throw new TypeError("Describe the card design in words.");
  const source=instruction.normalize("NFC").trim();if(!source||source.length>1200)throw new TypeError("Enter a design instruction of 1,200 characters or fewer.");
