@@ -28,6 +28,7 @@ export interface SignatureCardRenderInput {
   portraitStyle?: "framed" | "circle" | "editorial";
   artworkBaseUrl?: string;
   artworkDataUri?: string;
+  cardDesign?: SignatureCardDesign | null;
 }
 
 const WIDTH = 600;
@@ -68,7 +69,7 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
     throw new Error("Unsupported card design choices.");
   }
   if (design.theme === "minimal") return `<rect x="24" y="24" width="552" height="792" rx="18" fill="none" stroke="${p.accent}" stroke-width="2" opacity=".8"/>`;
-  const nodes: string[] = [composeDesignOrnaments(input.cardDesign, input.side)];
+  const nodes: string[] = [];
   nodes.push(`<rect x="22" y="22" width="556" height="796" rx="20" fill="none" stroke="${p.accent}" stroke-width="2" opacity=".7"/>`);
   const heartSpots: Array<[number,number,number]> = design.heartPlacement === "upper-left"
     ? [[95,110,23],[145,150,16],[65,175,13],[190,105,13],[120,220,12],[210,180,11],[55,120,10],[165,230,10]]
@@ -150,7 +151,7 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
   const style = input.portraitStyle ?? "framed";
   if (!["framed", "circle", "editorial"].includes(style)) throw new Error("Unsupported portrait presentation style.");
 
-  const nodes: string[] = [];
+  const nodes: string[] = [composeDesignOrnaments(input.cardDesign, input.side)];
   if (input.side === "inside") {
     if (recipient) nodes.push(textNode("For " + recipient, 300, 150, 21, "600"));
     if (portrait) {
