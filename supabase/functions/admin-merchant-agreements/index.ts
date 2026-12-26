@@ -275,7 +275,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("A valid merchant ID is required.", { requestId: context.requestId });
     }
     const merchantResult = await service.from("marketplace_merchants")
-      .select("id,merchant_reference,legal_business_name,public_display_name,verification_status,agreement_status,merchant_status")
+      .select("id,merchant_reference,legal_business_name,public_display_name,verification_status,verification_level,agreement_status,merchant_status")
       .eq("id", merchantId).maybeSingle();
     if (merchantResult.error) throw new Error("The merchant agreement profile could not be loaded.");
     if (!merchantResult.data) return badRequestResponse("The merchant was not found.", { requestId: context.requestId });
@@ -284,6 +284,10 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,merchant_id,agreement_reference,agreement_version,template_reference,agreement_status,issued_document_path,issued_document_original_file_name,issued_document_sha256,issued_document_size_bytes,issued_by_admin_user_id,issued_at,expires_at,signed_document_path,signed_document_original_file_name,signed_document_sha256,signed_document_size_bytes,signer_full_name,signer_title,signer_email,signer_authority_confirmed,signed_on,signed_copy_uploaded_by_admin_user_id,signed_copy_received_at,verified_by_admin_user_id,verified_at,verification_note,expired_at,terminated_at,termination_note")
       .eq("merchant_id", merchantId).order("issued_at", { ascending: false }).limit(20);
     if (agreementResult.error) throw new Error("Merchant agreements could not be loaded.");
+    const pilotResult = await service.from("marketplace_merchant_pilot_acceptances")
+      .select("id,acceptance_reference,terms_version,contact_name,contact_title,contact_email,contact_phone,acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id,accepted_at,review_due_at")
+      .eq("merchant_id", merchantId).is("revoked_at", null).order("accepted_at", { ascending: false }).limit(1).maybeSingle();
+    if (pilotResult.error) throw new Error("Merchant pilot acceptance could not be loaded.");
 
     const agreements = [];
     for (const item of agreementResult.data ?? []) {
@@ -326,10 +330,20 @@ const handler = createEdgeHandler(async (request, context) => {
         legalName: merchantResult.data.legal_business_name,
         displayName: merchantResult.data.public_display_name,
         verificationStatus: merchantResult.data.verification_status,
+        verificationLevel: merchantResult.data.verification_level,
         agreementStatus: merchantResult.data.agreement_status,
         merchantStatus: merchantResult.data.merchant_status,
       },
       agreements,
+      pilotAcceptance: pilotResult.data ? {
+        id: pilotResult.data.id, reference: pilotResult.data.acceptance_reference,
+        termsVersion: pilotResult.data.terms_version, contactName: pilotResult.data.contact_name,
+        contactTitle: pilotResult.data.contact_title, contactEmail: pilotResult.data.contact_email,
+        contactPhone: pilotResult.data.contact_phone, channel: pilotResult.data.acceptance_channel,
+        evidenceReference: pilotResult.data.evidence_reference, identityCheckMethod: pilotResult.data.identity_check_method,
+        identityCheckNote: pilotResult.data.identity_check_note, acceptedBy: pilotResult.data.accepted_by_admin_user_id,
+        acceptedAt: pilotResult.data.accepted_at, reviewDueAt: pilotResult.data.review_due_at,
+      } : null,
       capabilities: {
         canManage: authorization.isSuperAdmin || authorization.permissions.includes("manage_marketplace_agreements"),
         canVerify: authorization.isSuperAdmin || authorization.permissions.includes("verify_marketplace_agreements"),
