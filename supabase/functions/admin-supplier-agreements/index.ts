@@ -285,8 +285,8 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("supplier_id", supplierId).order("issued_at", { ascending: false }).limit(20);
     if (agreementResult.error) throw new Error("Supplier agreements could not be loaded.");
     const pilotResult = await service.from("supplier_pilot_acceptances")
-      .select("id,acceptance_reference,terms_version,contact_name,contact_title,contact_email,contact_phone,acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id,accepted_at,review_due_at")
-      .eq("supplier_id", supplierId).is("revoked_at", null).order("accepted_at", { ascending: false }).limit(1).maybeSingle();
+      .select("id,acceptance_reference,terms_version,contact_name,contact_title,contact_email,contact_phone,acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id,accepted_at,review_due_at,revoked_at,revocation_reason")
+      .eq("supplier_id", supplierId).order("accepted_at", { ascending: false }).limit(1).maybeSingle();
     if (pilotResult.error) throw new Error("Supplier pilot acceptance could not be loaded.");
 
     const agreements = [];
@@ -342,7 +342,7 @@ const handler = createEdgeHandler(async (request, context) => {
         contactPhone: pilotResult.data.contact_phone, channel: pilotResult.data.acceptance_channel,
         evidenceReference: pilotResult.data.evidence_reference, identityCheckMethod: pilotResult.data.identity_check_method,
         identityCheckNote: pilotResult.data.identity_check_note, acceptedBy: pilotResult.data.accepted_by_admin_user_id,
-        acceptedAt: pilotResult.data.accepted_at, reviewDueAt: pilotResult.data.review_due_at,
+        acceptedAt: pilotResult.data.accepted_at, reviewDueAt: pilotResult.data.review_due_at, revokedAt: pilotResult.data.revoked_at, revocationReason: pilotResult.data.revocation_reason,
       } : null,
       capabilities: {
         canManage: authorization.isSuperAdmin || authorization.permissions.includes("manage_supplier_agreements"),
