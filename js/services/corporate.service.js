@@ -77,6 +77,8 @@ export async function createCorporateCampaign(accountId, input) {
     campaign_description: campaignDescription || null,
     campaign_type: campaignType,
     gifting_service: giftingService,
+    digital_card_design_id: input.digitalCardDesignId || null,
+    physical_card_design_id: input.physicalCardDesignId || null,
     brand_profile_id: input.brandProfileId || null,
     starts_at: input.startsAt || null,
     ends_at: input.endsAt || null,
