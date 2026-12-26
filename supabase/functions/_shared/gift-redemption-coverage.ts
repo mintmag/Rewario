@@ -93,20 +93,22 @@ export async function resolveGiftRecipientRedemptionRegion(
   const networkStoreIds = (networkStores.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
   const freshness = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const nowIso = new Date().toISOString();
-  const listingResult = await service.from("marketplace_merchant_product_listings")
-    .select("id,store_id,product:marketplace_products!inner(product_status,is_gift_eligible)")
-    .in("store_id", networkStoreIds)
-    .eq("listing_status", "published")
-    .eq("availability_status", "available")
-    .eq("gift_order_supported", true)
-    .gt("retail_price_minor", 0)
-    .eq("currency_code", "NGN")
-    .eq("product.product_status", "published")
-    .eq("product.is_gift_eligible", true)
-    .gte("price_checked_at", freshness)
-    .gte("availability_checked_at", freshness)
-    .or("valid_until.is.null,valid_until.gt." + nowIso)
-    .limit(1000);
+  const listingResult = networkStoreIds.length
+    ? await service.from("marketplace_merchant_product_listings")
+      .select("id,store_id,product:marketplace_products!inner(product_status,is_gift_eligible)")
+      .in("store_id", networkStoreIds)
+      .eq("listing_status", "published")
+      .eq("availability_status", "available")
+      .eq("gift_order_supported", true)
+      .gt("retail_price_minor", 0)
+      .eq("currency_code", "NGN")
+      .eq("product.product_status", "published")
+      .eq("product.is_gift_eligible", true)
+      .gte("price_checked_at", freshness)
+      .gte("availability_checked_at", freshness)
+      .or("valid_until.is.null,valid_until.gt." + nowIso)
+      .limit(1000)
+    : { data: [], error: null };
   if (listingResult.error) throw new Error("Rewario could not verify current merchant redemption availability.");
   const networkRows = listingResult.data ?? [];
   const networkEligibleListingIds = networkRows.map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
