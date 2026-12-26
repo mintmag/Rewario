@@ -44,7 +44,7 @@ async function load(append = false) {
         agreementCell.append(agreementButton);
       }
       if (payload.data.capabilities?.membership_management && !item.owner_active &&
-          item.verification_status === "verified" && item.agreement_status === "signed" && item.merchant_status === "active") {
+          item.verification_status === "verified" && item.verification_level !== "pilot_basic" && item.agreement_status === "signed" && item.merchant_status === "active") {
         const ownerButton = document.createElement("button");
         ownerButton.type = "button";
         ownerButton.className = "admin-button admin-button--secondary merchant-open-agreements";
