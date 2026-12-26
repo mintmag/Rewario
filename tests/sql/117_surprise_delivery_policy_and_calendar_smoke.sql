@@ -17,9 +17,8 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_class
     WHERE oid = 'public.surprise_delivery_state_schedules'::regclass AND relrowsecurity
-  ) OR NOT has_table_privilege('anon','public.surprise_delivery_state_schedules','SELECT')
-    IS FALSE OR NOT has_table_privilege('authenticated','public.surprise_delivery_state_schedules','SELECT')
-    IS FALSE THEN
+  ) OR has_table_privilege('anon','public.surprise_delivery_state_schedules','SELECT')
+    OR has_table_privilege('authenticated','public.surprise_delivery_state_schedules','SELECT') THEN
     RAISE EXCEPTION 'Delivery calendar must be private to trusted service operations';
   END IF;
 
