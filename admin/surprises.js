@@ -96,6 +96,7 @@ async function loadDeliveryPolicy() {
       routeRows.append(tr);
     }
     policyStatus.textContent="Current policy: "+(policy?.policy_mode||"not configured")+". Route changes require global approval and operational capacity confirmation.";
+    await loadLocalDeliveryZones();
   } catch {
     policyPanel.hidden=true;
   }
@@ -143,6 +144,64 @@ async function saveDeliveryPolicy(event) {
   finally{button.disabled=false;}
 }
 
+let localZoneOptions = [];
+async function loadLocalDeliveryZones() {
+  const select=$("#sq-local-zone-option");
+  if(!select) return;
+  try {
+    const {data,error}=await supabase.auth.getSession();
+    if(error || !data?.session?.access_token) throw new Error("Your secure session has expired. Sign in again.");
+    const config=getRuntimeConfig();
+    const base=config.supabaseUrl.endsWith("/")?config.supabaseUrl.slice(0,-1):config.supabaseUrl;
+    const response=await fetch(base+"/functions/v1/admin-surprise-delivery-zones",{
+      method:"GET",headers:{Authorization:"Bearer "+data.session.access_token,Accept:"application/json"},
+      cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok||payload?.success!==true) throw new Error(payload?.message||"Local delivery zones could not be loaded.");
+    localZoneOptions=Array.isArray(payload.data?.zones)?payload.data.zones:[];
+    select.replaceChildren();
+    if(!localZoneOptions.length){select.add(new Option("No delivery zones configured yet",""));return;}
+    for(const item of localZoneOptions){
+      const zone=Array.isArray(item.zone)?item.zone[0]:item.zone;
+      const option=Array.isArray(item.option)?item.option[0]:item.option;
+      const label=[zone?.zone_name,zone?.state_code,zone?.city_code,option?.option_name].filter(Boolean).join(" · ");
+      select.add(new Option(label,item.id));
+    }
+    syncLocalZoneForm();
+  }catch(error){
+    select.replaceChildren(new Option("Unable to load configured zones",""));
+    $("#sq-local-zone-status").textContent=error instanceof Error?error.message:"Local delivery zones could not be loaded.";
+  }
+}
+function syncLocalZoneForm(){
+  const selected=localZoneOptions.find(item=>item.id===$("#sq-local-zone-option").value);
+  if(!selected)return;
+  $("#sq-local-zone-available").checked=selected.is_available===true;
+  $("#sq-local-zone-capacity").checked=selected.capacity_confirmed===true;
+}
+async function saveLocalDeliveryZone(event){
+  event.preventDefault();
+  const button=$("#sq-local-zone-save"), status=$("#sq-local-zone-status");
+  button.disabled=true;status.textContent="Updating local delivery capacity…";
+  try{
+    const {data,error}=await supabase.auth.getSession();
+    if(error||!data?.session?.access_token)throw new Error("Your secure session has expired. Sign in again.");
+    const config=getRuntimeConfig(),base=config.supabaseUrl.endsWith("/")?config.supabaseUrl.slice(0,-1):config.supabaseUrl;
+    const body={zone_option_id:$("#sq-local-zone-option").value,is_available:$("#sq-local-zone-available").checked,capacity_confirmed:$("#sq-local-zone-capacity").checked,reason:$("#sq-local-zone-reason").value.trim()};
+    const response=await fetch(base+"/functions/v1/admin-surprise-delivery-zones",{
+      method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Local delivery capacity could not be updated.");
+    $("#sq-local-zone-reason").value="";
+    status.textContent=payload.message||"Local delivery capacity updated.";
+    await loadLocalDeliveryZones();
+  }catch(error){status.textContent=error instanceof Error?error.message:"Local delivery capacity could not be updated.";}
+  finally{button.disabled=false;}
+}
+
 async function saveDeliveryCalendar(event) {
   event.preventDefault();
   const button=$("#sq-calendar-save"), status=$("#sq-calendar-status");
@@ -182,6 +241,8 @@ policyMode.addEventListener("change",()=>{routeFields.hidden=policyMode.value===
 $("#sq-policy-country").addEventListener("change",()=>loadDeliveryPolicy());
 policyForm.addEventListener("submit",saveDeliveryPolicy);
 $("#sq-calendar-form")?.addEventListener("submit",saveDeliveryCalendar);
+$("#sq-local-zone-option")?.addEventListener("change",syncLocalZoneForm);
+$("#sq-local-zone-form")?.addEventListener("submit",saveLocalDeliveryZone);
 statusFilter.addEventListener("change",()=>{offset=0;load();});
 paymentFilter.addEventListener("change",()=>{offset=0;load();});
 prev.addEventListener("click",()=>{offset=Math.max(0,offset-PAGE_SIZE);load();});
