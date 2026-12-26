@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 118 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 120 FROM supabase_migrations.schema_migrations) AS migration_count_ok,\n  (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_country_code')
     AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_state_code')
     AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_location_snapshot')
