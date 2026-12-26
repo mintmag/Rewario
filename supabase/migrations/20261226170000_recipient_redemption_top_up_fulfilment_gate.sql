@@ -172,6 +172,12 @@ END;
 $function$;
 
 
+-- Reassert the service-role-only execution boundary after replacing the function.
+REVOKE ALL ON FUNCTION public.fulfill_gift_redemption_order(UUID,TEXT)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fulfill_gift_redemption_order(UUID,TEXT)
+TO service_role;
+
 COMMENT ON FUNCTION public.fulfill_gift_redemption_order(UUID,TEXT) IS
 'Confirms trusted fulfilment and debits reserved gift value. Any linked recipient shortfall quote must first be paid by the authenticated recipient and reconciled to a succeeded redemption_top_up ledger transaction by a trusted webhook.';
 
