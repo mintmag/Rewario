@@ -7,7 +7,7 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
   const create = await Deno.readTextFile(new URL("../../supabase/functions/create-gift/index.ts", import.meta.url));
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/check-gift-redemption-coverage/index.ts", import.meta.url));
   const catalogue = await Deno.readTextFile(new URL("../../supabase/functions/list-gift-redemption-catalogue/index.ts", import.meta.url));
-  for (const field of ["recipient_country_code", "recipient_state", "recipient_city"]) {
+  for (const field of ["recipient_country_code", "recipient_state", "recipient_city", "recipient_location_acknowledged"]) {
     if (!page.includes('name="' + field + '"') || !parser.includes('"' + field + '"')) {
       throw new Error("Missing recipient redemption location field: " + field);
     }
@@ -34,7 +34,7 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
     throw new Error("Gift creation must revalidate and snapshot the recipient's canonical redemption region.");
   }
   if (!page.includes("recipient_location_acknowledged") || !script.includes("locationAckWrap") ||
-      !catalogue.includes("region.networkEligibleListingIds")) {
+      !catalogue.includes("network_available: region.networkAvailable")) {
     throw new Error("Local coverage gaps must be disclosed and acknowledged without restricting the network catalogue.");
   }
   if (!endpoint.includes("resolveGiftRecipientRedemptionRegion") || !endpoint.includes("network_available")) {
