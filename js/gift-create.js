@@ -274,7 +274,7 @@ function renderRestrictedChoices() {
     title.textContent = item.name || item.display_name || item.offer_name || "Rewario value service";
     const meta = document.createElement("small");
     if (kind === "merchant_product") {
-      meta.textContent = [item.merchant_name, item.store_name, formatMinorNaira(item.price_minor)].filter(Boolean).join(" · ");
+      meta.textContent = [item.merchant_name, item.store_name, item.city_name, item.state_name, formatMinorNaira(item.price_minor)].filter(Boolean).join(" · ");
     } else if (kind === "partner_service") {
       meta.textContent = [item.partner_name, item.category, item.indicative_price_minor ? "From " + formatMinorNaira(item.indicative_price_minor) : "Quote required"].filter(Boolean).join(" · ");
     } else {
@@ -313,7 +313,7 @@ async function loadGiftRedemptionCatalogue() {
     const state = recipientState?.value?.trim() || "";
     const city = recipientCity?.value?.trim() || "";
     if (!state || !city) {
-      if (restrictedItems) restrictedItems.textContent = "Enter the recipient’s state and city first so we can show only local redemption choices.";
+      if (restrictedItems) restrictedItems.textContent = "Enter the recipient’s state and city first so we can check local coverage and show the network-wide redemption catalogue.";
       return;
     }
     redemptionCatalogue = await listGiftRedemptionCatalogue({countryCode:recipientCountry?.value||"NG",state,city});
