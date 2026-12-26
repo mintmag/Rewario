@@ -32,7 +32,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const [merchantResult, partnerResult, agreementResult, availabilityResult, valueResult] = await Promise.all([
     service.from("marketplace_merchant_product_listings")
-      .select("id,retail_price_minor,currency_code,availability_status,price_checked_at,availability_checked_at,valid_until,product:marketplace_products!inner(id,product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,city_id,store_status,city:cities!inner(id,name,slug,state:states!inner(code,name,country:countries!inner(iso2))),merchant:marketplace_merchants!inner(id,public_display_name,verification_status,agreement_status,merchant_status))")
+      .select("id,product_id,variant_id,retail_price_minor,currency_code,availability_status,price_checked_at,availability_checked_at,valid_until,product:marketplace_products!inner(id,product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,city_id,store_status,city:cities!inner(id,name,slug,state:states!inner(code,name,country:countries!inner(iso2))),merchant:marketplace_merchants!inner(id,public_display_name,verification_status,agreement_status,merchant_status))")
       .eq("listing_status", "published").eq("availability_status", "available")
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", "NGN")
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
@@ -71,6 +71,21 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   }
 
+  const variantIds = [...new Set((merchantResult.data ?? [])
+    .map((row: any) => row.variant_id)
+    .filter((id: unknown): id is string => typeof id === "string"))];
+  const variantResult = variantIds.length
+    ? await service.from("marketplace_product_variants")
+      .select("id,variant_name,attributes,is_active")
+      .in("id", variantIds).eq("is_active", true)
+    : { data: [], error: null };
+  if (variantResult.error) {
+    return serviceUnavailableResponse("The digital gift product variants could not be verified.", {
+      requestId: context.requestId, cacheControl: "no-store",
+    });
+  }
+  const activeVariants = new Map((variantResult.data ?? []).map((variant: any) => [variant.id, variant]));
+
   const enabledCodes = new Set((valueResult.data ?? []).map((row: any) => row.option_code));
   const merchantRouteEnabled = enabledCodes.has("merchant_voucher_ng");
   const partnerRouteEnabled = enabledCodes.has("partner_service_ng");
@@ -86,6 +101,9 @@ const handler = createEdgeHandler(async (request, context) => {
     return {
       id: row.id,
       product_id: product?.id,
+      variant_id: row.variant_id ?? null,
+      variant_name: row.variant_id ? activeVariants.get(row.variant_id)?.variant_name ?? null : null,
+      variant_attributes: row.variant_id ? activeVariants.get(row.variant_id)?.attributes ?? {} : {},
       name: product?.product_name,
       description: product?.short_description,
       price_minor: String(row.retail_price_minor),
@@ -100,7 +118,8 @@ const handler = createEdgeHandler(async (request, context) => {
       redemption_mode: "in_store",
       redemption_type: "merchant_product",
     };
-  }).filter((row: any) => row.product_id && row.merchant_name && row.store_name);
+  }).filter((row: any) => row.product_id && row.merchant_name && row.store_name &&
+    (!row.variant_id || activeVariants.has(row.variant_id)));
 
   const partners = (partnerRouteEnabled ? partnerResult.data ?? [] : []).filter((row: any) =>
     agreements.has(row.provider_id) && availableOffers.has(row.id)
