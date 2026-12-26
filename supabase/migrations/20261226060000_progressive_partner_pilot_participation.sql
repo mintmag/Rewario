@@ -423,6 +423,9 @@ BEGIN
   UPDATE public.partner_service_agreements
     SET commercial_terms=commercial_terms || jsonb_build_object('pilot_acceptance_id',v_acceptance.id)
     WHERE id=v_agreement.id;
+  -- Existing offers do not go live merely because the provider accepted pilot terms.
+  UPDATE public.partner_service_offers SET offer_status='paused',updated_at=now()
+    WHERE provider_id=p_provider_id AND offer_status='published';
   UPDATE public.partner_service_providers SET provider_status='active',verification_status='verified',verification_level='pilot_basic',
     approved_at=now(),approved_by=p_admin_user_id WHERE id=p_provider_id RETURNING * INTO v_provider;
   PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
