@@ -210,8 +210,6 @@ async function initialiseGiftCardDesigns() {
 designCategory?.addEventListener("change", renderGiftCardDesigns);
 designSearch?.addEventListener("input", renderGiftCardDesigns);
 void initialiseGiftCardDesigns();
-syncGiftChoiceMode();
-
 
 const giftChoiceRadios = [...document.querySelectorAll('input[name="gift_choice_mode"]')];
 const restrictedPanel = document.querySelector("#gift-restricted-selection");
@@ -325,6 +323,7 @@ function syncGiftChoiceMode() {
 }
 giftChoiceRadios.forEach(radio => radio.addEventListener("change", syncGiftChoiceMode));
 restrictedType?.addEventListener("change", renderRestrictedChoices);
+syncGiftChoiceMode();
 
 function buildPayload() {
   const data = new FormData(form);
