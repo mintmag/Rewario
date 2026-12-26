@@ -165,7 +165,7 @@ const handler = createEdgeHandler(async (request, context) => {
             return errorResponse(
               "This item is above the available gift value. Gift contribution: " +
                 contribution.toString() + " minor units; additional payment required: " +
-                shortfall.toString() + " minor units. No payment has been taken. Recipient-approved top-up checkout is not enabled yet, so this item cannot be reserved.",
+                shortfall.toString() + " minor units. This balance breakdown is informational and may change before you retry. No payment has been taken. Recipient-approved top-up checkout is not enabled yet, so this item cannot be reserved.",
               {
                 status: 409,
                 code: "REDEMPTION_SHORTFALL_REQUIRES_APPROVAL",
@@ -178,6 +178,7 @@ const handler = createEdgeHandler(async (request, context) => {
                   currency_code: String(accountResult.data.currency_code).trim(),
                   checkout_enabled: false,
                   payment_taken: false,
+                  balance_is_informational: true,
                 },
               },
             );
