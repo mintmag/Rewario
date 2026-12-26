@@ -155,10 +155,13 @@ BEGIN
 END;
 $function$;
 
+-- The customer-facing status projection is consumed through trusted
+-- server-side Edge Functions. Do not expose a SECURITY DEFINER RPC directly
+-- to anon/authenticated PostgREST roles.
 REVOKE ALL ON FUNCTION public.get_state_customer_launch_status(TEXT, TEXT)
-FROM PUBLIC;
+FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_state_customer_launch_status(TEXT, TEXT)
-TO anon, authenticated, service_role;
+TO service_role;
 
 CREATE OR REPLACE FUNCTION public.get_state_customer_launch_admin_list(
   p_actor_user_id UUID
