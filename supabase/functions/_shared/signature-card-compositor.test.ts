@@ -85,3 +85,15 @@ Deno.test("signature compositor embeds bounded SVG artwork for self-contained ou
     if (!rejected) throw new Error("An unsafe embedded artwork source was accepted.");
   }
 });
+
+Deno.test("signature compositor applies a selected card design theme and retains Rewario artwork", () => {
+  const svg = composeSignatureCardSvg({
+    side: "front",
+    designName: "Birthday · 07",
+    theme: { base: "#173D35", accent: "#C7A66A", canvas: "#F5EBDD", ornament: "botanical" },
+  });
+  if (!svg.includes('stroke="#C7A66A"') || !svg.includes("Birthday · 07") ||
+      !svg.includes("rewario-signature-card.svg")) {
+    throw new Error("The selected Rewario card design theme was not applied.");
+  }
+});
