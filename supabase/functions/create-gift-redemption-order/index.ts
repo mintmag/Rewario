@@ -30,7 +30,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (!giftResult.data) return notFoundResponse("The gift or redemption session is unavailable.", { requestId: context.requestId });
 
   const optionResult = await service.from("gift_redemption_options")
-    .select("id,option_code,redemption_type,requires_phone,requires_network,requires_offer,currency_code,is_enabled")
+    .select("id,option_code,redemption_type,requires_phone,requires_network,requires_offer,currency_code,is_enabled,details_schema")
     .eq("option_code", input.optionCode)
     .eq("is_enabled", true)
     .maybeSingle();
@@ -89,15 +89,27 @@ const handler = createEdgeHandler(async (request, context) => {
   } else if (gift.gift_choice_mode === "restricted" && snapshot.type === "value_service" && snapshot.option_id !== option.id) {
     return conflictResponse("This gift is restricted to the value service selected by the sender.", { requestId: context.requestId });
   }
+  const detailSchema = (option.details_schema ?? {}) as Record<string, unknown>;
+  const schemaFields = Array.isArray(detailSchema.fields) ? detailSchema.fields as Array<Record<string, unknown>> : [];
+  const schemaFieldNames = new Set(schemaFields.map((field) => typeof field.name === "string" ? field.name : "").filter(Boolean));
+  const allowedDetailsForOption = new Set<string>([
+    ...(option.requires_phone ? ["phone_number"] : []),
+    ...(option.requires_network ? ["network"] : []),
+    ...(option.requires_offer ? ["offer_reference"] : []),
+    ...schemaFieldNames,
+  ]);
+  if (Object.keys(input.details).some((key) => !allowedDetailsForOption.has(key))) {
+    throw new ValidationError("Remove details that are not required by the selected redemption option.");
+  }
   if ((option.requires_phone && !input.details.phone_number) ||
       (option.requires_network && !input.details.network) ||
       (option.requires_offer && !input.details.offer_reference)) {
     throw new ValidationError("Complete all details required by the selected redemption option.");
   }
-  if ((!option.requires_phone && input.details.phone_number) ||
-      (!option.requires_network && input.details.network) ||
-      (!option.requires_offer && input.details.offer_reference)) {
-    throw new ValidationError("Remove details that are not required by the selected redemption option.");
+  for (const field of schemaFields) {
+    if (field.required === true && typeof field.name === "string" && !input.details[field.name]) {
+      throw new ValidationError("Complete the required " + (typeof field.label === "string" ? field.label.toLowerCase() : "redemption") + " details.");
+    }
   }
 
   const tokenHash = await sha256Hex(input.accessToken);
