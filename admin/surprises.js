@@ -7,6 +7,9 @@ const statusBox = $("#admin-status"), identity = $("#admin-identity"), signOutBu
 const rows = $("#sq-rows"), countLabel = $("#sq-count"), pageLabel = $("#sq-page");
 const prev = $("#sq-prev"), next = $("#sq-next"), refresh = $("#sq-refresh");
 const statusFilter = $("#sq-status"), paymentFilter = $("#sq-payment");
+const policyPanel = $("#sq-delivery-policy-panel"), policyForm = $("#sq-policy-form");
+const policyStatus = $("#sq-policy-status"), policyMode = $("#sq-policy-mode");
+const routeFields = $("#sq-route-fields"), routeRows = $("#sq-route-rows");
 const PAGE_SIZE = 25;
 let supabase, offset = 0, total = 0, busy = false;
 
@@ -51,11 +54,97 @@ async function load() {
   } catch(error){announce(error instanceof Error?error.message:"Orders could not be loaded.",true);if(error?.status===401||error?.status===403)rows.replaceChildren();}
   finally{busy=false;refresh.disabled=false;}
 }
+
+async function loadDeliveryPolicy() {
+  try {
+    const {data,error}=await supabase.auth.getSession();
+    if(error || !data?.session?.access_token) return;
+    const country=$("#sq-policy-country").value.trim().toUpperCase() || "NG";
+    const config=getRuntimeConfig();
+    const response=await fetch(config.supabaseUrl.replace(/\\/$/,"")+"/functions/v1/admin-surprise-delivery-policy?country_code="+encodeURIComponent(country),{
+      method:"GET",headers:{Authorization:"Bearer "+data.session.access_token,Accept:"application/json"},
+      cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok || payload?.success!==true) {
+      if(response.status===403) policyPanel.hidden=true;
+      return;
+    }
+    policyPanel.hidden=false;
+    const policy=payload.data?.policy;
+    if(policy) policyMode.value=policy.policy_mode;
+    routeFields.hidden=policyMode.value==="same_state_only";
+    routeRows.replaceChildren();
+    const routes=Array.isArray(payload.data?.routes)?payload.data.routes:[];
+    if(!routes.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="No inter-state routes configured.";tr.append(td);routeRows.append(tr);}
+    for(const route of routes){
+      const tr=document.createElement("tr");
+      const values=[
+        String(route.origin_state_code||"—")+" → "+String(route.destination_state_code||"—"),
+        String(route.route_status||"draft"),
+        String(route.capacity_status||"not configured"),
+        route.delivery_fee_minor===null?"Not set":money(route.delivery_fee_minor,route.currency_code),
+        route.minimum_business_days==null||route.maximum_business_days==null?"Not set":String(route.minimum_business_days)+"–"+String(route.maximum_business_days)+" business days"
+      ];
+      for(const value of values){const td=document.createElement("td");td.textContent=value;tr.append(td);}
+      routeRows.append(tr);
+    }
+    policyStatus.textContent="Current policy: "+(policy?.policy_mode||"not configured")+". Route changes require global approval and operational capacity confirmation.";
+  } catch {
+    policyPanel.hidden=true;
+  }
+}
+async function saveDeliveryPolicy(event) {
+  event.preventDefault();
+  const button=$("#sq-policy-save");
+  button.disabled=true;
+  policyStatus.textContent="Saving policy securely…";
+  try {
+    const {data,error}=await supabase.auth.getSession();
+    if(error || !data?.session?.access_token) throw new Error("Your secure session has expired. Sign in again.");
+    const country=$("#sq-policy-country").value.trim().toUpperCase();
+    const mode=policyMode.value;
+    const body={country_code:country,policy_mode:mode,reason:$("#sq-policy-reason").value.trim()};
+    if(mode==="selected_inter_state_routes"){
+      const fee=Number($("#sq-route-fee").value);
+      const minDays=Number($("#sq-route-min-days").value);
+      const maxDays=Number($("#sq-route-max-days").value);
+      if(!$("#sq-route-origin").value.trim()||!$("#sq-route-destination").value.trim()||
+         !$("#sq-route-fee").value||!$("#sq-route-min-days").value||!$("#sq-route-max-days").value||
+         !body.reason) throw new Error("Complete the route, charge, delivery estimate and reason.");
+      if(!Number.isFinite(fee)||fee<0||!Number.isInteger(minDays)||!Number.isInteger(maxDays)||maxDays<minDays) throw new Error("Check the delivery charge and business-day range.");
+      body.route={
+        origin_state_code:$("#sq-route-origin").value.trim().toUpperCase(),
+        destination_state_code:$("#sq-route-destination").value.trim().toUpperCase(),
+        delivery_fee_minor:Math.round(fee*100),
+        currency_code:$("#sq-route-currency").value.trim().toUpperCase(),
+        minimum_business_days:minDays,
+        maximum_business_days:maxDays,
+        operational_capacity_confirmed:$("#sq-route-capacity").checked
+      };
+    }
+    const config=getRuntimeConfig();
+    const response=await fetch(config.supabaseUrl.replace(/\\/$/,"")+"/functions/v1/admin-surprise-delivery-policy?country_code="+encodeURIComponent(country),{
+      method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok||payload?.success!==true) throw new Error(payload?.message||"Delivery policy could not be saved.");
+    $("#sq-policy-reason").value="";
+    policyStatus.textContent=payload.message||"Delivery policy saved.";
+    await loadDeliveryPolicy();
+  } catch(error){policyStatus.textContent=error instanceof Error?error.message:"Delivery policy could not be saved.";}
+  finally{button.disabled=false;}
+}
+
 async function start(){
-  try{supabase=getSupabaseClient();const {data,error}=await supabase.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised administrator account.",true);return;}identity.textContent=data.user.email||"Authenticated administrator";signOutButton.hidden=false;await load();}
+  try{supabase=getSupabaseClient();const {data,error}=await supabase.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised administrator account.",true);return;}identity.textContent=data.user.email||"Authenticated administrator";signOutButton.hidden=false;await loadDeliveryPolicy();await load();}
   catch(error){announce(error instanceof Error?error.message:"Administration could not start.",true);}
 }
 refresh.addEventListener("click",()=>load());
+policyMode.addEventListener("change",()=>{routeFields.hidden=policyMode.value==="same_state_only";});
+$("#sq-policy-country").addEventListener("change",()=>loadDeliveryPolicy());
+policyForm.addEventListener("submit",saveDeliveryPolicy);
 statusFilter.addEventListener("change",()=>{offset=0;load();});
 paymentFilter.addEventListener("change",()=>{offset=0;load();});
 prev.addEventListener("click",()=>{offset=Math.max(0,offset-PAGE_SIZE);load();});
