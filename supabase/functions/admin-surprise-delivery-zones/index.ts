@@ -1,6 +1,6 @@
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { PermissionError, hasRole } from "../_shared/permissions.ts";
+import { PermissionError, hasPermission, hasRole } from "../_shared/permissions.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse } from "../_shared/response.ts";
@@ -9,8 +9,21 @@ const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
-  if (!await hasRole(user.id, "super_admin", service, { scopeType: "global", scopeId: "*" })) {
-    throw new PermissionError("Only the Global Super Admin can activate or pause Surprises delivery-zone capacity.");
+  const isGlobalSuperAdmin = await hasRole(user.id, "super_admin", service, { scopeType: "global", scopeId: "*" });
+  const url = new URL(request.url);
+  const countryCode = (url.searchParams.get("country_code") || "NG").trim().toUpperCase();
+  const stateCode = (url.searchParams.get("state_code") || "").trim().toUpperCase();
+  const cityCode = (url.searchParams.get("city_code") || "").trim().toLowerCase();
+  let regionalFilter: { countryCode: string; stateCode: string; cityCode: string } | null = null;
+  if (!isGlobalSuperAdmin) {
+    if (!/^[A-Z]{2}$/.test(countryCode) || !/^[A-Z0-9_-]{2,12}$/.test(stateCode)) {
+      throw new ValidationError("Select the country and state scope assigned to your administrator account.");
+    }
+    const stateAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "state", scopeId: stateCode });
+    const countryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "country", scopeId: countryCode });
+    const cityAccess = cityCode ? await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: cityCode }) : false;
+    if (!stateAccess && !countryAccess && !cityAccess) throw new PermissionError("You can only manage delivery zones within your assigned region.");
+    regionalFilter = { countryCode, stateCode, cityCode };
   }
 
   if (request.method === "GET") {
@@ -18,7 +31,16 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,zone_fee_adjustment_minor,is_available,capacity_confirmed,capacity_confirmed_at,zone:surprise_delivery_zones!inner(id,zone_code,zone_name,country_code,state_code,city_code,zone_status),option:surprise_delivery_options!inner(id,option_code,option_name,delivery_method,currency_code,option_status,minimum_delivery_days,maximum_delivery_days)")
       .order("created_at", { ascending: false }).limit(500);
     if (result.error) throw new Error("Local delivery zones could not be loaded.");
-    return successResponse({ zones: result.data ?? [] }, "Local Surprises delivery zones loaded.", { requestId: context.requestId, cacheControl: "no-store" });
+    let visibleZones = result.data ?? [];
+    if (regionalFilter) {
+      visibleZones = visibleZones.filter((item: any) => {
+        const zone = Array.isArray(item.zone) ? item.zone[0] : item.zone;
+        if (zone?.country_code !== regionalFilter!.countryCode || zone?.state_code !== regionalFilter!.stateCode) return false;
+        if (regionalFilter!.cityCode) return zone?.city_code === regionalFilter!.cityCode;
+        return true;
+      });
+    }
+    return successResponse({ zones: visibleZones }, "Local Surprises delivery zones loaded.", { requestId: context.requestId, cacheControl: "no-store" });
   }
 
   const body = await parseJsonRequest(request, 8 * 1024);
@@ -39,6 +61,12 @@ const handler = createEdgeHandler(async (request, context) => {
   const relation = existing.data as any;
   const zone = Array.isArray(relation.zone) ? relation.zone[0] : relation.zone;
   const option = Array.isArray(relation.option) ? relation.option[0] : relation.option;
+  if (!isGlobalSuperAdmin) {
+    const stateAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "state", scopeId: String(zone.state_code) });
+    const countryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "country", scopeId: String(zone.country_code) });
+    const cityAccess = zone.city_code ? await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: String(zone.city_code) }) : false;
+    if (!stateAccess && !countryAccess && !cityAccess) throw new PermissionError("This delivery zone is outside your authorised administrative scope.");
+  }
   if (value.capacity_confirmed === true &&
       (zone?.zone_status !== "active" || option?.option_status !== "active" || value.is_available !== true)) {
     throw new ValidationError("Capacity can only be confirmed for an active zone and active delivery option that is available to customers.");
@@ -63,7 +91,7 @@ const handler = createEdgeHandler(async (request, context) => {
     reason,
   });
   if (audit.error) throw new Error("The zone was updated but its audit entry could not be written. Contact platform operations.");
-  return successResponse({ zone_option: saved.data }, "Local Surprises delivery capacity updated.", { requestId: context.requestId, cacheControl: "no-store" });
+  return successResponse({ zone_option: saved.data }, "Local Surprises delivery capacity updated within your authorised scope.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "admin-surprise-delivery-zones", allowedMethods: ["GET", "POST"] });
 
 Deno.serve(handler);
