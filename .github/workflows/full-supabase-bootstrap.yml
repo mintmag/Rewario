@@ -3,7 +3,7 @@ name: Rewario Full Supabase Migration Bootstrap
 on:
   pull_request:
     paths:
-      - "supabase/migrations/**"
+      - "supabase/migrations/**"\n      - "docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-ONBOARDING-PILOT-POLICY.md"
       - "supabase/migrations/20261226001500_rewario_value_gifting_and_card_collection.sql"
       - "tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql"
       - "supabase/migrations/20261226001500_rewario_value_gifting_and_card_collection.sql"
