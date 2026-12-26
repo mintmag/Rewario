@@ -128,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
     "message", "sender_display_name", "recipient_display_name",
-    "gift_value_label", "remaining_value_label",
+    "gift_value_label", "remaining_value_label", "card_design",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ValidationError("The card render request is invalid.", [
@@ -218,6 +218,7 @@ const handler = createEdgeHandler(async (request, context) => {
     portraitDataUri,
     portraitStyle,
     artworkDataUri,
+    cardDesign,
   });
   return new Response(svg, {
     status: 200,
