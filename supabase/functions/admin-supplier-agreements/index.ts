@@ -275,7 +275,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("A valid supplier ID is required.", { requestId: context.requestId });
     }
     const supplierResult = await service.from("suppliers")
-      .select("id,supplier_reference,legal_business_name,trading_name,verification_status,agreement_status,supplier_status")
+      .select("id,supplier_reference,legal_business_name,trading_name,verification_status,verification_level,agreement_status,supplier_status")
       .eq("id", supplierId).maybeSingle();
     if (supplierResult.error) throw new Error("The supplier agreement profile could not be loaded.");
     if (!supplierResult.data) return badRequestResponse("The supplier was not found.", { requestId: context.requestId });
@@ -284,6 +284,10 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,supplier_id,agreement_reference,agreement_version,template_reference,agreement_status,issued_document_path,issued_document_original_file_name,issued_document_sha256,issued_document_size_bytes,issued_by_admin_user_id,issued_at,expires_at,signed_document_path,signed_document_original_file_name,signed_document_sha256,signed_document_size_bytes,signer_full_name,signer_title,signer_email,signer_authority_confirmed,signed_on,signed_copy_uploaded_by_admin_user_id,signed_copy_received_at,verified_by_admin_user_id,verified_at,verification_note,expired_at,terminated_at,termination_note")
       .eq("supplier_id", supplierId).order("issued_at", { ascending: false }).limit(20);
     if (agreementResult.error) throw new Error("Supplier agreements could not be loaded.");
+    const pilotResult = await service.from("supplier_pilot_acceptances")
+      .select("id,acceptance_reference,terms_version,contact_name,contact_title,contact_email,contact_phone,acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id,accepted_at,review_due_at")
+      .eq("supplier_id", supplierId).is("revoked_at", null).order("accepted_at", { ascending: false }).limit(1).maybeSingle();
+    if (pilotResult.error) throw new Error("Supplier pilot acceptance could not be loaded.");
 
     const agreements = [];
     for (const item of agreementResult.data ?? []) {
@@ -326,10 +330,20 @@ const handler = createEdgeHandler(async (request, context) => {
         legalName: supplierResult.data.legal_business_name,
         displayName: supplierResult.data.trading_name,
         verificationStatus: supplierResult.data.verification_status,
+        verificationLevel: supplierResult.data.verification_level,
         agreementStatus: supplierResult.data.agreement_status,
         supplierStatus: supplierResult.data.supplier_status,
       },
       agreements,
+      pilotAcceptance: pilotResult.data ? {
+        id: pilotResult.data.id, reference: pilotResult.data.acceptance_reference,
+        termsVersion: pilotResult.data.terms_version, contactName: pilotResult.data.contact_name,
+        contactTitle: pilotResult.data.contact_title, contactEmail: pilotResult.data.contact_email,
+        contactPhone: pilotResult.data.contact_phone, channel: pilotResult.data.acceptance_channel,
+        evidenceReference: pilotResult.data.evidence_reference, identityCheckMethod: pilotResult.data.identity_check_method,
+        identityCheckNote: pilotResult.data.identity_check_note, acceptedBy: pilotResult.data.accepted_by_admin_user_id,
+        acceptedAt: pilotResult.data.accepted_at, reviewDueAt: pilotResult.data.review_due_at,
+      } : null,
       capabilities: {
         canManage: authorization.isSuperAdmin || authorization.permissions.includes("manage_supplier_agreements"),
         canVerify: authorization.isSuperAdmin || authorization.permissions.includes("verify_supplier_agreements"),
