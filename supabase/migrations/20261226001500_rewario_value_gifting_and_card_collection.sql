@@ -120,6 +120,7 @@ WITH sizes AS (
   RETURNING id,specification_code
 );
 -- This is a separate statement intentionally: PostgreSQL data-modifying CTEs
+-- The full bootstrap smoke test verifies all 24 selectable, zero-priced options.
 -- share one snapshot, so a sibling SELECT cannot see rows inserted by the CTE.
 -- Running the option seed after the specification INSERT makes all 24 rows visible.
 INSERT INTO public.surprise_print_options (
