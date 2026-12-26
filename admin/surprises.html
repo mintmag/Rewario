@@ -41,6 +41,31 @@
   <p id="sq-policy-status" role="status" aria-live="polite"></p>
   <div class="sq-table"><table><thead><tr><th>Route</th><th>Status</th><th>Capacity</th><th>Charge</th><th>Estimate</th></tr></thead><tbody id="sq-route-rows"><tr><td colspan="5">Loading policy…</td></tr></tbody></table></div>
   <p class="sq-policy-note">Every policy change is recorded in the delivery-policy audit history. Enabling inter-state routes does not change digital gift-card redemption, which remains network-wide at eligible partner locations.</p>
+  <hr>
+  <h3>State delivery calendar</h3>
+  <p class="sq-policy-note">Configure local timezone, working weekdays, preparation lead time, daily order cut-off and public holidays. No customer delivery date is shown until an active calendar and approved delivery option are configured.</p>
+  <form id="sq-calendar-form" class="sq-policy-form">
+    <div><label for="sq-calendar-state">State code</label><input id="sq-calendar-state" maxlength="12" placeholder="e.g. LA" required></div>
+    <div><label for="sq-calendar-timezone">IANA timezone</label><input id="sq-calendar-timezone" value="Africa/Lagos" required></div>
+    <div><label for="sq-calendar-cutoff">Order cut-off (local time)</label><input id="sq-calendar-cutoff" type="time" value="12:00" required></div>
+    <div><label for="sq-calendar-prep-min">Minimum preparation business days</label><input id="sq-calendar-prep-min" type="number" min="0" max="60" value="0" required></div>
+    <div><label for="sq-calendar-prep-max">Maximum preparation business days</label><input id="sq-calendar-prep-max" type="number" min="0" max="60" value="0" required></div>
+    <fieldset class="sq-policy-wide"><legend>Working weekdays</legend>
+      <div class="sq-policy-grid">
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="1" checked> Monday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="2" checked> Tuesday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="3" checked> Wednesday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="4" checked> Thursday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="5" checked> Friday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="6"> Saturday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="7"> Sunday</label>
+      </div>
+    </fieldset>
+    <div class="sq-policy-wide"><label for="sq-calendar-holidays">Public holidays / closures (one per line: YYYY-MM-DD | Name)</label><textarea id="sq-calendar-holidays" rows="4" placeholder="2027-01-01 | New Year's Day"></textarea></div>
+    <div class="sq-policy-wide"><label for="sq-calendar-reason">Calendar configuration reason</label><textarea id="sq-calendar-reason" rows="2" maxlength="500" required placeholder="Confirmed local operating schedule and production capacity…"></textarea></div>
+    <button class="admin-button" type="submit" id="sq-calendar-save">Save state calendar</button>
+  </form>
+  <p id="sq-calendar-status" role="status" aria-live="polite"></p>
 </section><section class="admin-panel" aria-label="Rewario Surprises orders">
 <div class="sq-toolbar"><label for="sq-status">Order status</label><select id="sq-status"><option value="all">All statuses</option><option>draft</option><option>payment_pending</option><option>paid</option><option>stock_confirmed</option><option>procurement_required</option><option>procurement</option><option>card_design_approved</option><option>printing</option><option>packaging</option><option>ready_for_dispatch</option><option>dispatched</option><option>delivered</option><option>delivery_failed</option><option>returned</option><option>cancelled</option><option>payment_failed</option><option>refund_pending</option><option>refunded</option></select>
 <label for="sq-payment">Payment</label><select id="sq-payment"><option value="all">All payment states</option><option>unpaid</option><option>pending</option><option>paid</option><option>failed</option><option>partially_refunded</option><option>refunded</option></select><button id="sq-refresh" type="button">Refresh</button></div>
