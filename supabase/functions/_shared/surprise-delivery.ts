@@ -129,9 +129,15 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   }
 
   const scheduleResult = await service.from("surprise_delivery_state_schedules").select("*")
-    .eq("country_code", countryCode).eq("state_code", state.data.code).eq("schedule_status", "active").maybeSingle();
+    .eq("country_code", countryCode).eq("state_code", state.data.code).eq("schedule_status", "active")
+    .in("city_code", [city.data.slug, "*"]);
   if (scheduleResult.error) throw new Error("The local delivery calendar could not be checked.");
-  const schedule = scheduleResult.data;
+  const schedules = scheduleResult.data ?? [];
+  // A city-specific calendar overrides the state-wide fallback. The city code
+  // represents the whole activated city, not individual streets or districts.
+  const schedule = schedules.find((row: any) => row.city_code === city.data.slug)
+    ?? schedules.find((row: any) => row.city_code === "*")
+    ?? null;
   let earliestDate: string | null = null;
   let latestDate: string | null = null;
   let estimateStatus = "pending_operational_review";
@@ -143,11 +149,18 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       let start = local.date;
       if (local.time >= String(schedule.order_cutoff_local).slice(0, 5)) start = addCalendarDay(start);
       const exceptionResult = await service.from("surprise_delivery_calendar_exceptions")
-        .select("exception_date,is_working_day").eq("country_code", countryCode).eq("state_code", state.data.code)
+        .select("exception_date,is_working_day,city_code").eq("country_code", countryCode).eq("state_code", state.data.code)
         .in("city_code", ["*", city.data.slug])
         .gte("exception_date", start).lte("exception_date", addBusinessDays(start, Number(schedule.preparation_maximum_business_days) + maximumDays + 45, schedule.working_days, new Map()));
       if (exceptionResult.error) throw new Error("Calendar exceptions could not be loaded.");
-      const exceptions = new Map<string, boolean>((exceptionResult.data ?? []).map((row: any) => [String(row.exception_date), row.is_working_day === true] as [string, boolean]));
+      const exceptions = new Map<string, boolean>();
+      // Apply state-wide exceptions first; a city-specific exception wins.
+      for (const row of (exceptionResult.data ?? []).filter((item: any) => item.city_code === "*")) {
+        exceptions.set(String(row.exception_date), row.is_working_day === true);
+      }
+      for (const row of (exceptionResult.data ?? []).filter((item: any) => item.city_code === city.data.slug)) {
+        exceptions.set(String(row.exception_date), row.is_working_day === true);
+      }
       const workingDays = (schedule.working_days as number[]).map(Number);
       const prepMin = Number(schedule.preparation_minimum_business_days);
       const prepMax = Number(schedule.preparation_maximum_business_days);
