@@ -223,7 +223,10 @@ const handler = createEdgeHandler(async (request, context) => {
             .select("id,retail_price_minor,currency_code,availability_status,listing_status,gift_order_supported,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,address_line_1,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
             .eq("id", selectedId).eq("listing_status", "published")
             .eq("availability_status", "available").eq("gift_order_supported", true)
-            .eq("currency_code", "NGN").maybeSingle();
+            .eq("currency_code", "NGN")
+            .gte("price_checked_at", new Date(Date.now() - 86400000).toISOString())
+            .gte("availability_checked_at", new Date(Date.now() - 86400000).toISOString())
+            .or("valid_until.is.null,valid_until.gt." + new Date().toISOString()).maybeSingle();
           if (listingResult.error || !listingResult.data) throw new ValidationError("The selected merchant item is no longer available.");
           const listing = listingResult.data as any;
           const product = Array.isArray(listing.product) ? listing.product[0] : listing.product;
