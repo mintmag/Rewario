@@ -2,6 +2,7 @@ import { assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const policy = await Deno.readTextFile("docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-ONBOARDING-PILOT-POLICY.md");
 const terms = await Deno.readTextFile("partner-pilot-terms.html");
+const supplierHtml = await Deno.readTextFile("admin/suppliers/index.html");
 const migration = await Deno.readTextFile("supabase/migrations/20261226060000_progressive_partner_pilot_participation.sql");
 const merchant = await Deno.readTextFile("supabase/functions/admin-merchant-agreements/index.ts");
 const supplier = await Deno.readTextFile("supabase/functions/admin-supplier-agreements/index.ts");
@@ -77,7 +78,7 @@ Deno.test("merchant and supplier admin endpoints expose separately authorised pi
   assert(supplier.includes('service.rpc("record_supplier_pilot_acceptance"'));
   assert(supplierOnboarding.includes('(!email && !phone)'));
   assert(supplierOnboarding.includes('p_business_email: email || null'));
-  assert((await Deno.readTextFile("admin/suppliers/index.html")).includes("optional if a phone / WhatsApp contact is provided"));
+  assert(supplierHtml.includes("optional if a phone / WhatsApp contact is provided"));
   assert(merchant.includes("pilotAcceptance: pilotResult.data"));
   assert(supplier.includes("pilotAcceptance: pilotResult.data"));
   assert(merchantRegister.includes("verification_level: merchant.verification_level"));
