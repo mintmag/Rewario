@@ -56,12 +56,11 @@ Deno.test("requires explicit recipient consent for pre-delivery calls", () => {
   }), "explicit authorisation");
 });
 
-Deno.test("rejects malformed recipient, address, message and date inputs", () => {
+Deno.test("rejects malformed recipient, address and message inputs", () => {
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, recipient_phone: "08012345678" }), "telephone");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, delivery_address: " " }), "too short");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, card_message: "" }), "too short");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, preferred_delivery_date: "19/12/2026" }), "date");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, preferred_delivery_date: "2026-12-18" }, Date.parse("2026-12-19T10:00:00Z")), "today or a future");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, preferred_delivery_date: "2026-12-28" }), "unsupported properties");
 });
 
 Deno.test("does not accept a client-selected order status, price or sender identity", () => {
