@@ -10,7 +10,7 @@ export type SignatureCardSide = "front" | "inside" | "back";
 export interface SignatureCardDesign {
   theme: "romantic" | "birthday" | "corporate" | "celebration" | "minimal" | "elegant";
   palette: "champagne" | "burgundy" | "emerald" | "blush" | "ivory" | "midnight" | "crimson" | "lavender" | "ocean" | "onyx" | "sage";
-  elements: Array<"rose" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves">;
+  elements: Array<"rose" | "tulip" | "sunflower" | "lily" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves">;
   heartPlacement: "balanced" | "upper-left" | "upper-right" | "center";
   heartCount: number;
   roseCount: number;
