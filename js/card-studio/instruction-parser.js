@@ -12,7 +12,7 @@ export const CARD_PALETTES = Object.freeze({
   sage:{background:"#E4EDE3",ink:"#2F4A3B",accent:"#B58A4B",rose:"#A84B5B",soft:"#F8FBF4"}
 });
 const ELEMENTS=new Set(["rose","heart","ribbon","petals","stars","confetti","leaves"]);
-function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:["rose","ribbon"],heartPlacement:value?.heartPlacement||"balanced",roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
+function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:["rose","ribbon"],heartPlacement:value?.heartPlacement||"balanced",heartCount:Number.isFinite(value?.heartCount)?Math.min(8,Math.max(0,value.heartCount)):2,roseCount:Number.isFinite(value?.roseCount)?Math.min(8,Math.max(0,value.roseCount)):2,roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
 /** @param {string} instruction @param {ReturnType<typeof clone> | null} [previous=null] */
 export function parseDesignInstruction(instruction,previous=null){
  if(typeof instruction!=="string")throw new TypeError("Describe the card design in words.");
@@ -28,9 +28,22 @@ export function parseDesignInstruction(instruction,previous=null){
  for(const [name,pattern] of palettes)if(pattern.test(text)){design.palette=name;break;}
  design.background=CARD_PALETTES[design.palette].background;
  const rules=[["rose",/\b(rose|roses|flower|flowers|floral)\b/],["heart",/\b(heart|hearts)\b/],["ribbon",/\b(ribbon|bow)\b/],["petals",/\b(petal|petals)\b/],["stars",/\b(star|stars|sparkle|sparkles)\b/],["confetti",/\b(confetti)\b/],["leaves",/\b(leaf|leaves|foliage)\b/]];
+ const quantityWords={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
+ const readQuantity=(match)=>/^\\d+$/.test(match)?Number(match):quantityWords[match]||1;
+ const heartQuantity=text.match(/\\b(\\d+|one|two|three|four|five|six|seven|eight)\\s+(more\\s+)?hearts?\\b/);
+ if(heartQuantity)design.heartCount=Math.min(8,Math.max(0,heartQuantity[2]?design.heartCount+readQuantity(heartQuantity[1]):readQuantity(heartQuantity[1])));
+ else if(/\\b(more|additional|extra)\\s+hearts?\\b|\\badd\\s+(?:some\\s+)?hearts?\\b/.test(text))design.heartCount=Math.min(8,design.heartCount+1);
+ else if(/\\b(lots of|many)\\s+hearts?\\b/.test(text))design.heartCount=5;
+ else if(/\\b(fewer|less)\\s+hearts?\\b/.test(text))design.heartCount=Math.max(1,design.heartCount-1);
+ const roseQuantity=text.match(/\\b(\\d+|one|two|three|four|five|six|seven|eight)\\s+(more\\s+)?(?:roses?|flowers?)\\b/);
+ if(roseQuantity)design.roseCount=Math.min(8,Math.max(0,roseQuantity[2]?design.roseCount+readQuantity(roseQuantity[1]):readQuantity(roseQuantity[1])));
+ else if(/\\b(more|additional|extra)\\s+(?:roses?|flowers?)\\b|\\badd\\s+(?:some\\s+)?(?:roses?|flowers?)\\b/.test(text))design.roseCount=Math.min(8,design.roseCount+1);
+ else if(/\\b(lots of|many)\\s+(?:roses?|flowers?)\\b/.test(text))design.roseCount=5;
+ else if(/\\b(fewer|less)\\s+(?:roses?|flowers?)\\b/.test(text))design.roseCount=Math.max(1,design.roseCount-1);
+
  for(const [name,pattern] of rules)if(pattern.test(text))design.elements.includes(name)||design.elements.push(name);
  const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
- for(const [name,pattern] of removals)if(pattern.test(text))design.elements=design.elements.filter(item=>item!==name);
+ for(const [name,pattern] of removals)if(pattern.test(text)){design.elements=design.elements.filter(item=>item!==name);if(name==="heart")design.heartCount=0;if(name==="rose")design.roseCount=0;}
  if(/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
  else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
  else if(/\b(center|middle)\b/.test(text))design.heartPlacement="center";
