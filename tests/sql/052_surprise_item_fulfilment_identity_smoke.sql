@@ -57,7 +57,7 @@ BEGIN
 
   INSERT INTO public.surprise_orders (
     order_reference, sender_user_id, order_type, order_status, payment_status,
-    recipient_name, recipient_phone, delivery_address, includes_physical_card,
+    recipient_name, recipient_phone, delivery_country_code, delivery_state, delivery_address, includes_physical_card,
     total_amount_minor, idempotency_key
   ) VALUES (
     'RWS-IDENTITY-B-' || replace(v_sender::text, '-', ''),
