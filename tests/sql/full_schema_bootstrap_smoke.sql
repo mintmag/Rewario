@@ -45,6 +45,10 @@ BEGIN
       AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.create_partner_service_provider_prospect(uuid,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
     WHERE oid='public.revoke_marketplace_merchant_pilot_acceptance(uuid,text,uuid,text,text)'::regprocedure
       AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
   ) OR NOT EXISTS (
