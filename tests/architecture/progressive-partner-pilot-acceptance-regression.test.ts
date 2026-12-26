@@ -4,6 +4,10 @@ const policy = await Deno.readTextFile("docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-O
 const migration = await Deno.readTextFile("supabase/migrations/20261226060000_progressive_partner_pilot_participation.sql");
 const merchant = await Deno.readTextFile("supabase/functions/admin-merchant-agreements/index.ts");
 const supplier = await Deno.readTextFile("supabase/functions/admin-supplier-agreements/index.ts");
+const merchantRegister = await Deno.readTextFile("supabase/functions/admin-merchant-governance/index.ts");
+const supplierRegister = await Deno.readTextFile("supabase/functions/admin-supplier-governance/index.ts");
+const merchantUi = await Deno.readTextFile("admin/merchants/merchants.js");
+const supplierUi = await Deno.readTextFile("admin/suppliers/suppliers.js");
 const partnerBase = await Deno.readTextFile("supabase/migrations/016_partner_services.sql");
 
 Deno.test("pilot participation is a proportionate alternative, not a removal of standard agreements", () => {
@@ -40,6 +44,14 @@ Deno.test("merchant and supplier admin endpoints expose separately authorised pi
   assert(supplier.includes('action === "record-pilot-acceptance"'));
   assert(supplier.includes('requirePermission(user.id, "manage_supplier_agreements"'));
   assert(supplier.includes('service.rpc("record_supplier_pilot_acceptance"'));
+  assert(merchant.includes("pilotAcceptance: pilotResult.data"));
+  assert(supplier.includes("pilotAcceptance: pilotResult.data"));
+  assert(merchantRegister.includes("verification_level: merchant.verification_level"));
+  assert(supplierRegister.includes("verification_level: supplier.verification_level"));
+  assert(merchantUi.includes('item.verification_level === "pilot_basic" ? "pilot_accepted"'));
+  assert(supplierUi.includes('item.verification_level === "pilot_basic" ? "pilot_accepted"'));
+  assert(merchantUi.includes('action: "record-pilot-acceptance"') || merchantUi.includes('"X-Rewario-Action": "record-pilot-acceptance"'));
+  assert(supplierUi.includes('supplierAgreementRequest("record-pilot-acceptance"'));
   assert(merchant.includes('requirePermission(user.id, "activate_marketplace_merchants"'));
   assert(supplier.includes('requirePermission(user.id, "activate_suppliers"'));
 });
