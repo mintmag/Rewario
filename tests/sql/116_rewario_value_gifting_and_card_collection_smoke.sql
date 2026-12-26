@@ -57,3 +57,5 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Assert both the specification records and the customer-selectable quote-only options.

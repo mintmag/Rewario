@@ -197,3 +197,5 @@ VALUES (
   90
 )
 ON CONFLICT (option_code) DO NOTHING;
+
+-- Keep this seed in a separate statement from the data-modifying specification CTE.

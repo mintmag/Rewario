@@ -28,3 +28,5 @@ Deno.test("a purchase retry reuses the original idempotency key and never create
   assertIncludes(page, "amountMinor: Math.round(naira * 100), idempotencyKey", "airtime retry key reuse");
   assertExcludes(page, "const idempotencyKey = crypto.randomUUID();\n      const result = await purchaseVtu", "key regeneration inside retry callback");
 });
+
+// This regression file runs with the shared customer integration suite.
