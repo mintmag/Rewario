@@ -22,13 +22,15 @@ const handler = createEdgeHandler(async (request, context) => {
     city: body.city,
   });
   return successResponse({
-    available: true,
+    available: region.localAvailable,
+    network_available: region.networkAvailable,
     country_code: region.countryCode,
     state_code: region.stateCode,
     state_name: region.stateName,
     city_name: region.cityName,
-    eligible_merchant_locations: region.eligibleMerchantLocationCount,
-  }, "Eligible Rewario redemption merchants are available in the recipient's location.", {
+    eligible_merchant_locations: region.localMerchantLocationCount,
+    network_merchant_locations: region.networkMerchantLocationCount,
+  }, region.localAvailable ? "Eligible merchants are available in the recipient's location." : "No eligible merchant is currently in the recipient's location; the recipient can redeem at other eligible network locations.", {
     requestId: context.requestId,
     cacheControl: "no-store",
   });
