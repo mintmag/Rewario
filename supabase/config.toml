@@ -411,3 +411,6 @@ verify_jwt = false
 # Authenticated recipient consent for shortfall quotes. The endpoint independently verifies JWT identity and redemption-session ownership.
 [functions.decide-recipient-redemption-top-up]
 verify_jwt = true
+
+[functions.create-recipient-redemption-top-up-payment]
+verify_jwt = true
