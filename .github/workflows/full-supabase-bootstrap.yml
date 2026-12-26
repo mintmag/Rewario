@@ -389,6 +389,9 @@ jobs:
       - name: Verify Super Admin security alerts, append-only reviews and RLS boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/114_security_command_centre_smoke.sql
 
+      - name: Verify Rewario value gifting and card collection
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
