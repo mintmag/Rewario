@@ -132,7 +132,7 @@ function readSavedCardDesign() {
     const saved = JSON.parse(localStorage.getItem(CARD_DESIGN_KEY) || "null");
     const design = saved?.design;
     const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
-    const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight"];
+    const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight", "crimson", "lavender", "ocean", "onyx", "sage"];
     const allowed = ["rose", "heart", "ribbon", "petals", "stars", "confetti", "leaves"];
     if (!design || !themes.includes(design.theme) || !palettes.includes(design.palette) ||
         !Array.isArray(design.elements) || design.elements.some((item) => !allowed.includes(item)) ||
