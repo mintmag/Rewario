@@ -39,3 +39,11 @@ Deno.test("flower refinements can remove a selected variety", () => {
   assert(!refined.elements.includes("tulip"));
   assertEquals(refined.roseCount, 0);
 });
+
+
+Deno.test("flower size refinements apply to tulips and lilies", () => {
+  const tulip = parseDesignInstruction("Make the tulips bigger.", parseDesignInstruction("Create a card with two tulips."));
+  assertEquals(tulip.roseScale, 1.2);
+  const lily = parseDesignInstruction("Make the lilies smaller.", parseDesignInstruction("Create a card with two lilies."));
+  assertEquals(lily.roseScale, 0.8);
+});
