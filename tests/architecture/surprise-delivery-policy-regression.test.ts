@@ -33,6 +33,7 @@ Deno.test("Surprises checkout revalidates approved routes and calculates estimat
   const productContract = await Deno.readTextFile(new URL("../../supabase/functions/_shared/surprise-product-order.ts", import.meta.url));
   const quoteEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/quote-surprise-delivery/index.ts", import.meta.url));
   const calendarEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-surprise-delivery-calendar/index.ts", import.meta.url));
+  const zonesEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-surprise-delivery-zones/index.ts", import.meta.url));
   const calendarMigration = await Deno.readTextFile(new URL("../../supabase/migrations/20261226040000_surprise_delivery_calendar_and_quote.sql", import.meta.url));
   for (const expected of [
     "surprise_delivery_state_schedules", "surprise_delivery_calendar_exceptions",
@@ -53,7 +54,7 @@ Deno.test("Surprises checkout revalidates approved routes and calculates estimat
   }
   if (!calendarEndpoint.includes('hasRole(user.id, "super_admin"') ||
       !calendarEndpoint.includes("calendar_updated") ||
-      !calendarEndpoint.includes("exception_date")) {
+      !calendarEndpoint.includes("exception_date") || !zonesEndpoint.includes("capacity_confirmed") || !zonesEndpoint.includes("local_capacity_updated")) {
     throw new Error("Global Super Admin calendar and holiday governance is missing.");
   }
 });
