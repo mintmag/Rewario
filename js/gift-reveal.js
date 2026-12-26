@@ -49,19 +49,19 @@ async function invokeFunction(name, body) {
   const { data, error } = await getSupabaseClient().functions.invoke(name, { body });
   if (error) {
     let message = error.message || "The request could not be completed.";
+    let responseDetails;
     if (error.context instanceof Response) {
       try {
         const payload = await error.context.clone().json();
         if (typeof payload?.message === "string") message = payload.message;
-        const details = payload?.error?.details;
-        if (details && typeof details === "object") {
-          const enriched = new Error(message) as Error & { details?: Record<string, unknown> };
-          enriched.details = details as Record<string, unknown>;
-          throw enriched;
+        if (payload?.error?.details && typeof payload.error.details === "object") {
+          responseDetails = payload.error.details;
         }
       } catch { /* Keep the SDK error message. */ }
     }
-    throw new Error(message);
+    const enriched = new Error(message);
+    if (responseDetails) enriched.details = responseDetails;
+    throw enriched;
   }
   if (!data?.success) throw new Error(data?.message || "The request could not be completed.");
   return data.data;
