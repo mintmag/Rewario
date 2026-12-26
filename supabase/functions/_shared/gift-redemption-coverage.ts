@@ -6,7 +6,7 @@ export interface GiftRecipientRedemptionRegion {
   stateId: string;
   stateCode: string;
   stateName: string;
-  cityId: string;
+  cityId: string | null;
   cityName: string;
   citySlug: string;
   localMerchantLocationCount: number;
@@ -64,20 +64,23 @@ export async function resolveGiftRecipientRedemptionRegion(
     throw new ValidationError("That recipient state or region is not in Rewario's location directory. Check the spelling and try again.");
   }
 
+  // City is useful for nearby branch discovery, but it is not a customer-facing
+  // activation boundary. An unlisted town must still inherit the active state
+  // network; the recipient can browse actual participating branches.
   const cityResult = await service.from("cities").select("id,name,slug")
     .eq("state_id", stateResult.data.id).eq("is_active", true)
     .ilike("name", cityInput).maybeSingle();
-  if (cityResult.error || !cityResult.data) {
-    throw new ValidationError("That recipient city or town is not yet listed in Rewario's location directory.");
-  }
+  if (cityResult.error) throw new Error("Recipient city metadata could not be checked.");
+  const resolvedCity = cityResult.data ?? { id: null, name: cityInput, slug: cityInput.toLowerCase().replace(/[^\\p{L}\\p{M}0-9]+/gu, "-").replace(/^-|-$/g, "") };
 
   const [localStores, networkStores] = await Promise.all([
-    service.from("marketplace_merchant_stores")
+    resolvedCity.id ? service.from("marketplace_merchant_stores")
       .select("id,merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
-      .eq("city_id", cityResult.data.id).eq("store_status", "active")
+      .eq("city_id", resolvedCity.id).eq("store_status", "active")
       .eq("merchant.merchant_status", "active")
       .eq("merchant.verification_status", "verified")
-      .eq("merchant.agreement_status", "signed").limit(200),
+      .eq("merchant.agreement_status", "signed").limit(200)
+      : Promise.resolve({ data: [], error: null }),
     service.from("marketplace_merchant_stores")
       .select("id,city_id,city:cities!inner(state:states!inner(country:countries!inner(iso2))),merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
       .eq("city.state.country.iso2", countryCode)
@@ -154,7 +157,7 @@ export async function resolveGiftRecipientRedemptionRegion(
     const cityCode = typeof row.city_code === "string" ? row.city_code.trim().toLowerCase() : "";
     const stateMatches = stateCode === stateResult.data.code.toUpperCase() ||
       (!stateCode && !cityCode); // A country-wide offer must have neither state nor city restriction.
-    const cityMatches = !cityCode || cityCode === cityResult.data.slug.toLowerCase() || cityCode === cityResult.data.name.toLowerCase();
+    const cityMatches = !cityCode || cityCode === resolvedCity.slug.toLowerCase() || cityCode === resolvedCity.name.toLowerCase();
     return stateMatches && cityMatches;
   }).map((row: any) => row.offer_id));
 
@@ -174,9 +177,9 @@ export async function resolveGiftRecipientRedemptionRegion(
     stateId: stateResult.data.id,
     stateCode: stateResult.data.code,
     stateName: stateResult.data.name,
-    cityId: cityResult.data.id,
-    cityName: cityResult.data.name,
-    citySlug: cityResult.data.slug,
+    cityId: resolvedCity.id,
+    cityName: resolvedCity.name,
+    citySlug: resolvedCity.slug,
     localMerchantLocationCount: localEligibleStoreIds.size,
     networkMerchantLocationCount: networkEligibleStoreIds.size,
     localPartnerServiceCount,
