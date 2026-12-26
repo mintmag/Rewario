@@ -76,3 +76,71 @@ COMMENT ON COLUMN public.digital_gifts.gift_choice_mode IS
 'free_choice means recipient chooses among eligible merchant/partner and Rewario value services; restricted means sender has selected a specific eligible merchant/partner item or value service.';
 COMMENT ON COLUMN public.digital_gifts.selected_redemption_snapshot IS
 'Immutable server-validated restricted-gift selection snapshot. Does not contain Surprises supplier marketplace data.';
+
+
+-- Provisional physical print preferences. These are selectable in a draft so
+-- customers can express size/stock/finish preferences, but they are NOT marked
+-- production-ready and cannot proceed to quote, payment or printer dispatch.
+WITH sizes AS (
+  SELECT * FROM (VALUES
+    ('standard','Standard',120::numeric,168::numeric),
+    ('large','Large',150::numeric,210::numeric),
+    ('giant','Giant',210::numeric,294::numeric),
+    ('mega_giant','Mega-Giant',300::numeric,420::numeric)
+  ) AS s(tier,label,width_mm,height_mm)
+), stocks AS (
+  SELECT * FROM (VALUES
+    ('silk_350','Premium silk-coated',350,'matte'::text,'Premium smooth coated stock; finish preference only.'),
+    ('uncoated_300','Natural uncoated',300,'uncoated'::text,'Natural uncoated stock with a tactile paper surface.'),
+    ('soft_touch_350','Soft-touch matte',350,'soft_touch'::text,'Soft-touch laminated matte surface.'),
+    ('linen_350','Linen textured',350,'textured'::text,'Linen-style tactile texture.'),
+    ('pearl_350','Pearl metallic',350,'metallic'::text,'Pearlescent metallic effect stock.'),
+    ('cotton_400','Cotton textured',400,'textured'::text,'Premium cotton-textured stock.')
+  ) AS p(code,label,gsm,finish,description)
+), inserted_specs AS (
+  INSERT INTO public.surprise_print_specifications (
+    specification_code,specification_name,description,card_width_mm,card_height_mm,
+    card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,
+    bleed_required,safe_margin_mm,supports_front_personalisation,
+    supports_inside_personalisation,supports_back_personalisation,supports_full_bleed,
+    is_active,display_order,size_tier,production_ready,production_readiness_note,
+    production_ready_by,production_ready_at,metadata
+  )
+  SELECT
+    'RW-' || upper(s.tier) || '-' || upper(p.code),
+    s.label || ' · ' || p.label,
+    p.description || ' This is a customer preference only; final production proof and pricing are pending.',
+    s.width_mm,s.height_mm,'portrait',p.label,p.gsm,'double',p.finish,'none',
+    true,5,true,false,true,true,true,
+    row_number() over (order by s.width_mm,p.code)::integer,
+    s.tier,false,null,null,null,
+    jsonb_build_object('provisional',true,'requires_vendor_proof',true,'quote_required',true,'aspect_ratio','5:7')
+  FROM sizes s CROSS JOIN stocks p
+  ON CONFLICT (specification_code) DO NOTHING
+  RETURNING id,specification_code
+)
+INSERT INTO public.surprise_print_options (
+  option_code,option_name,description,specification_id,print_method,finish_type,
+  premium_option,country_code,currency_code,base_price_minor,setup_fee_minor,
+  additional_copy_fee_minor,estimated_production_hours,is_active,display_order,
+  metadata,is_customer_selectable,is_temporarily_unavailable
+)
+SELECT
+  'RW-PREF-' || upper(s.specification_code),
+  s.specification_name,
+  'Preference only. Final printer proof, production approval and a confirmed quote are required before payment or dispatch.',
+  s.id,'digital',
+  CASE WHEN s.specification_code LIKE '%SILK_350' THEN 'matte'
+       WHEN s.specification_code LIKE '%UNCOATED_300' THEN 'uncoated'
+       WHEN s.specification_code LIKE '%SOFT_TOUCH_350' THEN 'soft_touch'
+       WHEN s.specification_code LIKE '%PEARL_350' THEN 'metallic'
+       ELSE 'textured' END,
+  s.specification_code LIKE '%SOFT_TOUCH_350' OR s.specification_code LIKE '%PEARL_350' OR s.specification_code LIKE '%COTTON_400',
+  'NG','NGN',0,0,0,null,true,
+  row_number() over (order by s.specification_code)::integer,
+  jsonb_build_object('provisional',true,'quote_required',true,'production_ready',false),
+  true,false
+FROM public.surprise_print_specifications s
+WHERE s.specification_code LIKE 'RW-%'
+  AND s.metadata->>'provisional'='true'
+ON CONFLICT (option_code) DO NOTHING;
