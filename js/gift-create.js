@@ -274,7 +274,7 @@ function renderRestrictedChoices() {
     title.textContent = item.name || item.display_name || item.offer_name || "Rewario value service";
     const meta = document.createElement("small");
     if (kind === "merchant_product") {
-      meta.textContent = [item.merchant_name, item.store_name, item.city_name, item.state_name, formatMinorNaira(item.price_minor)].filter(Boolean).join(" · ");
+      meta.textContent = [item.variant_name, item.merchant_name, item.store_name, item.city_name, item.state_name, formatMinorNaira(item.price_minor)].filter(Boolean).join(" · ");
     } else if (kind === "partner_service") {
       meta.textContent = [item.partner_name, item.category, item.indicative_price_minor ? "From " + formatMinorNaira(item.indicative_price_minor) : "Quote required"].filter(Boolean).join(" · ");
     } else {
