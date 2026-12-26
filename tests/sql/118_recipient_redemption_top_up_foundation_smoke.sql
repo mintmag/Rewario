@@ -91,3 +91,28 @@ BEGIN
   END IF;
 END;
 $test$;
+
+-- Any linked shortfall quote must be paid by the exact authenticated recipient
+-- before the trusted fulfilment RPC can debit the gift contribution.
+DO $test$
+DECLARE
+  v_definition TEXT;
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(p.oid)
+    INTO v_definition
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.proname = 'fulfill_gift_redemption_order'
+     AND pg_catalog.pg_get_function_identity_arguments(p.oid) =
+       'p_order_id uuid, p_provider_reference text';
+  IF v_definition IS NULL
+     OR v_definition NOT LIKE '%Recipient top-up payment is not verified%'
+     OR v_definition NOT LIKE '%p.payment_purpose <> ''redemption_top_up''%'
+     OR v_definition NOT LIKE '%p.user_id <> q.recipient_user_id%'
+     OR v_definition NOT LIKE '%p.amount_minor <> q.shortfall_minor%'
+  THEN
+    RAISE EXCEPTION 'Recipient top-up payment gate is missing from trusted fulfilment.';
+  END IF;
+END;
+$test$;
