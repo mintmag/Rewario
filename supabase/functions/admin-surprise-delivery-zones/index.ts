@@ -5,6 +5,17 @@ import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_s
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse } from "../_shared/response.ts";
 
+async function hasExactCityAssignment(service: any, userId: string, countryCode: string, stateCode: string, cityCode: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  const result = await service.from("regional_admin_assignments").select("id")
+    .eq("user_id", userId).eq("administrative_scope", "city")
+    .eq("country_code", countryCode).eq("state_code", stateCode)
+    .eq("city_code", cityCode).eq("assignment_status", "active")
+    .lte("starts_at", now).or("expires_at.is.null,expires_at.gt." + now).limit(1);
+  if (result.error) throw new Error("Regional administrator scope could not be verified.");
+  return Array.isArray(result.data) && result.data.length > 0;
+}
+
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
@@ -21,7 +32,10 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     const stateAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "state", scopeId: stateCode });
     const countryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "country", scopeId: countryCode });
-    const cityAccess = cityCode ? await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: cityCode }) : false;
+    const cityAccess = cityCode
+      ? await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: cityCode }) &&
+        await hasExactCityAssignment(service, user.id, countryCode, stateCode, cityCode)
+      : false;
     if (!stateAccess && !countryAccess && !cityAccess) throw new PermissionError("You can only manage delivery zones within your assigned region.");
     regionalFilter = { countryCode, stateCode, cityCode };
   }
@@ -64,7 +78,10 @@ const handler = createEdgeHandler(async (request, context) => {
   if (!isGlobalSuperAdmin) {
     const stateAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "state", scopeId: String(zone.state_code) });
     const countryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "country", scopeId: String(zone.country_code) });
-    const cityAccess = zone.city_code ? await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: String(zone.city_code) }) : false;
+    const cityAccess = zone.city_code
+      ? await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: String(zone.city_code) }) &&
+        await hasExactCityAssignment(service, user.id, String(zone.country_code), String(zone.state_code), String(zone.city_code))
+      : false;
     if (!stateAccess && !countryAccess && !cityAccess) throw new PermissionError("This delivery zone is outside your authorised administrative scope.");
   }
   if (value.capacity_confirmed === true &&
