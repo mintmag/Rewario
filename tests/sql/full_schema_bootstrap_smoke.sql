@@ -20,6 +20,13 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='partner_service_providers' AND column_name='verification_level'
+  ) THEN
+    RAISE EXCEPTION 'Service partner verification level is missing.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='marketplace_merchants' AND column_name='verification_level'
   ) OR NOT EXISTS (
     SELECT 1 FROM information_schema.columns
