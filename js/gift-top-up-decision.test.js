@@ -25,3 +25,27 @@ Deno.test("approval and decline never initiate checkout or reserve redemption", 
     if (!endpoint.toLowerCase().includes(fragment.toLowerCase())) throw new Error("Recipient-facing disclosure is missing: " + fragment);
   }
 });
+
+
+Deno.test("shortfall quote and consent require a verified recipient email", async () => {
+  const quote = await Deno.readTextFile(new URL("../supabase/functions/create-recipient-redemption-top-up-quote/index.ts", import.meta.url));
+  for (const source of [endpoint, quote]) {
+    if (!source.includes("user.email_confirmed_at") || !source.includes("RECIPIENT_EMAIL_VERIFICATION_REQUIRED")) {
+      throw new Error("A recipient must verify their account email before shortfall approval.");
+    }
+  }
+});
+
+Deno.test("recipient reveal page presents a clear exact-terms review and explicit approve/decline controls", async () => {
+  const page = await Deno.readTextFile(new URL("../recipient/reveal.html", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../js/gift-reveal.js", import.meta.url));
+  for (const id of ["recipient-top-up-quote-panel", "recipient-top-up-quote-details", "approve-recipient-top-up", "decline-recipient-top-up"]) {
+    if (!page.includes('id="' + id + '"')) throw new Error("Missing recipient quote UI control: " + id);
+  }
+  for (const fragment of ["create-recipient-redemption-top-up-quote", "decide-recipient-redemption-top-up", "decision: \"approve\"", "decision: \"decline\""]) {
+    if (!script.includes(fragment)) throw new Error("Missing recipient quote UI action: " + fragment);
+  }
+  if (!script.includes('option.option_code !== "merchant_voucher_ng"')) {
+    throw new Error("Shortfall quote UI must remain restricted to supported merchant product listings.");
+  }
+});
