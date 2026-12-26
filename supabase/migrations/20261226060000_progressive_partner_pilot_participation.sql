@@ -694,4 +694,46 @@ BEGIN
 END;
 $$;
 
+
+CREATE OR REPLACE FUNCTION public.create_partner_service_provider_prospect(
+  p_admin_user_id UUID,p_provider_name TEXT,p_provider_type TEXT,p_country_code TEXT,
+  p_website_url TEXT,p_public_description TEXT,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(provider_id UUID,provider_code TEXT,provider_status TEXT,verification_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_provider public.partner_service_providers%ROWTYPE; v_country TEXT; v_website TEXT; v_description TEXT;
+BEGIN
+  v_country:=upper(trim(COALESCE(p_country_code,'')));
+  v_website:=nullif(trim(COALESCE(p_website_url,'')),'');
+  v_description:=nullif(trim(COALESCE(p_public_description,'')),'');
+  IF p_admin_user_id IS NULL OR p_provider_name IS NULL OR length(trim(p_provider_name)) NOT BETWEEN 2 AND 180
+    OR p_provider_type IS NULL OR p_provider_type NOT IN ('airline','travel_agency','hotel','ride_hailing','transport_operator','car_rental','experience_provider','other')
+    OR v_country !~ '^[A-Z]{2}
+    OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
+    OR (v_description IS NOT NULL AND length(v_description)>2000)
+  THEN RAISE EXCEPTION 'Invalid partner prospect details.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id=p_admin_user_id
+    AND ur.role_key='super_admin' AND ur.scope_type='global' AND ur.scope_id='*')
+  THEN RAISE EXCEPTION 'Only the Global Super Admin may create a partner prospect.' USING ERRCODE='42501'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.countries c WHERE c.iso2=v_country AND c.is_active=TRUE)
+  THEN RAISE EXCEPTION 'Choose an active country.' USING ERRCODE='22023'; END IF;
+  INSERT INTO public.partner_service_providers(
+    provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,
+    provider_status,verification_status
+  ) VALUES (
+    'PILOT-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),
+    trim(p_provider_name),p_provider_type,v_country,v_website,v_description,'pending_review','unverified'
+  ) RETURNING * INTO v_provider;
+  PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
+    'create','partner_governance','partner_service_provider',v_provider.id::text,TRUE,NULL,
+    'Created a low-friction partner prospect for introductory and pilot assessment.',
+    NULL,jsonb_build_object('provider_code',v_provider.provider_code,'provider_type',v_provider.provider_type,
+      'registration_country_code',v_provider.registration_country_code,'provider_status',v_provider.provider_status),
+    p_request_id,NULL,jsonb_build_object('pilot_prospect',TRUE));
+  RETURN QUERY SELECT v_provider.id,v_provider.provider_code,v_provider.provider_status,v_provider.verification_status;
+END;
+$;
+REVOKE ALL ON FUNCTION public.create_partner_service_provider_prospect(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_partner_service_provider_prospect(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
+
 COMMIT;
