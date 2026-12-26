@@ -79,9 +79,9 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   let routeSnapshot: Record<string, unknown> = {};
 
   const zoneResult = await service.from("surprise_delivery_zones")
-    .select("id,zone_code,zone_name,state_code,city_code,zone_status,delivery_zone_options:surprise_delivery_zone_options!inner(id,zone_fee_adjustment_minor,is_available,delivery_option:surprise_delivery_options!inner(id,option_code,option_name,option_status,currency_code,base_fee_minor,minimum_delivery_days,maximum_delivery_days))")
+    .select("id,zone_code,zone_name,state_code,city_code,zone_status,delivery_zone_options:surprise_delivery_zone_options!inner(id,zone_fee_adjustment_minor,is_available,capacity_confirmed,delivery_option:surprise_delivery_options!inner(id,option_code,option_name,option_status,currency_code,base_fee_minor,minimum_delivery_days,maximum_delivery_days))")
     .eq("country_code", countryCode).eq("state_code", state.data.code).eq("zone_status", "active")
-    .eq("delivery_zone_options.is_available", true).eq("delivery_zone_options.delivery_option.option_status", "active");
+    .eq("delivery_zone_options.is_available", true).eq("delivery_zone_options.capacity_confirmed", true).eq("delivery_zone_options.delivery_option.option_status", "active");
   if (zoneResult.error) throw new Error("Local delivery coverage could not be verified.");
   const zones = (zoneResult.data ?? []).filter((zone: any) => !zone.city_code ||
     [city.data.slug, city.data.name, city.data.id].some((value) => String(value).toLowerCase() === String(zone.city_code).toLowerCase()));
