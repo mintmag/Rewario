@@ -88,6 +88,8 @@ const handler = createEdgeHandler(async (request, context) => {
       return {
         id: row.id, product_id: row.product_id, variant_id: row.variant_id ?? null, merchant_id: merchant?.id, store_id: store?.id,
         name: product?.product_name, description: product?.short_description,
+        variant_name: mode === "restricted" ? snapshot.variant_name ?? null : null,
+        variant_attributes: mode === "restricted" ? snapshot.variant_attributes ?? {} : {},
         merchant_name: merchant?.public_display_name, store_name: store?.store_name,
         store_address: store?.address_line_1, city_name: city?.name, state_name: state?.name,
         state_code: state?.code, price_minor: String(row.retail_price_minor), currency: row.currency_code,
@@ -146,7 +148,7 @@ const handler = createEdgeHandler(async (request, context) => {
       detailsSchema.offers = merchantItems.map((offer) => ({
         value: offer.id,
         amount_minor: offer.price_minor,
-        label: offer.name + " · " + offer.merchant_name + " · " + offer.store_name +
+        label: offer.name + (offer.variant_name ? " · " + offer.variant_name : "") + " · " + offer.merchant_name + " · " + offer.store_name +
           (offer.city_name ? " · " + offer.city_name : "") + " · ₦" + (Number(offer.price_minor) / 100).toLocaleString("en-NG"),
       }));
     }
