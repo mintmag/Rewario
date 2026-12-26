@@ -9,8 +9,12 @@ export interface GiftRecipientRedemptionRegion {
   cityId: string;
   cityName: string;
   citySlug: string;
-  eligibleMerchantLocationCount: number;
-  eligibleListingIds: string[];
+  localMerchantLocationCount: number;
+  networkMerchantLocationCount: number;
+  localAvailable: boolean;
+  networkAvailable: boolean;
+  localEligibleListingIds: string[];
+  networkEligibleListingIds: string[];
 }
 
 function cleanLocation(value: unknown, label: string): string {
@@ -24,8 +28,9 @@ function cleanLocation(value: unknown, label: string): string {
 
 /**
  * Resolve the sender-entered recipient region against Rewario's canonical
- * country/state/city registry and require a fresh, gift-eligible merchant
- * listing at an active, verified, contracted store in that exact city.
+ * location registry. Local coverage is reported separately from the wider
+ * active network: digital gifts remain redeemable at any eligible merchant
+ * location in the network, not only in the recipient's home city.
  */
 export async function resolveGiftRecipientRedemptionRegion(
   service: any,
@@ -64,25 +69,34 @@ export async function resolveGiftRecipientRedemptionRegion(
     throw new ValidationError("That recipient city or town is not yet listed in Rewario's location directory.");
   }
 
-  const storeResult = await service.from("marketplace_merchant_stores")
-    .select("id,merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
-    .eq("city_id", cityResult.data.id).eq("store_status", "active")
-    .eq("merchant.merchant_status", "active")
-    .eq("merchant.verification_status", "verified")
-    .eq("merchant.agreement_status", "signed")
-    .limit(200);
-  if (storeResult.error) throw new Error("Rewario could not verify merchant coverage for this recipient location.");
-  const storeIds = (storeResult.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
-  if (!storeIds.length) {
-    throw new ValidationError("We do not currently have an active, verified Rewario redemption merchant in " +
-      cityResult.data.name + ", " + stateResult.data.name + ". You can send this gift when merchant coverage becomes available there.");
+  const [localStores, networkStores] = await Promise.all([
+    service.from("marketplace_merchant_stores")
+      .select("id,merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
+      .eq("city_id", cityResult.data.id).eq("store_status", "active")
+      .eq("merchant.merchant_status", "active")
+      .eq("merchant.verification_status", "verified")
+      .eq("merchant.agreement_status", "signed").limit(200),
+    service.from("marketplace_merchant_stores")
+      .select("id,city_id,merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
+      .eq("store_status", "active")
+      .eq("merchant.merchant_status", "active")
+      .eq("merchant.verification_status", "verified")
+      .eq("merchant.agreement_status", "signed").limit(1000),
+  ]);
+  if (localStores.error || networkStores.error) {
+    throw new Error("Rewario could not verify the active merchant network.");
+  }
+  const localStoreIds = (localStores.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
+  const networkStoreIds = (networkStores.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
+  if (!networkStoreIds.length) {
+    throw new ValidationError("Rewario does not yet have an active merchant redemption network in this country.");
   }
 
   const freshness = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const nowIso = new Date().toISOString();
   const listingResult = await service.from("marketplace_merchant_product_listings")
     .select("id,store_id,product:marketplace_products!inner(product_status,is_gift_eligible)")
-    .in("store_id", storeIds)
+    .in("store_id", networkStoreIds)
     .eq("listing_status", "published")
     .eq("availability_status", "available")
     .eq("gift_order_supported", true)
@@ -95,12 +109,17 @@ export async function resolveGiftRecipientRedemptionRegion(
     .or("valid_until.is.null,valid_until.gt." + nowIso)
     .limit(1000);
   if (listingResult.error) throw new Error("Rewario could not verify current merchant redemption availability.");
-  const eligibleListingIds = (listingResult.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
-  const eligibleStoreIds = new Set((listingResult.data ?? []).map((row: any) => row.store_id).filter((id: unknown): id is string => typeof id === "string"));
-  if (!eligibleListingIds.length) {
-    throw new ValidationError("We do not currently have a merchant in " + cityResult.data.name +
-      ", " + stateResult.data.name + " with a current gift-eligible product listing. Please choose another recipient location.");
+  const networkRows = listingResult.data ?? [];
+  const networkEligibleListingIds = networkRows.map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
+  const networkEligibleStoreIds = new Set(networkRows.map((row: any) => row.store_id).filter((id: unknown): id is string => typeof id === "string"));
+  if (!networkEligibleListingIds.length) {
+    throw new ValidationError("No active merchant location currently has a fresh gift-eligible listing in the Rewario network.");
   }
+
+  const localStoreSet = new Set(localStoreIds);
+  const localRows = networkRows.filter((row: any) => localStoreSet.has(row.store_id));
+  const localEligibleListingIds = localRows.map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
+  const localEligibleStoreIds = new Set(localRows.map((row: any) => row.store_id).filter((id: unknown): id is string => typeof id === "string"));
 
   return {
     countryCode,
@@ -111,7 +130,11 @@ export async function resolveGiftRecipientRedemptionRegion(
     cityId: cityResult.data.id,
     cityName: cityResult.data.name,
     citySlug: cityResult.data.slug,
-    eligibleMerchantLocationCount: eligibleStoreIds.size,
-    eligibleListingIds,
+    localMerchantLocationCount: localEligibleStoreIds.size,
+    networkMerchantLocationCount: networkEligibleStoreIds.size,
+    localAvailable: localEligibleListingIds.length > 0,
+    networkAvailable: networkEligibleListingIds.length > 0,
+    localEligibleListingIds,
+    networkEligibleListingIds,
   };
 }
