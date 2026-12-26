@@ -12,6 +12,7 @@ function parseGiftDraftInput(
     recipient_country_code: "NG",
     recipient_state: "Lagos",
     recipient_city: "Ikeja",
+    recipient_location_acknowledged: false,
     recipient_email: "recipient@example.com",
     recipient_whatsapp_phone: "+2348012345678",
     recipient_sms_phone: "+2348098765432",
@@ -272,4 +273,11 @@ Deno.test("gift draft requires a recipient redemption state and city", () => {
   assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:""}), "Recipient city is required.");
   const gift = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja"});
   assert(gift.recipientCountryCode === "NG" && gift.recipientState === "Lagos" && gift.recipientCity === "Ikeja", "Recipient redemption region should be retained.");
+});
+
+
+Deno.test("gift draft records explicit acknowledgement when local merchant coverage is absent", () => {
+  const gift = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:true});
+  assert(gift.recipientLocationAcknowledged === true, "Sender acknowledgement must be retained.");
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:"yes"}), "Acknowledgement must be boolean.");
 });
