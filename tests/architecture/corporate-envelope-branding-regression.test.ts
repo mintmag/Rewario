@@ -8,11 +8,15 @@ Deno.test("corporate card co-branding is optional, approved-profile-only and Rew
   for (const fragment of ["campaign-brand-card", "The Rewario logo is compulsory and must appear on the back of corporate cards"]) {
     if (!page.includes(fragment)) throw new Error("Corporate card branding UI is missing: " + fragment);
   }
-  if (!page.includes("Digital Value Gift Cards") || !page.includes("Rewario Surprises")) {
-    throw new Error("Corporate workspace must offer both digital and physical gifting.");
+  if (!page.includes("Digital Value Gift Cards") || !page.includes("Rewario Surprises") ||
+      !page.includes("corporate-digital-card-design") || !page.includes("corporate-physical-card-design")) {
+    throw new Error("Corporate workspace must offer both digital and physical gifting with separate card designs.");
   }
   if (!ui.includes("corporateCardBrandingEnabled:brandCard.checked")) throw new Error("Corporate campaign UI must submit the optional card branding preference.");
-  if (!service.includes("corporate_card_branding_enabled")) throw new Error("Corporate service must send the card branding preference.");
+  if (!service.includes("corporate_card_branding_enabled") ||
+      !service.includes("digital_card_design_id") || !service.includes("physical_card_design_id")) {
+    throw new Error("Corporate service must send the card branding and selected card designs.");
+  }
   for (const fragment of [
     "corporate_card_branding_enabled",
     "corporate_card_branding",
@@ -21,6 +25,9 @@ Deno.test("corporate card co-branding is optional, approved-profile-only and Rew
     "rewario_identity_required: true",
     "rewario_logo_required: true",
     'rewario_logo_placement: "back"',
+    "card_designs",
+    "digitalCardDesignId",
+    "physicalCardDesignId",
   ]) {
     if (!endpoint.includes(fragment)) throw new Error("Corporate server-side card branding gate is missing: " + fragment);
   }
