@@ -60,10 +60,15 @@ const handler = createEdgeHandler(async (request, context) => {
     const selectedListing = listingResult.data as any;
     const selectedStore = Array.isArray(selectedListing?.store) ? selectedListing.store[0] : selectedListing?.store;
     const selectedMerchant = Array.isArray(selectedStore?.merchant) ? selectedStore.merchant[0] : selectedStore?.merchant;
+    const variantResult = gift.gift_choice_mode === "restricted" && snapshot.type === "merchant_product" && snapshot.variant_id
+      ? await service.from("marketplace_product_variants").select("id")
+        .eq("id", snapshot.variant_id).eq("product_id", snapshot.product_id).eq("is_active", true).maybeSingle()
+      : { data: null, error: null };
     const restrictedProductMismatch = gift.gift_choice_mode === "restricted" && (
       snapshot.type !== "merchant_product" ||
       selectedListing?.product_id !== snapshot.product_id ||
       (selectedListing?.variant_id ?? null) !== (snapshot.variant_id ?? null) ||
+      (snapshot.variant_id != null && (variantResult.error || !variantResult.data)) ||
       selectedMerchant?.id !== snapshot.merchant_id ||
       BigInt(String(snapshot.retail_price_minor || "0")) !== BigInt(input.amountMinor)
     );
