@@ -64,7 +64,7 @@ async function load(append = false) {
         caseCell.append(document.createTextNode(" "), teamButton);
       }
       const agreementButton = document.createElement("button"); agreementButton.type = "button"; agreementButton.className = "admin-button admin-button--secondary"; agreementButton.textContent = "Agreement"; agreementButton.addEventListener("click", () => openSupplierAgreement(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), agreementButton);
-      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
+      tr.append(supplier, typeCountry, state(item.verification_level === "pilot_basic" ? "pilot_basic" : item.verification_status), state(item.verification_level === "pilot_basic" ? "pilot_accepted" : item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true;
