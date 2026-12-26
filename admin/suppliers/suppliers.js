@@ -374,13 +374,13 @@ async function loadSupplierAgreements() {
     const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Agreement register unavailable.");
     const data=payload.data, caps=data.capabilities||{};
     supplierAgreementIssueForm.hidden=!caps.canManage||data.supplier.verificationStatus!=="verified"||!["pending","inactive"].includes(data.supplier.supplierStatus)||!["not_signed","expired"].includes(data.supplier.agreementStatus);
-    supplierPilotForm.hidden=!caps.canManage||!["pending","inactive"].includes(data.supplier.supplierStatus)||["rejected","suspended"].includes(data.supplier.verificationStatus)||["expired","terminated"].includes(data.supplier.agreementStatus);
+    supplierPilotForm.hidden=!caps.canManage||Boolean(data.pilotAcceptance?.revokedAt)||!["pending","inactive"].includes(data.supplier.supplierStatus)||["rejected","suspended"].includes(data.supplier.verificationStatus)||["expired","terminated"].includes(data.supplier.agreementStatus);
     supplierAgreementSignedForm.hidden=!caps.canManage;
     const select=document.querySelector("#supplier-agreement-signed-target");select.replaceChildren();
     for(const a of data.agreements.filter(x=>x.status==="issued")){const option=document.createElement("option");option.value=a.id;option.textContent=a.reference+" · "+a.version;select.append(option);}
     supplierAgreementSignedForm.hidden=supplierAgreementSignedForm.hidden||select.options.length===0;
     supplierAgreementList.replaceChildren();
-    if(data.pilotAcceptance){
+    if(data.pilotAcceptance&&!data.pilotAcceptance.revokedAt){
       const pilot=data.pilotAcceptance;
       const card=document.createElement("article");card.className="supplier-evidence-item";
       const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
