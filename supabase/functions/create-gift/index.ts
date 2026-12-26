@@ -257,7 +257,10 @@ const handler = createEdgeHandler(async (request, context) => {
           selectedRedemptionSnapshot = {
             type: "merchant_product", option_id: merchantOption.data.id, option_code: merchantOption.data.option_code,
             listing_id: listing.id, product_id: listing.product_id, variant_id: listing.variant_id ?? null, merchant_id: merchant.id,
-            product_name: product.product_name, merchant_name: merchant.public_display_name,
+            product_name: product.product_name,
+            variant_name: selectedVariant?.variant_name ?? null,
+            variant_attributes: selectedVariant?.attributes ?? {},
+            merchant_name: merchant.public_display_name,
             store_id: store.id, store_name: store.store_name,
             store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),
             merchant_lock: "same_merchant_product_variant_at_committed_price",
