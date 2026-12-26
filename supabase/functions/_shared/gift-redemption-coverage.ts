@@ -11,6 +11,8 @@ export interface GiftRecipientRedemptionRegion {
   citySlug: string;
   localMerchantLocationCount: number;
   networkMerchantLocationCount: number;
+  localPartnerServiceCount: number;
+  networkPartnerServiceCount: number;
   localAvailable: boolean;
   networkAvailable: boolean;
   localEligibleListingIds: string[];
@@ -122,6 +124,55 @@ export async function resolveGiftRecipientRedemptionRegion(
   const localEligibleListingIds = localRows.map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
   const localEligibleStoreIds = new Set(localRows.map((row: any) => row.store_id).filter((id: unknown): id is string => typeof id === "string"));
 
+  // Partner services can also provide redemption in a recipient's region.
+  // Accept only currently published offers from verified active providers,
+  // with an active agreement and an explicitly available regional listing.
+  const [partnerAvailability, partnerAgreements] = await Promise.all([
+    service.from("partner_service_offer_availability")
+      .select("offer_id,state_code,city_code,available_from,available_until,offer:partner_service_offers!inner(id,offer_status,currency_code,indicative_price_minor,provider_id,provider:partner_service_providers!inner(provider_status,verification_status),category:partner_service_categories!inner(is_active))")
+      .eq("country_code", countryCode).eq("availability_status", "available").limit(2000),
+    service.from("partner_service_agreements").select("provider_id")
+      .eq("agreement_status", "active")
+      .or("effective_from.is.null,effective_from.lte." + new Date().toISOString().slice(0, 10))
+      .or("effective_until.is.null,effective_until.gte." + new Date().toISOString().slice(0, 10))
+      .limit(2000),
+  ]);
+  if (partnerAvailability.error || partnerAgreements.error) {
+    throw new Error("Rewario could not verify current partner redemption coverage.");
+  }
+  const agreedProviderIds = new Set((partnerAgreements.data ?? []).map((row: any) => row.provider_id));
+  const currentTime = Date.now();
+  const eligiblePartnerRows = (partnerAvailability.data ?? []).filter((row: any) => {
+    const offer = Array.isArray(row.offer) ? row.offer[0] : row.offer;
+    const provider = Array.isArray(offer?.provider) ? offer.provider[0] : offer?.provider;
+    const category = Array.isArray(offer?.category) ? offer.category[0] : offer?.category;
+    const starts = row.available_from ? Date.parse(row.available_from) : Number.NEGATIVE_INFINITY;
+    const ends = row.available_until ? Date.parse(row.available_until) : Number.POSITIVE_INFINITY;
+    return offer?.offer_status === "published" && offer?.currency_code === "NGN" &&
+      Number(offer?.indicative_price_minor) > 0 &&
+      provider?.provider_status === "active" && provider?.verification_status === "verified" &&
+      category?.is_active === true && agreedProviderIds.has(offer.provider_id) &&
+      starts <= currentTime && ends > currentTime;
+  });
+  const partnerOfferIds = new Set(eligiblePartnerRows.map((row: any) => row.offer_id));
+  const localPartnerOfferIds = new Set(eligiblePartnerRows.filter((row: any) => {
+    const stateCode = typeof row.state_code === "string" ? row.state_code.trim().toUpperCase() : "";
+    const cityCode = typeof row.city_code === "string" ? row.city_code.trim().toLowerCase() : "";
+    const stateMatches = !stateCode || stateCode === stateResult.data.code.toUpperCase();
+    const cityMatches = !cityCode || cityCode === cityResult.data.slug.toLowerCase() || cityCode === cityResult.data.name.toLowerCase();
+    return stateMatches && cityMatches;
+  }).map((row: any) => row.offer_id));
+
+  const localMerchantAvailable = localEligibleListingIds.length > 0;
+  const networkMerchantAvailable = networkEligibleListingIds.length > 0;
+  const localPartnerServiceCount = localPartnerOfferIds.size;
+  const networkPartnerServiceCount = partnerOfferIds.size;
+  const localAvailable = localMerchantAvailable || localPartnerServiceCount > 0;
+  const networkAvailable = networkMerchantAvailable || networkPartnerServiceCount > 0;
+  if (!networkAvailable) {
+    throw new ValidationError("Rewario does not yet have an active eligible merchant or partner redemption network in this country.");
+  }
+
   return {
     countryCode,
     countryId: countryResult.data.id,
@@ -133,8 +184,10 @@ export async function resolveGiftRecipientRedemptionRegion(
     citySlug: cityResult.data.slug,
     localMerchantLocationCount: localEligibleStoreIds.size,
     networkMerchantLocationCount: networkEligibleStoreIds.size,
-    localAvailable: localEligibleListingIds.length > 0,
-    networkAvailable: networkEligibleListingIds.length > 0,
+    localPartnerServiceCount,
+    networkPartnerServiceCount,
+    localAvailable,
+    networkAvailable,
     localEligibleListingIds,
     networkEligibleListingIds,
   };
