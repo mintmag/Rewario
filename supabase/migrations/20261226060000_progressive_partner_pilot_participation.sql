@@ -434,4 +434,113 @@ $;
 REVOKE ALL ON FUNCTION public.record_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.record_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
 
+
+CREATE OR REPLACE FUNCTION public.revoke_marketplace_merchant_pilot_acceptance(
+  p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_acceptance_id UUID,p_reason TEXT,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(acceptance_id UUID,merchant_id UUID,merchant_status TEXT,verification_level TEXT,agreement_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_acceptance public.marketplace_merchant_pilot_acceptances%ROWTYPE; v_merchant public.marketplace_merchants%ROWTYPE;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_acceptance_id IS NULL OR p_admin_role_snapshot IS NULL
+    OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 10 AND 1000
+  THEN RAISE EXCEPTION 'A pilot acceptance and a clear progression reason are required.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles ur JOIN public.role_permissions rp ON rp.role_key=ur.role_key
+    WHERE ur.user_id=p_admin_user_id AND ur.scope_type='global' AND ur.scope_id='*'
+      AND rp.permission_key='manage_marketplace_agreements')
+    AND NOT EXISTS (SELECT 1 FROM public.user_permissions up WHERE up.user_id=p_admin_user_id
+      AND up.permission_key='manage_marketplace_agreements' AND up.scope_type='global' AND up.scope_id='*'
+      AND (up.expires_at IS NULL OR up.expires_at>now()))
+  THEN RAISE EXCEPTION 'Not authorised to progress this merchant.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_acceptance FROM public.marketplace_merchant_pilot_acceptances WHERE id=p_acceptance_id FOR UPDATE;
+  IF NOT FOUND OR v_acceptance.revoked_at IS NOT NULL THEN RAISE EXCEPTION 'Active merchant pilot acceptance not found.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=v_acceptance.merchant_id FOR UPDATE;
+  UPDATE public.marketplace_merchant_pilot_acceptances SET revoked_by_admin_user_id=p_admin_user_id,revoked_at=now(),revocation_reason=trim(p_reason)
+    WHERE id=v_acceptance.id RETURNING * INTO v_acceptance;
+  UPDATE public.marketplace_merchants SET verification_status='pending',verification_level='standard',agreement_status='not_signed',
+    merchant_status=CASE WHEN merchant_status='active' THEN 'inactive' ELSE merchant_status END
+    WHERE id=v_merchant.id RETURNING * INTO v_merchant;
+  PERFORM public.record_admin_activity(p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'update','merchant_governance','merchant_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
+    'Moved a pilot merchant into the standard verification and agreement pathway.',
+    jsonb_build_object('verification_level','pilot_basic','merchant_status','active','agreement_status','signed'),
+    jsonb_build_object('verification_level','standard','verification_status','pending','merchant_status',v_merchant.merchant_status,'agreement_status','not_signed'),
+    p_request_id,NULL,jsonb_build_object('merchant_id',v_merchant.id,'reason',trim(p_reason)));
+  RETURN QUERY SELECT v_acceptance.id,v_merchant.id,v_merchant.merchant_status,v_merchant.verification_level,v_merchant.agreement_status;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.revoke_supplier_pilot_acceptance(
+  p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_acceptance_id UUID,p_reason TEXT,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(acceptance_id UUID,supplier_id UUID,supplier_status TEXT,verification_level TEXT,agreement_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_acceptance public.supplier_pilot_acceptances%ROWTYPE; v_supplier public.suppliers%ROWTYPE;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_acceptance_id IS NULL OR p_admin_role_snapshot IS NULL
+    OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 10 AND 1000
+  THEN RAISE EXCEPTION 'A pilot acceptance and a clear progression reason are required.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles ur JOIN public.role_permissions rp ON rp.role_key=ur.role_key
+    WHERE ur.user_id=p_admin_user_id AND ur.scope_type='global' AND ur.scope_id='*'
+      AND rp.permission_key='manage_supplier_agreements')
+    AND NOT EXISTS (SELECT 1 FROM public.user_permissions up WHERE up.user_id=p_admin_user_id
+      AND up.permission_key='manage_supplier_agreements' AND up.scope_type='global' AND up.scope_id='*'
+      AND (up.expires_at IS NULL OR up.expires_at>now()))
+  THEN RAISE EXCEPTION 'Not authorised to progress this supplier.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_acceptance FROM public.supplier_pilot_acceptances WHERE id=p_acceptance_id FOR UPDATE;
+  IF NOT FOUND OR v_acceptance.revoked_at IS NOT NULL THEN RAISE EXCEPTION 'Active supplier pilot acceptance not found.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_supplier FROM public.suppliers WHERE id=v_acceptance.supplier_id FOR UPDATE;
+  UPDATE public.supplier_pilot_acceptances SET revoked_by_admin_user_id=p_admin_user_id,revoked_at=now(),revocation_reason=trim(p_reason)
+    WHERE id=v_acceptance.id RETURNING * INTO v_acceptance;
+  UPDATE public.suppliers SET verification_status='pending',verification_level='standard',agreement_status='not_signed',
+    supplier_status=CASE WHEN supplier_status='active' THEN 'inactive' ELSE supplier_status END
+    WHERE id=v_supplier.id RETURNING * INTO v_supplier;
+  PERFORM public.record_admin_activity(p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'update','supplier_governance','supplier_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
+    'Moved a pilot supplier into the standard verification and agreement pathway.',
+    jsonb_build_object('verification_level','pilot_basic','supplier_status','active','agreement_status','signed'),
+    jsonb_build_object('verification_level','standard','verification_status','pending','supplier_status',v_supplier.supplier_status,'agreement_status','not_signed'),
+    p_request_id,NULL,jsonb_build_object('supplier_id',v_supplier.id,'reason',trim(p_reason)));
+  RETURN QUERY SELECT v_acceptance.id,v_supplier.id,v_supplier.supplier_status,v_supplier.verification_level,v_supplier.agreement_status;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.revoke_partner_service_provider_pilot_acceptance(
+  p_admin_user_id UUID,p_acceptance_id UUID,p_reason TEXT,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(acceptance_id UUID,provider_id UUID,provider_status TEXT,verification_level TEXT,agreement_id UUID)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_acceptance public.partner_service_provider_pilot_acceptances%ROWTYPE; v_provider public.partner_service_providers%ROWTYPE;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_acceptance_id IS NULL OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 10 AND 1000
+  THEN RAISE EXCEPTION 'A pilot acceptance and a clear progression reason are required.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id=p_admin_user_id
+    AND ur.role_key='super_admin' AND ur.scope_type='global' AND ur.scope_id='*')
+  THEN RAISE EXCEPTION 'Only the Global Super Admin may progress a pilot provider.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_acceptance FROM public.partner_service_provider_pilot_acceptances WHERE id=p_acceptance_id FOR UPDATE;
+  IF NOT FOUND OR v_acceptance.revoked_at IS NOT NULL THEN RAISE EXCEPTION 'Active partner pilot acceptance not found.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_provider FROM public.partner_service_providers WHERE id=v_acceptance.provider_id FOR UPDATE;
+  UPDATE public.partner_service_provider_pilot_acceptances SET revoked_by_admin_user_id=p_admin_user_id,revoked_at=now(),revocation_reason=trim(p_reason)
+    WHERE id=v_acceptance.id RETURNING * INTO v_acceptance;
+  UPDATE public.partner_service_agreements SET agreement_status='suspended',updated_at=now()
+    WHERE id=v_acceptance.agreement_id AND agreement_status='active';
+  UPDATE public.partner_service_providers SET provider_status='temporarily_suspended',verification_status='pending',verification_level='standard'
+    WHERE id=v_provider.id RETURNING * INTO v_provider;
+  PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
+    'update','partner_governance','partner_service_provider_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
+    'Moved a pilot service provider into the standard verification and commercial agreement pathway.',
+    jsonb_build_object('verification_level','pilot_basic','provider_status','active'),
+    jsonb_build_object('verification_level','standard','verification_status','pending','provider_status',v_provider.provider_status),
+    p_request_id,NULL,jsonb_build_object('provider_id',v_provider.id,'reason',trim(p_reason)));
+  RETURN QUERY SELECT v_acceptance.id,v_provider.id,v_provider.provider_status,v_provider.verification_level,v_acceptance.agreement_id;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.revoke_marketplace_merchant_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.revoke_supplier_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.revoke_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.revoke_marketplace_merchant_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.revoke_supplier_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.revoke_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT) TO service_role;
+
 COMMIT;
