@@ -315,6 +315,28 @@ function renderOptionFields(option) {
       detailFields.append(field.wrapper);
     }
   }
+  const dynamicFields = Array.isArray(schema.fields) ? schema.fields : [];
+  for (const definition of dynamicFields) {
+    if (!definition || typeof definition.name !== "string" ||
+        !["service_type","provider_code","customer_reference","account_type"].includes(definition.name)) continue;
+    const type = definition.type === "select" ? "select" : "text";
+    const field = createField(typeof definition.label === "string" ? definition.label : "Redemption detail", definition.name, type);
+    field.input.required = definition.required === true;
+    if (type === "select") {
+      field.input.add(new Option("Choose an option", ""));
+      if (Array.isArray(definition.options)) {
+        for (const item of definition.options) {
+          if (item && typeof item.value === "string" && typeof item.label === "string") {
+            field.input.add(new Option(item.label, item.value));
+          }
+        }
+      }
+    } else {
+      field.input.maxLength = Number.isInteger(definition.max_length) ? Math.min(120, Math.max(1, definition.max_length)) : 80;
+      field.input.autocomplete = "off";
+    }
+    detailFields.append(field.wrapper);
+  }
 }
 
 function renderOptions(options) {
