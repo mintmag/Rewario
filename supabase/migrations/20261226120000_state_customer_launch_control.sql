@@ -114,6 +114,12 @@ CREATE TRIGGER state_customer_launch_events_no_truncate
 BEFORE TRUNCATE ON private.state_customer_launch_events
 FOR EACH STATEMENT EXECUTE FUNCTION private.prevent_state_launch_event_mutation();
 
+DROP TRIGGER IF EXISTS state_customer_launch_events_no_truncate
+ON private.state_customer_launch_events;
+CREATE TRIGGER state_customer_launch_events_no_truncate
+BEFORE TRUNCATE ON private.state_customer_launch_events
+FOR EACH STATEMENT EXECUTE FUNCTION private.prevent_state_launch_event_mutation();
+
 CREATE OR REPLACE FUNCTION public.get_state_customer_launch_status(
   p_country_code TEXT,
   p_state_code TEXT
