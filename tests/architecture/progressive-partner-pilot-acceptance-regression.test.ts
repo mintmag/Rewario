@@ -95,6 +95,9 @@ Deno.test("service partners retain the simpler existing commercial agreement mod
   assert(partnerBase.includes("agreement_document_path text"));
   assert(partnerBase.includes("'active'"));
   assert(policy.includes("use the existing partner-provider and partner-agreement framework"));
+  assert(partnerEndpoint.includes('action === "create-pilot-prospect"'));
+  assert(partnerEndpoint.includes('service.rpc("create_partner_service_provider_prospect"'));
+  assert(partnerUi.includes('X-Rewario-Action":"create-pilot-prospect'));
   assert(partnerEndpoint.includes('action === "record-pilot-acceptance"'));
   assert(partnerEndpoint.includes('service.rpc("record_partner_service_provider_pilot_acceptance"'));
   assert(partnerEndpoint.includes('action === "move-to-standard"'));
