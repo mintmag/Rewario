@@ -28,7 +28,6 @@ export interface SurpriseCardOrderInput {
   deliveryAddress: string;
   deliveryLandmark?: string;
   deliveryInstructions?: string;
-  preferredDeliveryDate?: string;
   recipientContactPreference: "no_advance_call" | "discreet_availability_call" | "delivery_coordination_call";
   recipientContactAuthorised: boolean;
   preserveSurprise: boolean;
@@ -44,7 +43,7 @@ const ALLOWED_KEYS = [
   "order_type", "recipient_name", "recipient_phone", "recipient_email",
   "recipient_whatsapp", "delivery_state", "delivery_city", "delivery_area",
   "delivery_address", "delivery_landmark", "delivery_instructions",
-  "preferred_delivery_date", "recipient_contact_preference",
+  "recipient_contact_preference",
   "recipient_contact_authorised", "preserve_surprise", "reveal_sender_identity",
   "card_design_id", "print_option_id", "card_message", "card_sender_display_name",
   "card_recipient_display_name",
@@ -107,7 +106,6 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
     deliveryAddress: requiredString(value, "delivery_address", { maxLength: 500 }),
     deliveryLandmark: optionalString(value, "delivery_landmark", { maxLength: 200 }),
     deliveryInstructions: optionalString(value, "delivery_instructions", { maxLength: 1000 }),
-    preferredDeliveryDate: preferredDate,
     recipientContactPreference: recipientContactPreference as SurpriseCardOrderInput["recipientContactPreference"],
     recipientContactAuthorised: contactAuthorised,
     preserveSurprise: booleanValue("preserve_surprise", true),
