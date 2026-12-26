@@ -158,6 +158,7 @@ function applyInnerCardDesign(cardDesign, card) {
   card.style.setProperty("--rw-card-canvas", safeColour(theme.canvas, "#F9EEDB"));
   card.dataset.designFamily = String(theme.family || "signature");
   card.dataset.designCode = String(cardDesign.code || "rewario-signature");
+  card.dataset.designStyle = String(theme.background_style || "minimal");
   card.dataset.designOrnament = String(cardDesign.decoration?.ornament || "minimal");
   card.setAttribute("aria-label", "Rewario card design: " + String(cardDesign.name || "Rewario Signature"));
 }
