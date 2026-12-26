@@ -1,7 +1,15 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 115 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 117 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_policy_settings'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_route_rules'::regclass)
+    AND NOT has_table_privilege('anon','public.surprise_delivery_policy_settings','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_policy_settings','SELECT')
+    AND NOT has_table_privilege('anon','public.surprise_delivery_route_rules','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_route_rules','SELECT')
+    AND EXISTS (SELECT 1 FROM public.surprise_delivery_policy_settings WHERE country_code='NG' AND policy_mode='same_state_only' AND inter_state_delivery_enabled=FALSE)
+    AS surprise_delivery_policy_security_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_fulfilment_jobs'::regclass)
     AND NOT has_table_privilege('anon','public.reward_redemption_fulfilment_jobs','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_redemption_fulfilment_jobs','SELECT') AS rewards_fulfilment_private_ok,
