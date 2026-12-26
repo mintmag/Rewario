@@ -174,6 +174,13 @@ BEGIN
     NULL;
   END;
 UPDATE private.service_launch_config SET launch_state = 'disabled' WHERE service_code = 'rewario_surprises';
+UPDATE private.state_customer_launch
+   SET launch_state = 'disabled',
+       digital_redemption_ready = FALSE,
+       digital_verified_at = NULL,
+       surprises_fulfilment_ready = FALSE,
+       surprises_verified_at = NULL
+ WHERE country_code = 'NG' AND state_code = 'NG-FC';
 
 END;
 $test$;
