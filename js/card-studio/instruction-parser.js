@@ -4,7 +4,12 @@ export const CARD_PALETTES = Object.freeze({
   emerald:{background:"#0E513D",ink:"#FFF5E5",accent:"#E3C27D",rose:"#D84A65",soft:"#1C7557"},
   blush:{background:"#F7E2E4",ink:"#64283A",accent:"#C28A75",rose:"#B5264C",soft:"#FFF5F2"},
   ivory:{background:"#FBF7ED",ink:"#4D3B31",accent:"#B58A4B",rose:"#A52A43",soft:"#FFFFFF"},
-  midnight:{background:"#20233B",ink:"#FFF6E7",accent:"#D7B66F",rose:"#D84A65",soft:"#343957"}
+  midnight:{background:"#20233B",ink:"#FFF6E7",accent:"#D7B66F",rose:"#D84A65",soft:"#343957"},
+  crimson:{background:"#5A1028",ink:"#FFF4E8",accent:"#E4C17A",rose:"#D83C58",soft:"#7A1B39"},
+  lavender:{background:"#EEE8F8",ink:"#40345C",accent:"#A58ACB",rose:"#A34D86",soft:"#FBF8FF"},
+  ocean:{background:"#DCEBF2",ink:"#173B53",accent:"#B58A4B",rose:"#B34C5C",soft:"#F5FBFE"},
+  onyx:{background:"#202124",ink:"#FFF4E2",accent:"#D6B66F",rose:"#C95B70",soft:"#34363A"},
+  sage:{background:"#E4EDE3",ink:"#2F4A3B",accent:"#B58A4B",rose:"#A84B5B",soft:"#F8FBF4"}
 });
 const ELEMENTS=new Set(["rose","heart","ribbon","petals","stars","confetti","leaves"]);
 function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:["rose","ribbon"],heartPlacement:value?.heartPlacement||"balanced",roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
