@@ -99,7 +99,14 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
     return [resolvedCity.slug, resolvedCity.name, resolvedCity.id]
       .some((value) => String(value).toLowerCase() === cityCode.toLowerCase());
   });
-  const localOption = policy.same_state_delivery_enabled === true ? zones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
+  // Customer availability is established by a statewide zone. City zones
+  // may refine internal operations, but cannot independently launch service
+  // in one town while the rest of the state is not covered.
+  const statewideZones = zones.filter((zone: any) => {
+    const cityCode = typeof zone.city_code === "string" ? zone.city_code.trim() : "";
+    return !cityCode || cityCode === "*";
+  });
+  const localOption = policy.same_state_delivery_enabled === true ? statewideZones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
     .sort((a: any, b: any) => Number(a.link.delivery_option.minimum_delivery_days ?? 999) - Number(b.link.delivery_option.minimum_delivery_days ?? 999))[0] : undefined;
 
   if (localOption) {
@@ -149,9 +156,12 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   const schedules = scheduleResult.data ?? [];
   // A city-specific calendar overrides the state-wide fallback. The city code
   // represents the whole activated city, not individual streets or districts.
+  const statewideSchedule = schedules.find((row: any) => row.city_code === "*") ?? null;
+  if (!statewideSchedule && routeId === null) {
+    throw new ValidationError("Statewide delivery operations are not yet configured for " + state.data.name + ". Rewario cannot accept this physical delivery location yet.");
+  }
   const schedule = schedules.find((row: any) => row.city_code === resolvedCity.slug)
-    ?? schedules.find((row: any) => row.city_code === "*")
-    ?? null;
+    ?? statewideSchedule;
   let earliestDate: string | null = null;
   let latestDate: string | null = null;
   let estimateStatus = "pending_operational_review";
