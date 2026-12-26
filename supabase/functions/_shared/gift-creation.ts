@@ -250,8 +250,8 @@ export function parseGiftDraftInput(
         elements.some((item) => typeof item !== "string" || !elementsAllowed.includes(item)) ||
         new Set(elements).size !== elements.length ||
         !["balanced", "upper-left", "upper-right", "center"].includes(heartPlacement) ||
-        !Number.isInteger(heartCount) || heartCount < 0 || heartCount > 8 ||
-        !Number.isInteger(roseCount) || roseCount < 0 || roseCount > 8 ||
+        typeof heartCount !== "number" || !Number.isInteger(heartCount) || heartCount < 0 || heartCount > 8 ||
+        typeof roseCount !== "number" || !Number.isInteger(roseCount) || roseCount < 0 || roseCount > 8 ||
         typeof roseScale !== "number" || !Number.isFinite(roseScale) || roseScale < 0.65 || roseScale > 1.8) {
       throw new ValidationError("The card design is not supported.", [
         { path: "card_design", message: "Choose a supported theme, colour palette and decorative layout." },
