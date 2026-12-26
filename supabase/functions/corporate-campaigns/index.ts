@@ -140,11 +140,9 @@ const handler = createEdgeHandler(async (request, context) => {
     ]);
     const campaignSettings: Record<string, unknown> = {
       card_designs: { digital: digitalDesignSnapshot, physical: physicalDesignSnapshot },
-      rewar io_identity_required: true,
+      rewario_identity_required: true,
+      rewario_logo_required: true,
     };
-    delete campaignSettings["rewar io_identity_required"];
-    campaignSettings.rewario_identity_required = true;
-    campaignSettings.rewario_logo_required = true;
     if (input.corporateCardBrandingEnabled) {
       campaignSettings.corporate_card_branding = {
         enabled: true,
