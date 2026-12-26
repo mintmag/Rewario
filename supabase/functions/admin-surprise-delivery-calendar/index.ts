@@ -1,6 +1,6 @@
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { PermissionError, hasRole } from "../_shared/permissions.ts";
+import { PermissionError, hasPermission, hasRole } from "../_shared/permissions.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse } from "../_shared/response.ts";
@@ -18,21 +18,29 @@ const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
-  if (!await hasRole(user.id, "super_admin", service, { scopeType: "global", scopeId: "*" })) {
-    throw new PermissionError("Only the Global Super Admin can configure worldwide Surprises delivery calendars.");
-  }
+  const isGlobalSuperAdmin = await hasRole(user.id, "super_admin", service, { scopeType: "global", scopeId: "*" });
   const url = new URL(request.url);
   const countryCode = (url.searchParams.get("country_code") || "NG").trim().toUpperCase();
   const stateCode = (url.searchParams.get("state_code") || "").trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(countryCode) || !/^[A-Z0-9_-]{2,12}$/.test(stateCode)) throw new ValidationError("Choose a valid country and state code.");
+  const cityCode = (url.searchParams.get("city_code") || "*").trim().toLowerCase();
+  if (!/^[A-Z]{2}$/.test(countryCode) || !/^[A-Z0-9_-]{2,12}$/.test(stateCode) ||
+      (cityCode !== "*" && !/^[a-z0-9][a-z0-9_-]{1,63}$/.test(cityCode))) {
+    throw new ValidationError("Choose a valid country, state and city code.");
+  }
+  const hasStateDeliveryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "state", scopeId: stateCode });
+  const hasCityDeliveryAccess = cityCode !== "*" && await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: cityCode });
+  const hasCountryDeliveryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "country", scopeId: countryCode });
+  if (!isGlobalSuperAdmin && !hasStateDeliveryAccess && !hasCityDeliveryAccess && !hasCountryDeliveryAccess) {
+    throw new PermissionError("You can only manage delivery calendars within your assigned country, state or city.");
+  }
 
   if (request.method === "GET") {
     const [schedule, exceptions] = await Promise.all([
-      service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).maybeSingle(),
-      service.from("surprise_delivery_calendar_exceptions").select("*").eq("country_code", countryCode).eq("state_code", stateCode).gte("exception_date", new Date().toISOString().slice(0,10)).order("exception_date").limit(100),
+      service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).eq("city_code", cityCode).maybeSingle(),
+      service.from("surprise_delivery_calendar_exceptions").select("*").eq("country_code", countryCode).eq("state_code", stateCode).eq("city_code", cityCode).gte("exception_date", new Date().toISOString().slice(0,10)).order("exception_date").limit(100),
     ]);
     if (schedule.error || exceptions.error) throw new Error("The delivery calendar could not be loaded.");
-    return successResponse({ country_code: countryCode, state_code: stateCode, schedule: schedule.data, exceptions: exceptions.data ?? [] }, "Surprises delivery calendar loaded.", { requestId: context.requestId, cacheControl: "no-store" });
+    return successResponse({ country_code: countryCode, state_code: stateCode, city_code: cityCode, schedule: schedule.data, exceptions: exceptions.data ?? [] }, "Surprises delivery calendar loaded.", { requestId: context.requestId, cacheControl: "no-store" });
   }
 
   const body = object(await parseJsonRequest(request, 16 * 1024));
@@ -58,14 +66,14 @@ const handler = createEdgeHandler(async (request, context) => {
   const state = await service.from("states").select("code").eq("country_id", country.data.id).eq("code", stateCode).eq("is_active", true).maybeSingle();
   if (state.error || !state.data) throw new ValidationError("The state is not active in the Rewario location directory.");
 
-  const previous = await service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).maybeSingle();
+  const previous = await service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).eq("city_code", cityCode).maybeSingle();
   if (previous.error) throw new Error("The existing delivery calendar could not be read.");
   const saved = await service.from("surprise_delivery_state_schedules").upsert({
-    country_code: countryCode, state_code: stateCode, timezone_name: timezone,
+    country_code: countryCode, state_code: stateCode, city_code: cityCode, timezone_name: timezone,
     working_days: workingDays, order_cutoff_local: cutoff,
     preparation_minimum_business_days: Number(prepMin), preparation_maximum_business_days: Number(prepMax),
     schedule_status: "active", updated_by: user.id, change_reason: reason, updated_at: new Date().toISOString(),
-  }, { onConflict: "country_code,state_code" }).select("*").single();
+  }, { onConflict: "country_code,state_code,city_code" }).select("*").single();
   if (saved.error || !saved.data) throw new Error("The delivery calendar could not be saved.");
 
   const rawExceptions = body.exceptions;
@@ -78,7 +86,7 @@ const handler = createEdgeHandler(async (request, context) => {
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + "T00:00:00Z")) ||
           new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date) throw new ValidationError("Calendar exception dates must use YYYY-MM-DD.");
       if (entry.is_working_day !== undefined && typeof entry.is_working_day !== "boolean") throw new ValidationError("Calendar exception working-day override must be true or false.");
-      return { country_code: countryCode, state_code: stateCode, city_code: "*", exception_date: date,
+      return { country_code: countryCode, state_code: stateCode, city_code: cityCode, exception_date: date,
         is_working_day: entry.is_working_day === true, exception_name: name, created_by: user.id };
     });
     const exceptionResult = await service.from("surprise_delivery_calendar_exceptions")
@@ -91,7 +99,7 @@ const handler = createEdgeHandler(async (request, context) => {
     previous_values: previous.data ?? {}, new_values: saved.data, reason,
   });
   if (audit.error) throw new Error("The calendar was saved but its audit record could not be written. Contact platform operations.");
-  return successResponse({ schedule: saved.data }, "State delivery calendar updated by the Global Super Admin.", { requestId: context.requestId, cacheControl: "no-store" });
+  return successResponse({ schedule: saved.data }, "Local delivery calendar updated within your authorised scope.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "admin-surprise-delivery-calendar", allowedMethods: ["GET", "POST"] });
 
 Deno.serve(handler);
