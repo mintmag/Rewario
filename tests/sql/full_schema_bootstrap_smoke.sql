@@ -11,12 +11,30 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 123 THEN
+  IF v_migration_count <> 124 THEN
     RAISE EXCEPTION
-      'Expected all 123 ordered migrations to be recorded; found %.',
+      'Expected all 124 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='marketplace_merchants' AND column_name='verification_level'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='suppliers' AND column_name='verification_level'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.record_marketplace_merchant_pilot_acceptance(uuid,text,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.record_supplier_pilot_acceptance(uuid,text,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) THEN
+    RAISE EXCEPTION 'Progressive merchant and supplier pilot participation controls are missing or insecure.';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.role_permissions
@@ -81,6 +99,8 @@ BEGIN
       ('marketplace_merchant_verification_decision_proposals'),
       ('marketplace_merchant_agreements'),
       ('marketplace_merchant_agreement_upload_sessions'),
+      ('marketplace_merchant_pilot_acceptances'),
+      ('supplier_pilot_acceptances'),
       ('recipient_portrait_access_events'),
       ('payment_provider_routing_audit'),
       ('service_media_verification_challenges'),
@@ -266,7 +286,7 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 123 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 124 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
 
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
     RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';
