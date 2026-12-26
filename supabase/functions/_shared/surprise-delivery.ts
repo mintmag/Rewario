@@ -100,17 +100,19 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       .eq("country_code", countryCode).eq("route_type", "inter_state")
       .eq("destination_state_code", state.data.code).eq("route_status", "active")
       .eq("capacity_status", "available").eq("globally_approved", true)
-      .lte("effective_from", now.toISOString()).or("effective_until.is.null,effective_until.gt." + now.toISOString())
-      .order("minimum_business_days", { ascending: true }).limit(1).maybeSingle();
+      .order("minimum_business_days", { ascending: true }).limit(50);
     if (routeResult.error) throw new Error("Inter-state delivery routes could not be verified.");
-    if (routeResult.data) {
+    const activeRoute = (routeResult.data ?? []).find((route: any) =>
+      (!route.effective_from || Date.parse(route.effective_from) <= now.getTime()) &&
+      (!route.effective_until || Date.parse(route.effective_until) > now.getTime()));
+    if (activeRoute) {
       routeType = "inter_state";
-      routeId = routeResult.data.id;
-      feeMinor = routeResult.data.delivery_fee_minor === null ? null : Number(routeResult.data.delivery_fee_minor);
-      currencyCode = String(routeResult.data.currency_code ?? "NGN").trim();
-      minimumDays = routeResult.data.minimum_business_days === null ? null : Number(routeResult.data.minimum_business_days);
-      maximumDays = routeResult.data.maximum_business_days === null ? null : Number(routeResult.data.maximum_business_days);
-      routeSnapshot = { origin_state_code: routeResult.data.origin_state_code, destination_state_code: state.data.code, route_rule_id: routeId };
+      routeId = activeRoute.id;
+      feeMinor = activeRoute.delivery_fee_minor === null ? null : Number(activeRoute.delivery_fee_minor);
+      currencyCode = String(activeRoute.currency_code ?? "NGN").trim();
+      minimumDays = activeRoute.minimum_business_days === null ? null : Number(activeRoute.minimum_business_days);
+      maximumDays = activeRoute.maximum_business_days === null ? null : Number(activeRoute.maximum_business_days);
+      routeSnapshot = { origin_state_code: activeRoute.origin_state_code, destination_state_code: state.data.code, route_rule_id: routeId };
     }
   }
 
