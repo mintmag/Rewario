@@ -47,3 +47,11 @@ Deno.test("flower size refinements apply to tulips and lilies", () => {
   const lily = parseDesignInstruction("Make the lilies smaller.", parseDesignInstruction("Create a card with two lilies."));
   assertEquals(lily.roseScale, 0.8);
 });
+
+
+Deno.test("first prompt uses the requested flower without adding an unrelated default rose", () => {
+  const design = parseDesignInstruction("Create a card with two sunflowers.");
+  assert(design.elements.includes("sunflower"));
+  assert(!design.elements.includes("rose"));
+  assertEquals(design.roseCount, 2);
+});
