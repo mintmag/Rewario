@@ -123,4 +123,21 @@ function renderProviders(){
 }
 function render(data){providers=data.providers||[];renderSummary(data.summary);renderProviders();categoryRoot.replaceChildren();for(const item of data.categories||[]){const chip=node("span","partner-category",item.category_name+" · "+label(item.service_type));if(!item.is_active)chip.classList.add("is-inactive");categoryRoot.append(chip);}results.hidden=false;identity.textContent="Global Super Admin";announce("Partner service governance directory loaded. Credentials are not exposed.","success");}
 async function init(){try{config=getRuntimeConfig();client=getSupabaseClient();const {data}=await client.auth.getSession();if(!data?.session?.access_token){identity.textContent="Sign-in required";announce("Sign in with your global Super Admin account to view partner services.","warning");return;}signOut.hidden=false;identity.textContent="Authenticated — verifying role scope";render(await load());}catch(error){if(error.status===403)identity.textContent="Access restricted";announce(error.message,"error");}}
+document.querySelector("#partner-prospect-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),result=document.querySelector("#partner-prospect-result");
+ const payload={providerName:form.elements.providerName.value.trim(),providerType:form.elements.providerType.value,
+  countryCode:form.elements.countryCode.value.trim().toUpperCase(),websiteUrl:form.elements.websiteUrl.value.trim()||null,
+  publicDescription:form.elements.publicDescription.value.trim()||null};
+ button.disabled=true;result.textContent="Creating partner prospect…";
+ try{
+  const response=await fetch(new URL("/functions/v1/admin-partner-services-directory",config.supabaseUrl),{
+   method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json","X-Rewario-Action":"create-pilot-prospect",Accept:"application/json"},
+   body:JSON.stringify(payload),cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  const data=await response.json();if(!response.ok||data?.success!==true)throw new Error(data?.message||"Partner prospect could not be created.");
+  result.textContent=data.message+" Reference: "+data.data.provider_code;
+  form.reset();form.elements.countryCode.value="NG";render(await load());
+ }catch(error){result.textContent=error instanceof Error?error.message:"Partner prospect could not be created.";}
+ finally{button.disabled=false;}
+});
 search.addEventListener("input",renderProviders);signOut.addEventListener("click",async()=>{await client.auth.signOut();location.href="/";});void init();
