@@ -380,7 +380,23 @@ async function loadSupplierAgreements() {
     for(const a of data.agreements.filter(x=>x.status==="issued")){const option=document.createElement("option");option.value=a.id;option.textContent=a.reference+" · "+a.version;select.append(option);}
     supplierAgreementSignedForm.hidden=supplierAgreementSignedForm.hidden||select.options.length===0;
     supplierAgreementList.replaceChildren();
-    if(!data.agreements.length){const p=document.createElement("p");p.textContent="No supplier agreements recorded.";supplierAgreementList.append(p);}
+    if(data.pilotAcceptance){
+      const pilot=data.pilotAcceptance;
+      const card=document.createElement("article");card.className="supplier-evidence-item";
+      const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
+      const title=document.createElement("strong");title.textContent=pilot.reference+" · Rewario Pilot Participation Terms";
+      const state=document.createElement("span");state.className="supplier-state";state.dataset.state="pilot_accepted";state.textContent="pilot accepted";
+      heading.append(title,state);
+      const meta=document.createElement("p");meta.textContent="Contact: "+pilot.contactName+" · "+pilot.channel+" · Basic check: "+pilot.identityCheckMethod+" · Review due "+new Date(pilot.reviewDueAt).toLocaleDateString();
+      card.append(heading,meta);
+      if(caps.canActivate&&["pending","inactive"].includes(data.supplier.supplierStatus)){
+        const activate=document.createElement("button");activate.type="button";activate.className="admin-button admin-button--secondary";activate.textContent="Activate pilot supplier";
+        activate.addEventListener("click",async()=>{activate.disabled=true;try{await supplierAgreementRequest("activate",{supplierId:activeAgreementSupplierId});announceSupplierAgreement("Pilot supplier activated. Refreshing register.");await loadSupplierAgreements();offset=0;await load(false);}catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Supplier activation failed.","error");activate.disabled=false;}});
+        card.append(activate);
+      }
+      supplierAgreementList.append(card);
+    }
+    if(!data.agreements.length&&!data.pilotAcceptance){const p=document.createElement("p");p.textContent="No supplier agreements recorded.";supplierAgreementList.append(p);}
     for(const a of data.agreements){
       const card=document.createElement("article");card.className="supplier-evidence-item";
       const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
