@@ -1,0 +1,363 @@
+-- ============================================================
+-- REWARIO
+-- MIGRATION 20261226120000
+-- STATE-WIDE CUSTOMER LAUNCH CONTROL
+-- ============================================================
+-- State (or equivalent first-level territory, including the FCT) is
+-- the customer-facing activation boundary. Cities remain operational
+-- metadata only. Digital and physical readiness are separate approvals,
+-- but customers see one joint state launch decision.
+--
+-- This migration creates a fail-closed control plane. No state is
+-- activated by this migration and existing global service switches
+-- remain independently authoritative.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS private.state_customer_launch (
+    state_id UUID PRIMARY KEY REFERENCES public.states(id) ON DELETE RESTRICT,
+    country_code CHAR(2) NOT NULL,
+    state_code TEXT NOT NULL,
+    launch_state TEXT NOT NULL DEFAULT 'disabled'
+        CHECK (launch_state IN ('disabled', 'enabled', 'paused')),
+    digital_redemption_ready BOOLEAN NOT NULL DEFAULT FALSE,
+    digital_readiness_note TEXT,
+    digital_verified_at TIMESTAMPTZ,
+    surprises_fulfilment_ready BOOLEAN NOT NULL DEFAULT FALSE,
+    surprises_readiness_note TEXT,
+    surprises_verified_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 1 CHECK (version > 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
+    updated_by UUID,
+    internal_reason TEXT NOT NULL DEFAULT 'Initial safe default.',
+    CONSTRAINT state_launch_code_unique UNIQUE (country_code, state_code),
+    CONSTRAINT state_launch_notes_length CHECK (
+      (digital_readiness_note IS NULL OR pg_catalog.length(digital_readiness_note) <= 2000)
+      AND (surprises_readiness_note IS NULL OR pg_catalog.length(surprises_readiness_note) <= 2000)
+      AND pg_catalog.length(pg_catalog.btrim(internal_reason)) BETWEEN 1 AND 1000
+    ),
+    CONSTRAINT state_launch_verification_consistency CHECK (
+      (digital_redemption_ready = FALSE AND digital_verified_at IS NULL)
+      OR (digital_redemption_ready = TRUE AND digital_verified_at IS NOT NULL)
+    ),
+    CONSTRAINT state_launch_surprises_verification_consistency CHECK (
+      (surprises_fulfilment_ready = FALSE AND surprises_verified_at IS NULL)
+      OR (surprises_fulfilment_ready = TRUE AND surprises_verified_at IS NOT NULL)
+    ),
+    CONSTRAINT state_launch_joint_readiness CHECK (
+      launch_state <> 'enabled'
+      OR (digital_redemption_ready = TRUE AND surprises_fulfilment_ready = TRUE)
+    )
+);
+
+INSERT INTO private.state_customer_launch (state_id, country_code, state_code)
+SELECT s.id, c.iso2, s.code
+FROM public.states s
+JOIN public.countries c ON c.id = s.country_id
+ON CONFLICT (state_id) DO NOTHING;
+
+REVOKE ALL ON TABLE private.state_customer_launch
+FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TABLE IF NOT EXISTS private.state_customer_launch_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    state_id UUID NOT NULL REFERENCES public.states(id) ON DELETE RESTRICT,
+    country_code CHAR(2) NOT NULL,
+    state_code TEXT NOT NULL,
+    previous_state TEXT NOT NULL,
+    new_state TEXT NOT NULL,
+    previous_digital_ready BOOLEAN NOT NULL,
+    new_digital_ready BOOLEAN NOT NULL,
+    previous_surprises_ready BOOLEAN NOT NULL,
+    new_surprises_ready BOOLEAN NOT NULL,
+    actor_user_id UUID NOT NULL,
+    actor_role_snapshot TEXT NOT NULL,
+    reason TEXT NOT NULL CHECK (pg_catalog.length(pg_catalog.btrim(reason)) BETWEEN 1 AND 1000),
+    configuration_version BIGINT NOT NULL,
+    idempotency_key UUID NOT NULL,
+    request_id TEXT,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
+    UNIQUE (state_id, configuration_version),
+    UNIQUE (actor_user_id, idempotency_key)
+);
+
+REVOKE ALL ON TABLE private.state_customer_launch_events
+FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION private.prevent_state_launch_event_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'State launch event history is append-only.'
+    USING ERRCODE = '55000';
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.prevent_state_launch_event_mutation()
+FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS state_customer_launch_events_immutable
+ON private.state_customer_launch_events;
+CREATE TRIGGER state_customer_launch_events_immutable
+BEFORE UPDATE OR DELETE ON private.state_customer_launch_events
+FOR EACH ROW EXECUTE FUNCTION private.prevent_state_launch_event_mutation();
+
+DROP TRIGGER IF EXISTS state_customer_launch_events_no_truncate
+ON private.state_customer_launch_events;
+CREATE TRIGGER state_customer_launch_events_no_truncate
+BEFORE TRUNCATE ON private.state_customer_launch_events
+FOR EACH STATEMENT EXECUTE FUNCTION private.prevent_state_launch_event_mutation();
+
+CREATE OR REPLACE FUNCTION public.get_state_customer_launch_status(
+  p_country_code TEXT,
+  p_state_code TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_result JSONB;
+BEGIN
+  SELECT pg_catalog.jsonb_build_object(
+    'country_code', c.iso2,
+    'state_code', s.code,
+    'state_name', s.name,
+    'launch_state', COALESCE(l.launch_state, 'disabled'),
+    'available', COALESCE(l.launch_state = 'enabled'
+      AND l.digital_redemption_ready AND l.surprises_fulfilment_ready, FALSE),
+    'version', COALESCE(l.version, 0)
+  )
+  INTO v_result
+  FROM public.states s
+  JOIN public.countries c ON c.id = s.country_id
+  LEFT JOIN private.state_customer_launch l ON l.state_id = s.id
+  WHERE c.iso2 = pg_catalog.upper(pg_catalog.btrim(p_country_code))
+    AND s.code = pg_catalog.upper(pg_catalog.btrim(p_state_code))
+    AND c.is_active = TRUE
+    AND s.is_active = TRUE;
+
+  RETURN COALESCE(v_result, pg_catalog.jsonb_build_object(
+    'country_code', pg_catalog.upper(pg_catalog.btrim(p_country_code)),
+    'state_code', pg_catalog.upper(pg_catalog.btrim(p_state_code)),
+    'launch_state', 'disabled',
+    'available', FALSE,
+    'version', 0
+  ));
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_state_customer_launch_status(TEXT, TEXT)
+FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_state_customer_launch_status(TEXT, TEXT)
+TO anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.get_state_customer_launch_admin_list(
+  p_actor_user_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor_role TEXT;
+  v_result JSONB;
+BEGIN
+  v_actor_role := private.service_launch_actor_role(p_actor_user_id);
+  IF v_actor_role IS NULL THEN
+    RAISE EXCEPTION 'State launch administration is not authorised.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(pg_catalog.jsonb_agg(
+    pg_catalog.jsonb_build_object(
+      'state_id', s.id,
+      'country_code', c.iso2,
+      'state_code', s.code,
+      'state_name', s.name,
+      'launch_state', COALESCE(l.launch_state, 'disabled'),
+      'digital_redemption_ready', COALESCE(l.digital_redemption_ready, FALSE),
+      'digital_readiness_note', l.digital_readiness_note,
+      'digital_verified_at', l.digital_verified_at,
+      'surprises_fulfilment_ready', COALESCE(l.surprises_fulfilment_ready, FALSE),
+      'surprises_readiness_note', l.surprises_readiness_note,
+      'surprises_verified_at', l.surprises_verified_at,
+      'version', COALESCE(l.version, 0),
+      'updated_at', l.updated_at,
+      'updated_by', l.updated_by,
+      'internal_reason', l.internal_reason
+    ) ORDER BY c.iso2, s.name
+  ), '[]'::JSONB)
+  INTO v_result
+  FROM public.states s
+  JOIN public.countries c ON c.id = s.country_id
+  LEFT JOIN private.state_customer_launch l ON l.state_id = s.id
+  WHERE c.is_active = TRUE;
+
+  RETURN pg_catalog.jsonb_build_object('states', v_result);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_state_customer_launch_admin_list(UUID)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_state_customer_launch_admin_list(UUID)
+TO service_role;
+
+CREATE OR REPLACE FUNCTION public.change_state_customer_launch(
+  p_state_id UUID,
+  p_requested_state TEXT,
+  p_digital_ready BOOLEAN,
+  p_digital_note TEXT,
+  p_surprises_ready BOOLEAN,
+  p_surprises_note TEXT,
+  p_reason TEXT,
+  p_expected_version BIGINT,
+  p_idempotency_key UUID,
+  p_actor_user_id UUID,
+  p_request_id TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor_role TEXT;
+  v_state RECORD;
+  v_before private.state_customer_launch%ROWTYPE;
+  v_next_version BIGINT;
+  v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
+  v_result JSONB;
+BEGIN
+  IF p_requested_state NOT IN ('disabled', 'enabled', 'paused')
+     OR p_digital_ready IS NULL OR p_surprises_ready IS NULL
+     OR p_expected_version IS NULL OR p_expected_version < 0
+     OR p_idempotency_key IS NULL OR p_actor_user_id IS NULL
+     OR p_reason IS NULL OR pg_catalog.length(pg_catalog.btrim(p_reason)) NOT BETWEEN 1 AND 1000
+     OR (p_digital_note IS NOT NULL AND pg_catalog.length(p_digital_note) > 2000)
+     OR (p_surprises_note IS NOT NULL AND pg_catalog.length(p_surprises_note) > 2000) THEN
+    RAISE EXCEPTION 'Invalid state launch request.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_actor_role := private.service_launch_actor_role(p_actor_user_id);
+  IF v_actor_role IS NULL THEN
+    RAISE EXCEPTION 'State launch administration is not authorised.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id, s.code, s.name, c.iso2
+  INTO v_state
+  FROM public.states s JOIN public.countries c ON c.id = s.country_id
+  WHERE s.id = p_state_id AND s.is_active = TRUE AND c.is_active = TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The selected state or territory is not active in the location directory.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO private.state_customer_launch (state_id, country_code, state_code)
+  VALUES (p_state_id, v_state.iso2, v_state.code)
+  ON CONFLICT (state_id) DO NOTHING;
+
+  SELECT * INTO v_before
+  FROM private.state_customer_launch
+  WHERE state_id = p_state_id
+  FOR UPDATE;
+
+  IF v_before.version <> p_expected_version THEN
+    RAISE EXCEPTION 'The state launch configuration changed. Refresh and try again.'
+      USING ERRCODE = '40001';
+  END IF;
+
+  IF p_requested_state = 'enabled' AND NOT (p_digital_ready AND p_surprises_ready) THEN
+    RAISE EXCEPTION 'A state can only launch when both digital redemption and statewide Surprises fulfilment are approved.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF p_requested_state = 'enabled' AND (
+    p_digital_note IS NULL OR pg_catalog.length(pg_catalog.btrim(p_digital_note)) < 8
+    OR p_surprises_note IS NULL OR pg_catalog.length(pg_catalog.btrim(p_surprises_note)) < 8
+  ) THEN
+    RAISE EXCEPTION 'Record evidence notes for both digital and statewide physical readiness before activation.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM private.state_customer_launch_events
+    WHERE actor_user_id = p_actor_user_id AND idempotency_key = p_idempotency_key
+  ) THEN
+    RAISE EXCEPTION 'This idempotency key has already been used.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_next_version := v_before.version + 1;
+
+  UPDATE private.state_customer_launch
+  SET launch_state = p_requested_state,
+      digital_redemption_ready = p_digital_ready,
+      digital_readiness_note = NULLIF(pg_catalog.btrim(p_digital_note), ''),
+      digital_verified_at = CASE WHEN p_digital_ready THEN v_now ELSE NULL END,
+      surprises_fulfilment_ready = p_surprises_ready,
+      surprises_readiness_note = NULLIF(pg_catalog.btrim(p_surprises_note), ''),
+      surprises_verified_at = CASE WHEN p_surprises_ready THEN v_now ELSE NULL END,
+      version = v_next_version,
+      updated_at = v_now,
+      updated_by = p_actor_user_id,
+      internal_reason = pg_catalog.btrim(p_reason)
+  WHERE state_id = p_state_id;
+
+  INSERT INTO private.state_customer_launch_events (
+    state_id, country_code, state_code,
+    previous_state, new_state,
+    previous_digital_ready, new_digital_ready,
+    previous_surprises_ready, new_surprises_ready,
+    actor_user_id, actor_role_snapshot, reason,
+    configuration_version, idempotency_key, request_id
+  ) VALUES (
+    p_state_id, v_state.iso2, v_state.code,
+    v_before.launch_state, p_requested_state,
+    v_before.digital_redemption_ready, p_digital_ready,
+    v_before.surprises_fulfilment_ready, p_surprises_ready,
+    p_actor_user_id, v_actor_role, pg_catalog.btrim(p_reason),
+    v_next_version, p_idempotency_key, p_request_id
+  );
+
+  v_result := pg_catalog.jsonb_build_object(
+    'state_id', p_state_id,
+    'country_code', v_state.iso2,
+    'state_code', v_state.code,
+    'state_name', v_state.name,
+    'launch_state', p_requested_state,
+    'available', p_requested_state = 'enabled' AND p_digital_ready AND p_surprises_ready,
+    'digital_redemption_ready', p_digital_ready,
+    'surprises_fulfilment_ready', p_surprises_ready,
+    'version', v_next_version
+  );
+  RETURN v_result;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.change_state_customer_launch(
+  UUID, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT, TEXT, BIGINT, UUID, UUID, TEXT
+) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.change_state_customer_launch(
+  UUID, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT, TEXT, BIGINT, UUID, UUID, TEXT
+) TO service_role;
+
+COMMENT ON TABLE private.state_customer_launch IS
+'Private joint customer launch decision for each first-level territory. Cities are operational metadata, not customer activation gates.';
+COMMENT ON TABLE private.state_customer_launch_events IS
+'Append-only audit history of state-wide Digital Gifts and Surprises readiness and launch decisions.';
+COMMENT ON FUNCTION public.get_state_customer_launch_status(TEXT, TEXT) IS
+'Customer-safe state availability projection. A state is available only when the joint launch is enabled and both readiness approvals are true.';
+COMMENT ON FUNCTION public.change_state_customer_launch(UUID, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT, TEXT, BIGINT, UUID, UUID, TEXT) IS
+'Global Super Admin or explicitly delegated launch administrator updates state readiness and the single joint customer launch state with optimistic versioning and append-only audit.';
+
+COMMIT;
