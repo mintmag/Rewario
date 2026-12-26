@@ -161,3 +161,45 @@
 .portrait-gift-card[data-design-style="geometric"]{background-image:repeating-linear-gradient(45deg,transparent 0 24px,rgba(255,255,255,.18) 24px 27px),linear-gradient(155deg,var(--rw-card-canvas),#fffdf9 78%)}
 .portrait-gift-card[data-design-ornament="starburst"]::before{border-radius:0;clip-path:polygon(50% 0,61% 36%,100% 50%,61% 64%,50% 100%,39% 64%,0 50%,39% 36%)}
 .portrait-gift-card[data-design-ornament="ribbon"]::before{border-radius:50% 0 50% 0;transform:rotate(-4deg)}
+
+
+/* Recipient-approved shortfall quote */
+.recipient-top-up-quote {
+  margin-top: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid rgba(212, 175, 104, .55);
+  border-radius: 1rem;
+  background: rgba(255, 240, 181, .12);
+}
+.recipient-top-up-quote h3,
+.recipient-top-up-quote h4 { color: var(--rw-burgundy, #720D25); }
+.reveal-quote-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .7rem 0;
+  border-bottom: 1px solid rgba(114, 13, 37, .12);
+}
+.reveal-quote-line span:last-child,
+.reveal-quote-line strong { text-align: right; font-variant-numeric: tabular-nums; }
+.reveal-quote-line-total {
+  margin-top: .25rem;
+  padding: .9rem 0;
+  font-weight: 700;
+}
+.reveal-quote-line-total strong { color: var(--rw-burgundy, #720D25); }
+.recipient-top-up-quote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+.recipient-top-up-quote-actions .button { flex: 1 1 12rem; }
+@media (max-width: 520px) {
+  .reveal-quote-line { flex-direction: column; gap: .2rem; }
+  .reveal-quote-line span:last-child,
+  .reveal-quote-line strong { text-align: left; }
+  .recipient-top-up-quote-actions { flex-direction: column; }
+  .recipient-top-up-quote-actions .button { width: 100%; }
+}
