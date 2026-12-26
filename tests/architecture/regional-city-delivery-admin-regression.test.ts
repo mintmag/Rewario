@@ -13,6 +13,7 @@ Deno.test("regional admins receive delivery permission without global policy aut
   assert(calendar.includes('hasRole(user.id, "super_admin"'));
   assert(zones.includes('hasPermission(user.id, "manage_delivery"'));
   assert(zones.includes("outside your authorised administrative scope"));
+  assert(zones.includes("hasExactCityAssignment(service, user.id, String(zone.country_code), String(zone.state_code), String(zone.city_code))"));
   assert(!migration.includes("INSERT INTO public.role_permissions (role_key, permission_key)\nVALUES ('regional_admin', 'manage_platform_settings')"));
 });
 
@@ -22,6 +23,8 @@ Deno.test("city calendars override the state-wide fallback", () => {
   assert(calendar.includes('url.searchParams.get("city_code") || "*"'));
   assert(calendar.includes('onConflict: "country_code,state_code,city_code"'));
   assert(calendar.includes("city_code: cityCode"));
+  assert(calendar.includes("hasExactCityAssignment(service, user.id, countryCode, stateCode, cityCode)"));
+  assert(calendar.includes('.eq("slug", cityCode).eq("is_active", true)'));
   assert(delivery.includes("city-specific calendar overrides the state-wide fallback"));
   assert(delivery.includes("schedules.find((row: any) => row.city_code === city.data.slug)"));
   assert(delivery.includes("city-specific exception wins"));
