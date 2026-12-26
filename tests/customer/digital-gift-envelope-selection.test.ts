@@ -50,3 +50,13 @@ Deno.test("recipient reveal retains the saved envelope renderer and selected car
   assertIncludes(script, "applyEnvelopeDesign", "recipient envelope renderer");
   assertIncludes(script, "applyInnerCardDesign", "recipient selected card renderer");
 });
+
+
+Deno.test("gift choice controls initialise only after their bindings are declared", async () => {
+  const page = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const declaration = page.indexOf('const giftChoiceRadios =');
+  const initialisation = page.indexOf('syncGiftChoiceMode();');
+  if (declaration < 0 || initialisation < 0 || initialisation < declaration) {
+    throw new Error("Gift choice controls must be declared before their initial synchronisation.");
+  }
+});
