@@ -474,6 +474,15 @@ BEGIN
   UPDATE public.marketplace_merchants SET verification_status='pending',verification_level='standard',agreement_status='not_signed',
     merchant_status=CASE WHEN merchant_status='active' THEN 'inactive' ELSE merchant_status END
     WHERE id=v_merchant.id RETURNING * INTO v_merchant;
+  UPDATE public.marketplace_merchant_verification_cases
+    SET case_status='closed',decided_at=NULL,decision_admin_user_id=NULL,decision_reason_code=NULL,
+      private_review_summary='Pilot participation ended; standard verification is required.'
+    WHERE merchant_id=v_merchant.id AND case_status='approved';
+  INSERT INTO public.marketplace_merchant_verification_cases(
+    merchant_id,case_reference,case_status,opened_by_admin_user_id
+  ) VALUES (
+    v_merchant.id,'MVC-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),'opened',p_admin_user_id
+  );
   PERFORM public.record_admin_activity(p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
     'update','merchant_governance','merchant_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
     'Moved a pilot merchant into the standard verification and agreement pathway.',
@@ -509,6 +518,11 @@ BEGIN
   UPDATE public.suppliers SET verification_status='pending',verification_level='standard',agreement_status='not_signed',
     supplier_status=CASE WHEN supplier_status='active' THEN 'inactive' ELSE supplier_status END
     WHERE id=v_supplier.id RETURNING * INTO v_supplier;
+  UPDATE public.supplier_verification_cases
+    SET case_status='closed',decided_by=NULL,decided_at=NULL,decision_reason=NULL
+    WHERE supplier_id=v_supplier.id AND case_status='verified';
+  INSERT INTO public.supplier_verification_cases(case_reference,supplier_id,case_status,opened_by)
+  VALUES('SVC-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_supplier.id,'opened',p_admin_user_id);
   PERFORM public.record_admin_activity(p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
     'update','supplier_governance','supplier_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
     'Moved a pilot supplier into the standard verification and agreement pathway.',
