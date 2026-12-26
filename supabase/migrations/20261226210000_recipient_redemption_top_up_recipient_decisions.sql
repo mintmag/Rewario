@@ -23,6 +23,7 @@ DECLARE
 BEGIN
   IF p_quote_id IS NULL OR p_recipient_user_id IS NULL
      OR p_access_token_hash IS NULL OR p_access_token_hash !~ '^[a-f0-9]{64}$'
+     OR p_decision IS NULL
      OR p_decision NOT IN ('preview','approve','decline')
   THEN
     RAISE EXCEPTION 'Recipient quote decision request is invalid.';
