@@ -136,6 +136,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       if (local.time >= String(schedule.order_cutoff_local).slice(0, 5)) start = addCalendarDay(start);
       const exceptionResult = await service.from("surprise_delivery_calendar_exceptions")
         .select("exception_date,is_working_day").eq("country_code", countryCode).eq("state_code", state.data.code)
+        .in("city_code", ["*", city.data.slug])
         .gte("exception_date", start).lte("exception_date", addBusinessDays(start, Number(schedule.preparation_maximum_business_days) + maximumDays + 45, schedule.working_days, new Map()));
       if (exceptionResult.error) throw new Error("Calendar exceptions could not be loaded.");
       const exceptions = new Map<string, boolean>((exceptionResult.data ?? []).map((row: any) => [String(row.exception_date), row.is_working_day === true]));
