@@ -268,11 +268,13 @@ Deno.test("gift draft requires both recipient phone and WhatsApp destinations", 
 });
 
 
-Deno.test("gift draft requires a recipient redemption state and city", () => {
-  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"",recipient_city:"Ikeja"}), "Recipient state is required.");
-  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:""}), "Recipient city is required.");
-  const gift = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja"});
-  assert(gift.recipientCountryCode === "NG" && gift.recipientState === "Lagos" && gift.recipientCity === "Ikeja", "Recipient redemption region should be retained.");
+Deno.test("gift draft requires a recipient state but treats city as optional metadata", () => {
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:""}), "Recipient state is required.");
+  const stateOnly = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:undefined});
+  assert(stateOnly.recipientCountryCode === "NG" && stateOnly.recipientState === "Lagos", "Recipient state should be retained.");
+  assert(stateOnly.recipientCity === undefined, "A city must not be required to create a statewide digital gift.");
+  const withCity = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja"});
+  assert(withCity.recipientCity === "Ikeja", "Optional city metadata should be retained when supplied.");
 });
 
 
