@@ -569,7 +569,7 @@ RETURNS TABLE(supplier_id UUID, supplier_reference TEXT, verification_case_id UU
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_request public.supplier_onboarding_requests%ROWTYPE;
   v_supplier public.suppliers%ROWTYPE;
@@ -591,12 +591,12 @@ BEGIN
   v_country := upper(trim(p_country_code));
 
   IF p_admin_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot))=0
-     OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}
+     OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
      OR v_name IS NULL OR length(v_name) NOT BETWEEN 2 AND 200
      OR (v_trading_name IS NOT NULL AND length(v_trading_name)>200)
      OR p_business_type IS NULL OR p_business_type NOT IN ('manufacturer','distributor','wholesaler','retailer','brand_owner','individual_vendor','other')
-     OR v_country IS NULL OR v_country !~ '^[A-Z]{2}
-     OR (v_business_email IS NOT NULL AND (length(v_business_email)>254 OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+)) OR (v_business_email IS NULL AND v_business_phone IS NULL)
+     OR v_country IS NULL OR v_country !~ '^[A-Z]{2}$'
+     OR (v_business_email IS NOT NULL AND (length(v_business_email)>254 OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$')) OR (v_business_email IS NULL AND v_business_phone IS NULL)
      OR (v_business_phone IS NOT NULL AND length(v_business_phone) NOT BETWEEN 7 AND 30)
      OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
      OR (v_address IS NOT NULL AND length(v_address)>500) THEN
@@ -670,6 +670,6 @@ BEGIN
 
   RETURN QUERY SELECT v_supplier.id,v_supplier.supplier_reference,v_case.id,v_case.case_reference,v_supplier.supplier_status,TRUE;
 END;
-$;
+$$;
 
 COMMIT;
