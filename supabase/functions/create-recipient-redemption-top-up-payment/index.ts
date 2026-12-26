@@ -104,7 +104,9 @@ const handler=createEdgeHandler(async(request,context)=>{
   });
   if(reservation.error||!reservation.data)throw new Error("The recipient payment could not be reserved safely.");
   const payment=reservation.data as Payment;
-  if(payment.user_id!==user.id||payment.payment_purpose!=="redemption_top_up"||
+  if(payment.user_id!==user.id||payment.provider_id!==providerResult.data.id||
+     payment.provider_config_id!==configResult.data.id||payment.payment_method!==method||
+     payment.payment_purpose!=="redemption_top_up"||
      payment.related_entity_type!=="gift_redemption_top_up"||payment.related_entity_id!==quoteId||
      String(payment.amount_minor)!==String(quote.shortfall_minor)||payment.currency_code.trim()!=="NGN"||
      payment.customer_email?.toLowerCase()!==user.email.toLowerCase())
