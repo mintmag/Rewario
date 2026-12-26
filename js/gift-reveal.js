@@ -1,4 +1,5 @@
-import { getSupabaseClient } from "./supabase.js";\nimport { composeGiftCardSvg } from "./card-studio/svg-composer.js";
+import { getSupabaseClient } from "./supabase.js";
+import { composeGiftCardSvg } from "./card-studio/svg-composer.js";
 import { clearOrderIdempotencyKey, createOrderFingerprint, formatMinor, getOrCreateOrderIdempotencyKey, parseMajorToMinor } from "./gift-redemption-contract.js";
 
 const revealForm = document.querySelector("#gift-reveal-form");
