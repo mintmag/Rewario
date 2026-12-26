@@ -13,7 +13,7 @@ The following names are configuration keys only. They are not real credentials o
 | Capability | Primary configuration placeholders | Readiness |
 | --- | --- | --- |
 | Payment collection | `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` | Awaiting provider approval |
-| Airtime and data | `VTPASS_ENVIRONMENT`, `VTPASS_BASE_URL`, `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`, plus backup-provider placeholders | VTpass sandbox adapter implemented; credentials and provider approval pending |
+| Airtime and data | `VTPASS_ENVIRONMENT`, `VTPASS_BASE_URL`, `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`, plus backup-provider placeholders | VTpass sandbox/live adapter and customer purchase/re-query flow implemented; provider credentials and live API provisioning pending |
 | Bill payments | `BILL_PROVIDER`, `BILL_PROVIDER_API_URL`, `BILL_PROVIDER_API_KEY` | Awaiting provider approval |
 | SMS | `SMS_PROVIDER`, `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID` | Awaiting provider approval |
 | WhatsApp | `WHATSAPP_PROVIDER`, `WHATSAPP_API_URL`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Awaiting provider approval |
@@ -44,12 +44,12 @@ VTpass is the intended primary VTU provider. A server-only adapter is available 
 | Secret/configuration | Purpose | Sandbox setting |
 | --- | --- | --- |
 | `VTPASS_ENVIRONMENT` | Environment selector | `sandbox` |
-| `VTPASS_BASE_URL` | API base URL | `https://sandbox.vtpass.com/api` |
+| `VTPASS_BASE_URL` | API base URL | `https://sandbox.vtpass.com/api` in sandbox; `https://vtpass.com/api` in live |
 | `VTPASS_API_KEY` | Static API key | Owner-configured secret |
 | `VTPASS_PUBLIC_KEY` | GET requests such as data catalogue | Owner-configured secret |
 | `VTPASS_SECRET_KEY` | POST requests such as purchase and re-query | Owner-configured secret |
 
-VTpass documents the static API key plus public key for GET requests, and static API key plus secret key for POST requests. Credentials must be generated separately in the sandbox profile and stored only in Supabase Edge Function Secrets. Do not commit them or paste them into chat.
+VTpass documents the static API key plus public key for GET requests, and static API key plus secret key for POST requests. Credentials must be generated separately in the sandbox profile and stored only in Supabase Edge Function Secrets. Do not commit them or paste them into chat. For production, obtain a separately provisioned live VTpass account and generate its own live API key, public key and secret key. Set `VTPASS_ENVIRONMENT=live`; the adapter then accepts only `https://vtpass.com/api`. Keep sandbox and live credentials separate, and never copy sandbox keys into the live environment.
 
 Supported adapter operations:
 - Fetch data bundle variations for MTN, Airtel, Glo and 9mobile.
