@@ -29,7 +29,7 @@ Deno.test("composer renders the selected flower varieties as SVG artwork", () =>
     const design = parseDesignInstruction("Create a card with two " + (flower === "lily" ? "lilies" : flower + "s") + ".");
     const svg = composeGiftCardSvg(design);
     assertStringIncludes(svg, "<svg");
-    assertStringIncludes(svg, flower === "sunflower" ? "#E6B84F" : flower === "lily" ? "stroke-width=\\"3\\"" : "397A58");
+    assertStringIncludes(svg, flower === "sunflower" ? "#E6B84F" : flower === "lily" ? "stroke-width=\"3\"" : "397A58");
   }
 });
 
