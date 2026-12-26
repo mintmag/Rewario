@@ -3,8 +3,32 @@ import { getSupabaseClient } from "/js/supabase.js";
 import { watchForSignOut } from "/js/session-guard.js";
 import { listMyCorporateAccounts, getCorporateWorkspace, createCorporateCampaign } from "/js/services/corporate.service.js";
 import { getPublicErrorMessage } from "/js/error-handler.js";
-const status=document.querySelector("#corporate-status"),noAccount=document.querySelector("#corporate-no-account"),workspace=document.querySelector("#corporate-workspace"),accountSelect=document.querySelector("#corporate-account-select"),accountSummary=document.querySelector("#corporate-account-summary"),brandsRoot=document.querySelector("#corporate-brands"),campaignsRoot=document.querySelector("#corporate-campaigns"),budgetsRoot=document.querySelector("#corporate-budgets"),approvalsRoot=document.querySelector("#corporate-approvals"),listsRoot=document.querySelector("#corporate-recipient-lists"),batchesRoot=document.querySelector("#corporate-batches"),importsRoot=document.querySelector("#corporate-imports"),organisationRoot=document.querySelector("#corporate-organisation"),billingRoot=document.querySelector("#corporate-billing"),eventsRoot=document.querySelector("#corporate-events"),brandSelect=document.querySelector("#campaign-brand"),brandPreview=document.querySelector("#corporate-brand-preview"),brandCard=document.querySelector("#campaign-brand-card"),brandCardHelp=document.querySelector("#corporate-card-brand-help"),campaignService=document.querySelector("#campaign-service"),form=document.querySelector("#corporate-campaign-form"),submit=document.querySelector("#corporate-campaign-submit"),refresh=document.querySelector("#corporate-refresh"),logout=document.querySelector("#corporate-sign-out");
+const status=document.querySelector("#corporate-status"),noAccount=document.querySelector("#corporate-no-account"),workspace=document.querySelector("#corporate-workspace"),accountSelect=document.querySelector("#corporate-account-select"),accountSummary=document.querySelector("#corporate-account-summary"),brandsRoot=document.querySelector("#corporate-brands"),campaignsRoot=document.querySelector("#corporate-campaigns"),budgetsRoot=document.querySelector("#corporate-budgets"),approvalsRoot=document.querySelector("#corporate-approvals"),listsRoot=document.querySelector("#corporate-recipient-lists"),batchesRoot=document.querySelector("#corporate-batches"),importsRoot=document.querySelector("#corporate-imports"),organisationRoot=document.querySelector("#corporate-organisation"),billingRoot=document.querySelector("#corporate-billing"),eventsRoot=document.querySelector("#corporate-events"),brandSelect=document.querySelector("#campaign-brand"),brandPreview=document.querySelector("#corporate-brand-preview"),brandCard=document.querySelector("#campaign-brand-card"),brandCardHelp=document.querySelector("#corporate-card-brand-help"),campaignService=document.querySelector("#campaign-service"),digitalDesignSelect=document.querySelector("#corporate-digital-card-design"),physicalDesignSelect=document.querySelector("#corporate-physical-card-design"),digitalDesignField=document.querySelector("#corporate-digital-design-field"),physicalDesignField=document.querySelector("#corporate-physical-design-field"),designStatus=document.querySelector("#corporate-design-status"),form=document.querySelector("#corporate-campaign-form"),submit=document.querySelector("#corporate-campaign-submit"),refresh=document.querySelector("#corporate-refresh"),logout=document.querySelector("#corporate-sign-out");
 let accounts=[],brands=[],current=null,stopWatching,pendingCampaignIdempotencyKey=null;
+
+async function loadCorporateCardDesigns(){
+ if(!digitalDesignSelect||!physicalDesignSelect)return;
+ try{
+  const {data,error}=await getSupabaseClient().from("gift_card_designs")
+   .select("id,design_name,design_code,display_order")
+   .contains("supported_contexts",["corporate_gift"])
+   .eq("is_active",true).eq("publication_status","published")
+   .order("display_order",{ascending:true}).limit(500);
+  if(error)throw error;
+  const designs=data||[];
+  for(const select of [digitalDesignSelect,physicalDesignSelect]){
+   select.replaceChildren(new Option("Choose a card design",""));
+   for(const design of designs)select.add(new Option(design.design_name,design.id));
+  }
+  if(designStatus)designStatus.textContent=designs.length+" corporate-ready inner-card designs are available. Rewario identity remains compulsory.";
+  updateCorporateDesignFields();
+ }catch(error){if(designStatus)designStatus.textContent="The corporate card design collection could not be loaded. Refresh the page before creating a campaign.";}
+}
+function updateCorporateDesignFields(){
+ const service=campaignService?.value||"mixed";
+ if(digitalDesignField)digitalDesignField.hidden=service==="physical_surprises";
+ if(physicalDesignField)physicalDesignField.hidden=service==="digital_gifts";
+}
 function node(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined&&value!==null)e.textContent=String(value);return e;}
 function announce(message,kind="info"){status.textContent=message;status.dataset.kind=kind;status.hidden=!message;}
 function label(value){return String(value||"").replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());}
@@ -96,9 +120,17 @@ async function loadWorkspace(accountId){refresh.disabled=true;try{const data=awa
 async function initialise(){try{const user=await getVerifiedUser();if(!user){globalThis.location.replace("/auth/login.html");return;}stopWatching=watchForSignOut(getSupabaseClient(),()=>{stopWatching?.();globalThis.location.replace("/auth/login.html");});accounts=await listMyCorporateAccounts();if(!accounts.length){noAccount.hidden=false;workspace.hidden=true;return;}noAccount.hidden=true;workspace.hidden=false;accountSelect.replaceChildren();for(const account of accounts)accountSelect.append(new Option(account.trading_name||account.legal_business_name||account.account_reference,account.id));await loadWorkspace(accounts[0].id);}catch(error){announce(getPublicErrorMessage(error,"Your business workspace could not be loaded. Please try again."),"error");}}
 accountSelect.addEventListener("change",()=>void loadWorkspace(accountSelect.value));
 brandSelect.addEventListener("change",renderSelectedBrandPreview);
-campaignService.addEventListener("change",updateCardBrandingControl);
+campaignService.addEventListener("change",()=>{updateCardBrandingControl();updateCorporateDesignFields();});
 refresh.addEventListener("click",()=>void loadWorkspace(accountSelect.value));
 form.addEventListener("input",()=>{if(!submit.disabled)pendingCampaignIdempotencyKey=null;});
-form.addEventListener("submit",async event=>{event.preventDefault();if(submit.disabled||!current)return;const data=new FormData(form);const count=Number(data.get("plannedRecipientCount"));const starts=String(data.get("startsAt")||"");const ends=String(data.get("endsAt")||"");if(starts&&ends&&new Date(ends)<=new Date(starts)){announce("The campaign end date must be after its start date.","error");return;}submit.disabled=true;pendingCampaignIdempotencyKey ||= "corporate-campaign-"+crypto.randomUUID();announce("Saving your campaign draft…");try{await createCorporateCampaign(accountSelect.value,{idempotencyKey:pendingCampaignIdempotencyKey,campaignName:String(data.get("campaignName")).trim(),campaignType:String(data.get("campaignType")),giftingService:String(data.get("giftingService")),brandProfileId:String(data.get("brandProfileId")||"")||null,campaignDescription:String(data.get("campaignDescription")||"").trim(),startsAt:starts?new Date(starts).toISOString():null,endsAt:ends?new Date(ends).toISOString():null,plannedRecipientCount:count,corporateCardBrandingEnabled:brandCard.checked});form.reset();pendingCampaignIdempotencyKey=null;updateCardBrandingControl();await loadWorkspace(accountSelect.value);announce("Your campaign draft has been saved. It has not been approved, funded or sent.","success");}catch(error){announce(getPublicErrorMessage(error,"Your campaign draft could not be saved. Please try again."),"error");}finally{submit.disabled=false;}});
+form.addEventListener("submit",async event=>{event.preventDefault();if(submit.disabled||!current)return;const data=new FormData(form);const count=Number(data.get("plannedRecipientCount"));const starts=String(data.get("startsAt")||"");const ends=String(data.get("endsAt")||"");if(starts&&ends&&new Date(ends)<=new Date(starts)){announce("The campaign end date must be after its start date.","error");return;}submit.disabled=true;pendingCampaignIdempotencyKey ||= "corporate-campaign-"+crypto.randomUUID();announce("Saving your campaign draft…");try{
+ const giftingService=String(data.get("giftingService"));
+ const digitalCardDesignId=String(data.get("digitalCardDesignId")||"")||null;
+ const physicalCardDesignId=String(data.get("physicalCardDesignId")||"")||null;
+ if((giftingService==="digital_gifts"||giftingService==="mixed")&&!digitalCardDesignId)throw new Error("Choose a digital Value Gift Card design.");
+ if((giftingService==="physical_surprises"||giftingService==="mixed")&&!physicalCardDesignId)throw new Error("Choose a physical Rewario Surprises card design.");
+ await createCorporateCampaign(accountSelect.value,{idempotencyKey:pendingCampaignIdempotencyKey,campaignName:String(data.get("campaignName")).trim(),campaignType:String(data.get("campaignType")),giftingService,brandProfileId:String(data.get("brandProfileId")||"")||null,digitalCardDesignId,physicalCardDesignId,campaignDescription:String(data.get("campaignDescription")||"").trim(),startsAt:starts?new Date(starts).toISOString():null,endsAt:ends?new Date(ends).toISOString():null,plannedRecipientCount:count,corporateCardBrandingEnabled:brandCard.checked});form.reset();pendingCampaignIdempotencyKey=null;updateCardBrandingControl();await loadWorkspace(accountSelect.value);announce("Your campaign draft has been saved. It has not been approved, funded or sent.","success");}catch(error){announce(getPublicErrorMessage(error,"Your campaign draft could not be saved. Please try again."),"error");}finally{submit.disabled=false;}});
 logout.addEventListener("click",async()=>{logout.disabled=true;try{const {error}=await signOut();if(error)throw error;globalThis.location.replace("/auth/login.html");}catch{announce("You could not be signed out. Please try again.","error");logout.disabled=false;}});
+await loadCorporateCardDesigns();
+updateCorporateDesignFields();
 await initialise();
