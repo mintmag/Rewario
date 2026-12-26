@@ -7,6 +7,7 @@ import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
+import { resolveGiftRecipientRedemptionRegion } from "../_shared/gift-redemption-coverage.ts";
 import { serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
 
 const POLICY: RateLimitPolicy = { name: "gift-redemption-catalogue", limit: 60, windowSeconds: 900 };
@@ -18,6 +19,12 @@ const handler = createEdgeHandler(async (request, context) => {
     identifier: getRequestIpIdentifier(request),
     store: createSupabaseRateLimitStore(service),
   });
+  const url = new URL(request.url);
+  const region = await resolveGiftRecipientRedemptionRegion(service, {
+    countryCode: url.searchParams.get("country_code") || "NG",
+    state: url.searchParams.get("state"),
+    city: url.searchParams.get("city"),
+  });
   const now = new Date();
   const nowIso = now.toISOString();
   const day = nowIso.slice(0, 10);
@@ -25,7 +32,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const [merchantResult, partnerResult, agreementResult, availabilityResult, valueResult] = await Promise.all([
     service.from("marketplace_merchant_product_listings")
-      .select("id,retail_price_minor,currency_code,availability_status,price_checked_at,availability_checked_at,valid_until,product:marketplace_products!inner(id,product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,store_status,merchant:marketplace_merchants!inner(id,public_display_name,verification_status,agreement_status,merchant_status))")
+      .select("id,retail_price_minor,currency_code,availability_status,price_checked_at,availability_checked_at,valid_until,product:marketplace_products!inner(id,product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,city_id,store_status,city:cities!inner(id,name,slug,state:states!inner(code,name,country:countries!inner(iso2))),merchant:marketplace_merchants!inner(id,public_display_name,verification_status,agreement_status,merchant_status))")
       .eq("listing_status", "published").eq("availability_status", "available")
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", "NGN")
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
@@ -67,11 +74,18 @@ const handler = createEdgeHandler(async (request, context) => {
   const merchantRouteEnabled = enabledCodes.has("merchant_voucher_ng");
   const partnerRouteEnabled = enabledCodes.has("partner_service_ng");
   const agreements = new Set((agreementResult.data ?? []).map((row: any) => row.provider_id));
-  const availableOffers = new Set((availabilityResult.data ?? []).map((row: any) => row.offer_id));
+  const localAvailability = (availabilityResult.data ?? []).filter((row: any) =>
+    (row.state_code == null || row.state_code === region.stateCode) &&
+    (row.city_code == null || row.city_code === region.citySlug)
+  );
+  const availableOffers = new Set(localAvailability.map((row: any) => row.offer_id));
   const merchants = (merchantRouteEnabled ? merchantResult.data ?? [] : []).map((row: any) => {
     const product = Array.isArray(row.product) ? row.product[0] : row.product;
     const store = Array.isArray(row.store) ? row.store[0] : row.store;
     const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
+    const city = Array.isArray(store?.city) ? store.city[0] : store?.city;
+    const state = Array.isArray(city?.state) ? city.state[0] : city?.state;
+    const country = Array.isArray(state?.country) ? state.country[0] : state?.country;
     return {
       id: row.id,
       product_id: product?.id,
@@ -82,6 +96,10 @@ const handler = createEdgeHandler(async (request, context) => {
       merchant_name: merchant?.public_display_name,
       store_name: store?.store_name,
       store_address: store?.address_line_1,
+      city_name: city?.name,
+      state_name: state?.name,
+      state_code: state?.code,
+      country_code: country?.iso2,
       redemption_mode: "in_store",
       redemption_type: "merchant_product",
     };
@@ -114,6 +132,8 @@ const handler = createEdgeHandler(async (request, context) => {
 
   return successResponse({
     currency: "NGN",
+    recipient_region: { country_code: region.countryCode, state_code: region.stateCode, state_name: region.stateName, city_name: region.cityName },
+    coverage: { available: true, eligible_merchant_locations: region.eligibleMerchantLocationCount },
     merchant_items: merchants,
     partner_services: partners,
     value_services: (valueResult.data ?? []).filter((row: any) => !["merchant_voucher_ng","partner_service_ng"].includes(row.option_code)),
