@@ -148,7 +148,7 @@
           <label for="surprise-address">Full delivery address</label><textarea id="surprise-address" name="deliveryAddress" rows="3" maxlength="500" required placeholder="House number, street, estate or building"></textarea>
           <label for="surprise-landmark">Nearby landmark <span>(optional)</span></label><input id="surprise-landmark" name="deliveryLandmark" maxlength="200">
           <label for="surprise-instructions">Delivery instructions <span>(optional)</span></label><textarea id="surprise-instructions" name="deliveryInstructions" rows="2" maxlength="1000"></textarea>
-          <div class="surprise-delivery-estimate" role="status"><strong>Delivery timing is arranged by Rewario.</strong><p>Choose the recipient’s location, not a delivery date. We calculate an estimated delivery window from approved local coverage, card production readiness, working days and delivery capacity. The window is confirmed before payment; unsupported locations are not promised delivery.</p></div>
+          <div class="surprise-delivery-estimate" aria-live="polite"><strong>Delivery timing is arranged by Rewario.</strong><p>Choose the recipient’s location, not a delivery date. Check approved local coverage to see an estimated delivery window. The sender cannot select a delivery date.</p><button class="button button-secondary" id="surprise-delivery-check" type="button">Check delivery availability</button><p id="surprise-delivery-quote" role="status">Enter the recipient’s state and city, then check availability.</p></div>
         </section>
         <section class="surprise-section">
           <p class="eyebrow">03 · THE REVEAL</p><h2>Preserve the surprise</h2>
