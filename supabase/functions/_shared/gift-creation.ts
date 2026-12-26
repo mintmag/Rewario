@@ -29,11 +29,19 @@ const MAX_BIGINT = 9_223_372_036_854_775_807n;
 export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
-  senderMessage?: string;
+  designId: string;
+  giftChoiceMode: "free_choice" | "restricted";
+  restrictedRedemptionType?: "merchant_product" | "partner_service" | "value_service";
+  restrictedRedemptionId?: string;
+  senderMessage: string;
   recipientName?: string;
+  recipientCountryCode: string;
+  recipientState: string;
+  recipientCity?: string;
+  recipientLocationAcknowledged: boolean;
   recipientEmail?: string;
-  recipientWhatsappPhone?: string;
-  recipientSmsPhone?: string;
+  recipientWhatsappPhone: string;
+  recipientSmsPhone: string;
   recipientNotificationConsent: boolean;
   senderDisplayMode: "named" | "anonymous" | "company";
   senderDisplayName?: string;
@@ -44,8 +52,16 @@ export interface GiftDraftInput {
 
 const ALLOWED_KEYS = [
   "amount",
+  "design_id",
+  "gift_choice_mode",
+  "restricted_redemption_type",
+  "restricted_redemption_id",
   "sender_message",
   "recipient_name",
+  "recipient_country_code",
+  "recipient_state",
+  "recipient_city",
+  "recipient_location_acknowledged",
   "recipient_email",
   "recipient_whatsapp_phone",
   "recipient_sms_phone",
@@ -134,14 +150,63 @@ export function parseGiftDraftInput(
     ]);
   }
 
-  const senderMessageValue = optionalString(value, "sender_message", {
+  const designId = optionalUuid(value, "design_id");
+  if (!designId) {
+    throw new ValidationError("Choose a published Rewario card design.", [
+      { path: "design_id", message: "A card design is required." },
+    ]);
+  }
+
+  const giftChoiceMode = optionalString(value, "gift_choice_mode", { maxLength: 20 }) ?? "free_choice";
+  if (giftChoiceMode !== "free_choice" && giftChoiceMode !== "restricted") {
+    throw new ValidationError("Choose a valid digital gift choice mode.");
+  }
+  const restrictedRedemptionType = optionalString(value, "restricted_redemption_type", { maxLength: 30 });
+  const restrictedRedemptionId = optionalUuid(value, "restricted_redemption_id");
+  if (giftChoiceMode === "restricted") {
+    if (!restrictedRedemptionType || !["merchant_product","partner_service","value_service"].includes(restrictedRedemptionType) || !restrictedRedemptionId) {
+      throw new ValidationError("Choose a valid restricted merchant, partner or value-service selection.");
+    }
+  } else if (restrictedRedemptionType !== undefined || restrictedRedemptionId !== undefined) {
+    throw new ValidationError("Free-choice gifts cannot contain a restricted redemption selection.");
+  }
+
+  const senderMessageValue = requiredString(value, "sender_message", {
+    minLength: 2,
     maxLength: 10000,
   });
-  const senderMessage = senderMessageValue?.trim() || undefined;
+  const senderMessage = senderMessageValue.trim();
+  if (senderMessage.length < 2) {
+    throw new ValidationError("A personal gift message is required.", [
+      { path: "sender_message", message: "Write at least two characters for the recipient." },
+    ]);
+  }
+
+  const recipientCountryCode = optionalString(value, "recipient_country_code", { maxLength: 2 })?.toUpperCase() ?? "NG";
+  if (!/^[A-Z]{2}$/.test(recipientCountryCode) || recipientCountryCode !== "NG") {
+    throw new ValidationError("Digital redemption is currently available only in supported Nigerian locations.");
+  }
+  const recipientState = requiredString(value, "recipient_state", { minLength: 2, maxLength: 100 });
+  const recipientCity = optionalString(value, "recipient_city", { minLength: 2, maxLength: 100 });
+  const locationAcknowledgement = value.recipient_location_acknowledged;
+  if (locationAcknowledgement !== undefined && typeof locationAcknowledgement !== "boolean") {
+    throw new ValidationError("Recipient location acknowledgement must be confirmed explicitly.");
+  }
+  const recipientLocationAcknowledged = locationAcknowledgement === true;
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
   const recipientSmsPhone = optionalPhoneNumber(value, "recipient_sms_phone");
+  if (!recipientWhatsappPhone) {
+    throw new ValidationError("The recipient WhatsApp number is required.", [
+      { path: "recipient_whatsapp_phone", message: "Provide a valid international WhatsApp number." },
+    ]);
+  }
+  if (!recipientSmsPhone) {
+    throw new ValidationError("The recipient phone number is required.", [
+      { path: "recipient_sms_phone", message: "Provide a valid international phone number." },
+    ]);
+  }
 
   const displayModeValue = optionalString(value, "sender_display_mode", {
     maxLength: 16,
@@ -204,15 +269,6 @@ export function parseGiftDraftInput(
     recipientEmail || recipientWhatsappPhone || recipientSmsPhone
   );
 
-  if (!hasRecipientContact) {
-    throw new ValidationError("Recipient delivery details are required.", [
-      {
-        path: "recipient_email",
-        message: "Provide at least one recipient delivery destination: email, WhatsApp or SMS.",
-      },
-    ]);
-  }
-
   if (recipientNotificationConsent && !hasRecipientContact) {
     throw new ValidationError("Recipient notification consent requires a contact destination.", [
       {
@@ -231,8 +287,16 @@ export function parseGiftDraftInput(
   return {
     amount,
     amountDecimal: moneyToDecimal(amount),
+    designId,
+    giftChoiceMode,
+    restrictedRedemptionType: restrictedRedemptionType as GiftDraftInput["restrictedRedemptionType"],
+    restrictedRedemptionId,
     senderMessage,
     recipientName: optionalString(value, "recipient_name", { maxLength: 120 }),
+    recipientCountryCode,
+    recipientState,
+    recipientCity,
+    recipientLocationAcknowledged,
     recipientEmail,
     recipientWhatsappPhone,
     recipientSmsPhone,

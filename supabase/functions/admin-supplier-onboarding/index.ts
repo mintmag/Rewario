@@ -54,12 +54,12 @@ const handler = createEdgeHandler(async (request, context) => {
     } catch { return badRequestResponse("Supplier websites must use a valid HTTPS URL.", { requestId: context.requestId }); }
   }
   if (!legal || (hasTrading && !trading) || !BUSINESS_TYPES.has(businessType) ||
-    !/^[A-Z]{2}$/.test(countryCode) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !/^[A-Z]{2}$/.test(countryCode) || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) || (!email && !phone) ||
     (hasPhone && !phone) || (hasAddress && !address)) {
-    return badRequestResponse("Enter valid supplier legal identity, business type, country and business email details.", { requestId: context.requestId });
+    return badRequestResponse("Enter valid supplier identity, business type, country and at least one reachable email or phone contact.", { requestId: context.requestId });
   }
 
-  const normalized = { legalBusinessName: legal, tradingName: trading, businessType, countryCode, businessEmail: email, businessPhone: phone, websiteUrl: website, businessAddress: address };
+  const normalized = { legalBusinessName: legal, tradingName: trading, businessType, countryCode, businessEmail: email || null, businessPhone: phone, websiteUrl: website, businessAddress: address };
   const bytes = new TextEncoder().encode(JSON.stringify(normalized));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const payloadHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -75,7 +75,7 @@ const handler = createEdgeHandler(async (request, context) => {
     p_trading_name: trading,
     p_business_type: businessType,
     p_country_code: countryCode,
-    p_business_email: email,
+    p_business_email: email || null,
     p_business_phone: phone,
     p_website_url: website,
     p_business_address: address,

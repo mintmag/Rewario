@@ -1,10 +1,7 @@
 /**
- * Rewario Surprises — card-only physical order request contract.
- *
- * This first customer-facing order contract deliberately activates only
- * card_only. Product procurement and product-plus-card orders remain future
- * capabilities and must not be exposed until their stock/pricing workflows
- * are implemented.
+ * Rewario Surprises — physical card-only order contract.
+ * A physical Rewario card is mandatory; this endpoint creates card-only orders.
+ * Product-inclusive orders use the separate gated product-plus-card endpoint.
  */
 import {
   assertAllowedKeys,
@@ -12,7 +9,7 @@ import {
   optionalEmail,
   optionalPhoneNumber,
   optionalString,
-  optionalUuid,
+  requiredUuid,
   requiredPhoneNumber,
   requiredString,
   type JsonObject,
@@ -31,7 +28,6 @@ export interface SurpriseCardOrderInput {
   deliveryAddress: string;
   deliveryLandmark?: string;
   deliveryInstructions?: string;
-  preferredDeliveryDate?: string;
   recipientContactPreference: "no_advance_call" | "discreet_availability_call" | "delivery_coordination_call";
   recipientContactAuthorised: boolean;
   preserveSurprise: boolean;
@@ -47,13 +43,13 @@ const ALLOWED_KEYS = [
   "order_type", "recipient_name", "recipient_phone", "recipient_email",
   "recipient_whatsapp", "delivery_state", "delivery_city", "delivery_area",
   "delivery_address", "delivery_landmark", "delivery_instructions",
-  "preferred_delivery_date", "recipient_contact_preference",
+  "recipient_contact_preference",
   "recipient_contact_authorised", "preserve_surprise", "reveal_sender_identity",
   "card_design_id", "print_option_id", "card_message", "card_sender_display_name",
   "card_recipient_display_name",
 ] as const;
 
-export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()): SurpriseCardOrderInput {
+export function parseSurpriseCardOrderInput(value: unknown, _nowMs = Date.now()): SurpriseCardOrderInput {
   assertObject(value);
   assertAllowedKeys(value, ALLOWED_KEYS);
 
@@ -79,18 +75,6 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
     ]);
   }
 
-  const preferredDate = optionalString(value, "preferred_delivery_date", { maxLength: 10 });
-  if (preferredDate !== undefined) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
-      throw new ValidationError("Enter a valid preferred delivery date.");
-    }
-    const parsed = Date.parse(preferredDate + "T00:00:00Z");
-    if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== preferredDate ||
-        parsed < Date.parse(new Date(nowMs).toISOString().slice(0, 10) + "T00:00:00Z")) {
-      throw new ValidationError("Preferred delivery date must be today or a future date.");
-    }
-  }
-
   const booleanValue = (key: string, fallback: boolean): boolean => {
     const candidate = value[key];
     if (candidate === undefined) return fallback;
@@ -110,13 +94,12 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
     deliveryAddress: requiredString(value, "delivery_address", { maxLength: 500 }),
     deliveryLandmark: optionalString(value, "delivery_landmark", { maxLength: 200 }),
     deliveryInstructions: optionalString(value, "delivery_instructions", { maxLength: 1000 }),
-    preferredDeliveryDate: preferredDate,
     recipientContactPreference: recipientContactPreference as SurpriseCardOrderInput["recipientContactPreference"],
     recipientContactAuthorised: contactAuthorised,
     preserveSurprise: booleanValue("preserve_surprise", true),
     revealSenderIdentity: booleanValue("reveal_sender_identity", true),
-    cardDesignId: optionalUuid(value, "card_design_id"),
-    printOptionId: optionalUuid(value, "print_option_id"),
+    cardDesignId: requiredUuid(value, "card_design_id"),
+    printOptionId: requiredUuid(value, "print_option_id"),
     cardMessage: requiredString(value, "card_message", { maxLength: 5000 }),
     cardSenderDisplayName: optionalString(value, "card_sender_display_name", { maxLength: 120 }),
     cardRecipientDisplayName: optionalString(value, "card_recipient_display_name", { maxLength: 120 }),

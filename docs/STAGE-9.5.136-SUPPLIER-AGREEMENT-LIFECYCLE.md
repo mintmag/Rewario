@@ -13,6 +13,10 @@
 - Added authenticated `admin-supplier-agreements` Edge Function and an agreement workspace under `/admin/suppliers/`.
 - Added a SQL smoke test, 72-migration inventory checks, Supabase function registration and CI type/bootstrap coverage.
 
+## Progressive pilot participation
+
+The later Stage 9.5.243 policy adds a lightweight, supervised pilot acceptance route for private suppliers. Low-risk suppliers used for samples, quotations and controlled purchase orders do not universally need a full signed-PDF contract before pilot sourcing. A pilot acceptance records the reachable contact, consent channel, terms version and proportionate basic checks, and is marked `pilot_basic`. It does not grant supplier portal access or bypass Rewario's purchase-order, goods-receiving, quality, payment and customer privacy controls. Full signed-PDF agreements remain available for standard and higher-risk supplier relationships.
+
 ## Verification status
 
 The earlier 71-migration bootstrap exposed an ambiguous PL/pgSQL reference in the supplier checker RPC. It has been corrected by qualifying the case lookup. The latest 72-migration clean bootstrap and shared checks are queued; this stage is not marked CI-verified until they pass.

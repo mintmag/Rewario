@@ -35,6 +35,9 @@ type DesignRow = {
   design_description: string | null;
   design_version: number;
   aspect_ratio: string;
+  layout_config: Record<string, unknown>;
+  theme_config: Record<string, unknown>;
+  decoration_config: Record<string, unknown>;
   is_featured: boolean;
   display_order: number;
   preview_bucket: string | null;
@@ -113,24 +116,23 @@ const handler = createEdgeHandler(async (request, context) => {
   const [designResult, printResult, packagingResult] = await Promise.all([
     service
       .from("gift_card_designs")
-      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,is_featured,display_order,preview_bucket,preview_storage_path,category:gift_design_categories(category_code,category_name)")
+      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,layout_config,theme_config,decoration_config,is_featured,display_order,preview_bucket,preview_storage_path,category:gift_design_categories(category_code,category_name)")
       .contains("supported_contexts", ["physical_surprise"])
       .eq("is_active", true)
       .eq("publication_status", "published")
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`)
       .order("display_order", { ascending: true })
-      .limit(100),
+      .limit(500),
     service
       .from("surprise_print_options")
-      .select("id,option_code,option_name,description,print_method,finish_type,premium_option,estimated_production_hours,display_order,specification:surprise_print_specifications!inner(id,specification_code,specification_name,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,bleed_required,safe_margin_mm,supports_front_personalisation,supports_inside_personalisation,supports_back_personalisation,size_tier)")
+      .select("id,option_code,option_name,description,print_method,finish_type,premium_option,estimated_production_hours,display_order,specification:surprise_print_specifications!inner(id,specification_code,specification_name,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,bleed_required,safe_margin_mm,supports_front_personalisation,supports_inside_personalisation,supports_back_personalisation,size_tier,production_ready)")
       .eq("country_code", "NG")
       .eq("currency_code", "NGN")
       .eq("is_customer_selectable", true)
       .eq("is_temporarily_unavailable", false)
       .eq("is_active", true)
       .eq("specification.is_active", true)
-      .eq("specification.production_ready", true)
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`)
       .order("display_order", { ascending: true })
@@ -164,6 +166,9 @@ const handler = createEdgeHandler(async (request, context) => {
       description: row.design_description,
       version: row.design_version,
       aspect_ratio: row.aspect_ratio,
+      layout: row.layout_config,
+      theme: row.theme_config,
+      decoration: row.decoration_config,
       featured: row.is_featured,
       display_order: row.display_order,
       category: category ? {
@@ -215,6 +220,9 @@ const handler = createEdgeHandler(async (request, context) => {
           supports_front_personalisation: spec.supports_front_personalisation,
           supports_inside_personalisation: spec.supports_inside_personalisation,
           supports_back_personalisation: spec.supports_back_personalisation,
+          production_ready: spec.production_ready,
+          selection_status: spec.production_ready ? "production_ready" : "preference_only",
+          production_notice: spec.production_ready ? null : "Preference only. Final printer proof and confirmed pricing are required before payment or dispatch.",
         },
       }];
     }) : [];

@@ -19,13 +19,15 @@ const handler = createEdgeHandler(async (request, context) => {
   if (!["mtn","airtel","glo","9mobile"].includes(network)) {
     throw new ValidationError("Choose a supported mobile network.");
   }
-  if ((readEnv("VTPASS_ENVIRONMENT") || "sandbox") !== "sandbox") {
-    throw new Error("VTpass live transactions are not enabled.");
+  const environment = readEnv("VTPASS_ENVIRONMENT") || "sandbox";
+  const expectedBase = environment === "live" ? "https://vtpass.com/api" : VTPASS_SANDBOX_BASE_URL;
+  if (environment !== "sandbox" && environment !== "live") {
+    throw new Error("VTpass environment configuration is invalid.");
   }
   const base = readEnv("VTPASS_BASE_URL");
-  if (base && base !== VTPASS_SANDBOX_BASE_URL) throw new Error("VTpass sandbox configuration is invalid.");
+  if (base && base !== expectedBase) throw new Error("VTpass base URL does not match the selected environment.");
   if (!readEnv("VTPASS_API_KEY") || !readEnv("VTPASS_PUBLIC_KEY")) {
-    throw new Error("VTpass sandbox catalogue access has not been configured yet.");
+    throw new Error("VTpass credentials for the selected environment have not been configured.");
   }
 
   const service = createSupabaseServiceRoleClient();

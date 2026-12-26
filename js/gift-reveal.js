@@ -14,6 +14,7 @@ const orderForm = document.querySelector("#gift-redemption-order-form");
 const orderStatus = document.querySelector("#gift-redemption-order-status");
 const optionSelect = document.querySelector("#redemption_option");
 const optionDescription = document.querySelector("#redemption-option-description");
+const redemptionChoiceNotice = document.querySelector("#redemption-choice-notice");
 const amountInput = document.querySelector("#redemption_amount");
 const detailFields = document.querySelector("#redemption-detail-fields");
 const redemptionHistoryPanel = document.querySelector("#gift-redemption-history");
@@ -149,6 +150,20 @@ function applyEnvelopeDesign(envelope) {
   return { enabled, durationMs: Math.max(500, durationMs) };
 }
 
+function applyInnerCardDesign(cardDesign, card) {
+  if (!card || !cardDesign || typeof cardDesign !== "object") return;
+  const theme = cardDesign.theme && typeof cardDesign.theme === "object" ? cardDesign.theme : {};
+  const safeColour = (value, fallback) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  card.style.setProperty("--rw-card-base", safeColour(theme.base, "#4B1025"));
+  card.style.setProperty("--rw-card-accent", safeColour(theme.accent, "#D4AF68"));
+  card.style.setProperty("--rw-card-canvas", safeColour(theme.canvas, "#F9EEDB"));
+  card.dataset.designFamily = String(theme.family || "signature");
+  card.dataset.designCode = String(cardDesign.code || "rewario-signature");
+  card.dataset.designStyle = String(theme.background_style || "minimal");
+  card.dataset.designOrnament = String(cardDesign.decoration?.ornament || "minimal");
+  card.setAttribute("aria-label", "Rewario card design: " + String(cardDesign.name || "Rewario Signature"));
+}
+
 function renderGift(payload) {
   const gift = payload?.gift;
   if (payload?.session_scope !== "reveal" || typeof payload?.access_token !== "string" ||
@@ -192,6 +207,7 @@ function renderGift(payload) {
   const envelopeStage = document.querySelector("#envelope-opening-stage");
   const portraitScene = document.querySelector(".portrait-card-scene");
   const portraitCard = document.querySelector("#portrait-gift-card");
+  applyInnerCardDesign(gift.card_design, portraitCard);
   const showGreetingCard = () => {
     // Move the same card node from the envelope into its full-size reading scene.
     // This makes the card itself emerge; the small slip is not a separate fake card.
@@ -259,6 +275,7 @@ function createField(labelText, id, inputType = "text") {
 
 function renderOptionFields(option) {
   detailFields.replaceChildren();
+  amountInput.readOnly = false;
   const schema = option.details_schema && typeof option.details_schema === "object" ? option.details_schema : {};
 
   if (option.requires_phone) {
@@ -282,15 +299,60 @@ function renderOptionFields(option) {
     detailFields.append(field.wrapper);
   }
   if (option.requires_offer) {
-    const field = createField("Offer reference", "offer_reference");
-    field.input.placeholder = "Enter the offer reference";
-    field.input.maxLength = 100;
-    field.input.required = true;
+    const offers = Array.isArray(schema.offers) ? schema.offers : [];
+    if (offers.length) {
+      const field = createField(option.option_code === "merchant_voucher_ng" ? "Choose a merchant product and redemption location" : "Choose a partner experience", "offer_reference", "select");
+      field.input.required = true;
+      field.input.add(new Option("Choose an eligible option", ""));
+      for (const offer of offers) {
+        if (!offer || typeof offer.value !== "string" || typeof offer.label !== "string") continue;
+        const optionNode = new Option(offer.label, offer.value);
+        if (offer.amount_minor !== undefined && offer.amount_minor !== null) optionNode.dataset.amountMinor = String(offer.amount_minor);
+        field.input.add(optionNode);
+      }
+      field.input.addEventListener("change", () => {
+        const selected = offers.find(offer => offer && offer.value === field.input.value);
+        if (selected && selected.amount_minor !== undefined && selected.amount_minor !== null) {
+          amountInput.value = (Number(selected.amount_minor) / 100).toFixed(2);
+          amountInput.readOnly = true;
+        } else {
+          amountInput.readOnly = false;
+        }
+      });
+      detailFields.append(field.wrapper);
+    } else {
+      const field = createField("Offer reference", "offer_reference");
+      field.input.placeholder = "Enter the offer reference";
+      field.input.maxLength = 100;
+      field.input.required = true;
+      detailFields.append(field.wrapper);
+    }
+  }
+  const dynamicFields = Array.isArray(schema.fields) ? schema.fields : [];
+  for (const definition of dynamicFields) {
+    if (!definition || typeof definition.name !== "string" ||
+        !["service_type","provider_code","customer_reference","account_type"].includes(definition.name)) continue;
+    const type = definition.type === "select" ? "select" : "text";
+    const field = createField(typeof definition.label === "string" ? definition.label : "Redemption detail", definition.name, type);
+    field.input.required = definition.required === true;
+    if (type === "select") {
+      field.input.add(new Option("Choose an option", ""));
+      if (Array.isArray(definition.options)) {
+        for (const item of definition.options) {
+          if (item && typeof item.value === "string" && typeof item.label === "string") {
+            field.input.add(new Option(item.label, item.value));
+          }
+        }
+      }
+    } else {
+      field.input.maxLength = Number.isInteger(definition.max_length) ? Math.min(120, Math.max(1, definition.max_length)) : 80;
+      field.input.autocomplete = "off";
+    }
     detailFields.append(field.wrapper);
   }
 }
 
-function renderOptions(options) {
+function renderOptions(options, giftChoiceMode = "free_choice", selectedRedemption = null) {
   activeRedemptionOptions = Array.isArray(options) ? options : [];
   optionSelect.replaceChildren();
 
@@ -317,6 +379,16 @@ function renderOptions(options) {
   orderPanel.hidden = false;
   const selected = activeRedemptionOptions[0];
   optionDescription.textContent = selected.description || "Choose an eligible redemption option.";
+  if (redemptionChoiceNotice) {
+    if (giftChoiceMode === "restricted" && selectedRedemption) {
+      const label = selectedRedemption.product_name || selectedRedemption.offer_name || selectedRedemption.display_name || "the selected value service";
+      const partner = selectedRedemption.merchant_name || selectedRedemption.partner_name || "";
+      const location = selectedRedemption.store_name || selectedRedemption.store_address || "";
+      redemptionChoiceNotice.textContent = "This is a restricted gift for " + label + (partner ? " · " + partner : "") + (location ? " · " + location : "") + ". Redeem according to the sender's selection and its terms.";
+    } else {
+      redemptionChoiceNotice.textContent = "This gift gives you free choice. Select an eligible Rewario merchant, partner experience or enabled value service. You may split your remaining gift value across eligible redemptions.";
+    }
+  }
   amountInput.placeholder = "Amount in " + currentCurrencyCode;
   renderOptionFields(selected);
 }
@@ -404,7 +476,7 @@ async function loadRedemptionOptions() {
     currentRemainingValueMinor = String(result.remaining_value_minor);
     currentCurrencyCode = result.currency_code || currentCurrencyCode;
     currentCurrencyExponent = Number(result.currency_exponent ?? currentCurrencyExponent);
-    renderOptions(result.options);
+    renderOptions(result.options, result.gift_choice_mode, result.selected_redemption);
     await loadRedemptionOrderHistory();
   } catch (error) {
     announceRedemption(error instanceof Error ? error.message : "Redemption options could not be loaded.", "error");

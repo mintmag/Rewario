@@ -24,10 +24,10 @@
         <div class="gift-flow-intro" aria-label="Gift creation steps">
           <p class="gift-flow-kicker">A THOUGHTFUL WAY TO GIVE</p>
           <h2>Make the moment memorable.</h2>
-          <p>Start with the value, add your words, then personalise the envelope. Everything marked optional can be skipped.</p>
+          <p>Choose the value of your digital gift, add your personal message and recipient details, then review it. Photos, voice and video are optional extras.</p>
           <div class="gift-flow-legend"><span><i class="required-dot"></i> Required to save</span><span><i class="optional-dot"></i> Optional extras</span></div>
           <ol class="gift-flow-steps">
-            <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Envelope</b></li><li><span>04</span><b>Personal touches</b></li>
+            <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Card design</b></li><li><span>04</span><b>Personal touches</b></li>
           </ol>
         </div>
         <section class="rewario-concierge" data-rewario-concierge data-concierge-mode="digital_gift" aria-labelledby="gift-concierge-title">
@@ -41,7 +41,25 @@
   <p class="rewario-concierge__status" data-concierge-status role="status" aria-live="polite"></p>
   <div class="rewario-concierge__output" data-concierge-output hidden></div>
 </section>
-        <div class="form-section"><h2>Gift details</h2>
+        <div class="form-section"><h2>Choose your digital gift</h2>
+          <fieldset class="gift-choice-mode">
+            <legend>How should the recipient enjoy this gift?</legend>
+            <label class="gift-choice-option"><input type="radio" name="gift_choice_mode" value="free_choice" checked><span><strong>Free choice — Rewario Credit</strong><small>Fund the gift with Rewario Credit. The recipient chooses eligible merchants, partner experiences or value services.</small></span></label>
+            <label class="gift-choice-option"><input type="radio" name="gift_choice_mode" value="restricted"><span><strong>Restricted gift — choose an item or service</strong><small>Select an eligible merchant product, partner experience or supported value service. Product gifts are locked to the selected merchant and committed price; the recipient may choose an eligible branch of that same merchant.</small></span></label>
+          </fieldset>
+          <section id="gift-restricted-selection" class="gift-restricted-selection" hidden>
+            <label for="gift-restricted-type">What would you like to select?</label>
+            <select id="gift-restricted-type">
+              <option value="merchant_product">A product from a participating merchant</option>
+              <option value="partner_service">A partner experience or service</option>
+              <option value="value_service">Airtime, data or utility value</option>
+            </select>
+            <div id="gift-restricted-items" class="gift-restricted-items" aria-live="polite"><p class="field-note">Loading eligible merchant and partner options…</p></div>
+            <input id="gift-restricted-id" name="restricted_redemption_id" type="hidden">
+            <input id="gift-restricted-kind" name="restricted_redemption_type" type="hidden">
+            <p id="gift-restricted-status" class="field-note" role="status" aria-live="polite"></p>
+          </section>
+          <p class="field-note">Airtime, data and supported utility payments can also be purchased independently, without sending a gift. <a href="/customer/value-services/">Go to standalone value services</a>.</p>
           <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
           <section class="message-studio" aria-labelledby="message-studio-title">
@@ -49,38 +67,48 @@
               <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="message-studio-title">Find the right words</h3></div>
               <span class="message-studio-optional">Optional assistance</span>
             </div>
-            <p class="field-note">Not sure what to write? Choose an occasion or add a few notes, then let Rewario prepare a first draft. You can edit every word before saving; nothing is sent automatically.</p>
+            <p class="field-note">Not sure what to write? Choose an occasion, tone and style, then let Rewario brainstorm three distinct message directions. Select one and edit it in your single message field.</p>
             <div class="message-studio-grid">
               <div><label for="message-occasion">Occasion</label><select id="message-occasion"><option value="">Choose an occasion</option><option>Birthday</option><option>Anniversary</option><option>Romantic gesture</option><option>Appreciation</option><option>Congratulations</option><option>Wedding</option><option>Encouragement</option><option>Just because</option><option>Corporate appreciation</option></select></div>
               <div><label for="message-tone">Tone</label><select id="message-tone"><option value="heartfelt">Heartfelt</option><option value="romantic">Romantic</option><option value="warm">Warm</option><option value="grateful">Grateful</option><option value="celebratory">Celebratory</option><option value="inspirational">Inspirational</option><option value="playful">Playful</option><option value="formal">Formal</option><option value="corporate">Corporate</option></select></div>
               <div><label for="message-relationship">Your relationship</label><input id="message-relationship" type="text" maxlength="80" placeholder="e.g. Sister, friend, colleague"></div>
               <div><label for="message-length">Length</label><select id="message-length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></div>
             </div>
-            <label for="message-notes">A few things you want to express <span class="optional-label">Optional</span></label>
-            <textarea id="message-notes" rows="2" maxlength="1000" placeholder="A quality you appreciate, a hope, a memory, or the feeling you want to convey. Avoid private or sensitive details."></textarea>
             <div class="message-studio-actions">
-              <button class="button button-secondary" id="message-studio-generate" type="button">Create a message</button>
-              <button class="button button-secondary" id="message-studio-refine" type="button">Refine my message</button>
-            </div>
+              <button class="button button-secondary" id="message-studio-generate" type="button">Brainstorm message ideas</button>
+              </div>
             <p id="message-studio-status" class="field-note" role="status" aria-live="polite"></p>
           </section>
 
         </div>
         <div class="form-section gift-message-section">
-          <h2>Your personal message <span class="field-requirement is-optional">Optional</span></h2>
-          <p class="field-note">Your message is entirely optional. You can write your own words, use Message Studio to prepare a draft, or leave the card without a written message.</p>
-          <label for="sender_message">Message to the recipient <span class="field-requirement is-optional">Optional</span></label>
-          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write from the heart, or leave this blank."></textarea>
-          <p class="field-note">You can edit or remove this message before saving your gift.</p>
+          <h2>Your personal message <span class="field-requirement is-required">Required</span></h2>
+          <p class="field-note">Every Rewario Gift carries a personal message. Write your own words or use Message Studio to prepare and edit a draft.</p>
+          <label for="sender_message">Message to the recipient <span class="field-requirement is-required">Required</span></label>
+          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" minlength="2" required placeholder="Write the words you want the recipient to receive."></textarea>
+          <p class="field-note">Your message is saved with the gift and shown when the recipient unveils it.</p>
         </div>
-        <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
-          <h2 id="gift-envelope-title">The Rewario Signature envelope</h2>
-          <p class="field-note">Every Rewario Gift arrives in the unmistakable Rewario envelope, carrying our signature ribbon-R identity. This keeps every gift recognisably Rewario. Corporate gifting has a separate approved branding option; the Rewario identity always remains visible.</p>
-          <div class="gift-envelope-brand-promise" aria-label="Rewario Signature envelope is standard">
-            <img class="gift-envelope-brand-promise__seal" src="/assets/images/brand/envelope-seal.svg" alt="Rewario integrated ribbon-R wax seal" width="48" height="48">
-            <span><strong>Always Rewario.</strong><small>Signature branding is part of every consumer gift.</small></span>
+        <section class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
+          <h2 id="gift-envelope-title">Your Rewario Signature envelope</h2>
+          <p class="field-note">Every personal Digital Gift uses the official Rewario Signature envelope and integrated ribbon-R seal. It is fixed brand packaging, not a customer-selectable design.</p>
+          <div class="gift-envelope-brand-promise" aria-label="Official Rewario Signature envelope">
+            <img class="gift-envelope-signature-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="Official Rewario Signature envelope with integrated ribbon-R seal" width="900" height="620">
+            <span><strong>Always Rewario.</strong><small>One signature envelope. Hundreds of inner-card expressions.</small></span>
           </div>
-        </div>
+        </section>
+        <section class="form-section digital-card-design-section" aria-labelledby="digital-card-design-title">
+          <h2 id="digital-card-design-title">Choose your card design</h2>
+          <p class="field-note">Explore the Rewario card collection. Your chosen inner-card design is separate from the fixed Signature envelope.</p>
+          <div class="digital-card-design-toolbar">
+            <label for="gift-design-category">Collection</label>
+            <select id="gift-design-category"><option value="">All collections</option></select>
+            <label for="gift-design-search">Find a style</label>
+            <input id="gift-design-search" type="search" placeholder="Search card designs">
+          </div>
+          <div id="gift-card-designs" class="gift-card-designs" aria-live="polite"><p class="field-note">Loading the Rewario card collection…</p></div>
+          <input id="gift-card-design-id" name="design_id" type="hidden" required>
+          <p id="gift-card-design-status" class="field-note" role="status" aria-live="polite">Choose one card design to continue.</p>
+        </section>
         <div class="form-section">
           <section class="message-studio media-recording-studio" aria-labelledby="gift-media-title">
             <div class="message-studio-heading">
@@ -116,15 +144,24 @@
           <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
-        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. You may leave the other channels blank.</p>
+        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">The recipient phone number and WhatsApp number are both required. They may be different. The recipient does not need a Rewario account.</p>
           <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">
+            <div><label for="recipient_sms_phone">Recipient phone number (SMS) <span class="field-requirement is-required">Required</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678" autocomplete="tel" required></div>
+            <div><label for="recipient_whatsapp_phone">Recipient WhatsApp number <span class="field-requirement is-required">Required</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678" required></div>
             <div><label for="recipient_email">Email address <span class="field-requirement is-optional">Optional</span></label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
-            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
-            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
           </div>
-          <p class="field-note">WhatsApp and SMS numbers are separate so you can provide the correct destination for each channel. Use international format beginning with +.</p>
+          <p class="field-note">Both phone numbers are required and may be different. Enter each in international format beginning with +. Email is an additional optional delivery channel.</p>
+          <div class="gift-form-grid">
+            <div><label for="recipient_country_code">Recipient country</label><select id="recipient_country_code" name="recipient_country_code" required><option value="NG" selected>Nigeria</option></select></div>
+            <div><label for="recipient_state">Recipient state / region</label><input id="recipient_state" name="recipient_state" maxlength="100" autocomplete="address-level1" placeholder="e.g. Lagos" required></div>
+            <div><label for="recipient_city">Recipient city / town <span class="optional-label">Optional</span></label><input id="recipient_city" name="recipient_city" maxlength="100" autocomplete="address-level2" placeholder="Add a town to help show nearby locations"></div>
+          </div>
+          <p class="field-note">Tell us where the recipient expects to redeem. Rewario checks for active, eligible merchant locations and partner services there. If neither is available, we will tell you before you create the gift.</p>
+          <button class="button button-secondary" id="gift-check-redemption-coverage" type="button">Check redemption availability</button>
+          <p id="gift-redemption-coverage-status" class="field-note" role="status" aria-live="polite">Recipient location has not been checked yet.</p>
+          <label id="gift-location-ack-wrap" class="consent-row" hidden><input id="recipient_location_acknowledged" name="recipient_location_acknowledged" type="checkbox"><span>I understand that nearby branches may not be available in this town. The recipient can view other eligible Rewario locations across the active network.</span></label>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
           <p class="field-note">Only tick this box if the recipient has already agreed to receive notifications. Leaving it unchecked is perfectly fine; your gift draft can still be saved.</p>
         </div>

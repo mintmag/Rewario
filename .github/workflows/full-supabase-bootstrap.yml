@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-ONBOARDING-PILOT-POLICY.md"
+      - "supabase/migrations/20261226001500_rewario_value_gifting_and_card_collection.sql"
+      - "tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql"
+      - "supabase/migrations/20261226001500_rewario_value_gifting_and_card_collection.sql"
+      - "tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql"
       - "tests/sql/101_physical_card_production_artifact_smoke.sql"
       - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
       - "tests/sql/103_physical_card_production_artifact_integrity_smoke.sql"
@@ -389,13 +394,19 @@ jobs:
       - name: Verify Super Admin security alerts, append-only reviews and RLS boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/114_security_command_centre_smoke.sql
 
+      - name: Verify Rewario value gifting and card collection
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql
+
+      - name: Verify configurable Surprises delivery policy and working calendar
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/117_surprise_delivery_policy_and_calendar_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
           set -euo pipefail
           supabase db query --file tests/sql/production_post_deploy_smoke.sql --output json > production-smoke.json
           cat production-smoke.json
-          jq -e '.[0] | .migration_count_ok == true and .recipient_portrait_access_audit_rls_ok == true and .recipient_portrait_access_audit_private_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .reward_points_never_expire_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true and .support_escalation_rls_ok == true and .support_escalation_private_ok == true and .support_sla_policies_rls_ok == true and .support_ticket_sla_rls_ok == true and .support_sla_policy_requests_rls_ok == true and .support_sla_policy_requests_private_ok == true and .support_sla_monitor_runs_rls_ok == true and .support_sla_monitor_runs_private_ok == true and .support_sla_business_clock_ok == true and .support_sla_clock_admin_ok == true and .support_sla_pause_private_ok == true and .support_sla_pause_trigger_ok == true and .support_sla_private_ok == true and .support_sla_warning_policies_rls_ok == true and .support_sla_warning_policies_private_ok == true and .support_sla_warning_trigger_ok == true and .support_sla_report_security_definer == true and .support_sla_report_private_execution == true and .physical_card_pause_column_ok == true and .physical_card_pause_rpc_ok == true and .partner_service_action_requests_rls_ok == true and .partner_service_action_requests_private_ok == true and .partner_service_action_rpc_security_definer == true and .partner_service_action_rpc_private == true and .payment_gateway_audit_rls_ok == true and .payment_gateway_audit_private_ok == true and .payment_gateway_rpc_private_ok == true and .reward_catalogue_private_ok == true and .rewards_reservation_security_ok == true' production-smoke.json
+          jq -e '.[0] | .migration_count_ok == true and .digital_gift_recipient_region_ok == true and .surprise_delivery_policy_security_ok == true and .surprise_delivery_calendar_security_ok == true and .surprise_delivery_local_capacity_ok == true and .recipient_portrait_access_audit_rls_ok == true and .recipient_portrait_access_audit_private_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .state_customer_launch_security_ok == true and .enforcement_readiness_ok == true and .reward_points_never_expire_ok == true and .core_tables_count == true and .pricing_governance_rls_ok == true and .vtu_transaction_rls_ok == true and .vtu_transaction_private_ok == true and .support_actions_rls_ok == true and .support_actions_private_ok == true and .support_assignment_rls_ok == true and .support_assignment_private_ok == true and .support_escalation_rls_ok == true and .support_escalation_private_ok == true and .support_sla_policies_rls_ok == true and .support_ticket_sla_rls_ok == true and .support_sla_policy_requests_rls_ok == true and .support_sla_policy_requests_private_ok == true and .support_sla_monitor_runs_rls_ok == true and .support_sla_monitor_runs_private_ok == true and .support_sla_business_clock_ok == true and .support_sla_clock_admin_ok == true and .support_sla_pause_private_ok == true and .support_sla_pause_trigger_ok == true and .support_sla_private_ok == true and .support_sla_warning_policies_rls_ok == true and .support_sla_warning_policies_private_ok == true and .support_sla_warning_trigger_ok == true and .support_sla_report_security_definer == true and .support_sla_report_private_execution == true and .physical_card_pause_column_ok == true and .physical_card_pause_rpc_ok == true and .partner_service_action_requests_rls_ok == true and .partner_service_action_requests_private_ok == true and .partner_service_action_rpc_security_definer == true and .partner_service_action_rpc_private == true and .payment_gateway_audit_rls_ok == true and .payment_gateway_audit_private_ok == true and .payment_gateway_rpc_private_ok == true and .reward_catalogue_private_ok == true and .rewards_reservation_security_ok == true' production-smoke.json
 
       - name: Stop local Supabase stack
         if: always()

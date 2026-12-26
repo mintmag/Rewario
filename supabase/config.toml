@@ -402,3 +402,8 @@ verify_jwt = false
 # Security Command Centre is authenticated and global Super Admin-only.
 [functions.admin-security-command-centre]
 verify_jwt = true
+
+# Digital gift sender/recipient catalogue: only verified merchant listings,
+# active contracted partner services and enabled Rewario value services.
+[functions.list-gift-redemption-catalogue]
+verify_jwt = false

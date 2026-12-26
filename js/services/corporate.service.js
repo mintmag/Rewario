@@ -77,11 +77,13 @@ export async function createCorporateCampaign(accountId, input) {
     campaign_description: campaignDescription || null,
     campaign_type: campaignType,
     gifting_service: giftingService,
+    digital_card_design_id: input.digitalCardDesignId || null,
+    physical_card_design_id: input.physicalCardDesignId || null,
     brand_profile_id: input.brandProfileId || null,
     starts_at: input.startsAt || null,
     ends_at: input.endsAt || null,
     planned_recipient_count: input.plannedRecipientCount ?? 0,
-    corporate_envelope_branding_enabled: input.corporateEnvelopeBrandingEnabled === true,
+    corporate_card_branding_enabled: input.corporateCardBrandingEnabled === true,
   }, input.idempotencyKey || ("corporate-campaign-" + crypto.randomUUID()));
 }
 

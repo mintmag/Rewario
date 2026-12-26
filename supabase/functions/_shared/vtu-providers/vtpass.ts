@@ -5,6 +5,7 @@
  * never submit a second purchase while the first request may have reached VTpass.
  */
 const SANDBOX_BASE_URL = "https://sandbox.vtpass.com/api";
+const LIVE_BASE_URL = "https://vtpass.com/api";
 
 const NETWORKS = Object.freeze({
   mtn: { airtime: "mtn", data: "mtn-data" },
@@ -116,14 +117,19 @@ function safeResult(payload: VtpassPayload, requestId: string): ProviderResult {
 export function createVtpassAdapter(options: AdapterOptions = {}) {
   const fetcher = options.fetcher ?? fetch;
   const environment = options.environment ?? (readEnv("VTPASS_ENVIRONMENT") || "sandbox");
-  const baseUrl = options.baseUrl ?? (readEnv("VTPASS_BASE_URL") || (environment === "sandbox" ? SANDBOX_BASE_URL : ""));
+  const baseUrl = options.baseUrl ?? (readEnv("VTPASS_BASE_URL") || (environment === "live" ? LIVE_BASE_URL : SANDBOX_BASE_URL));
   const apiKey = options.apiKey ?? readEnv("VTPASS_API_KEY");
   const publicKey = options.publicKey ?? readEnv("VTPASS_PUBLIC_KEY");
   const secretKey = options.secretKey ?? readEnv("VTPASS_SECRET_KEY");
   const timeoutMs = options.timeoutMs ?? 15000;
 
-  if (environment !== "sandbox") throw new Error("VTpass live environment is not enabled in this Rewario release.");
-  if (baseUrl !== SANDBOX_BASE_URL) throw new Error("VTpass sandbox URL is not allow-listed.");
+  if (environment !== "sandbox" && environment !== "live") {
+    throw new Error("VTPASS_ENVIRONMENT must be sandbox or live.");
+  }
+  const expectedBaseUrl = environment === "live" ? LIVE_BASE_URL : SANDBOX_BASE_URL;
+  if (baseUrl !== expectedBaseUrl) {
+    throw new Error("VTpass base URL does not match the selected, allow-listed environment.");
+  }
 
   async function call(path: string, method: "GET" | "POST", body?: Record<string, unknown>): Promise<VtpassPayload> {
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -238,3 +244,4 @@ export function createVtpassAdapter(options: AdapterOptions = {}) {
 }
 
 export const VTPASS_SANDBOX_BASE_URL = SANDBOX_BASE_URL;
+export const VTPASS_LIVE_BASE_URL = LIVE_BASE_URL;

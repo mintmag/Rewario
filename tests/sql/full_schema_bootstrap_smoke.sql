@@ -11,10 +11,71 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 115 THEN
+  IF v_migration_count <> 125 THEN
     RAISE EXCEPTION
-      'Expected all 115 ordered migrations to be recorded; found %.',
+      'Expected all 125 ordered migrations to be recorded; found %.',
       v_migration_count;
+  END IF;
+
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='partner_service_providers' AND column_name='verification_level'
+  ) THEN
+    RAISE EXCEPTION 'Service partner verification level is missing.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='marketplace_merchants' AND column_name='verification_level'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='suppliers' AND column_name='verification_level'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.record_marketplace_merchant_pilot_acceptance(uuid,text,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.record_supplier_pilot_acceptance(uuid,text,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.record_partner_service_provider_pilot_acceptance(uuid,uuid,text,text,text,text,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.create_partner_service_provider_prospect(uuid,text,text,text,text,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.revoke_marketplace_merchant_pilot_acceptance(uuid,text,uuid,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.revoke_supplier_pilot_acceptance(uuid,text,uuid,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid='public.revoke_partner_service_provider_pilot_acceptance(uuid,uuid,text,text)'::regprocedure
+      AND prosecdef=TRUE AND pg_catalog.array_to_string(proconfig,',') LIKE '%search_path=""%'
+  ) THEN
+    RAISE EXCEPTION 'Progressive merchant, supplier and service-partner pilot participation controls are missing or insecure.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.role_permissions
+    WHERE role_key = 'regional_admin' AND permission_key = 'manage_delivery'
+  ) THEN
+    RAISE EXCEPTION 'Regional administrators must have the scoped delivery-management permission.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'surprise_delivery_state_schedules'
+      AND column_name = 'city_code'
+  ) THEN
+    RAISE EXCEPTION 'City-wide delivery calendar scope is missing.';
   END IF;
 
   SELECT string_agg(required.table_name, ', ' ORDER BY required.table_name)
@@ -65,6 +126,9 @@ BEGIN
       ('marketplace_merchant_verification_decision_proposals'),
       ('marketplace_merchant_agreements'),
       ('marketplace_merchant_agreement_upload_sessions'),
+      ('marketplace_merchant_pilot_acceptances'),
+      ('supplier_pilot_acceptances'),
+      ('partner_service_provider_pilot_acceptances'),
       ('recipient_portrait_access_events'),
       ('payment_provider_routing_audit'),
       ('service_media_verification_challenges'),
@@ -250,7 +314,7 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 115 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 125 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
 
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
     RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';

@@ -116,3 +116,48 @@
 .animated-envelope__seal{z-index:6}
 .envelope-opening-stage.is-opening .animated-envelope>.portrait-gift-card.is-emerging{will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){.animated-envelope>.portrait-gift-card{animation:none!important;opacity:1;transform:none}}
+
+/* Recipient's revealed inner card inherits the exact design snapshot chosen by sender. */
+.portrait-gift-card[data-design-family]{
+  background:linear-gradient(155deg,var(--rw-card-canvas,#f9eedb),#fffdf9 78%);
+  border:1px solid var(--rw-card-accent,#d4af68);
+  color:var(--rw-card-base,#4b1025);
+  position:relative;
+  isolation:isolate;
+}
+.portrait-gift-card[data-design-family]::before{
+  content:"";
+  position:absolute;
+  inset:14px;
+  border:1px solid var(--rw-card-accent,#d4af68);
+  border-radius:12px;
+  opacity:.68;
+  pointer-events:none;
+  z-index:0;
+}
+.portrait-gift-card[data-design-family] .portrait-gift-card__artwork{
+  opacity:.18;
+  mix-blend-mode:multiply;
+}
+.portrait-gift-card[data-design-family] .portrait-gift-card__content{
+  position:relative;
+  z-index:1;
+}
+.portrait-gift-card[data-design-ornament="botanical"]::after{
+  content:"";
+  position:absolute;
+  inset:28px 24px;
+  border-left:2px solid var(--rw-card-accent,#d4af68);
+  border-right:2px solid var(--rw-card-accent,#d4af68);
+  border-radius:48% 48% 8px 8px;
+  opacity:.22;
+  pointer-events:none;
+}
+
+.portrait-gift-card[data-design-style="silk"]{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 2px,transparent 2px 8px),linear-gradient(155deg,var(--rw-card-canvas),#fffdf9 78%)}
+.portrait-gift-card[data-design-style="gradient"]{background-image:linear-gradient(145deg,var(--rw-card-canvas),var(--rw-card-accent) 145%)}
+.portrait-gift-card[data-design-style="editorial"]{background-image:linear-gradient(90deg,var(--rw-card-canvas) 0 78%,rgba(255,255,255,.65) 78% 100%)}
+.portrait-gift-card[data-design-style="botanical"]{background-image:radial-gradient(ellipse at 10% 15%,rgba(255,255,255,.7),transparent 35%),radial-gradient(ellipse at 90% 85%,var(--rw-card-accent),transparent 35%)}
+.portrait-gift-card[data-design-style="geometric"]{background-image:repeating-linear-gradient(45deg,transparent 0 24px,rgba(255,255,255,.18) 24px 27px),linear-gradient(155deg,var(--rw-card-canvas),#fffdf9 78%)}
+.portrait-gift-card[data-design-ornament="starburst"]::before{border-radius:0;clip-path:polygon(50% 0,61% 36%,100% 50%,61% 64%,50% 100%,39% 64%,0 50%,39% 36%)}
+.portrait-gift-card[data-design-ornament="ribbon"]::before{border-radius:50% 0 50% 0;transform:rotate(-4deg)}

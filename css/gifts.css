@@ -151,3 +151,77 @@
   .gift-page-nav a{white-space:nowrap}
 }
 \n.gift-envelope-brand-promise{display:flex;align-items:center;gap:1rem;max-width:520px;padding:1rem 1.1rem;border:1px solid #dfd1b5;border-radius:12px;background:linear-gradient(120deg,#fffdf8,#f7f0e4)}.gift-envelope-brand-promise__seal{width:48px;height:48px;flex:0 0 48px;object-fit:contain;border-radius:50%}.gift-envelope-brand-promise strong,.gift-envelope-brand-promise small{display:block}.gift-envelope-brand-promise strong{color:#5b182a;font-size:.84rem}.gift-envelope-brand-promise small{margin-top:.25rem;color:#86787a;font-size:.73rem;line-height:1.4}\n
+/* Mobile-safe consent controls: checkbox and copy remain one bounded component. */
+.consent-row{
+  display:grid!important;
+  grid-template-columns:1.25rem minmax(0,1fr);
+  align-items:start;
+  gap:.75rem;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.consent-row input[type="checkbox"]{
+  display:block;
+  width:1.15rem!important;
+  min-width:1.15rem;
+  max-width:1.15rem;
+  height:1.15rem;
+  margin:.15rem 0 0!important;
+  padding:0;
+  flex:none;
+  justify-self:start;
+}
+.consent-row span{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  white-space:normal;
+}
+.gift-form-card,.gift-form-card form,.form-section{min-width:0;max-width:100%}
+
+.digital-card-design-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:.55rem .8rem;align-items:center;margin:.8rem 0}
+.digital-card-design-toolbar label{font-size:.82rem;font-weight:700;color:#5b2633}
+.digital-card-design-toolbar select,.digital-card-design-toolbar input{width:100%;min-width:0;min-height:42px;border:1px solid #dfd1c1;border-radius:9px;padding:.55rem .7rem;background:#fff}
+.gift-card-designs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.gift-card-design-option{display:grid;gap:.55rem;min-width:0;padding:.55rem;border:1px solid #e8ddcf;border-radius:13px;background:#fff;cursor:pointer;text-align:left}
+.gift-card-design-option[aria-pressed=true]{border:2px solid #8b1734;box-shadow:0 0 0 2px rgba(184,134,53,.18)}
+.gift-card-design-swatch{display:grid;place-items:center;aspect-ratio:5/7;overflow:hidden;border-radius:8px;padding:10%;background:var(--card-canvas,#f7f0e5);position:relative}
+.gift-card-design-swatch:before{content:"";position:absolute;inset:7%;border:1px solid var(--card-accent,#d4af68);border-radius:42% 42% 8px 8px;opacity:.85}
+.gift-card-design-swatch:after{content:"REWARIO";position:absolute;bottom:10%;font:700 .48rem/1 Arial,sans-serif;letter-spacing:.2em;color:var(--card-base,#4b1025)}
+.gift-card-design-swatch span{position:relative;z-index:1;color:var(--card-base,#4b1025);font:500 clamp(.8rem,2vw,1.2rem)/1.15 Georgia,serif;text-align:center}
+.gift-card-design-option strong{font-size:.78rem;line-height:1.3;color:#541326}
+.gift-card-design-option small{font-size:.68rem;color:#75645c}
+@media(max-width:560px){.gift-card-designs{grid-template-columns:repeat(2,minmax(0,1fr))}.digital-card-design-toolbar{grid-template-columns:1fr}}
+
+.gift-choice-mode{display:grid;gap:.7rem;margin:0;padding:1rem;border:1px solid #e5d8c8;border-radius:13px;background:#fffdf9}
+.gift-choice-mode legend{padding:0 .25rem;color:#5a1729;font-weight:750}
+.gift-choice-option{display:grid!important;grid-template-columns:1.1rem minmax(0,1fr);align-items:start;gap:.7rem;padding:.85rem;border:1px solid #eadfce;border-radius:10px;background:#fff}
+.gift-choice-option input{width:1rem!important;height:1rem;margin:.2rem 0 0!important;justify-self:start}
+.gift-choice-option span{display:grid;gap:.25rem;min-width:0}
+.gift-choice-option strong{color:#5a1729;font-size:.88rem}
+.gift-choice-option small{color:#71625a;font-size:.76rem;line-height:1.5;font-weight:450}
+.gift-choice-option:has(input:checked){border-color:#b88635;background:#fcf6eb}
+.gift-restricted-selection{display:grid;gap:.75rem;margin-top:.9rem;padding:1rem;border:1px solid #e5d5bc;border-radius:12px;background:#fbf7ef}
+.gift-restricted-selection select{width:100%;min-height:44px;border:1px solid #d9c9b3;border-radius:8px;padding:.6rem;background:#fff}
+.gift-restricted-items{display:grid;gap:.6rem}
+.gift-restricted-option{display:grid!important;grid-template-columns:1rem minmax(0,1fr);align-items:start;gap:.7rem;padding:.85rem;border:1px solid #e8ddcf;border-radius:10px;background:#fff;cursor:pointer}
+.gift-restricted-option input{width:1rem!important;height:1rem;margin:.2rem 0 0!important}
+.gift-restricted-option span{display:grid;gap:.3rem;min-width:0}
+.gift-restricted-option strong{color:#551426;font-size:.86rem}
+.gift-restricted-option small{color:#75645c;font-size:.75rem;line-height:1.45;overflow-wrap:anywhere}
+.gift-restricted-option.is-selected{border-color:#8b1734;background:#fffaf3}
+@media(max-width:560px){.gift-restricted-selection{padding:.8rem}.gift-choice-mode{padding:.8rem}}
+
+.gift-card-design-swatch[data-style="silk"]{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 2px,transparent 2px 7px)}
+.gift-card-design-swatch[data-style="gradient"]{background-image:linear-gradient(145deg,var(--card-canvas),var(--card-accent))}
+.gift-card-design-swatch[data-style="editorial"]{background-image:linear-gradient(90deg,var(--card-canvas) 0 72%,rgba(255,255,255,.48) 72% 100%)}
+.gift-card-design-swatch[data-style="botanical"]{background-image:radial-gradient(ellipse at 20% 20%,rgba(255,255,255,.55),transparent 45%),radial-gradient(ellipse at 80% 80%,var(--card-accent),transparent 42%)}
+.gift-card-design-swatch[data-style="geometric"]{background-image:repeating-linear-gradient(45deg,transparent 0 12px,rgba(255,255,255,.22) 12px 14px)}
+.gift-card-design-swatch[data-ornament="starburst"]:before{clip-path:polygon(50% 0,61% 36%,100% 50%,61% 64%,50% 100%,39% 64%,0 50%,39% 36%);border-radius:0;background:var(--card-accent);opacity:.28}
+.gift-card-design-swatch[data-ornament="ribbon"]:before{border-radius:50% 0 50% 0;transform:rotate(-12deg)}
+.gift-card-design-swatch[data-ornament="foil-lines"]:before{border:0;border-top:2px solid var(--card-accent);border-bottom:2px solid var(--card-accent);border-radius:0}

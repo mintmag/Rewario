@@ -85,3 +85,63 @@
   font:inherit;
 }
 #pending-gift-media-status[data-kind="error"] { color:#8b1c32; }
+
+
+/* Mobile-safe consent rows: checkbox and copy remain aligned together. */
+.consent-row {
+  display: grid !important;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: start;
+  gap: .75rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: .9rem 1rem;
+  border: 1px solid rgba(184,134,53,.28);
+  border-radius: .8rem;
+  background: rgba(255,255,255,.78);
+  color: #62534c;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.consent-row input[type="checkbox"] {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 1.2rem;
+  min-width: 1.2rem;
+  margin: .15rem 0 0;
+  padding: 0;
+  justify-self: center;
+  accent-color: #720d25;
+}
+.consent-row > span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gift-envelope-brand-promise {
+  display: grid;
+  gap: .9rem;
+  align-items: center;
+}
+.gift-envelope-signature-art {
+  display: block;
+  width: min(100%, 430px);
+  height: auto;
+  margin: 0 auto;
+  border-radius: .8rem;
+  background: #f8f1e7;
+}
+
+.message-studio-options{display:grid;gap:.85rem;margin:1rem 0}
+.message-studio-options>strong{color:#651126}
+.message-studio-option{display:grid;gap:.65rem;padding:1rem;border:1px solid rgba(184,134,53,.35);border-radius:1rem;background:rgba(255,255,255,.82)}
+.message-studio-option>span{color:#8b6b35;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.message-studio-option p{margin:0;color:#62534c;line-height:1.7;white-space:pre-wrap}
+.message-studio-option.is-selected{border-color:#8b1734;box-shadow:0 0 0 1px rgba(139,23,52,.12)}
+.surprise-product-choice{display:flex;align-items:center;gap:.65rem;padding:.7rem .8rem;border:1px solid #e5d6bc;border-radius:.7rem;color:#651126;font-weight:600}
+.surprise-product-choice input{width:1.1rem;height:1.1rem;accent-color:#720d25}
+.surprise-product-choice.is-selected{background:#fbf2e7;border-color:#b88635}

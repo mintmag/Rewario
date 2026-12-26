@@ -275,7 +275,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("A valid merchant ID is required.", { requestId: context.requestId });
     }
     const merchantResult = await service.from("marketplace_merchants")
-      .select("id,merchant_reference,legal_business_name,public_display_name,verification_status,agreement_status,merchant_status")
+      .select("id,merchant_reference,legal_business_name,public_display_name,verification_status,verification_level,agreement_status,merchant_status")
       .eq("id", merchantId).maybeSingle();
     if (merchantResult.error) throw new Error("The merchant agreement profile could not be loaded.");
     if (!merchantResult.data) return badRequestResponse("The merchant was not found.", { requestId: context.requestId });
@@ -284,6 +284,10 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,merchant_id,agreement_reference,agreement_version,template_reference,agreement_status,issued_document_path,issued_document_original_file_name,issued_document_sha256,issued_document_size_bytes,issued_by_admin_user_id,issued_at,expires_at,signed_document_path,signed_document_original_file_name,signed_document_sha256,signed_document_size_bytes,signer_full_name,signer_title,signer_email,signer_authority_confirmed,signed_on,signed_copy_uploaded_by_admin_user_id,signed_copy_received_at,verified_by_admin_user_id,verified_at,verification_note,expired_at,terminated_at,termination_note")
       .eq("merchant_id", merchantId).order("issued_at", { ascending: false }).limit(20);
     if (agreementResult.error) throw new Error("Merchant agreements could not be loaded.");
+    const pilotResult = await service.from("marketplace_merchant_pilot_acceptances")
+      .select("id,acceptance_reference,terms_version,contact_name,contact_title,contact_email,contact_phone,acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id,accepted_at,review_due_at,revoked_at,revocation_reason")
+      .eq("merchant_id", merchantId).order("accepted_at", { ascending: false }).limit(1).maybeSingle();
+    if (pilotResult.error) throw new Error("Merchant pilot acceptance could not be loaded.");
 
     const agreements = [];
     for (const item of agreementResult.data ?? []) {
@@ -326,10 +330,20 @@ const handler = createEdgeHandler(async (request, context) => {
         legalName: merchantResult.data.legal_business_name,
         displayName: merchantResult.data.public_display_name,
         verificationStatus: merchantResult.data.verification_status,
+        verificationLevel: merchantResult.data.verification_level,
         agreementStatus: merchantResult.data.agreement_status,
         merchantStatus: merchantResult.data.merchant_status,
       },
       agreements,
+      pilotAcceptance: pilotResult.data ? {
+        id: pilotResult.data.id, reference: pilotResult.data.acceptance_reference,
+        termsVersion: pilotResult.data.terms_version, contactName: pilotResult.data.contact_name,
+        contactTitle: pilotResult.data.contact_title, contactEmail: pilotResult.data.contact_email,
+        contactPhone: pilotResult.data.contact_phone, channel: pilotResult.data.acceptance_channel,
+        evidenceReference: pilotResult.data.evidence_reference, identityCheckMethod: pilotResult.data.identity_check_method,
+        identityCheckNote: pilotResult.data.identity_check_note, acceptedBy: pilotResult.data.accepted_by_admin_user_id,
+        acceptedAt: pilotResult.data.accepted_at, reviewDueAt: pilotResult.data.review_due_at, revokedAt: pilotResult.data.revoked_at, revocationReason: pilotResult.data.revocation_reason,
+      } : null,
       capabilities: {
         canManage: authorization.isSuperAdmin || authorization.permissions.includes("manage_marketplace_agreements"),
         canVerify: authorization.isSuperAdmin || authorization.permissions.includes("verify_marketplace_agreements"),
@@ -347,7 +361,7 @@ const handler = createEdgeHandler(async (request, context) => {
       action === "upload-issued" ? "issued_document" : "signed_copy");
   }
 
-  if (action !== "verify-signed" && action !== "activate" && action !== "expire" && action !== "terminate") {
+  if (action !== "record-pilot-acceptance" && action !== "revoke-pilot-acceptance" && action !== "verify-signed" && action !== "activate" && action !== "expire" && action !== "terminate") {
     return badRequestResponse("Choose a supported agreement action.", { requestId: context.requestId });
   }
   if ((request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -360,6 +374,61 @@ const handler = createEdgeHandler(async (request, context) => {
   try { body = JSON.parse(raw); } catch { return badRequestResponse("A valid JSON agreement request is required.", { requestId: context.requestId }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return badRequestResponse("The agreement request is invalid.", { requestId: context.requestId });
   const value = body as Record<string, unknown>;
+
+  if (action === "record-pilot-acceptance") {
+    await requirePermission(user.id, "manage_marketplace_agreements", service, { scopeType: "global", scopeId: "*" });
+    const allowed = ["merchantId","termsConfirmed","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
+    if (Object.keys(value).some((key) => !allowed.includes(key)) ||
+        typeof value.merchantId !== "string" || !UUID_PATTERN.test(value.merchantId) || value.termsConfirmed !== true ||
+        typeof value.contactName !== "string" || value.contactName.trim().length < 2 ||
+        (value.contactTitle !== undefined && value.contactTitle !== null && typeof value.contactTitle !== "string") ||
+        (value.contactEmail !== undefined && value.contactEmail !== null && value.contactEmail !== "" &&
+          (typeof value.contactEmail !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.contactEmail.trim()))) ||
+        (value.contactPhone !== undefined && value.contactPhone !== null && value.contactPhone !== "" && typeof value.contactPhone !== "string") ||
+        (!value.contactEmail && !value.contactPhone) ||
+        !["email","whatsapp","phone","in_person","web_form"].includes(String(value.acceptanceChannel)) ||
+        !["phone","email","website","in_person","known_referral","basic_document"].includes(String(value.identityCheckMethod)) ||
+        typeof value.identityCheckNote !== "string" || value.identityCheckNote.trim().length < 10 ||
+        (value.evidenceReference !== undefined && value.evidenceReference !== null && typeof value.evidenceReference !== "string")) {
+      return badRequestResponse("Provide the merchant contact, recorded acceptance channel and proportionate identity-check details.", { requestId: context.requestId });
+    }
+    const result = await service.rpc("record_marketplace_merchant_pilot_acceptance", {
+      p_admin_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_merchant_id: value.merchantId,
+      p_terms_version: "rewario-pilot-terms-v1", p_contact_name: value.contactName.trim(),
+      p_contact_title: typeof value.contactTitle === "string" ? value.contactTitle.trim() : null,
+      p_contact_email: typeof value.contactEmail === "string" ? value.contactEmail.trim().toLowerCase() : null,
+      p_contact_phone: typeof value.contactPhone === "string" ? value.contactPhone.trim() : null,
+      p_acceptance_channel: value.acceptanceChannel, p_evidence_reference: typeof value.evidenceReference === "string" ? value.evidenceReference.trim() : null,
+      p_identity_check_method: value.identityCheckMethod, p_identity_check_note: value.identityCheckNote.trim(),
+      p_request_id: context.requestId,
+    });
+    if (result.error) {
+      if (result.error.code === "42501") return forbiddenResponse("You are not authorised to record pilot participation.", { requestId: context.requestId });
+      if (result.error.code === "23505") return conflictResponse("An active pilot acceptance already exists for this merchant.", { requestId: context.requestId });
+      if (result.error.code === "22023") return badRequestResponse("The merchant is not eligible for pilot participation or the acceptance details are invalid.", { requestId: context.requestId });
+      throw new Error("Merchant pilot acceptance could not be recorded.");
+    }
+    return successResponse(firstRecord(result.data), "Merchant pilot participation recorded. Basic verification is distinguished from standard verification; a separate administrator must activate the merchant.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
+
+  if (action === "revoke-pilot-acceptance") {
+    await requirePermission(user.id, "manage_marketplace_agreements", service, { scopeType: "global", scopeId: "*" });
+    if (Object.keys(value).some(key => !["acceptanceId","note"].includes(key)) ||
+        typeof value.acceptanceId !== "string" || !UUID_PATTERN.test(value.acceptanceId) ||
+        typeof value.note !== "string" || value.note.trim().length < 10 || value.note.trim().length > 1000) {
+      return badRequestResponse("A pilot acceptance ID and progression reason are required.", { requestId: context.requestId });
+    }
+    const result = await service.rpc("revoke_marketplace_merchant_pilot_acceptance", {
+      p_admin_user_id: user.id, p_admin_role_snapshot: roleSnapshot,
+      p_acceptance_id: value.acceptanceId, p_reason: value.note.trim(), p_request_id: context.requestId,
+    });
+    if (result.error) {
+      if (result.error.code === "42501") return forbiddenResponse("You are not authorised to progress this merchant.", { requestId: context.requestId });
+      if (result.error.code === "22023") return badRequestResponse("The pilot acceptance is no longer active or the reason is invalid.", { requestId: context.requestId });
+      throw new Error("The merchant could not be moved to standard onboarding.");
+    }
+    return successResponse(firstRecord(result.data), "Pilot acceptance revoked. The merchant is now inactive/pending and may proceed through standard verification and agreement checks.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
 
   if (action === "verify-signed") {
     await requirePermission(user.id, "verify_marketplace_agreements", service, { scopeType: "global", scopeId: "*" });

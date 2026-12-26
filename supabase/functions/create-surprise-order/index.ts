@@ -14,6 +14,7 @@ import {
   type IdempotencyExecution,
 } from "../_shared/idempotency.ts";
 import { parseSurpriseCardOrderInput } from "../_shared/surprise-creation.ts";
+import { resolveSurpriseDeliveryQuote } from "../_shared/surprise-delivery.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
@@ -128,6 +129,12 @@ const handler = createEdgeHandler(async (request, context) => {
   let orderMayHaveCommitted = false;
 
   try {
+    const deliveryQuote = await resolveSurpriseDeliveryQuote(serviceClient, {
+      countryCode: "NG",
+      state: input.deliveryState,
+      city: input.deliveryCity,
+    });
+
     const existingResult = await serviceClient
       .from("surprise_orders")
       .select("id,order_reference,order_status,payment_status,order_type,currency_code,created_at,sender_user_id")
@@ -150,7 +157,6 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("is_temporarily_unavailable", false)
         .eq("is_active", true)
         .eq("specification.is_active", true)
-        .eq("specification.production_ready", true)
         .maybeSingle();
       if (optionResult.error || !optionResult.data) {
         throw new ValidationError("That paper or finish is no longer available. Refresh the collection and choose another option.");
@@ -176,6 +182,9 @@ const handler = createEdgeHandler(async (request, context) => {
         print_method: option.print_method,
         finish: option.finish_type,
         premium: option.premium_option === true,
+        production_ready: specification.production_ready === true,
+        selection_status: specification.production_ready === true ? "production_ready" : "preference_only",
+        quote_required: true,
         size: {
           specification_code: specification.specification_code,
           specification_name: specification.specification_name,
@@ -217,13 +226,22 @@ const handler = createEdgeHandler(async (request, context) => {
           recipient_phone: input.recipientPhone,
           recipient_email: input.recipientEmail ?? null,
           recipient_whatsapp: input.recipientWhatsapp ?? null,
-          delivery_state: input.deliveryState,
-          delivery_city: input.deliveryCity,
+          delivery_state: deliveryQuote.state_name,
+          delivery_city: deliveryQuote.city_name,
+          delivery_route_type: deliveryQuote.route_type,
+          delivery_route_rule_id: deliveryQuote.route_rule_id,
+          delivery_estimate_status: deliveryQuote.estimate_status,
+          delivery_estimate_earliest_date: deliveryQuote.earliest_delivery_date,
+          delivery_estimate_latest_date: deliveryQuote.latest_delivery_date,
+          delivery_estimate_timezone: deliveryQuote.timezone,
+          delivery_fee_quote_minor: deliveryQuote.delivery_fee_minor,
+          delivery_fee_quote_currency: deliveryQuote.currency_code,
+          delivery_policy_version: deliveryQuote.policy_version,
+          delivery_policy_snapshot: deliveryQuote.policy_snapshot,
           delivery_area: input.deliveryArea ?? null,
           delivery_address: input.deliveryAddress,
           delivery_address_landmark: input.deliveryLandmark ?? null,
           delivery_instructions: input.deliveryInstructions ?? null,
-          preferred_delivery_date: input.preferredDeliveryDate ?? null,
           recipient_contact_preference: input.recipientContactPreference,
           recipient_contact_authorised: input.recipientContactAuthorised,
           preserve_surprise: input.preserveSurprise,
@@ -276,6 +294,10 @@ const handler = createEdgeHandler(async (request, context) => {
         order_status: order.order_status,
         payment_status: order.payment_status,
         pricing_status: "not_yet_calculated",
+        delivery_estimate_status: deliveryQuote.estimate_status,
+        delivery_estimate_earliest_date: deliveryQuote.earliest_delivery_date,
+        delivery_estimate_latest_date: deliveryQuote.latest_delivery_date,
+        delivery_route_type: deliveryQuote.route_type,
         recipient_contact_preference: input.recipientContactPreference,
         recipient_contact_authorised: input.recipientContactAuthorised,
       },
@@ -284,7 +306,9 @@ const handler = createEdgeHandler(async (request, context) => {
     await completeIdempotentOperation(execution, idempotencyStore, 201, responseData);
     return createdResponse(
       responseData,
-      "Your physical card order draft has been created. Pricing and payment are not yet available.",
+      deliveryQuote.estimate_status === "estimated"
+        ? "Your physical card order draft has been created. The delivery window is an estimate and will be confirmed after operational review; pricing and payment are not yet available."
+        : "Your physical card order draft has been created. Delivery timing requires operational confirmation; pricing and payment are not yet available.",
       { requestId: context.requestId },
     );
   } catch (error) {

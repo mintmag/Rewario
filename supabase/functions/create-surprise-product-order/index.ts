@@ -28,6 +28,7 @@ import {
   createSupabaseUserClient,
 } from "../_shared/supabase.ts";
 import { parseSurpriseProductOrderInput } from "../_shared/surprise-product-order.ts";
+import { resolveSurpriseDeliveryQuote } from "../_shared/surprise-delivery.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { createdResponse, jsonResponse, serviceUnavailableResponse } from "../_shared/response.ts";
 
@@ -317,6 +318,9 @@ const handler = createEdgeHandler(async (request, context) => {
   let orderMayHaveCommitted = false;
 
   try {
+    const deliveryQuote = await resolveSurpriseDeliveryQuote(serviceClient, {
+      countryCode: "NG", state: input.deliveryState, city: input.deliveryCity,
+    });
     const existingResult = await serviceClient.from("surprise_orders")
       .select("id,order_reference,order_status,payment_status,order_type,currency_code,created_at,sender_user_id")
       .eq("order_reference", orderReference).maybeSingle();
@@ -349,6 +353,9 @@ const handler = createEdgeHandler(async (request, context) => {
         print_method: option.print_method,
         finish: option.finish_type,
         premium: option.premium_option === true,
+        production_ready: specification.production_ready === true,
+        selection_status: specification.production_ready === true ? "production_ready" : "preference_only",
+        quote_required: true,
         size: {
           specification_code: specification.specification_code,
           specification_name: specification.specification_name,
@@ -403,13 +410,22 @@ const handler = createEdgeHandler(async (request, context) => {
         recipient_phone: input.recipientPhone,
         recipient_email: input.recipientEmail ?? null,
         recipient_whatsapp: input.recipientWhatsapp ?? null,
-        delivery_state: input.deliveryState,
-        delivery_city: input.deliveryCity,
+        delivery_state: deliveryQuote.state_name,
+        delivery_city: deliveryQuote.city_name,
+        delivery_route_type: deliveryQuote.route_type,
+        delivery_route_rule_id: deliveryQuote.route_rule_id,
+        delivery_estimate_status: deliveryQuote.estimate_status,
+        delivery_estimate_earliest_date: deliveryQuote.earliest_delivery_date,
+        delivery_estimate_latest_date: deliveryQuote.latest_delivery_date,
+        delivery_estimate_timezone: deliveryQuote.timezone,
+        delivery_fee_quote_minor: deliveryQuote.delivery_fee_minor,
+        delivery_fee_quote_currency: deliveryQuote.currency_code,
+        delivery_policy_version: deliveryQuote.policy_version,
+        delivery_policy_snapshot: deliveryQuote.policy_snapshot,
         delivery_area: input.deliveryArea ?? null,
         delivery_address: input.deliveryAddress,
         delivery_address_landmark: input.deliveryLandmark ?? null,
         delivery_instructions: input.deliveryInstructions ?? null,
-        preferred_delivery_date: input.preferredDeliveryDate ?? null,
         recipient_contact_preference: input.recipientContactPreference,
         recipient_contact_authorised: input.recipientContactAuthorised,
         preserve_surprise: input.preserveSurprise,

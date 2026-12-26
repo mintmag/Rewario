@@ -27,16 +27,27 @@
     <section class="surprises-hero">
       <p class="eyebrow">REWARIO SURPRISES</p>
       <h1>A thoughtful gesture, <em>delivered.</em></h1>
-      <p>Send a beautifully printed, premium portrait-format greeting card to someone special. A physical product is not required: the card itself can be your entire surprise.</p>
+      <p>Every Rewario Surprise includes a personalised, premium printed physical card. Send the card on its own, or select a physical gift item from our approved suppliers and partners to accompany it.</p>
     </section>
-    <div class="surprises-notice" role="status"><strong>Prepare your card order</strong><span>Choose your design and delivery details. We will confirm availability and the full price, including printing, packaging and delivery, before you pay.</span></div>
+    <div class="surprises-notice" role="status"><strong>Physical gifts, not cash transfers</strong><span>Every order includes a physical Rewario card. You may send the card alone or add a curated physical item from an approved Rewario supplier or partner. There is no cash-amount field. Product, card, service, packaging and delivery prices are calculated from approved listings and confirmed before payment.</span></div>
+    <section class="surprise-section surprise-marketplace" aria-labelledby="surprise-marketplace-title">
+      <p class="eyebrow">01 · THE PHYSICAL SURPRISE</p><h2 id="surprise-marketplace-title">Choose something tangible</h2>
+      <p class="surprise-help">Browse physical products approved for delivery to the recipient's location. Supplier identities and procurement details remain private. The Rewario card is mandatory. A physical item is an optional addition; card-only orders are welcome.</p>
+      <div class="surprise-marketplace-location">
+        <label for="surprise-catalogue-state">Delivery state</label><input id="surprise-catalogue-state" autocomplete="address-level1" placeholder="Enter state to check products">
+        <label for="surprise-catalogue-city">Delivery city / town</label><input id="surprise-catalogue-city" autocomplete="address-level2" placeholder="Enter city to check products">
+        <button class="button button-secondary" id="surprise-catalogue-search" type="button">Find available gifts</button>
+      </div>
+      <div id="surprise-marketplace-products" class="surprise-marketplace-products" aria-live="polite"><p class="surprise-muted">Enter the recipient's state and city to see delivery-eligible marketplace items.</p></div>
+      <p class="surprise-help" id="surprise-marketplace-status" role="status" aria-live="polite">Only verified supplier listings with current stock and delivery availability are shown.</p>
+      <p class="surprise-help">Product checkout will be enabled only when stock reservation, delivery quote, procurement and payment are ready. No unverified product or price will be offered.</p>
+    </section>
     <section class="surprises-layout">
       <form id="surprise-order-form" class="surprise-form">
         <section class="rewario-concierge" data-rewario-concierge data-concierge-mode="physical_surprise" aria-labelledby="surprise-concierge-title">
   <div class="rewario-concierge__heading"><p class="eyebrow">REWARIO CONCIERGE</p><h2 id="surprise-concierge-title">Planning a physical surprise?</h2></div>
   <p class="rewario-concierge__intro">Get guidance based on the published card, print, packaging and marketplace options. Rewario Surprises is a physical delivery service, separate from digital gift value.</p>
   <div class="rewario-concierge__fields">
-    <div><label for="surprise-concierge-budget">Your comfortable budget (₦) <span>Optional</span></label><input id="surprise-concierge-budget" data-concierge-budget inputmode="decimal" maxlength="12" placeholder="e.g. 50000"></div>
     <div><label for="surprise-concierge-priority">What matters most?</label><select id="surprise-concierge-priority" data-concierge-priority><option value="not_sure">Help me decide</option><option value="flexibility">Recipient flexibility</option><option value="presentation">Beautiful presentation</option><option value="personalisation">Personal touch</option><option value="convenience">Convenience</option></select></div>
   </div>
   <button class="button button-secondary" type="button" data-concierge-submit>Get my Rewario guidance</button>
@@ -45,7 +56,7 @@
 </section>
         <section class="surprise-section">
           <p class="eyebrow">01 · THE CARD</p><h2>Choose a card design</h2>
-          <p class="surprise-help">Rewario's signature physical card is a single portrait-format card. Its front, inside and back are presented separately without a thick book-like stack.</p>
+          <p class="surprise-help">Choose from the Rewario card collection, then express your preferred 5:7 card size, paper stock, texture and finish. Some options are provisional preferences only; printer proof, production approval and a confirmed quote are required before payment or dispatch. The printed piece is a single portrait-format card—not a thick exercise-book stack. Card-only orders remain available.</p>
           <div id="surprise-designs" class="surprise-designs"><p class="surprise-muted">Loading available card designs…</p></div>
           <div class="surprise-print-selection"><div><p class="eyebrow">PAPER, FINISH & SIZE</p><h3>Choose how your card feels</h3><p class="surprise-help">Select an available paper and finish. Standard, large, giant and mega-giant formats appear only when production-ready options are available. Final pricing is confirmed in your quote.</p></div><div id="surprise-print-options" class="surprise-print-options"><p class="surprise-muted">Loading available paper and finish options…</p></div><p id="surprise-print-selection-status" class="surprise-help" role="status" aria-live="polite"></p></div>
           <div class="surprise-card-preview" aria-labelledby="surprise-card-preview-title">
@@ -91,12 +102,9 @@
               <div><label for="surprise-message-relationship">Your relationship</label><input id="surprise-message-relationship" maxlength="80" placeholder="e.g. Parent, partner, friend"></div>
               <div><label for="surprise-message-length">Length</label><select id="surprise-message-length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></div>
             </div>
-            <label for="surprise-message-notes">A few things you want to express <span>(optional)</span></label>
-            <textarea id="surprise-message-notes" rows="2" maxlength="1000" placeholder="A quality you appreciate, a memory or the feeling you want to convey."></textarea>
             <div class="message-studio-actions">
-              <button class="button button-secondary" id="surprise-message-generate" type="button">Create a message</button>
-              <button class="button button-secondary" id="surprise-message-refine" type="button">Refine my message</button>
-            </div>
+              <button class="button button-secondary" id="surprise-message-generate" type="button">Brainstorm message ideas</button>
+              </div>
             <p id="surprise-message-status" class="field-note" role="status" aria-live="polite"></p>
           </section>
           <div class="surprise-two-col">
@@ -140,7 +148,7 @@
           <label for="surprise-address">Full delivery address</label><textarea id="surprise-address" name="deliveryAddress" rows="3" maxlength="500" required placeholder="House number, street, estate or building"></textarea>
           <label for="surprise-landmark">Nearby landmark <span>(optional)</span></label><input id="surprise-landmark" name="deliveryLandmark" maxlength="200">
           <label for="surprise-instructions">Delivery instructions <span>(optional)</span></label><textarea id="surprise-instructions" name="deliveryInstructions" rows="2" maxlength="1000"></textarea>
-          <label for="surprise-date">Preferred delivery date <span>(optional)</span></label><input id="surprise-date" name="preferredDeliveryDate" type="date">
+          <div class="surprise-delivery-estimate" aria-live="polite"><strong>Delivery timing is arranged by Rewario.</strong><p>Choose the recipient’s location, not a delivery date. Check approved local coverage to see an estimated delivery window. The sender cannot select a delivery date.</p><button class="button button-secondary" id="surprise-delivery-check" type="button">Check delivery availability</button><p id="surprise-delivery-quote" role="status">Enter the recipient’s state and city, then check availability.</p></div>
         </section>
         <section class="surprise-section">
           <p class="eyebrow">03 · THE REVEAL</p><h2>Preserve the surprise</h2>

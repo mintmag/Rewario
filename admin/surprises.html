@@ -5,8 +5,8 @@
 <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css">
 <style>
 .sq-table{overflow-x:auto}.sq-table table{width:100%;border-collapse:collapse;min-width:800px}.sq-table th,.sq-table td{padding:12px;text-align:left;border-bottom:1px solid #e8e1dc;font-size:.86rem}.sq-table th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#766b68}.sq-table td:first-child{font-weight:650}
-.sq-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}.sq-toolbar select,.sq-toolbar button,.sq-paging button{min-height:42px;padding:8px 12px;border:1px solid #d8cbc5;border-radius:8px;background:white;color:#321b20}.sq-paging{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.sq-pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#f3eee9;font-size:.74rem}
-@media(max-width:600px){.sq-paging{align-items:stretch;flex-direction:column}}
+.sq-policy-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.sq-policy-form label{display:block;font-size:.82rem;margin-bottom:6px}.sq-policy-form input,.sq-policy-form select,.sq-policy-form textarea{width:100%;min-height:42px;padding:9px;border:1px solid #d8cbc5;border-radius:8px;background:#fff;color:#321b20}.sq-policy-wide{grid-column:1/-1}.sq-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.sq-policy-form fieldset{border:1px solid #e8e1dc;border-radius:10px;padding:14px}.sq-policy-form legend{font-weight:700;padding:0 6px}.sq-policy-check{display:flex!important;gap:8px;align-items:flex-start;margin-top:12px}.sq-policy-check input{width:auto;min-height:0;margin-top:4px}.sq-policy-note{font-size:.82rem;color:#766b68}.sq-policy-form button{justify-self:start}.sq-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}.sq-toolbar select,.sq-toolbar button,.sq-paging button{min-height:42px;padding:8px 12px;border:1px solid #d8cbc5;border-radius:8px;background:white;color:#321b20}.sq-paging{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.sq-pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#f3eee9;font-size:.74rem}
+@media(max-width:700px){.sq-policy-form,.sq-policy-grid{grid-template-columns:1fr}.sq-policy-wide{grid-column:auto}} @media(max-width:600px){.sq-paging{align-items:stretch;flex-direction:column}}
 </style>  <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
 <body class="admin-shell"><a class="skip-link" href="#admin-main">Skip to administration content</a>
@@ -16,10 +16,76 @@
 <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div></aside>
 <div class="admin-workspace"><header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS</p><h1>Rewario Surprises</h1></div><div class="admin-account"><span id="admin-identity">Checking secure session…</span><button id="admin-sign-out" class="admin-button admin-button--quiet" type="button" hidden>Sign out</button></div></header>
 <main id="admin-main" class="admin-main"><section class="admin-intro"><div><p class="admin-eyebrow">PHYSICAL GIFT OPERATIONS</p><h2>Surprises order queue</h2><p>Read-only operational view. Recipient contacts and addresses, card messages, internal notes, supplier relationships and payment-provider references are excluded.</p></div></section>
-<div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div><section class="admin-panel" aria-label="Rewario Surprises orders">
+<div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<section class="admin-panel" id="sq-delivery-policy-panel" hidden aria-labelledby="sq-delivery-policy-title">
+  <div class="admin-intro" id="sq-global-policy-intro"><div><p class="admin-eyebrow">GLOBAL SUPER ADMIN · POLICY GOVERNANCE</p><h2 id="sq-delivery-policy-title">Surprises delivery policy</h2>
+  <p>Launch policy is same-state local fulfilment. The Global Super Admin may later authorise selected inter-state routes after customer demand, pricing and operational capacity have been reviewed. A route is not orderable until its capacity is explicitly confirmed.</p></div></div>
+  <form id="sq-policy-form" class="sq-policy-form">
+    <div><label for="sq-policy-country">Country ISO code</label><input id="sq-policy-country" value="NG" maxlength="2" pattern="[A-Za-z]{2}" required></div>
+    <div><label for="sq-policy-mode">Delivery policy</label><select id="sq-policy-mode"><option value="same_state_only">Same-state delivery only</option><option value="selected_inter_state_routes">Selected approved inter-state routes</option></select></div>
+    <div class="sq-policy-wide"><label for="sq-policy-reason">Reason for policy change</label><textarea id="sq-policy-reason" rows="2" maxlength="500" required placeholder="Customer demand, approved pricing and operational readiness…"></textarea></div>
+    <fieldset id="sq-route-fields" class="sq-policy-wide"><legend>Inter-state route configuration</legend>
+      <div class="sq-policy-grid">
+        <div><label for="sq-route-origin">Dispatch origin state code</label><input id="sq-route-origin" maxlength="12" placeholder="e.g. NG-FC"></div>
+        <div><label for="sq-route-destination">Recipient destination state code</label><input id="sq-route-destination" maxlength="12" placeholder="e.g. NG-LA"></div>
+        <div><label for="sq-route-fee">Delivery charge (NGN)</label><input id="sq-route-fee" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="sq-route-currency">Currency</label><input id="sq-route-currency" value="NGN" maxlength="3"></div>
+        <div><label for="sq-route-min-days">Minimum business days</label><input id="sq-route-min-days" type="number" min="0" step="1"></div>
+        <div><label for="sq-route-max-days">Maximum business days</label><input id="sq-route-max-days" type="number" min="0" step="1"></div>
+      </div>
+      <label class="sq-policy-check"><input id="sq-route-capacity" type="checkbox"> I confirm that this route has verified operational capacity, dispatch arrangements and a reliable delivery charge.</label>
+      <p class="sq-policy-note">The origin is the Rewario fulfilment/dispatch state, not the sender’s home address. Leave capacity unchecked until the route has been operationally validated. The route will remain unavailable to customers.</p>
+    </fieldset>
+    <button class="admin-button" type="submit" id="sq-policy-save">Save policy</button>
+  </form>
+  <p id="sq-policy-status" role="status" aria-live="polite"></p>
+  <div class="sq-table"><table><thead><tr><th>Route</th><th>Status</th><th>Capacity</th><th>Charge</th><th>Estimate</th></tr></thead><tbody id="sq-route-rows"><tr><td colspan="5">Loading policy…</td></tr></tbody></table></div>
+  <p class="sq-policy-note">Every policy change is recorded in the delivery-policy audit history. Enabling inter-state routes does not change digital gift-card redemption, which remains network-wide at eligible partner locations.</p>
+  <hr>
+  <h3>State delivery calendar</h3>
+  <p class="sq-policy-note">Configure local timezone, working weekdays, preparation lead time, daily order cut-off and public holidays. No customer delivery date is shown until an active calendar and approved delivery option are configured.</p>
+  <form id="sq-calendar-form" class="sq-policy-form">
+    <div><label for="sq-calendar-state">State code</label><input id="sq-calendar-state" maxlength="12" placeholder="e.g. FC" required></div>
+    <div><label for="sq-calendar-city">City code (use * for state-wide default)</label><input id="sq-calendar-city" maxlength="64" value="*" required></div>
+    <div><label for="sq-calendar-timezone">IANA timezone</label><input id="sq-calendar-timezone" value="Africa/Lagos" required></div>
+    <div><label for="sq-calendar-cutoff">Order cut-off (local time)</label><input id="sq-calendar-cutoff" type="time" value="12:00" required></div>
+    <div><label for="sq-calendar-prep-min">Minimum preparation business days</label><input id="sq-calendar-prep-min" type="number" min="0" max="60" value="0" required></div>
+    <div><label for="sq-calendar-prep-max">Maximum preparation business days</label><input id="sq-calendar-prep-max" type="number" min="0" max="60" value="0" required></div>
+    <fieldset class="sq-policy-wide"><legend>Working weekdays</legend>
+      <div class="sq-policy-grid">
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="1" checked> Monday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="2" checked> Tuesday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="3" checked> Wednesday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="4" checked> Thursday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="5" checked> Friday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="6"> Saturday</label>
+        <label class="sq-policy-check"><input type="checkbox" name="sq-working-day" value="7"> Sunday</label>
+      </div>
+    </fieldset>
+    <div class="sq-policy-wide"><label for="sq-calendar-holidays">Public holidays / closures (one per line: YYYY-MM-DD | Name)</label><textarea id="sq-calendar-holidays" rows="4" placeholder="2027-01-01 | New Year's Day"></textarea></div>
+    <div class="sq-policy-wide"><label for="sq-calendar-reason">Calendar configuration reason</label><textarea id="sq-calendar-reason" rows="2" maxlength="500" required placeholder="Confirmed local operating schedule and production capacity…"></textarea></div>
+    <button class="admin-button" type="submit" id="sq-calendar-save">Save state calendar</button>
+  </form>
+  <p id="sq-calendar-status" role="status" aria-live="polite"></p>
+  <hr>
+  <h3>Local delivery-zone capacity</h3>
+  <p class="sq-policy-note">A state/city zone is not offered to customers until local dispatch capacity is explicitly confirmed. Pause availability whenever capacity is not reliable.</p>
+  <form id="sq-local-zone-form" class="sq-policy-form">
+    <div><label for="sq-zone-country">Country code</label><input id="sq-zone-country" value="NG" maxlength="2"></div>
+    <div><label for="sq-zone-state">State code</label><input id="sq-zone-state" maxlength="12" placeholder="e.g. FC"></div>
+    <div><label for="sq-zone-city">City code (optional for state admins)</label><input id="sq-zone-city" maxlength="64" placeholder="e.g. abuja"></div>
+    <div class="sq-policy-wide"><button class="admin-button admin-button--quiet" id="sq-zone-load" type="button">Load my local zones</button></div>
+    <div class="sq-policy-wide"><label for="sq-local-zone-option">Delivery zone and option</label><select id="sq-local-zone-option" required><option value="">Loading configured zones…</option></select></div>
+    <label class="sq-policy-check"><input id="sq-local-zone-available" type="checkbox"> Make this delivery option available to customers</label>
+    <label class="sq-policy-check"><input id="sq-local-zone-capacity" type="checkbox"> Confirm operational capacity for this zone</label>
+    <div class="sq-policy-wide"><label for="sq-local-zone-reason">Reason for the capacity decision</label><textarea id="sq-local-zone-reason" rows="2" maxlength="500" required placeholder="Confirmed state dispatch team, local coverage and available capacity…"></textarea></div>
+    <button class="admin-button" type="submit" id="sq-local-zone-save">Save local capacity</button>
+  </form>
+  <p id="sq-local-zone-status" role="status" aria-live="polite"></p>
+</section><section class="admin-panel" aria-label="Rewario Surprises orders">
 <div class="sq-toolbar"><label for="sq-status">Order status</label><select id="sq-status"><option value="all">All statuses</option><option>draft</option><option>payment_pending</option><option>paid</option><option>stock_confirmed</option><option>procurement_required</option><option>procurement</option><option>card_design_approved</option><option>printing</option><option>packaging</option><option>ready_for_dispatch</option><option>dispatched</option><option>delivered</option><option>delivery_failed</option><option>returned</option><option>cancelled</option><option>payment_failed</option><option>refund_pending</option><option>refunded</option></select>
 <label for="sq-payment">Payment</label><select id="sq-payment"><option value="all">All payment states</option><option>unpaid</option><option>pending</option><option>paid</option><option>failed</option><option>partially_refunded</option><option>refunded</option></select><button id="sq-refresh" type="button">Refresh</button></div>
-<p id="sq-count" aria-live="polite">Loading orders…</p><div class="sq-table"><table><thead><tr><th>Order reference</th><th>Type</th><th>Order status</th><th>Payment</th><th>Total</th><th>Created</th></tr></thead><tbody id="sq-rows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+<p id="sq-count" aria-live="polite">Loading orders…</p><div class="sq-table"><table><thead><tr><th>Order reference</th><th>Type</th><th>Order status</th><th>Payment</th><th>Destination</th><th>Delivery estimate</th><th>Total</th><th>Created</th></tr></thead><tbody id="sq-rows"><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
 <div class="sq-paging"><span id="sq-page">Page 1</span><div><button id="sq-prev" type="button" disabled>Previous</button> <button id="sq-next" type="button" disabled>Next</button></div></div>
 <p class="admin-security-note">This queue cannot change order status, buy products, contact recipients, assign couriers, issue refunds or access supplier records.</p></section></main>
 <footer class="admin-footer"><span>© 2026 Rewario</span><span>Administrative access is server-authorised.</span></footer></div>

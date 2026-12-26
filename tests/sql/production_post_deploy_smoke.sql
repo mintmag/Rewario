@@ -1,7 +1,62 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 115 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 125 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='private.state_customer_launch'::regclass) IS TRUE
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='private.state_customer_launch_events'::regclass) IS TRUE
+    AND NOT has_table_privilege('anon','private.state_customer_launch','SELECT')
+    AND NOT has_table_privilege('authenticated','private.state_customer_launch','SELECT')
+    AND NOT has_table_privilege('service_role','private.state_customer_launch','SELECT')
+    AND NOT has_table_privilege('anon','private.state_customer_launch_events','SELECT')
+    AND NOT has_table_privilege('authenticated','private.state_customer_launch_events','SELECT')
+    AND NOT has_table_privilege('service_role','private.state_customer_launch_events','SELECT')
+    AND (SELECT count(*) = 37 FROM public.states s JOIN public.countries c ON c.id=s.country_id JOIN private.state_customer_launch l ON l.state_id=s.id WHERE c.iso2='NG' AND l.launch_state='disabled' AND l.digital_redemption_ready=FALSE AND l.surprises_fulfilment_ready=FALSE)
+    AND NOT has_function_privilege('anon','public.change_state_customer_launch(uuid,text,boolean,text,boolean,text,text,bigint,uuid,uuid,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.change_state_customer_launch(uuid,text,boolean,text,boolean,text,text,bigint,uuid,uuid,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.change_state_customer_launch(uuid,text,boolean,text,boolean,text,text,bigint,uuid,uuid,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.get_state_customer_launch_admin_list(uuid)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.get_state_customer_launch_admin_list(uuid)','EXECUTE')
+    AND has_function_privilege('service_role','public.get_state_customer_launch_admin_list(uuid)','EXECUTE')
+    AND has_function_privilege('anon','public.get_state_customer_launch_status(text,text)','EXECUTE')
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgname='enforce_digital_gift_state_launch_on_insert' AND tgrelid='public.digital_gifts'::regclass AND NOT tgisinternal)
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgname='enforce_surprise_order_state_launch_on_insert' AND tgrelid='public.surprise_orders'::regclass AND NOT tgisinternal)
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='private' AND p.proname='require_state_customer_launch_enabled' AND p.prosecdef=TRUE AND pg_catalog.array_to_string(p.proconfig,',') LIKE '%search_path=""%')
+    AND NOT has_function_privilege('anon','private.require_state_customer_launch_enabled(text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','private.require_state_customer_launch_enabled(text,text)','EXECUTE')
+    AND NOT has_function_privilege('service_role','private.require_state_customer_launch_enabled(text,text)','EXECUTE')
+    AS state_customer_launch_security_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.marketplace_merchant_pilot_acceptances'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_pilot_acceptances'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.partner_service_provider_pilot_acceptances'::regclass)
+    AND NOT has_table_privilege('anon','public.marketplace_merchant_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('authenticated','public.marketplace_merchant_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('anon','public.supplier_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('authenticated','public.supplier_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('anon','public.partner_service_provider_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('authenticated','public.partner_service_provider_pilot_acceptances','SELECT')
+    AS pilot_acceptance_privacy_ok,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_country_code')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_state_code')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_location_snapshot')
+    AS digital_gift_recipient_region_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_policy_settings'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_route_rules'::regclass)
+    AND NOT has_table_privilege('anon','public.surprise_delivery_policy_settings','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_policy_settings','SELECT')
+    AND NOT has_table_privilege('anon','public.surprise_delivery_route_rules','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_route_rules','SELECT')
+    AND EXISTS (SELECT 1 FROM public.surprise_delivery_policy_settings WHERE country_code='NG' AND policy_mode='same_state_only' AND inter_state_delivery_enabled=FALSE)
+    AS surprise_delivery_policy_security_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_state_schedules'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_calendar_exceptions'::regclass)
+    AND NOT has_table_privilege('anon','public.surprise_delivery_state_schedules','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_state_schedules','SELECT')
+    AND NOT has_table_privilege('anon','public.surprise_delivery_calendar_exceptions','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_calendar_exceptions','SELECT')
+    AS surprise_delivery_calendar_security_ok,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='surprise_delivery_zone_options' AND column_name='capacity_confirmed')
+    AS surprise_delivery_local_capacity_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_fulfilment_jobs'::regclass)
     AND NOT has_table_privilege('anon','public.reward_redemption_fulfilment_jobs','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_redemption_fulfilment_jobs','SELECT') AS rewards_fulfilment_private_ok,

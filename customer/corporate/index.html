@@ -6,12 +6,16 @@
 <body class="dashboard-page corporate-page">
 <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><nav class="corporate-nav" aria-label="Customer navigation"><a class="button button-secondary" href="/customer/dashboard.html">Dashboard</a><a class="button button-secondary" href="/customer/support/">Support</a><button class="button button-secondary" id="corporate-sign-out" type="button">Sign out</button></nav></div></header>
 <main class="container corporate-main">
-<section class="corporate-hero"><p class="eyebrow">REWARIO FOR BUSINESS</p><h1>Make every business gift feel personal.</h1><p>Manage your company's gifting campaigns, brand presentation and campaign plans from one place.</p></section>
+<section class="corporate-hero"><p class="eyebrow">REWARIO FOR BUSINESS</p><h1>Make every business gift feel personal.</h1><p>Send beautifully branded digital Value Gift Cards and physical Rewario Surprises. Manage your organisation's campaigns, budgets, approvals, recipient groups and delivery reporting.</p></section>
 <div id="corporate-status" class="corporate-feedback" role="status" aria-live="polite" hidden></div>
 <section id="corporate-no-account" class="corporate-panel" hidden><p class="eyebrow">BUSINESS GIFTING</p><h2>Your business workspace</h2><p>There is no business gifting account linked to this sign-in yet. Contact Rewario Customer Support to enquire about setting up your company's gifting account.</p><a class="button button-primary" href="/customer/support/">Contact Customer Support</a></section>
 <section id="corporate-workspace" hidden>
 <div class="corporate-account-bar"><label for="corporate-account-select">Business account</label><select id="corporate-account-select"></select><button class="button button-secondary" id="corporate-refresh" type="button">Refresh</button></div>
 <div id="corporate-account-summary" class="corporate-account-summary"></div>
+<section class="corporate-gifting-types" aria-label="Corporate gifting services">
+  <article class="corporate-gifting-type"><p class="eyebrow">DIGITAL GIFTING</p><h2>Digital Value Gift Cards</h2><p>Send funded digital gifts with free-choice Rewario Credit or restricted merchant, partner and value-service selections.</p><span>Recipients receive a digital Rewario Signature envelope and a selected inner-card design.</span></article>
+  <article class="corporate-gifting-type"><p class="eyebrow">PHYSICAL GIFTING</p><h2>Rewario Surprises</h2><p>Send a premium printed Rewario card on its own, or combine it with physical items selected from Rewario's approved supplier marketplace.</p><span>Rewario manages procurement, packaging and delivery. A physical card is compulsory.</span></article>
+</section>
 <div class="corporate-grid">
 <section class="corporate-panel"><p class="eyebrow">YOUR BRAND</p><h2>Brand profiles</h2><div id="corporate-brands" class="corporate-list"></div></section>
 <section class="corporate-panel"><p class="eyebrow">CAMPAIGN PLANNING</p><h2>Create a campaign draft</h2><p class="corporate-help">Start with the occasion and intended recipients. A draft is not approved, funded or sent.</p>
@@ -20,13 +24,20 @@
 <label for="campaign-description">Campaign brief <span>(optional)</span></label><textarea id="campaign-description" name="campaignDescription" rows="3" maxlength="1000" placeholder="Describe the occasion, intended recipients and tone of the gifting campaign."></textarea>
 <label for="campaign-type">Campaign purpose</label><select id="campaign-type" name="campaignType"><option value="customer_appreciation">Customer appreciation</option><option value="employee_appreciation">Employee appreciation</option><option value="festive_gifting">Festive gifting</option><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="wedding">Wedding</option><option value="graduation">Graduation</option><option value="employee_reward">Employee reward</option><option value="customer_reward">Customer reward</option><option value="business_event">Business event</option><option value="bulk_gifting">Bulk gifting</option><option value="custom">Other</option></select>
 <label for="campaign-service">Gifting service</label><select id="campaign-service" name="giftingService"><option value="mixed">Digital Gifts and Rewario Surprises</option><option value="digital_gifts">Digital Gifts</option><option value="physical_surprises">Rewario Surprises</option></select>
+<section class="corporate-card-design-choices" aria-labelledby="corporate-card-design-title">
+<h3 id="corporate-card-design-title">Corporate card designs</h3>
+<p>Choose the inner-card design for each gifting format in this campaign. The Rewario Signature envelope and Rewario packaging remain fixed.</p>
+<div id="corporate-digital-design-field"><label for="corporate-digital-card-design">Digital Value Gift Card design</label><select id="corporate-digital-card-design" name="digitalCardDesignId"><option value="">Choose a digital card design</option></select></div>
+<div id="corporate-physical-design-field"><label for="corporate-physical-card-design">Physical Rewario Surprises card design</label><select id="corporate-physical-card-design" name="physicalCardDesignId"><option value="">Choose a physical card design</option></select></div>
+<p id="corporate-design-status" class="corporate-help" role="status" aria-live="polite">Loading the Rewario corporate card collection…</p>
+</section>
 <label for="campaign-brand">Approved brand profile <span>(optional)</span></label><select id="campaign-brand" name="brandProfileId"><option value="">Use the account's default presentation</option></select><div id="corporate-brand-preview" class="corporate-brand-preview" hidden></div>
-<div class="corporate-envelope-brand-option">
-<label class="corporate-envelope-brand-option__label" for="campaign-brand-envelope">
-<input id="campaign-brand-envelope" name="brandEnvelope" type="checkbox" value="true" disabled>
-<span><strong>Apply company branding to the digital gift envelope</strong><small>Optional for corporate Digital Gifts. Your approved company logo and colours may appear alongside the Rewario Signature identity. The Rewario logo and branding can never be removed or replaced.</small></span>
+<div class="corporate-card-brand-option">
+<label class="corporate-card-brand-option__label" for="campaign-brand-card">
+<input id="campaign-brand-card" name="brandCard" type="checkbox" value="true" disabled>
+<span><strong>Apply approved company branding to the gift card</strong><small>Available for corporate Digital Gifts and physical Rewario Surprises. Your approved company identity may appear on the card, but the Rewario logo must remain visible on every card and must appear on the back of corporate cards.</small></span>
 </label>
-<p id="corporate-envelope-brand-help" class="corporate-help">Select an approved brand profile and a Digital Gifts or mixed campaign to enable this option.</p>
+<p id="corporate-card-brand-help" class="corporate-help">Select an approved company brand profile to enable co-branding on either corporate gift type.</p>
 </div>
 <div class="corporate-two-col"><div><label for="campaign-start">Start date <span>(optional)</span></label><input id="campaign-start" name="startsAt" type="datetime-local"></div><div><label for="campaign-end">End date <span>(optional)</span></label><input id="campaign-end" name="endsAt" type="datetime-local"></div></div>
 <label for="campaign-count">Planned number of recipients</label><input id="campaign-count" name="plannedRecipientCount" type="number" min="0" max="10000" step="1" value="0" required>

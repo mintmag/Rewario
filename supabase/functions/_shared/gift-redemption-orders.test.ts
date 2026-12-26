@@ -45,3 +45,41 @@ Deno.test("redemption order parser rejects unsafe or malformed fields", () => {
   assertThrows(() => parseGiftRedemptionOrderInput({ ...base, details: { ...base.details, redemption_secret: "secret" } }));
   assertThrows(() => parseGiftRedemptionOrderInput({ ...base, details: { phone_number: "08012345678", network: "mtn" } }));
 });
+
+Deno.test("redemption order parser accepts strict utility account details", () => {
+  const result = parseGiftRedemptionOrderInput({
+    gift_reference: "RWABCDEFGH12",
+    access_token: token,
+    option_code: "utility_ng",
+    amount_minor: "250000",
+    idempotency_key: "rw-utility-request-000001",
+    details: {
+      service_type: "electricity",
+      provider_code: "ikeja_electric",
+      customer_reference: "123456789012",
+      account_type: "prepaid",
+    },
+  });
+  assertEquals(result.details.service_type, "electricity");
+  assertEquals(result.details.provider_code, "ikeja_electric");
+  assertEquals(result.details.account_type, "prepaid");
+});
+
+Deno.test("utility redemption parser rejects unsupported providers and account types", () => {
+  const base = {
+    gift_reference: "RWABCDEFGH12",
+    access_token: token,
+    option_code: "utility_ng",
+    amount_minor: "250000",
+    idempotency_key: "rw-utility-request-000002",
+    details: {
+      service_type: "electricity",
+      provider_code: "ikeja_electric",
+      customer_reference: "123456789012",
+      account_type: "prepaid",
+    },
+  };
+  assertThrows(() => parseGiftRedemptionOrderInput({ ...base, details: { ...base.details, service_type: "unsupported" } }));
+  assertThrows(() => parseGiftRedemptionOrderInput({ ...base, details: { ...base.details, account_type: "unknown" } }));
+  assertThrows(() => parseGiftRedemptionOrderInput({ ...base, details: { ...base.details, customer_reference: " " } }));
+});
