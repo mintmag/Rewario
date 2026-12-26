@@ -158,6 +158,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const envelope = await createPublicEnvelopeSnapshot(service, gift.design_snapshot).catch(() => null);
+  const cardDesign = createPublicCardDesignSnapshot(gift.design_snapshot);
 
   const accessToken = generateSecureUrlToken(32);
   const accessTokenHash = await sha256Hex(accessToken);
@@ -206,6 +207,7 @@ const handler = createEdgeHandler(async (request, context) => {
       status: session.gift_status,
       expires_at: gift.expires_at,
       envelope,
+      card_design: cardDesign,
     },
   }, "Your Rewario gift has been revealed.", { requestId: context.requestId });
 }, { functionName: "reveal-gift", allowedMethods: ["POST"] });
