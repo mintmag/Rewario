@@ -83,7 +83,7 @@ const handler = createEdgeHandler(async (request, context) => {
       const entry = object(item);
       const date = text(entry.exception_date, "An exception date", 10);
       const name = text(entry.exception_name, "A holiday or closure name", 120);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + "T00:00:00Z")) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + "T00:00:00Z")) ||
           new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date) throw new ValidationError("Calendar exception dates must use YYYY-MM-DD.");
       if (entry.is_working_day !== undefined && typeof entry.is_working_day !== "boolean") throw new ValidationError("Calendar exception working-day override must be true or false.");
       return { country_code: countryCode, state_code: stateCode, city_code: cityCode, exception_date: date,
