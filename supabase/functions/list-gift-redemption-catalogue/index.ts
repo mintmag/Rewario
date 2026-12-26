@@ -74,11 +74,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const merchantRouteEnabled = enabledCodes.has("merchant_voucher_ng");
   const partnerRouteEnabled = enabledCodes.has("partner_service_ng");
   const agreements = new Set((agreementResult.data ?? []).map((row: any) => row.provider_id));
-  const localAvailability = (availabilityResult.data ?? []).filter((row: any) =>
-    (row.state_code == null || row.state_code === region.stateCode) &&
-    (row.city_code == null || row.city_code === region.citySlug)
-  );
-  const availableOffers = new Set(localAvailability.map((row: any) => row.offer_id));
+  const availableOffers = new Set((availabilityResult.data ?? []).map((row: any) => row.offer_id));
   const merchants = (merchantRouteEnabled ? merchantResult.data ?? [] : []).map((row: any) => {
     const product = Array.isArray(row.product) ? row.product[0] : row.product;
     const store = Array.isArray(row.store) ? row.store[0] : row.store;
@@ -133,7 +129,7 @@ const handler = createEdgeHandler(async (request, context) => {
   return successResponse({
     currency: "NGN",
     recipient_region: { country_code: region.countryCode, state_code: region.stateCode, state_name: region.stateName, city_name: region.cityName },
-    coverage: { available: true, eligible_merchant_locations: region.eligibleMerchantLocationCount },
+    coverage: { available: region.localAvailable, network_available: region.networkAvailable, eligible_merchant_locations: region.localMerchantLocationCount, network_merchant_locations: region.networkMerchantLocationCount },
     merchant_items: merchants,
     partner_services: partners,
     value_services: (valueResult.data ?? []).filter((row: any) => !["merchant_voucher_ng","partner_service_ng"].includes(row.option_code)),
