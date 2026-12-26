@@ -31,5 +31,29 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'A system card design is missing the trusted portrait template key.';
   END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.surprise_print_specifications
+  WHERE metadata->>'provisional'='true' AND production_ready=false;
+  IF v_count <> 24 THEN
+    RAISE EXCEPTION 'Expected 24 provisional physical card size/paper preferences, found %.', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.surprise_print_options o
+  JOIN public.surprise_print_specifications s ON s.id=o.specification_id
+  WHERE s.metadata->>'provisional'='true'
+    AND o.is_customer_selectable=true
+    AND o.base_price_minor=0 AND o.setup_fee_minor=0;
+  IF v_count <> 24 THEN
+    RAISE EXCEPTION 'Expected 24 quote-only selectable print preferences, found %.', v_count;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.surprise_print_specifications
+    WHERE metadata->>'provisional'='true' AND production_ready=true
+  ) THEN
+    RAISE EXCEPTION 'Provisional print preferences must never be marked production-ready.';
+  END IF;
 END;
 $$;
