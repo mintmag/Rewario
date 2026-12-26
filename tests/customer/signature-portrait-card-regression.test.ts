@@ -64,3 +64,10 @@ Deno.test("gift reveal returns only the validated saved Card Studio design", asy
   assertStringIncludes(source, "card_design: cardDesign");
   assertStringIncludes(source, "function createPublicCardDesignSnapshot(value: unknown)");
 });
+
+
+Deno.test("recipient reveal allowlist supports the expanded flower artwork", async () => {
+  const source = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
+  assertStringIncludes(source, '"rose","tulip","sunflower","lily","heart"');
+  assertStringIncludes(source, "design.elements.length > 10");
+});
