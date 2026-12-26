@@ -70,6 +70,28 @@ const handler = createEdgeHandler(async (request, context) => {
     return jsonResponse({ success: true, message: "Partner pilot acceptance recorded and the supervised provider agreement activated.", data: Array.isArray(result.data) ? result.data[0] : result.data, requestId: context.requestId }, { status: 201, requestId: context.requestId });
   }
 
+  if (action === "move-to-standard") {
+    let body: unknown;
+    try { body = await request.json(); } catch { return jsonResponse({ success: false, message: "A valid JSON request is required.", requestId: context.requestId }, { status: 400, requestId: context.requestId }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResponse({ success: false, message: "The progression request is invalid.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    const value = body as Record<string, unknown>;
+    if (Object.keys(value).some(key => !["acceptanceId","reason"].includes(key)) ||
+      typeof value.acceptanceId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.acceptanceId) ||
+      typeof value.reason !== "string" || value.reason.trim().length < 10 || value.reason.trim().length > 1000) {
+      return jsonResponse({ success: false, message: "A pilot acceptance ID and progression reason are required.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    }
+    const result = await service.rpc("revoke_partner_service_provider_pilot_acceptance", {
+      p_admin_user_id: user.id, p_acceptance_id: value.acceptanceId,
+      p_reason: value.reason.trim(), p_request_id: context.requestId,
+    });
+    if (result.error) {
+      const code = (result.error as { code?: string }).code;
+      const status = code === "42501" ? 403 : code === "22023" ? 400 : 500;
+      return jsonResponse({ success: false, message: status === 403 ? "Only the Global Super Admin may progress this provider." : status === 400 ? "The pilot acceptance is no longer active or the reason is invalid." : "The provider could not be moved to standard onboarding.", requestId: context.requestId }, { status, requestId: context.requestId });
+    }
+    return jsonResponse({ success: true, message: "Pilot acceptance revoked. The provider is suspended pending standard verification and agreement review.", data: Array.isArray(result.data) ? result.data[0] : result.data, requestId: context.requestId }, { status: 200, requestId: context.requestId });
+  }
+
   const [providerResult, categoryResult, integrationResult, agreementResult, offerResult] = await Promise.all([
     service.from("partner_service_providers")
       .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,verification_level,approved_at,created_at,updated_at")
