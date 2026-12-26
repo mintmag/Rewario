@@ -21,7 +21,8 @@ export function composeGiftCardSvg(input={}){
  if(e.includes("stars"))for(let i=0;i<12;i++){const x=75+(i*97)%450,y=205+(i*71)%420;a.push(`<path d="M${x} ${y-8}L${x+2} ${y-2}L${x+8} ${y}L${x+2} ${y+2}L${x} ${y+8}L${x-2} ${y+2}L${x-8} ${y}L${x-2} ${y-2}Z" fill="${p.accent}" opacity=".65"/>`);}
  if(e.includes("confetti"))for(let i=0;i<24;i++){const x=55+(i*67)%490,y=190+(i*113)%470;a.push(`<circle cx="${x}" cy="${y}" r="3" fill="${i%2?p.accent:p.rose}" opacity=".55"/>`);}
  if(e.includes("leaves"))a.push('<path d="M75 300Q20 250 45 210Q95 220 75 300M525 520Q580 470 555 430Q505 440 525 520" fill="#397A58" opacity=".65"/>');
- if(input.artworkOnly){a.push(`<image href="${esc(input.brandLogoHref || "/assets/images/brand/logo.svg")}" x="215" y="390" width="170" height="60" preserveAspectRatio="xMidYMid meet"/>`);a.push("</svg>");return a.join("");}\n a.push(`<image href="${esc(input.brandLogoHref || "/assets/images/brand/logo.svg")}" x="215" y="270" width="170" height="54" preserveAspectRatio="xMidYMid meet"/>`);
+ if(input.artworkOnly){a.push(`<image href="${esc(input.brandLogoHref || "/assets/images/brand/logo.svg")}" x="215" y="390" width="170" height="60" preserveAspectRatio="xMidYMid meet"/>`);a.push("</svg>");return a.join("");}
+ a.push(`<image href="${esc(input.brandLogoHref || "/assets/images/brand/logo.svg")}" x="215" y="270" width="170" height="54" preserveAspectRatio="xMidYMid meet"/>`);
  a.push(`<text x="300" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="17" letter-spacing="3" fill="${p.ink}">${theme.toUpperCase()}</text>`);
  if(recipient)a.push(`<text x="300" y="445" text-anchor="middle" font-family="Georgia,serif" font-size="28" fill="${p.ink}">For ${esc(recipient)}</text>`);
  wrap(message).forEach((line,i)=>a.push(`<text x="300" y="${510+i*31}" text-anchor="middle" font-family="Georgia,serif" font-size="19" fill="${p.ink}">${esc(line)}</text>`));
