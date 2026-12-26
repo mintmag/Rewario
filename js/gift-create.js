@@ -312,8 +312,8 @@ async function loadGiftRedemptionCatalogue() {
   try {
     const state = recipientState?.value?.trim() || "";
     const city = recipientCity?.value?.trim() || "";
-    if (!state || !city) {
-      if (restrictedItems) restrictedItems.textContent = "Enter the recipient’s state and city first so we can check local coverage and show the network-wide redemption catalogue.";
+    if (!state) {
+      if (restrictedItems) restrictedItems.textContent = "Enter the recipient’s state first. Adding a town is optional and helps identify nearby branches.";
       return;
     }
     redemptionCatalogue = await listGiftRedemptionCatalogue({countryCode:recipientCountry?.value||"NG",state,city});
@@ -345,8 +345,8 @@ async function runRecipientCoverageCheck() {
     state: recipientState?.value?.trim() || "",
     city: recipientCity?.value?.trim() || "",
   };
-  if (!location.state || !location.city) {
-    coverageStatus.textContent = "Enter the recipient’s state and city first.";
+  if (!location.state) {
+    coverageStatus.textContent = "Enter the recipient’s state first. A town is optional.";
     return;
   }
   coverageButton.disabled = true;
@@ -356,14 +356,13 @@ async function runRecipientCoverageCheck() {
     if (result.available) {
       if (locationAckWrap) locationAckWrap.hidden = true;
       if (locationAck) locationAck.checked = false;
-      coverageStatus.textContent = "Coverage confirmed in " + result.city_name + ", " + result.state_name + ": " +
+      coverageStatus.textContent = "Active Rewario network coverage for " + result.state_name + (location.city ? " (near " + location.city + ")" : "") + ": " +
         result.eligible_merchant_locations + " eligible merchant location(s) and " +
         (result.eligible_partner_services || 0) + " partner service(s) are available. The recipient may also redeem through any other eligible Rewario merchant or partner location in the network.";
     } else {
       if (locationAckWrap) locationAckWrap.hidden = false;
       if (locationAck) locationAck.checked = false;
-      coverageStatus.textContent = "No eligible Rewario merchant or partner service is currently available in " + result.city_name + ", " + result.state_name +
-        ". The recipient can still redeem through another eligible merchant or partner service in the Rewario network. Acknowledgement is required to continue.";
+      coverageStatus.textContent = "No nearby branch was found for " + result.state_name + (location.city ? " / " + location.city : "") + ". The recipient can still browse eligible participating locations across the active Rewario network.";
     }
   } catch (error) {
     coverageStatus.textContent = error instanceof Error ? error.message :
@@ -405,7 +404,7 @@ function buildPayload() {
 
   const recipientStateValue = String(data.get("recipient_state") || "").trim();
   const recipientCityValue = String(data.get("recipient_city") || "").trim();
-  if (recipientStateValue.length < 2 || recipientCityValue.length < 2) throw new Error("Enter the recipient’s state and city so Rewario can check merchant redemption coverage.");
+  if (recipientStateValue.length < 2) throw new Error("Enter the recipient’s state. The town is optional.");
   const choiceMode = selectedGiftChoiceMode();
   const payload = {
     amount,
@@ -469,10 +468,7 @@ if (form) {
     try {
       const payload = buildPayload();
       const coverage = await checkGiftRedemptionCoverage({countryCode:payload.recipient_country_code,state:payload.recipient_state,city:payload.recipient_city});
-      if (!coverage.available && !payload.recipient_location_acknowledged) {
-        if (locationAckWrap) locationAckWrap.hidden = false;
-        throw new Error("There is no eligible merchant or partner service in the recipient’s city. Confirm that the recipient can redeem through another Rewario network location or service to continue.");
-      }
+      if (!coverage.available) throw new Error("Rewario could not confirm an active eligible redemption network. Please try again later or contact support.");
       if (recipientPortrait.hasPhoto() && !recipientPortrait.hasPermission()) {
         throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
       }
