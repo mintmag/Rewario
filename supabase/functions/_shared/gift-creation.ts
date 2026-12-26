@@ -38,6 +38,7 @@ export interface GiftDraftInput {
   recipientCountryCode: string;
   recipientState: string;
   recipientCity: string;
+  recipientLocationAcknowledged: boolean;
   recipientEmail?: string;
   recipientWhatsappPhone: string;
   recipientSmsPhone: string;
@@ -60,6 +61,7 @@ const ALLOWED_KEYS = [
   "recipient_country_code",
   "recipient_state",
   "recipient_city",
+  "recipient_location_acknowledged",
   "recipient_email",
   "recipient_whatsapp_phone",
   "recipient_sms_phone",
@@ -186,6 +188,11 @@ export function parseGiftDraftInput(
   }
   const recipientState = requiredString(value, "recipient_state", { minLength: 2, maxLength: 100 });
   const recipientCity = requiredString(value, "recipient_city", { minLength: 2, maxLength: 100 });
+  const locationAcknowledgement = value.recipient_location_acknowledged;
+  if (locationAcknowledgement !== undefined && typeof locationAcknowledgement !== "boolean") {
+    throw new ValidationError("Recipient location acknowledgement must be confirmed explicitly.");
+  }
+  const recipientLocationAcknowledged = locationAcknowledgement === true;
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
@@ -289,6 +296,7 @@ export function parseGiftDraftInput(
     recipientCountryCode,
     recipientState,
     recipientCity,
+    recipientLocationAcknowledged,
     recipientEmail,
     recipientWhatsappPhone,
     recipientSmsPhone,
