@@ -19,6 +19,12 @@ SELECT
     AND NOT has_function_privilege('authenticated','public.get_state_customer_launch_admin_list(uuid)','EXECUTE')
     AND has_function_privilege('service_role','public.get_state_customer_launch_admin_list(uuid)','EXECUTE')
     AND has_function_privilege('anon','public.get_state_customer_launch_status(text,text)','EXECUTE')
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgname='enforce_digital_gift_state_launch_on_insert' AND tgrelid='public.digital_gifts'::regclass AND NOT tgisinternal)
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgname='enforce_surprise_order_state_launch_on_insert' AND tgrelid='public.surprise_orders'::regclass AND NOT tgisinternal)
+    AND EXISTS (SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='private' AND p.proname='require_state_customer_launch_enabled' AND p.prosecdef=TRUE AND pg_catalog.array_to_string(p.proconfig,',') LIKE '%search_path=""%')
+    AND NOT has_function_privilege('anon','private.require_state_customer_launch_enabled(text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','private.require_state_customer_launch_enabled(text,text)','EXECUTE')
+    AND NOT has_function_privilege('service_role','private.require_state_customer_launch_enabled(text,text)','EXECUTE')
     AS state_customer_launch_security_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.marketplace_merchant_pilot_acceptances'::regclass)
     AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_pilot_acceptances'::regclass)
