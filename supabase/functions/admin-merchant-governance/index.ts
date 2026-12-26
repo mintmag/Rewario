@@ -39,7 +39,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let query = service.from("marketplace_merchants")
-    .select("id,merchant_reference,legal_business_name,public_display_name,verification_status,agreement_status,merchant_status,public_website_url,created_at,updated_at", { count: "exact" })
+    .select("id,merchant_reference,legal_business_name,public_display_name,verification_status,verification_level,agreement_status,merchant_status,public_website_url,created_at,updated_at", { count: "exact" })
     .order("updated_at", { ascending: false }).range(offset, offset + limit - 1);
   if (verification !== "all") query = query.eq("verification_status", verification);
   if (search) {
@@ -81,7 +81,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const count = (values: Record<string, unknown>[], key: string, value: string) => values.filter((item) => item[key] === value).length;
     return {
       id: merchant.id, reference: merchant.merchant_reference, legal_name: merchant.legal_business_name,
-      display_name: merchant.public_display_name, verification_status: merchant.verification_status,
+      display_name: merchant.public_display_name, verification_status: merchant.verification_status, verification_level: merchant.verification_level,
       agreement_status: merchant.agreement_status, merchant_status: merchant.merchant_status,
       website: merchant.public_website_url, owner_active: activeOwnerMerchantIds.has(merchant.id), created_at: merchant.created_at, updated_at: merchant.updated_at,
       stores: { total: merchantStores.length, active: count(merchantStores, "store_status", "active"), pending: count(merchantStores, "store_status", "pending") },
