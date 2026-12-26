@@ -36,6 +36,8 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
   }
   if (!create.includes("resolveGiftRecipientRedemptionRegion") ||
       !create.includes("recipient_location_snapshot") ||
+      !create.includes("eligible_partner_services: redemptionRegion.localPartnerServiceCount") ||
+      !create.includes("network_partner_services: redemptionRegion.networkPartnerServiceCount") ||
       !create.includes("networkEligibleListingIds") ||
       !create.includes("recipientLocationAcknowledged")) {
     throw new Error("Gift creation must revalidate and snapshot the recipient's canonical redemption region.");
