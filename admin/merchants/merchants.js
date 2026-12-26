@@ -31,7 +31,7 @@ async function load(append = false) {
       const strong = document.createElement("strong"), small = document.createElement("small");
       strong.textContent = item.display_name; small.textContent = item.legal_name + " · " + item.reference; merchant.append(strong, small);
       const stores = item.stores || {}, listings = item.listings || {};
-      tr.append(merchant, statusPill(item.verification_status), statusPill(item.agreement_status), statusPill(item.merchant_status));
+      tr.append(merchant, statusPill(item.verification_level === "pilot_basic" ? "pilot_basic" : item.verification_status), statusPill(item.verification_level === "pilot_basic" ? "pilot_accepted" : item.agreement_status), statusPill(item.merchant_status));
       tr.append(cell(String(stores.active || 0) + " active / " + String(stores.total || 0) + " total · " + String(stores.pending || 0) + " pending"));
       tr.append(cell(String(listings.published || 0) + " published / " + String(listings.total || 0) + " total · " + String(listings.under_review || 0) + " in review"));
       const agreementCell = document.createElement("td");
