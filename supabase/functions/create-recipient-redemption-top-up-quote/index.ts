@@ -9,7 +9,7 @@ import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
-import { conflictResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
+import { conflictResponse, errorResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
 
 const IP_LIMIT: RateLimitPolicy = { name: "recipient-top-up-quote-ip", limit: 20, windowSeconds: 900 };
 
@@ -33,6 +33,13 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const service = createSupabaseServiceRoleClient();
   const user = await requireAuthenticatedUser(request, service);
+  if (!user.email || !user.email_confirmed_at) {
+    return errorResponse("Verify your Rewario account email before requesting or approving an additional payment.", {
+      status: 403,
+      code: "RECIPIENT_EMAIL_VERIFICATION_REQUIRED",
+      requestId: context.requestId,
+    });
+  }
   const limiter = createSupabaseRateLimitStore(service);
   await requireRateLimit({ policy: IP_LIMIT, identifier: getRequestIpIdentifier(request) + ":user:" + user.id, store: limiter });
 
