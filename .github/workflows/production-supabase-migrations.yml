@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           supabase db query --remote="${SUPABASE_DB_URL}" --read-only --output json --file tests/sql/production_post_deploy_smoke.sql > production-smoke.json
           cat production-smoke.json
-          jq -e '(if type == "array" then .[0] else (.result // .) | if type == "array" then .[0] else . end end) | .migration_count_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .rewards_fulfilment_private_ok == true and .support_sla_report_security_definer == true and .support_sla_report_private_execution == true' production-smoke.json
+          jq -e '(if type == "array" then .[0] else (.result // .) | if type == "array" then .[0] else . end end) | .migration_count_ok == true and .pilot_acceptance_privacy_ok == true and .ngn_currency_ok == true and .public_rls_ok == true and .services_disabled == true and .enforcement_readiness_ok == true and .core_tables_count == true and .rewards_fulfilment_private_ok == true and .support_sla_report_security_definer == true and .support_sla_report_private_execution == true' production-smoke.json
 
       - name: Run Supabase security and performance advisors
         shell: bash
