@@ -73,7 +73,16 @@ async function loadDeliveryPolicy() {
     });
     const payload=await response.json();
     if(!response.ok || payload?.success!==true) {
-      if(response.status===403) policyPanel.hidden=true;
+      if(response.status===403) {
+        policyPanel.hidden=false;
+        const intro=$("#sq-global-policy-intro"); if(intro) intro.hidden=true;
+        policyForm.hidden=true;
+        const routeTable=routeRows.closest(".sq-table"); if(routeTable) routeTable.hidden=true;
+        policyStatus.hidden=true;
+        policyMode.disabled=true;
+        $("#sq-policy-country").disabled=true;
+        await loadLocalDeliveryZones();
+      }
       return;
     }
     policyPanel.hidden=false;
@@ -153,7 +162,13 @@ async function loadLocalDeliveryZones() {
     if(error || !data?.session?.access_token) throw new Error("Your secure session has expired. Sign in again.");
     const config=getRuntimeConfig();
     const base=config.supabaseUrl.endsWith("/")?config.supabaseUrl.slice(0,-1):config.supabaseUrl;
-    const response=await fetch(base+"/functions/v1/admin-surprise-delivery-zones",{
+    const zoneParams=new URLSearchParams();
+    const zoneCountry=$("#sq-zone-country")?.value.trim().toUpperCase()||"NG";
+    const zoneState=$("#sq-zone-state")?.value.trim().toUpperCase()||"";
+    const zoneCity=$("#sq-zone-city")?.value.trim().toLowerCase()||"";
+    if(zoneState) { zoneParams.set("country_code",zoneCountry); zoneParams.set("state_code",zoneState); if(zoneCity) zoneParams.set("city_code",zoneCity); }
+    const zoneQuery=zoneParams.toString();
+    const response=await fetch(base+"/functions/v1/admin-surprise-delivery-zones"+(zoneQuery?"?"+zoneQuery:""),{
       method:"GET",headers:{Authorization:"Bearer "+data.session.access_token,Accept:"application/json"},
       cache:"no-store",credentials:"omit",redirect:"error"
     });
@@ -211,23 +226,24 @@ async function saveDeliveryCalendar(event) {
     if(error || !data?.session?.access_token) throw new Error("Your secure session has expired. Sign in again.");
     const country=$("#sq-policy-country").value.trim().toUpperCase() || "NG";
     const state=$("#sq-calendar-state").value.trim().toUpperCase();
+    const city=$("#sq-calendar-city").value.trim().toLowerCase()||"*";
     const min=Number($("#sq-calendar-prep-min").value), max=Number($("#sq-calendar-prep-max").value);
     const working=[...document.querySelectorAll('input[name="sq-working-day"]:checked')].map(el=>Number(el.value));
     const exceptions=$("#sq-calendar-holidays").value.split("\n").map(line=>line.trim()).filter(Boolean).map(line=>{
       const parts=line.split("|"); if(parts.length<2) throw new Error("Each holiday must use YYYY-MM-DD | Name.");
       return {exception_date:parts[0].trim(),exception_name:parts.slice(1).join("|").trim(),is_working_day:false};
     });
-    if(!state||!working.length||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min) throw new Error("Complete the state, working days and valid preparation range.");
+    if(!state||!city||!working.length||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min) throw new Error("Complete the state, working days and valid preparation range.");
     const body={reason:$("#sq-calendar-reason").value.trim(),timezone_name:$("#sq-calendar-timezone").value.trim(),order_cutoff_local:$("#sq-calendar-cutoff").value,preparation_minimum_business_days:min,preparation_maximum_business_days:max,working_days:working,exceptions};
     const config=getRuntimeConfig();
-    const response=await fetch((config.supabaseUrl.endsWith("/") ? config.supabaseUrl.slice(0,-1) : config.supabaseUrl)+"/functions/v1/admin-surprise-delivery-calendar?country_code="+encodeURIComponent(country)+"&state_code="+encodeURIComponent(state),{
+    const response=await fetch((config.supabaseUrl.endsWith("/") ? config.supabaseUrl.slice(0,-1) : config.supabaseUrl)+"/functions/v1/admin-surprise-delivery-calendar?country_code="+encodeURIComponent(country)+"&state_code="+encodeURIComponent(state)+"&city_code="+encodeURIComponent(city),{
       method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",Accept:"application/json"},
       body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
     });
     const payload=await response.json();
     if(!response.ok||payload?.success!==true) throw new Error(payload?.message||"Delivery calendar could not be saved.");
     $("#sq-calendar-reason").value="";
-    status.textContent=payload.message||"State delivery calendar saved.";
+    status.textContent=payload.message||"City-wide delivery calendar saved.";
   } catch(error){status.textContent=error instanceof Error?error.message:"Delivery calendar could not be saved.";}
   finally{button.disabled=false;}
 }
@@ -242,6 +258,9 @@ $("#sq-policy-country").addEventListener("change",()=>loadDeliveryPolicy());
 policyForm.addEventListener("submit",saveDeliveryPolicy);
 $("#sq-calendar-form")?.addEventListener("submit",saveDeliveryCalendar);
 $("#sq-local-zone-option")?.addEventListener("change",syncLocalZoneForm);
+$("#sq-zone-load")?.addEventListener("click",loadLocalDeliveryZones);
+$("#sq-zone-state")?.addEventListener("change",loadLocalDeliveryZones);
+$("#sq-zone-city")?.addEventListener("change",loadLocalDeliveryZones);
 $("#sq-local-zone-form")?.addEventListener("submit",saveLocalDeliveryZone);
 statusFilter.addEventListener("change",()=>{offset=0;load();});
 paymentFilter.addEventListener("change",()=>{offset=0;load();});
