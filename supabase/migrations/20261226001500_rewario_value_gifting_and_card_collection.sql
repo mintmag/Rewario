@@ -144,3 +144,44 @@ FROM public.surprise_print_specifications s
 WHERE s.specification_code LIKE 'RW-%'
   AND s.metadata->>'provisional'='true'
 ON CONFLICT (option_code) DO NOTHING;
+
+
+-- A single restricted utility-gift category covers electricity, television and
+-- internet account payments. It remains disabled until provider adapters and
+-- reconciliation are approved; no utility bill is charged by this migration.
+ALTER TABLE public.gift_redemption_options
+  DROP CONSTRAINT IF EXISTS gift_redemption_options_redemption_type_check;
+ALTER TABLE public.gift_redemption_options
+  ADD CONSTRAINT gift_redemption_options_redemption_type_check
+  CHECK (redemption_type IN ('airtime','data','voucher','partner_service','utility'));
+
+INSERT INTO public.gift_redemption_options (
+  option_code,display_name,description,redemption_type,country_code,currency_code,
+  minimum_amount_minor,maximum_amount_minor,fulfillment_mode,is_enabled,
+  requires_phone,requires_network,requires_offer,details_schema,display_order
+)
+VALUES (
+  'utility_ng','Utility payment','Electricity, television and internet account value. Provider selection and account validation are required before redemption.',
+  'utility','NG','NGN',10000,NULL,'manual',false,
+  false,false,false,
+  jsonb_build_object('fields',jsonb_build_array(
+    jsonb_build_object('name','service_type','label','Utility type','type','select','required',true,'options',jsonb_build_array(
+      jsonb_build_object('value','electricity','label','Electricity'),
+      jsonb_build_object('value','television','label','Television subscription'),
+      jsonb_build_object('value','internet','label','Internet subscription')
+    )),
+    jsonb_build_object('name','provider_code','label','Service provider','type','text','required',true,'max_length',80),
+    jsonb_build_object('name','customer_reference','label','Meter, smartcard or account number','type','text','required',true,'max_length',80),
+    jsonb_build_object('name','account_type','label','Account type','type','select','required',false,'options',jsonb_build_array(
+      jsonb_build_object('value','prepaid','label','Prepaid'),
+      jsonb_build_object('value','postpaid','label','Postpaid')
+    ))
+  )),
+  90
+)
+ON CONFLICT (option_code) DO UPDATE SET
+  display_name=EXCLUDED.display_name,
+  description=EXCLUDED.description,
+  redemption_type=EXCLUDED.redemption_type,
+  details_schema=EXCLUDED.details_schema,
+  is_enabled=false;
