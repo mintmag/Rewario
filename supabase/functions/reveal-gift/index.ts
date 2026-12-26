@@ -80,7 +80,29 @@ async function createPublicEnvelopeSnapshot(
   };
 }
 
-function readHashPepper(): string {
+
+function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown> | null {
+  if (!isRecord(value) || !isRecord(value.card_design)) return null;
+  const design = value.card_design;
+  const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
+  const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
+  const elements = ["rose","heart","ribbon","petals","stars","confetti","leaves"];
+  if (typeof design.theme !== "string" || !themes.includes(design.theme) ||
+      typeof design.palette !== "string" || !palettes.includes(design.palette) ||
+      !Array.isArray(design.elements) || design.elements.length > 7 ||
+      design.elements.some((item) => typeof item !== "string" || !elements.includes(item)) ||
+      !["balanced","upper-left","upper-right","center"].includes(String(design.heartPlacement)) ||
+      !Number.isInteger(design.heartCount) || Number(design.heartCount) < 0 || Number(design.heartCount) > 8 ||
+      !Number.isInteger(design.roseCount) || Number(design.roseCount) < 0 || Number(design.roseCount) > 8 ||
+      typeof design.roseScale !== "number" || !Number.isFinite(design.roseScale) ||
+      design.roseScale < .65 || design.roseScale > 1.8) return null;
+  return {
+    theme: design.theme, palette: design.palette, elements: [...new Set(design.elements)],
+    heartPlacement: design.heartPlacement, heartCount: design.heartCount,
+    roseCount: design.roseCount, roseScale: design.roseScale,
+  };
+}
+\nfunction readHashPepper(): string {
   const value = Deno.env.get("GIFT_CREDENTIAL_HASH_PEPPER")?.trim() ?? "";
   if (new TextEncoder().encode(value).length < 32) {
     throw new Error("Gift credential verification is not configured.");
