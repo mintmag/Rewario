@@ -1,4 +1,4 @@
-import { listVtuDataBundles, normaliseNigerianMobileNumber, validateAirtimePreviewRequest } from "/js/services/vtu.service.js";
+import { listVtuDataBundles, normaliseNigerianMobileNumber, validateAirtimePreviewRequest, purchaseVtu } from "/js/services/vtu.service.js";
 
 const form = document.querySelector("#value-service-form");
 const status = document.querySelector("#value-form-status");
@@ -77,11 +77,11 @@ function setMode(nextMode) {
   if (mode === "airtime") {
     catalogueRequest++;
     submit.disabled = false;
-    submit.textContent = "Preview airtime request";
-    announce("Airtime preview is available. Purchases remain disabled.");
+    submit.textContent = "Review airtime purchase";
+    announce("Review your airtime details, then confirm payment with Rewario Credit.");
   } else {
-    submit.textContent = "Preview data request";
-    announce("Loading the current provider catalogue. Purchases remain disabled.");
+    submit.textContent = "Review data purchase";
+    announce("Loading the current provider catalogue.");
     void loadDataBundles();
   }
 }
@@ -94,7 +94,7 @@ bundle.addEventListener("change", () => {
   submit.disabled = mode === "data" && !bundle.value;
 });
 
-function showPreview(title, rows, noteText) {
+function showPreview(title, rows, noteText, onConfirm) {
   preview.replaceChildren();
   const heading = document.createElement("h3");
   heading.textContent = title;
@@ -110,6 +110,26 @@ function showPreview(title, rows, noteText) {
   note.className = "bill-preview-note";
   note.textContent = noteText;
   preview.append(heading, list, note);
+  if (typeof onConfirm === "function") {
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "button button-primary value-submit";
+    confirm.textContent = "Pay with Rewario Credit";
+    confirm.addEventListener("click", async () => {
+      if (confirm.disabled) return;
+      confirm.disabled = true;
+      confirm.textContent = "Processing securely…";
+      try {
+        await onConfirm();
+        confirm.textContent = "Purchase submitted";
+      } catch (error) {
+        confirm.disabled = false;
+        confirm.textContent = "Retry status safely";
+        announce(error.message || "The purchase could not be completed. Check transaction history before trying again.", "error");
+      }
+    });
+    preview.append(confirm);
+  }
   preview.hidden = false;
 }
 form?.addEventListener("submit", event => {
@@ -135,7 +155,7 @@ form?.addEventListener("submit", event => {
       announce("Load and choose a current data bundle before preparing the preview.", "error");
       return;
     }
-    showPreview("Data request preview", [
+    showPreview("Review your data purchase", [
       ["Service", "Data bundle"],
       ["Network", networkName],
       ["Recipient", normalized],
@@ -143,8 +163,15 @@ form?.addEventListener("submit", event => {
       ["Provider catalogue amount", formatNaira(selected.amountMinor / 100)],
       ["Service fee", "To be confirmed"],
       ["Final total", "To be confirmed before payment"]
-    ], "Preview only. No payment was collected, no data was purchased and no bundle was delivered.");
-    announce("Your data request preview is ready. This is not a purchase.");
+    ], "Your Rewario Credit balance will be charged only after you confirm below.", async () => {
+      const idempotencyKey = crypto.randomUUID();
+      const result = await purchaseVtu({
+        serviceType: "data", network: network.value, phone: normalized,
+        amountMinor: selected.amountMinor, productCode: selected.code, idempotencyKey
+      });
+      announce(result.message, result.status === "succeeded" ? "success" : result.status === "refunded" ? "error" : "info");
+    });
+    announce("Review the recipient and bundle, then confirm when ready.");
     return;
   }
   const naira = Number(amount.value);
@@ -155,14 +182,21 @@ form?.addEventListener("submit", event => {
     amount.focus();
     return;
   }
-  showPreview("Airtime request preview", [
+  showPreview("Review your airtime purchase", [
     ["Service", "Airtime"],
     ["Network", networkName],
     ["Recipient", normalized],
     ["Requested amount", formatNaira(naira)],
     ["Service fee", "To be confirmed"],
     ["Total", "To be confirmed before payment"]
-  ], "Preview only. No provider was contacted, no payment was collected and no airtime was delivered.");
-  announce("Your airtime request preview is ready. This is not a purchase.");
+  ], "Your Rewario Credit balance will be charged only after you confirm below.", async () => {
+    const idempotencyKey = crypto.randomUUID();
+    const result = await purchaseVtu({
+      serviceType: "airtime", network: network.value, phone: normalized,
+      amountMinor: Math.round(naira * 100), idempotencyKey
+    });
+    announce(result.message, result.status === "succeeded" ? "success" : result.status === "refunded" ? "error" : "info");
+  }); 
+  announce("Review the recipient and amount, then confirm when ready.");
 });
 setMode("airtime");
