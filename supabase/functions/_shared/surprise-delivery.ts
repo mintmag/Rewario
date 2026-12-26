@@ -120,6 +120,10 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
     throw new ValidationError("Rewario Surprises delivery is not currently available in " + city.data.name + ", " + state.data.name + ". We cannot accept this physical delivery location yet.");
   }
 
+  if (feeMinor !== null && (!Number.isSafeInteger(feeMinor) || feeMinor < 0)) {
+    throw new ValidationError("The configured delivery charge is outside the supported pricing range. Rewario must review this route.");
+  }
+
   const scheduleResult = await service.from("surprise_delivery_state_schedules").select("*")
     .eq("country_code", countryCode).eq("state_code", state.data.code).eq("schedule_status", "active").maybeSingle();
   if (scheduleResult.error) throw new Error("The local delivery calendar could not be checked.");
