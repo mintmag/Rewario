@@ -124,6 +124,26 @@ const recipientPortrait = bindRecipientPortrait({
   layout: document.querySelector("#gift-portrait-layout"),
 });
 
+
+const CARD_DESIGN_KEY = "rewario.card-design.v1";
+function readSavedCardDesign() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CARD_DESIGN_KEY) || "null");
+    const design = saved?.design;
+    const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
+    const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight"];
+    const allowed = ["rose", "heart", "ribbon", "petals", "stars", "confetti", "leaves"];
+    if (!design || !themes.includes(design.theme) || !palettes.includes(design.palette) ||
+        !Array.isArray(design.elements) || design.elements.some((item) => !allowed.includes(item)) ||
+        !["balanced", "upper-left", "upper-right", "center"].includes(design.heartPlacement) ||
+        !Number.isFinite(design.roseScale) || design.roseScale < .65 || design.roseScale > 1.8) return {};
+    return { card_design: {
+      theme: design.theme, palette: design.palette, elements: [...new Set(design.elements)],
+      heart_placement: design.heartPlacement, rose_scale: design.roseScale
+    }};
+  } catch { return {}; }
+}
+
 function optional(formData, key, payloadKey = key) {
   const value = String(formData.get(key) || "").trim();
   if (value) return { [payloadKey]: value };
@@ -148,6 +168,7 @@ function buildPayload() {
   const payload = {
     amount,
     ...(message ? { sender_message: message } : {}),
+    ...readSavedCardDesign(),
     sender_display_mode: mode,
     recipient_notification_consent: consent,
     ...optional(data, "recipient_name"),
@@ -210,6 +231,7 @@ if (form) {
       };
       writePending(pending);
       sessionStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(CARD_DESIGN_KEY);
       showPending(pending);
       if (recipientPortrait.hasPhoto()) {
         try {
