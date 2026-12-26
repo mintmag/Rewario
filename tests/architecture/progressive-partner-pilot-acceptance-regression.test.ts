@@ -23,6 +23,8 @@ Deno.test("pilot participation is a proportionate alternative, not a removal of 
   assert(policy.includes("Existing signed-PDF merchant and supplier agreement workflows remain available"));
   assert(migration.includes("verification_level IN ('pilot_basic','standard','enhanced')"));
   assert(migration.includes("review_due_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '90 days')"));
+  assert(migration.includes("v_business_email := NULLIF(lower(trim(COALESCE(p_business_email,''))),'')"));
+  assert(migration.includes("v_business_email IS NULL AND v_business_phone IS NULL"));
   assert(migration.includes("rewario-pilot-terms-v1"));
   assert(migration.includes("record_marketplace_merchant_pilot_acceptance"));
   assert(migration.includes("record_supplier_pilot_acceptance"));
@@ -63,6 +65,9 @@ Deno.test("merchant and supplier admin endpoints expose separately authorised pi
   assert(supplier.includes('action === "record-pilot-acceptance"'));
   assert(supplier.includes('requirePermission(user.id, "manage_supplier_agreements"'));
   assert(supplier.includes('service.rpc("record_supplier_pilot_acceptance"'));
+  assert(supplier.includes('(!email && !phone)'));
+  assert(supplier.includes('p_business_email: email || null'));
+  assert((await Deno.readTextFile("admin/suppliers/index.html")).includes("optional if a phone / WhatsApp contact is provided"));
   assert(merchant.includes("pilotAcceptance: pilotResult.data"));
   assert(supplier.includes("pilotAcceptance: pilotResult.data"));
   assert(merchantRegister.includes("verification_level: merchant.verification_level"));
