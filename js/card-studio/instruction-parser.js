@@ -1,0 +1,41 @@
+export const CARD_PALETTES = Object.freeze({
+  champagne:{background:"#F5E8CE",ink:"#542033",accent:"#C49A52",rose:"#9D1837",soft:"#FFF8EB"},
+  burgundy:{background:"#4A1023",ink:"#FFF4E2",accent:"#E2C17C",rose:"#D84A65",soft:"#761D38"},
+  emerald:{background:"#0E513D",ink:"#FFF5E5",accent:"#E3C27D",rose:"#D84A65",soft:"#1C7557"},
+  blush:{background:"#F7E2E4",ink:"#64283A",accent:"#C28A75",rose:"#B5264C",soft:"#FFF5F2"},
+  ivory:{background:"#FBF7ED",ink:"#4D3B31",accent:"#B58A4B",rose:"#A52A43",soft:"#FFFFFF"},
+  midnight:{background:"#20233B",ink:"#FFF6E7",accent:"#D7B66F",rose:"#D84A65",soft:"#343957"}
+});
+const ELEMENTS=new Set(["rose","heart","ribbon","petals","stars","confetti","leaves"]);
+function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:["rose","ribbon"],heartPlacement:value?.heartPlacement||"balanced",roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
+export function parseDesignInstruction(instruction,previous=null){
+ if(typeof instruction!=="string")throw new TypeError("Describe the card design in words.");
+ const source=instruction.normalize("NFC").trim();if(!source||source.length>1200)throw new TypeError("Enter a design instruction of 1,200 characters or fewer.");
+ const text=source.toLowerCase(),design=clone(previous);
+ if(/\b(romantic|love|lover|valentine|anniversary|my love)\b/.test(text))design.theme="romantic";
+ else if(/\b(birthday|born day)\b/.test(text))design.theme="birthday";
+ else if(/\b(corporate|company|business|professional)\b/.test(text))design.theme="corporate";
+ else if(/\b(celebration|congratulations|wedding|graduation)\b/.test(text))design.theme="celebration";
+ else if(/\b(minimal|minimalist|simple|clean)\b/.test(text))design.theme="minimal";
+ else if(/\b(luxury|elegant|premium|classy)\b/.test(text))design.theme="elegant";
+ const palettes=[["champagne",/\b(champagne|gold|golden)\b/],["burgundy",/\b(burgundy|wine red|maroon)\b/],["emerald",/\b(emerald|forest green)\b/],["blush",/\b(blush|pink|rose pink)\b/],["ivory",/\b(ivory|cream|white)\b/],["midnight",/\b(midnight|navy|dark blue)\b/]];
+ for(const [name,pattern] of palettes)if(pattern.test(text)){design.palette=name;break;}
+ design.background=CARD_PALETTES[design.palette].background;
+ const rules=[["rose",/\b(rose|roses|flower|flowers|floral)\b/],["heart",/\b(heart|hearts)\b/],["ribbon",/\b(ribbon|bow)\b/],["petals",/\b(petal|petals)\b/],["stars",/\b(star|stars|sparkle|sparkles)\b/],["confetti",/\b(confetti)\b/],["leaves",/\b(leaf|leaves|foliage)\b/]];
+ for(const [name,pattern] of rules)if(pattern.test(text))design.elements.includes(name)||design.elements.push(name);
+ const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
+ for(const [name,pattern] of removals)if(pattern.test(text))design.elements=design.elements.filter(item=>item!==name);
+ if(/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
+ else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
+ else if(/\b(center|middle)\b/.test(text))design.heartPlacement="center";
+ if(/\b(make|bigger|larger|increase|enlarge)\b/.test(text)&&/\b(rose|roses|flower|flowers)\b/.test(text))design.roseScale=Math.min(1.8,design.roseScale+.2);
+ if(/\b(smaller|reduce|shrink)\b/.test(text)&&/\b(rose|roses|flower|flowers)\b/.test(text))design.roseScale=Math.max(.65,design.roseScale-.2);
+ if(/\b(minimal|minimalist|less decoration|simpler)\b/.test(text))design.elements=design.elements.filter(item=>["rose","ribbon"].includes(item));
+ design.elements=[...new Set(design.elements)].filter(item=>ELEMENTS.has(item));
+ return Object.freeze({...design,elements:Object.freeze(design.elements)});
+}
+export function updateCardCopy(design,fields={}){
+ const next=clone(design);
+ for(const key of ["message","recipient","sender"])if(fields[key]!==undefined){if(typeof fields[key]!=="string"||fields[key].length>(key==="message"?600:80))throw new TypeError("Card "+key+" is too long or invalid.");next[key]=fields[key].normalize("NFC").trim();}
+ return Object.freeze({...next,elements:Object.freeze(next.elements)});
+}
