@@ -17,7 +17,7 @@ const merchantPortal = await Deno.readTextFile("supabase/functions/merchant-port
 const supplierPortal = await Deno.readTextFile("supabase/functions/supplier-portal-access/index.ts");
 
 Deno.test("pilot participation is a proportionate alternative, not a removal of standard agreements", () => {
-  assert(policy.includes("Progressive trust model"));
+  assert(policy.includes("progressive trust model"));
   assert(policy.includes("One Rewario customer policy"));
   assert(policy.includes("Funds and settlement integrity"));
   assert(policy.includes("Supplier identity, wholesale costs and private procurement arrangements remain hidden"));
