@@ -232,7 +232,7 @@ const handler = createEdgeHandler(async (request, context) => {
             throw new ValidationError("The selected merchant item is not currently available in Rewario’s participating merchant network. Refresh the catalogue and try again.");
           }
           const listingResult = await serviceClient.from("marketplace_merchant_product_listings")
-            .select("id,product_id,retail_price_minor,currency_code,availability_status,listing_status,gift_order_supported,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,city_id,store_status,merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
+            .select("id,product_id,variant_id,retail_price_minor,currency_code,availability_status,listing_status,gift_order_supported,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,city_id,store_status,merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
             .eq("id", selectedId).eq("listing_status", "published")
             .eq("availability_status", "available").eq("gift_order_supported", true)
             .gt("retail_price_minor", 0).eq("currency_code", "NGN")
@@ -256,11 +256,11 @@ const handler = createEdgeHandler(async (request, context) => {
           if (merchantOption.error || !merchantOption.data) throw new ValidationError("Merchant gift redemption is not enabled yet.");
           selectedRedemptionSnapshot = {
             type: "merchant_product", option_id: merchantOption.data.id, option_code: merchantOption.data.option_code,
-            listing_id: listing.id, product_id: listing.product_id, merchant_id: merchant.id,
+            listing_id: listing.id, product_id: listing.product_id, variant_id: listing.variant_id ?? null, merchant_id: merchant.id,
             product_name: product.product_name, merchant_name: merchant.public_display_name,
             store_id: store.id, store_name: store.store_name,
             store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),
-            merchant_lock: "same_merchant_and_product_at_committed_price",
+            merchant_lock: "same_merchant_product_variant_at_committed_price",
             currency_code: "NGN", redemption_mode: "in_store",
           };
         } else if (input.restrictedRedemptionType === "partner_service") {
