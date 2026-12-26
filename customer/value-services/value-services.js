@@ -155,6 +155,7 @@ form?.addEventListener("submit", event => {
       announce("Load and choose a current data bundle before preparing the preview.", "error");
       return;
     }
+    const idempotencyKey = crypto.randomUUID();
     showPreview("Review your data purchase", [
       ["Service", "Data bundle"],
       ["Network", networkName],
@@ -164,7 +165,6 @@ form?.addEventListener("submit", event => {
       ["Service fee", "To be confirmed"],
       ["Final total", "To be confirmed before payment"]
     ], "Your Rewario Credit balance will be charged only after you confirm below.", async () => {
-      const idempotencyKey = crypto.randomUUID();
       const result = await purchaseVtu({
         serviceType: "data", network: network.value, phone: normalized,
         amountMinor: selected.amountMinor, productCode: selected.code, idempotencyKey
@@ -182,6 +182,7 @@ form?.addEventListener("submit", event => {
     amount.focus();
     return;
   }
+  const idempotencyKey = crypto.randomUUID();
   showPreview("Review your airtime purchase", [
     ["Service", "Airtime"],
     ["Network", networkName],
@@ -190,7 +191,6 @@ form?.addEventListener("submit", event => {
     ["Service fee", "To be confirmed"],
     ["Total", "To be confirmed before payment"]
   ], "Your Rewario Credit balance will be charged only after you confirm below.", async () => {
-    const idempotencyKey = crypto.randomUUID();
     const result = await purchaseVtu({
       serviceType: "airtime", network: network.value, phone: normalized,
       amountMinor: Math.round(naira * 100), idempotencyKey
