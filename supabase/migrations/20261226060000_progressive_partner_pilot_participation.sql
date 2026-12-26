@@ -1,0 +1,282 @@
+-- Stage 9.5.243 — progressive pilot participation for merchants and suppliers.
+-- A documented, auditable lightweight acceptance path complements (does not delete) full PDF agreements.
+BEGIN;
+
+ALTER TABLE public.marketplace_merchants
+  ADD COLUMN IF NOT EXISTS verification_level TEXT NOT NULL DEFAULT 'standard'
+    CHECK (verification_level IN ('pilot_basic','standard','enhanced'));
+ALTER TABLE public.suppliers
+  ADD COLUMN IF NOT EXISTS verification_level TEXT NOT NULL DEFAULT 'standard'
+    CHECK (verification_level IN ('pilot_basic','standard','enhanced'));
+
+CREATE TABLE IF NOT EXISTS public.marketplace_merchant_pilot_acceptances (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  acceptance_reference TEXT NOT NULL UNIQUE DEFAULT ('MPA-' || upper(substr(gen_random_uuid()::text,1,12))),
+  merchant_id UUID NOT NULL REFERENCES public.marketplace_merchants(id) ON DELETE RESTRICT,
+  terms_version TEXT NOT NULL CHECK (terms_version = 'rewario-pilot-terms-v1'),
+  contact_name TEXT NOT NULL CHECK (length(trim(contact_name)) BETWEEN 2 AND 150),
+  contact_title TEXT,
+  contact_email TEXT,
+  contact_phone TEXT,
+  acceptance_channel TEXT NOT NULL CHECK (acceptance_channel IN ('email','whatsapp','phone','in_person','web_form')),
+  evidence_reference TEXT CHECK (evidence_reference IS NULL OR length(trim(evidence_reference)) BETWEEN 1 AND 500),
+  identity_check_method TEXT NOT NULL CHECK (identity_check_method IN ('phone','email','website','in_person','known_referral','basic_document')),
+  identity_check_note TEXT NOT NULL CHECK (length(trim(identity_check_note)) BETWEEN 10 AND 1000),
+  accepted_by_admin_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  accepted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  review_due_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '90 days'),
+  revoked_by_admin_user_id UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
+  revoked_at TIMESTAMPTZ,
+  revocation_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (contact_email IS NOT NULL OR contact_phone IS NOT NULL),
+  CHECK ((revoked_at IS NULL AND revoked_by_admin_user_id IS NULL AND revocation_reason IS NULL)
+    OR (revoked_at IS NOT NULL AND revoked_by_admin_user_id IS NOT NULL AND length(trim(COALESCE(revocation_reason,''))) BETWEEN 10 AND 1000))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS marketplace_merchant_one_active_pilot_acceptance_idx
+  ON public.marketplace_merchant_pilot_acceptances(merchant_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS public.supplier_pilot_acceptances (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  acceptance_reference TEXT NOT NULL UNIQUE DEFAULT ('SPA-' || upper(substr(gen_random_uuid()::text,1,12))),
+  supplier_id UUID NOT NULL REFERENCES public.suppliers(id) ON DELETE RESTRICT,
+  terms_version TEXT NOT NULL CHECK (terms_version = 'rewario-pilot-terms-v1'),
+  contact_name TEXT NOT NULL CHECK (length(trim(contact_name)) BETWEEN 2 AND 150),
+  contact_title TEXT,
+  contact_email TEXT,
+  contact_phone TEXT,
+  acceptance_channel TEXT NOT NULL CHECK (acceptance_channel IN ('email','whatsapp','phone','in_person','web_form')),
+  evidence_reference TEXT CHECK (evidence_reference IS NULL OR length(trim(evidence_reference)) BETWEEN 1 AND 500),
+  identity_check_method TEXT NOT NULL CHECK (identity_check_method IN ('phone','email','website','in_person','known_referral','basic_document')),
+  identity_check_note TEXT NOT NULL CHECK (length(trim(identity_check_note)) BETWEEN 10 AND 1000),
+  accepted_by_admin_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  accepted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  review_due_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '90 days'),
+  revoked_by_admin_user_id UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
+  revoked_at TIMESTAMPTZ,
+  revocation_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (contact_email IS NOT NULL OR contact_phone IS NOT NULL),
+  CHECK ((revoked_at IS NULL AND revoked_by_admin_user_id IS NULL AND revocation_reason IS NULL)
+    OR (revoked_at IS NOT NULL AND revoked_by_admin_user_id IS NOT NULL AND length(trim(COALESCE(revocation_reason,''))) BETWEEN 10 AND 1000))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS supplier_one_active_pilot_acceptance_idx
+  ON public.supplier_pilot_acceptances(supplier_id) WHERE revoked_at IS NULL;
+
+ALTER TABLE public.marketplace_merchant_pilot_acceptances ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.supplier_pilot_acceptances ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.marketplace_merchant_pilot_acceptances, public.supplier_pilot_acceptances
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE public.marketplace_merchant_pilot_acceptances, public.supplier_pilot_acceptances TO service_role;
+
+CREATE OR REPLACE FUNCTION public.record_marketplace_merchant_pilot_acceptance(
+  p_admin_user_id UUID, p_admin_role_snapshot TEXT, p_merchant_id UUID,
+  p_terms_version TEXT, p_contact_name TEXT, p_contact_title TEXT,
+  p_contact_email TEXT, p_contact_phone TEXT, p_acceptance_channel TEXT,
+  p_evidence_reference TEXT, p_identity_check_method TEXT, p_identity_check_note TEXT,
+  p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(acceptance_id UUID, acceptance_reference TEXT, merchant_id UUID, verification_level TEXT, review_due_at TIMESTAMPTZ)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE v_merchant public.marketplace_merchants%ROWTYPE; v_acceptance public.marketplace_merchant_pilot_acceptances%ROWTYPE;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_merchant_id IS NULL OR p_admin_role_snapshot IS NULL
+    OR p_terms_version <> 'rewario-pilot-terms-v1'
+    OR p_contact_name IS NULL OR length(trim(p_contact_name)) NOT BETWEEN 2 AND 150
+    OR (p_contact_email IS NULL AND p_contact_phone IS NULL)
+    OR p_acceptance_channel NOT IN ('email','whatsapp','phone','in_person','web_form')
+    OR p_identity_check_method NOT IN ('phone','email','website','in_person','known_referral','basic_document')
+    OR p_identity_check_note IS NULL OR length(trim(p_identity_check_note)) NOT BETWEEN 10 AND 1000
+    OR (p_evidence_reference IS NOT NULL AND length(trim(p_evidence_reference)) NOT BETWEEN 1 AND 500)
+  THEN RAISE EXCEPTION 'Invalid merchant pilot acceptance.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_roles ur JOIN public.role_permissions rp ON rp.role_key=ur.role_key
+    WHERE ur.user_id=p_admin_user_id AND ur.scope_type='global' AND ur.scope_id='*'
+      AND rp.permission_key='manage_marketplace_agreements'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM public.user_permissions up WHERE up.user_id=p_admin_user_id
+      AND up.permission_key='manage_marketplace_agreements' AND up.scope_type='global' AND up.scope_id='*'
+      AND (up.expires_at IS NULL OR up.expires_at>now())
+  ) THEN RAISE EXCEPTION 'Not authorised to record merchant pilot acceptance.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=p_merchant_id FOR UPDATE;
+  IF NOT FOUND OR v_merchant.merchant_status NOT IN ('pending','inactive')
+    OR v_merchant.verification_status IN ('rejected','suspended')
+    OR v_merchant.agreement_status IN ('expired','terminated')
+  THEN RAISE EXCEPTION 'Merchant is not eligible for pilot participation.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.marketplace_merchant_pilot_acceptances a WHERE a.merchant_id=p_merchant_id AND a.revoked_at IS NULL)
+  THEN RAISE EXCEPTION 'An active pilot acceptance already exists for this merchant.' USING ERRCODE='23505'; END IF;
+  INSERT INTO public.marketplace_merchant_pilot_acceptances(
+    merchant_id,terms_version,contact_name,contact_title,contact_email,contact_phone,
+    acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id
+  ) VALUES (
+    p_merchant_id,p_terms_version,trim(p_contact_name),nullif(trim(p_contact_title),''),nullif(lower(trim(p_contact_email)),''),
+    nullif(trim(p_contact_phone),''),p_acceptance_channel,nullif(trim(p_evidence_reference),''),
+    p_identity_check_method,trim(p_identity_check_note),p_admin_user_id
+  ) RETURNING * INTO v_acceptance;
+  UPDATE public.marketplace_merchants SET verification_status='verified',verification_level='pilot_basic',agreement_status='signed'
+    WHERE id=p_merchant_id RETURNING * INTO v_merchant;
+  PERFORM public.record_admin_activity(
+    p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'approve','merchant_governance','merchant_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
+    'Recorded proportionate basic checks and the merchant''s acceptance of Rewario pilot participation terms.',
+    jsonb_build_object('verification_status',v_merchant.verification_status,'verification_level','standard','agreement_status','not_signed'),
+    jsonb_build_object('verification_status','verified','verification_level','pilot_basic','agreement_status','signed'),
+    p_request_id,NULL,jsonb_build_object('merchant_id',p_merchant_id,'terms_version',p_terms_version,'acceptance_channel',p_acceptance_channel,'identity_check_method',p_identity_check_method)
+  );
+  RETURN QUERY SELECT v_acceptance.id,v_acceptance.acceptance_reference,p_merchant_id,'pilot_basic'::TEXT,v_acceptance.review_due_at;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.record_supplier_pilot_acceptance(
+  p_admin_user_id UUID, p_admin_role_snapshot TEXT, p_supplier_id UUID,
+  p_terms_version TEXT, p_contact_name TEXT, p_contact_title TEXT,
+  p_contact_email TEXT, p_contact_phone TEXT, p_acceptance_channel TEXT,
+  p_evidence_reference TEXT, p_identity_check_method TEXT, p_identity_check_note TEXT,
+  p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(acceptance_id UUID, acceptance_reference TEXT, supplier_id UUID, verification_level TEXT, review_due_at TIMESTAMPTZ)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE v_supplier public.suppliers%ROWTYPE; v_acceptance public.supplier_pilot_acceptances%ROWTYPE;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_supplier_id IS NULL OR p_admin_role_snapshot IS NULL
+    OR p_terms_version <> 'rewario-pilot-terms-v1'
+    OR p_contact_name IS NULL OR length(trim(p_contact_name)) NOT BETWEEN 2 AND 150
+    OR (p_contact_email IS NULL AND p_contact_phone IS NULL)
+    OR p_acceptance_channel NOT IN ('email','whatsapp','phone','in_person','web_form')
+    OR p_identity_check_method NOT IN ('phone','email','website','in_person','known_referral','basic_document')
+    OR p_identity_check_note IS NULL OR length(trim(p_identity_check_note)) NOT BETWEEN 10 AND 1000
+    OR (p_evidence_reference IS NOT NULL AND length(trim(p_evidence_reference)) NOT BETWEEN 1 AND 500)
+  THEN RAISE EXCEPTION 'Invalid supplier pilot acceptance.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_roles ur JOIN public.role_permissions rp ON rp.role_key=ur.role_key
+    WHERE ur.user_id=p_admin_user_id AND ur.scope_type='global' AND ur.scope_id='*'
+      AND rp.permission_key='manage_supplier_agreements'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM public.user_permissions up WHERE up.user_id=p_admin_user_id
+      AND up.permission_key='manage_supplier_agreements' AND up.scope_type='global' AND up.scope_id='*'
+      AND (up.expires_at IS NULL OR up.expires_at>now())
+  ) THEN RAISE EXCEPTION 'Not authorised to record supplier pilot acceptance.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_supplier FROM public.suppliers WHERE id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_supplier.supplier_status NOT IN ('pending','inactive')
+    OR v_supplier.verification_status IN ('rejected','suspended')
+    OR v_supplier.agreement_status IN ('expired','terminated')
+  THEN RAISE EXCEPTION 'Supplier is not eligible for pilot participation.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.supplier_pilot_acceptances a WHERE a.supplier_id=p_supplier_id AND a.revoked_at IS NULL)
+  THEN RAISE EXCEPTION 'An active pilot acceptance already exists for this supplier.' USING ERRCODE='23505'; END IF;
+  INSERT INTO public.supplier_pilot_acceptances(
+    supplier_id,terms_version,contact_name,contact_title,contact_email,contact_phone,
+    acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id
+  ) VALUES (
+    p_supplier_id,p_terms_version,trim(p_contact_name),nullif(trim(p_contact_title),''),nullif(lower(trim(p_contact_email)),''),
+    nullif(trim(p_contact_phone),''),p_acceptance_channel,nullif(trim(p_evidence_reference),''),
+    p_identity_check_method,trim(p_identity_check_note),p_admin_user_id
+  ) RETURNING * INTO v_acceptance;
+  UPDATE public.suppliers SET verification_status='verified',verification_level='pilot_basic',agreement_status='signed'
+    WHERE id=p_supplier_id RETURNING * INTO v_supplier;
+  PERFORM public.record_admin_activity(
+    p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'approve','supplier_governance','supplier_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
+    'Recorded proportionate basic checks and the supplier''s acceptance of Rewario pilot participation terms.',
+    jsonb_build_object('verification_status',v_supplier.verification_status,'verification_level','standard','agreement_status','not_signed'),
+    jsonb_build_object('verification_status','verified','verification_level','pilot_basic','agreement_status','signed'),
+    p_request_id,NULL,jsonb_build_object('supplier_id',p_supplier_id,'terms_version',p_terms_version,'acceptance_channel',p_acceptance_channel,'identity_check_method',p_identity_check_method)
+  );
+  RETURN QUERY SELECT v_acceptance.id,v_acceptance.acceptance_reference,p_supplier_id,'pilot_basic'::TEXT,v_acceptance.review_due_at;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.activate_marketplace_merchant_atomic(
+  p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_merchant_id UUID,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(merchant_id UUID,merchant_reference TEXT,merchant_status TEXT,agreement_reference TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE v_merchant public.marketplace_merchants%ROWTYPE; v_agreement public.marketplace_merchant_agreements%ROWTYPE;
+  v_pilot public.marketplace_merchant_pilot_acceptances%ROWTYPE; v_reference TEXT;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_merchant_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot))=0
+  THEN RAISE EXCEPTION 'Invalid merchant activation request.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_merchant FROM public.marketplace_merchants WHERE id=p_merchant_id FOR UPDATE;
+  IF NOT FOUND OR v_merchant.verification_status<>'verified' OR v_merchant.agreement_status<>'signed'
+    OR v_merchant.merchant_status NOT IN ('pending','inactive')
+  THEN RAISE EXCEPTION 'Merchant has not satisfied verification, participation and account-state gates.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_agreement FROM public.marketplace_merchant_agreements a
+    WHERE a.merchant_id=v_merchant.id AND a.agreement_status='signed'
+    ORDER BY a.issued_at DESC LIMIT 1 FOR UPDATE;
+  IF FOUND AND (v_agreement.expires_at IS NOT NULL AND v_agreement.expires_at<=now() OR v_agreement.verified_by_admin_user_id IS NULL)
+  THEN RAISE EXCEPTION 'The formal agreement is expired or not independently verified.' USING ERRCODE='22023'; END IF;
+  IF NOT FOUND THEN
+    SELECT * INTO v_pilot FROM public.marketplace_merchant_pilot_acceptances p
+      WHERE p.merchant_id=v_merchant.id AND p.revoked_at IS NULL ORDER BY p.accepted_at DESC LIMIT 1 FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'A current signed agreement or active pilot acceptance is required.' USING ERRCODE='22023'; END IF;
+    IF p_admin_user_id=v_pilot.accepted_by_admin_user_id THEN
+      RAISE EXCEPTION 'The staff member who recorded pilot acceptance cannot activate the merchant.' USING ERRCODE='42501'; END IF;
+    v_reference:=v_pilot.acceptance_reference;
+  ELSE
+    IF p_admin_user_id IN (v_agreement.issued_by_admin_user_id,v_agreement.signed_copy_uploaded_by_admin_user_id) THEN
+      RAISE EXCEPTION 'Agreement issuer or signed-copy uploader cannot activate the merchant.' USING ERRCODE='42501'; END IF;
+    v_reference:=v_agreement.agreement_reference;
+  END IF;
+  UPDATE public.marketplace_merchants SET merchant_status='active' WHERE id=v_merchant.id RETURNING * INTO v_merchant;
+  PERFORM public.record_admin_activity(p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'approve','merchant_governance','merchant',v_merchant.id::text,TRUE,NULL,
+    'Activated a verified merchant under a current formal agreement or supervised pilot acceptance.',
+    jsonb_build_object('merchant_status','pending','verification_level',v_merchant.verification_level),
+    jsonb_build_object('merchant_status','active','verification_status',v_merchant.verification_status,'agreement_reference',v_reference),
+    p_request_id,NULL,jsonb_build_object('agreement_reference',v_reference));
+  RETURN QUERY SELECT v_merchant.id,v_merchant.merchant_reference,v_merchant.merchant_status,v_reference;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.activate_supplier_atomic(
+  p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_supplier_id UUID,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(supplier_id UUID,supplier_reference TEXT,supplier_status TEXT,agreement_reference TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE v_supplier public.suppliers%ROWTYPE; v_agreement public.supplier_agreements%ROWTYPE;
+  v_pilot public.supplier_pilot_acceptances%ROWTYPE; v_reference TEXT;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_supplier_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot))=0
+  THEN RAISE EXCEPTION 'Invalid supplier activation request.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_supplier FROM public.suppliers WHERE id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_supplier.verification_status<>'verified' OR v_supplier.agreement_status<>'signed'
+    OR v_supplier.supplier_status NOT IN ('pending','inactive')
+  THEN RAISE EXCEPTION 'Supplier has not satisfied verification, participation and account-state gates.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_agreement FROM public.supplier_agreements a
+    WHERE a.supplier_id=v_supplier.id AND a.agreement_status='signed'
+    ORDER BY a.issued_at DESC LIMIT 1 FOR UPDATE;
+  IF FOUND AND (v_agreement.expires_at IS NOT NULL AND v_agreement.expires_at<=now() OR v_agreement.verified_by_admin_user_id IS NULL)
+  THEN RAISE EXCEPTION 'The formal agreement is expired or not independently verified.' USING ERRCODE='22023'; END IF;
+  IF NOT FOUND THEN
+    SELECT * INTO v_pilot FROM public.supplier_pilot_acceptances p
+      WHERE p.supplier_id=v_supplier.id AND p.revoked_at IS NULL ORDER BY p.accepted_at DESC LIMIT 1 FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'A current signed agreement or active pilot acceptance is required.' USING ERRCODE='22023'; END IF;
+    IF p_admin_user_id=v_pilot.accepted_by_admin_user_id THEN
+      RAISE EXCEPTION 'The staff member who recorded pilot acceptance cannot activate the supplier.' USING ERRCODE='42501'; END IF;
+    v_reference:=v_pilot.acceptance_reference;
+  ELSE
+    IF p_admin_user_id IN (v_agreement.issued_by_admin_user_id,v_agreement.signed_copy_uploaded_by_admin_user_id) THEN
+      RAISE EXCEPTION 'Agreement issuer or signed-copy uploader cannot activate the supplier.' USING ERRCODE='42501'; END IF;
+    v_reference:=v_agreement.agreement_reference;
+  END IF;
+  UPDATE public.suppliers SET supplier_status='active' WHERE id=v_supplier.id RETURNING * INTO v_supplier;
+  PERFORM public.record_admin_activity(p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'approve','supplier_governance','supplier',v_supplier.id::text,TRUE,NULL,
+    'Activated a verified supplier under a current formal agreement or supervised pilot acceptance.',
+    jsonb_build_object('supplier_status','pending','verification_level',v_supplier.verification_level),
+    jsonb_build_object('supplier_status','active','verification_status',v_supplier.verification_status,'agreement_reference',v_reference),
+    p_request_id,NULL,jsonb_build_object('agreement_reference',v_reference));
+  RETURN QUERY SELECT v_supplier.id,v_supplier.supplier_reference,v_supplier.supplier_status,v_reference;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.record_marketplace_merchant_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.record_supplier_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.record_marketplace_merchant_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_supplier_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
+
+REVOKE ALL ON FUNCTION public.activate_marketplace_merchant_atomic(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.activate_marketplace_merchant_atomic(UUID,TEXT,UUID,TEXT) TO service_role;
+REVOKE ALL ON FUNCTION public.activate_supplier_atomic(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.activate_supplier_atomic(UUID,TEXT,UUID,TEXT) TO service_role;
+
+COMMIT;
