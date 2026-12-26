@@ -61,7 +61,7 @@ async function loadDeliveryPolicy() {
     if(error || !data?.session?.access_token) return;
     const country=$("#sq-policy-country").value.trim().toUpperCase() || "NG";
     const config=getRuntimeConfig();
-    const response=await fetch(config.supabaseUrl.replace(/\\/$/,"")+"/functions/v1/admin-surprise-delivery-policy?country_code="+encodeURIComponent(country),{
+    const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/functions/v1/admin-surprise-delivery-policy?country_code="+encodeURIComponent(country),{
       method:"GET",headers:{Authorization:"Bearer "+data.session.access_token,Accept:"application/json"},
       cache:"no-store",credentials:"omit",redirect:"error"
     });
@@ -124,7 +124,7 @@ async function saveDeliveryPolicy(event) {
       };
     }
     const config=getRuntimeConfig();
-    const response=await fetch(config.supabaseUrl.replace(/\\/$/,"")+"/functions/v1/admin-surprise-delivery-policy?country_code="+encodeURIComponent(country),{
+    const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/functions/v1/admin-surprise-delivery-policy?country_code="+encodeURIComponent(country),{
       method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",Accept:"application/json"},
       body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
     });
