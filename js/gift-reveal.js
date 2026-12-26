@@ -282,11 +282,23 @@ function renderOptionFields(option) {
     detailFields.append(field.wrapper);
   }
   if (option.requires_offer) {
-    const field = createField("Offer reference", "offer_reference");
-    field.input.placeholder = "Enter the offer reference";
-    field.input.maxLength = 100;
-    field.input.required = true;
-    detailFields.append(field.wrapper);
+    const offers = Array.isArray(schema.offers) ? schema.offers : [];
+    if (offers.length) {
+      const field = createField(option.option_code === "merchant_voucher_ng" ? "Choose a merchant product and redemption location" : "Choose a partner experience", "offer_reference", "select");
+      field.input.required = true;
+      field.input.add(new Option("Choose an eligible option", ""));
+      for (const offer of offers) {
+        if (!offer || typeof offer.value !== "string" || typeof offer.label !== "string") continue;
+        field.input.add(new Option(offer.label, offer.value));
+      }
+      detailFields.append(field.wrapper);
+    } else {
+      const field = createField("Offer reference", "offer_reference");
+      field.input.placeholder = "Enter the offer reference";
+      field.input.maxLength = 100;
+      field.input.required = true;
+      detailFields.append(field.wrapper);
+    }
   }
 }
 
