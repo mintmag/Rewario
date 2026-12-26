@@ -41,7 +41,7 @@ Deno.test("pilot participation is a proportionate alternative, not a removal of 
   assert(migration.includes("INSERT INTO public.supplier_verification_cases(case_reference,supplier_id,case_status,opened_by)"));
   assert(migration.includes("partner_service_provider_pilot_acceptances"));
   assert(migration.includes("record_partner_service_provider_pilot_acceptance"));
-  assert(migration.includes("OR v_country !~ '^[A-Z]{2}
+  assert(migration.includes("OR v_country !~ '^[A-Z]{2}$'"));
   assert(migration.includes("ALTER TABLE public.partner_service_providers"));
   assert(migration.includes("verification_level='pilot_basic'"));
   assert(migration.includes("UPDATE public.partner_service_offers SET offer_status='paused'"));
