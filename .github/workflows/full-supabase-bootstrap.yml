@@ -119,6 +119,7 @@ on:
       - "tests/sql/067_marketplace_merchant_portal_memberships_smoke.sql"
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
+      - "tests/sql/118_recipient_redemption_top_up_foundation_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
     branches:
@@ -147,6 +148,7 @@ on:
       - "tests/sql/069_supplier_onboarding_governance_smoke.sql"
       - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
+      - "tests/sql/118_recipient_redemption_top_up_foundation_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
@@ -399,6 +401,9 @@ jobs:
 
       - name: Verify configurable Surprises delivery policy and working calendar
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/117_surprise_delivery_policy_and_calendar_smoke.sql
+
+      - name: Verify recipient-approved redemption shortfall foundation remains private and disabled
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/118_recipient_redemption_top_up_foundation_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
