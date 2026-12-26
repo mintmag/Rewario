@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalGiftCardDesigns, listGiftRedemptionCatalogue } from "./services/gift.service.js";
+import { createGiftDraft, newGiftDraftIdempotencyKey, listDigitalGiftCardDesigns, listGiftRedemptionCatalogue, checkGiftRedemptionCoverage } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
@@ -218,6 +218,11 @@ const restrictedItems = document.querySelector("#gift-restricted-items");
 const restrictedId = document.querySelector("#gift-restricted-id");
 const restrictedKind = document.querySelector("#gift-restricted-kind");
 const restrictedStatus = document.querySelector("#gift-restricted-status");
+const recipientCountry = document.querySelector("#recipient_country_code");
+const recipientState = document.querySelector("#recipient_state");
+const recipientCity = document.querySelector("#recipient_city");
+const coverageButton = document.querySelector("#gift-check-redemption-coverage");
+const coverageStatus = document.querySelector("#gift-redemption-coverage-status");
 const giftAmountInput = document.querySelector("#amount");
 let redemptionCatalogue = null;
 
@@ -325,6 +330,37 @@ giftChoiceRadios.forEach(radio => radio.addEventListener("change", syncGiftChoic
 restrictedType?.addEventListener("change", renderRestrictedChoices);
 syncGiftChoiceMode();
 
+async function runRecipientCoverageCheck() {
+  if (!coverageButton || !coverageStatus) return;
+  const location = {
+    countryCode: recipientCountry?.value || "NG",
+    state: recipientState?.value?.trim() || "",
+    city: recipientCity?.value?.trim() || "",
+  };
+  if (!location.state || !location.city) {
+    coverageStatus.textContent = "Enter the recipient’s state and city first.";
+    return;
+  }
+  coverageButton.disabled = true;
+  coverageStatus.textContent = "Checking active Rewario merchant locations…";
+  try {
+    const result = await checkGiftRedemptionCoverage(location);
+    coverageStatus.textContent = "Coverage confirmed: " + result.eligible_merchant_locations +
+      " eligible merchant location(s) are available in " + result.city_name + ", " + result.state_name +
+      ". The recipient may also redeem at any other eligible Rewario merchant location in the network.";
+  } catch (error) {
+    coverageStatus.textContent = error instanceof Error ? error.message :
+      "No eligible Rewario redemption merchants are currently available in that location.";
+  } finally {
+    coverageButton.disabled = false;
+  }
+}
+coverageButton?.addEventListener("click", runRecipientCoverageCheck);
+[recipientState, recipientCity, recipientCountry].filter(Boolean).forEach(node => node.addEventListener("input", () => {
+  if (coverageStatus) coverageStatus.textContent = "Recipient location changed. Check redemption availability again.";
+  if (restrictedPanel && !restrictedPanel.hidden) renderRestrictedChoices();
+}));
+
 function buildPayload() {
   const data = new FormData(form);
   const amount = String(data.get("amount") || "").trim();
@@ -346,6 +382,9 @@ function buildPayload() {
     throw new Error("Choose a Rewario card design before continuing.");
   }
 
+  const recipientStateValue = String(data.get("recipient_state") || "").trim();
+  const recipientCityValue = String(data.get("recipient_city") || "").trim();
+  if (recipientStateValue.length < 2 || recipientCityValue.length < 2) throw new Error("Enter the recipient’s state and city so Rewario can check merchant redemption coverage.");
   const choiceMode = selectedGiftChoiceMode();
   const payload = {
     amount,
@@ -354,6 +393,9 @@ function buildPayload() {
     sender_message: message,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
+    recipient_country_code: String(data.get("recipient_country_code") || "NG"),
+    recipient_state: String(data.get("recipient_state") || "").trim(),
+    recipient_city: String(data.get("recipient_city") || "").trim(),
     ...optional(data, "recipient_name"),
     ...optional(data, "recipient_email"),
     ...optional(data, "recipient_whatsapp_phone"),
@@ -404,6 +446,7 @@ if (form) {
     announce("Saving your gift details…");
     try {
       const payload = buildPayload();
+      await checkGiftRedemptionCoverage({countryCode:payload.recipient_country_code,state:payload.recipient_state,city:payload.recipient_city});
       if (recipientPortrait.hasPhoto() && !recipientPortrait.hasPermission()) {
         throw new Error("Please confirm that you have permission to use the recipient photo, or remove the photo to continue.");
       }
