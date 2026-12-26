@@ -1,11 +1,50 @@
 import { getVerifiedUser } from "/js/auth.js";
-import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, createPhysicalProductOrderDraft, newSurpriseOrderIdempotencyKey, calculatePhysicalCardPricePreview } from "/js/services/surprise.service.js";
+import { listPhysicalCardCatalogue, createPhysicalCardOrderDraft, createPhysicalProductOrderDraft, newSurpriseOrderIdempotencyKey, calculatePhysicalCardPricePreview, quoteSurpriseDelivery } from "/js/services/surprise.service.js";
 import { bindMessageStudio } from "/js/message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
 import { uploadServiceMediaRecording, uploadRecipientPortrait } from "/js/services/media.service.js";
 import { bindRecipientPortrait } from "/js/recipient-portrait-ui.js";
 
 const form = document.querySelector("#surprise-order-form");
+const deliveryCheckButton = document.querySelector("#surprise-delivery-check");
+const deliveryQuoteStatus = document.querySelector("#surprise-delivery-quote");
+const deliveryStateInput = document.querySelector("#surprise-state");
+const deliveryCityInput = document.querySelector("#surprise-city");
+let currentDeliveryQuote = null;
+let currentDeliveryQuoteKey = "";
+function deliveryLocationKey() {
+  return (deliveryStateInput?.value || "").trim().toLowerCase() + "|" + (deliveryCityInput?.value || "").trim().toLowerCase();
+}
+async function checkSurpriseDelivery() {
+  const state = deliveryStateInput?.value.trim() || "";
+  const city = deliveryCityInput?.value.trim() || "";
+  if (!state || !city) throw new Error("Enter the recipient's state and city first.");
+  if (deliveryCheckButton) deliveryCheckButton.disabled = true;
+  if (deliveryQuoteStatus) deliveryQuoteStatus.textContent = "Checking approved Rewario delivery coverage and local schedule…";
+  try {
+    const quote = await quoteSurpriseDelivery(state, city);
+    currentDeliveryQuote = quote;
+    currentDeliveryQuoteKey = deliveryLocationKey();
+    if (quote.estimate_status === "estimated" && quote.earliest_delivery_date && quote.latest_delivery_date) {
+      const fmt = (value) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T12:00:00Z"));
+      deliveryQuoteStatus.textContent = "Estimated delivery window: " + fmt(quote.earliest_delivery_date) + " – " + fmt(quote.latest_delivery_date) + " (" + quote.timezone + "). " + quote.message;
+    } else {
+      deliveryQuoteStatus.textContent = quote.message || "Coverage is available; Rewario will confirm the delivery window after operational review.";
+    }
+    return quote;
+  } finally {
+    if (deliveryCheckButton) deliveryCheckButton.disabled = false;
+  }
+}
+deliveryCheckButton?.addEventListener("click", () => checkSurpriseDelivery().catch(error => {
+  currentDeliveryQuote = null; currentDeliveryQuoteKey = "";
+  if (deliveryQuoteStatus) deliveryQuoteStatus.textContent = error?.message || "Delivery availability could not be confirmed.";
+}));
+for (const input of [deliveryStateInput, deliveryCityInput]) input?.addEventListener("input", () => {
+  currentDeliveryQuote = null; currentDeliveryQuoteKey = "";
+  if (deliveryQuoteStatus) deliveryQuoteStatus.textContent = "Location changed. Check delivery availability again.";
+});
+
 
 /* Location-based supplier marketplace discovery; supplier identity stays private. */
 const marketplaceRoot = document.querySelector("#surprise-marketplace-products");
@@ -376,6 +415,9 @@ form.addEventListener("submit", async event => {
     const recording = getGiftMediaRecording();
     if (recording && !recording.sharingConsent) throw new Error("Please confirm that you have permission to share this recording.");
     const cardPayload = buildPayload();
+    if (!currentDeliveryQuote || currentDeliveryQuoteKey !== deliveryLocationKey()) {
+      await checkSurpriseDelivery();
+    }
     const productLines = [...selectedMarketplaceProducts.values()];
     const order = productLines.length
       ? await createPhysicalProductOrderDraft(cardPayload, productLines, newSurpriseOrderIdempotencyKey())
