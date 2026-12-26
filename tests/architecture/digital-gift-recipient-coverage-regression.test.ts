@@ -63,7 +63,7 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
   for (const field of ["product_id: listing.product_id", "merchant_id: merchant.id", "retail_price_minor: String(listing.retail_price_minor)", "same_merchant_and_product_at_committed_price"]) {
     if (!create.includes(field)) throw new Error("Restricted product snapshot is missing " + field);
   }
-  if (!options.includes('query.eq("product_id", String(snapshot.product_id || ""))') ||
+  if (!options.includes('query = query.eq("product_id", String(snapshot.product_id || ""))') ||
       !options.includes('.eq("retail_price_minor", String(snapshot.retail_price_minor || ""))') ||
       !options.includes("row.merchant_id === snapshot.merchant_id")) {
     throw new Error("Recipient must see only the same product, same merchant and committed price across eligible branches.");
