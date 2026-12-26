@@ -84,10 +84,10 @@ jobs:
         run: deno test supabase/functions/_shared/gift-creation.test.ts supabase/functions/_shared/surprise-creation.test.ts
 
       - name: Run delivery and recipient coverage architecture tests
-        run: deno test tests/architecture/digital-gift-recipient-coverage-regression.test.ts tests/architecture/surprise-delivery-policy-regression.test.ts
+        run: deno test --allow-read tests/architecture/digital-gift-recipient-coverage-regression.test.ts tests/architecture/surprise-delivery-policy-regression.test.ts
 
       - name: Run customer location and date-selection regressions
-        run: deno test --filter "Send Gift page asks for recipient redemption location" tests/customer/gift-create-page-regression.test.ts && deno test --filter "Surprises delivery date is calculated by Rewario" tests/customer/surprises-page-regression.test.ts
+        run: deno test --allow-read --filter "Send Gift page asks for recipient redemption location" tests/customer/gift-create-page-regression.test.ts && deno test --allow-read --filter "Surprises delivery date is calculated by Rewario" tests/customer/surprises-page-regression.test.ts
 
       - name: Check changed browser JavaScript
         run: for file in js/gift-create.js js/services/gift.service.js customer/surprises/surprises.js js/services/surprise.service.js admin/surprises.js; do node --input-type=module --check < "$file"; done
