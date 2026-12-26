@@ -26,6 +26,9 @@ Deno.test("city calendars override the state-wide fallback", () => {
   assert(calendar.includes("hasExactCityAssignment(service, user.id, countryCode, stateCode, cityCode)"));
   assert(calendar.includes('.eq("slug", cityCode).eq("is_active", true)'));
   assert(delivery.includes("city-specific calendar overrides the state-wide fallback"));
+  assert(delivery.includes('cityCode === "*"'));
+  assert(delivery.includes("statewide operating coverage"));
+  assert(delivery.includes("not separate customer launch gates"));
   assert(delivery.includes("schedules.find((row: any) => row.city_code === city.data.slug)"));
   assert(delivery.includes("city-specific exception wins"));
 });
