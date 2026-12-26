@@ -226,6 +226,8 @@ function renderDesigns(data) {
     swatch.style.setProperty("--card-base", theme.base || "#4b1025");
     swatch.style.setProperty("--card-accent", theme.accent || "#d4af68");
     swatch.style.setProperty("--card-canvas", theme.canvas || "#f7f0e5");
+    swatch.dataset.style = String(theme.background_style || "minimal");
+    swatch.dataset.ornament = String(design.decoration?.ornament || "minimal");
     swatch.textContent = design.name;
     const title = document.createElement("strong");
     title.textContent = design.name;
