@@ -157,7 +157,7 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
       : theme.ornament === "ribbon"
         ? '<path d="M70 210 Q300 150 530 210 M70 630 Q300 690 530 630" fill="none" stroke="' + accent + '" stroke-width="5" opacity=".4"/>'
         : '<path d="M85 115 L515 115 M85 725 L515 725" stroke="' + accent + '" stroke-width="2" opacity=".45"/>';
-  const designCaption = themeName ? textNode(themeName, 300, 105, 12, "600") : "";
+  const designCaption = themeName && !input.corporateLogoDataUri ? textNode(themeName, 300, 105, 12, "600") : "";
   const corporateLogo = input.side === "front" && input.corporateLogoDataUri
     ? '<image href="' + escapeXml(safeCorporateLogoDataUri(input.corporateLogoDataUri)) + '" x="235" y="92" width="130" height="72" preserveAspectRatio="xMidYMid meet"/>'
     : "";
