@@ -347,7 +347,7 @@ const handler = createEdgeHandler(async (request, context) => {
       action === "upload-issued" ? "issued_document" : "signed_copy");
   }
 
-  if (action !== "verify-signed" && action !== "activate" && action !== "expire" && action !== "terminate") {
+  if (action !== "record-pilot-acceptance" && action !== "verify-signed" && action !== "activate" && action !== "expire" && action !== "terminate") {
     return badRequestResponse("Choose a supported agreement action.", { requestId: context.requestId });
   }
   if ((request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -360,6 +360,42 @@ const handler = createEdgeHandler(async (request, context) => {
   try { body = JSON.parse(raw); } catch { return badRequestResponse("A valid JSON agreement request is required.", { requestId: context.requestId }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return badRequestResponse("The agreement request is invalid.", { requestId: context.requestId });
   const value = body as Record<string, unknown>;
+
+  if (action === "record-pilot-acceptance") {
+    await requirePermission(user.id, "manage_supplier_agreements", service, { scopeType: "global", scopeId: "*" });
+    const allowed = ["supplierId","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
+    if (Object.keys(value).some((key) => !allowed.includes(key)) ||
+        typeof value.supplierId !== "string" || !UUID_PATTERN.test(value.supplierId) ||
+        typeof value.contactName !== "string" || value.contactName.trim().length < 2 ||
+        (value.contactTitle !== undefined && value.contactTitle !== null && typeof value.contactTitle !== "string") ||
+        (value.contactEmail !== undefined && value.contactEmail !== null && value.contactEmail !== "" &&
+          (typeof value.contactEmail !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.contactEmail.trim()))) ||
+        (value.contactPhone !== undefined && value.contactPhone !== null && value.contactPhone !== "" && typeof value.contactPhone !== "string") ||
+        (!value.contactEmail && !value.contactPhone) ||
+        !["email","whatsapp","phone","in_person","web_form"].includes(String(value.acceptanceChannel)) ||
+        !["phone","email","website","in_person","known_referral","basic_document"].includes(String(value.identityCheckMethod)) ||
+        typeof value.identityCheckNote !== "string" || value.identityCheckNote.trim().length < 10 ||
+        (value.evidenceReference !== undefined && value.evidenceReference !== null && typeof value.evidenceReference !== "string")) {
+      return badRequestResponse("Provide the supplier contact, recorded acceptance channel and proportionate identity-check details.", { requestId: context.requestId });
+    }
+    const result = await service.rpc("record_supplier_pilot_acceptance", {
+      p_admin_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_supplier_id: value.supplierId,
+      p_terms_version: "rewario-pilot-terms-v1", p_contact_name: value.contactName.trim(),
+      p_contact_title: typeof value.contactTitle === "string" ? value.contactTitle.trim() : null,
+      p_contact_email: typeof value.contactEmail === "string" ? value.contactEmail.trim().toLowerCase() : null,
+      p_contact_phone: typeof value.contactPhone === "string" ? value.contactPhone.trim() : null,
+      p_acceptance_channel: value.acceptanceChannel, p_evidence_reference: typeof value.evidenceReference === "string" ? value.evidenceReference.trim() : null,
+      p_identity_check_method: value.identityCheckMethod, p_identity_check_note: value.identityCheckNote.trim(),
+      p_request_id: context.requestId,
+    });
+    if (result.error) {
+      if (result.error.code === "42501") return forbiddenResponse("You are not authorised to record pilot participation.", { requestId: context.requestId });
+      if (result.error.code === "23505") return conflictResponse("An active pilot acceptance already exists for this supplier.", { requestId: context.requestId });
+      if (result.error.code === "22023") return badRequestResponse("The supplier is not eligible for pilot participation or the acceptance details are invalid.", { requestId: context.requestId });
+      throw new Error("Supplier pilot acceptance could not be recorded.");
+    }
+    return successResponse(firstRecord(result.data), "Supplier pilot participation recorded. Basic verification is distinguished from standard verification; a separate administrator must activate the supplier.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
 
   if (action === "verify-signed") {
     await requirePermission(user.id, "verify_supplier_agreements", service, { scopeType: "global", scopeId: "*" });
