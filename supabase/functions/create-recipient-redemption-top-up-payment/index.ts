@@ -22,6 +22,7 @@ type Payment = {
   amount_minor:string|number; currency_code:string; currency_exponent:number;
   payment_method:string; status:string; merchant_reference:string;
   provider_reference:string|null; customer_email:string|null;
+  payment_purpose:string; related_entity_type:string|null; related_entity_id:string|null;
 };
 
 function env(name:string):string|undefined { try{return Deno.env.get(name)?.trim()||undefined;}catch{return undefined;} }
