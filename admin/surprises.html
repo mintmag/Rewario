@@ -18,7 +18,7 @@
 <main id="admin-main" class="admin-main"><section class="admin-intro"><div><p class="admin-eyebrow">PHYSICAL GIFT OPERATIONS</p><h2>Surprises order queue</h2><p>Read-only operational view. Recipient contacts and addresses, card messages, internal notes, supplier relationships and payment-provider references are excluded.</p></div></section>
 <div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
 <section class="admin-panel" id="sq-delivery-policy-panel" hidden aria-labelledby="sq-delivery-policy-title">
-  <div class="admin-intro"><div><p class="admin-eyebrow">GLOBAL SUPER ADMIN · POLICY GOVERNANCE</p><h2 id="sq-delivery-policy-title">Surprises delivery policy</h2>
+  <div class="admin-intro" id="sq-global-policy-intro"><div><p class="admin-eyebrow">GLOBAL SUPER ADMIN · POLICY GOVERNANCE</p><h2 id="sq-delivery-policy-title">Surprises delivery policy</h2>
   <p>Launch policy is same-state local fulfilment. The Global Super Admin may later authorise selected inter-state routes after customer demand, pricing and operational capacity have been reviewed. A route is not orderable until its capacity is explicitly confirmed.</p></div></div>
   <form id="sq-policy-form" class="sq-policy-form">
     <div><label for="sq-policy-country">Country ISO code</label><input id="sq-policy-country" value="NG" maxlength="2" pattern="[A-Za-z]{2}" required></div>
@@ -45,7 +45,8 @@
   <h3>State delivery calendar</h3>
   <p class="sq-policy-note">Configure local timezone, working weekdays, preparation lead time, daily order cut-off and public holidays. No customer delivery date is shown until an active calendar and approved delivery option are configured.</p>
   <form id="sq-calendar-form" class="sq-policy-form">
-    <div><label for="sq-calendar-state">State code</label><input id="sq-calendar-state" maxlength="12" placeholder="e.g. LA" required></div>
+    <div><label for="sq-calendar-state">State code</label><input id="sq-calendar-state" maxlength="12" placeholder="e.g. FC" required></div>
+    <div><label for="sq-calendar-city">City code (use * for state-wide default)</label><input id="sq-calendar-city" maxlength="64" value="*" required></div>
     <div><label for="sq-calendar-timezone">IANA timezone</label><input id="sq-calendar-timezone" value="Africa/Lagos" required></div>
     <div><label for="sq-calendar-cutoff">Order cut-off (local time)</label><input id="sq-calendar-cutoff" type="time" value="12:00" required></div>
     <div><label for="sq-calendar-prep-min">Minimum preparation business days</label><input id="sq-calendar-prep-min" type="number" min="0" max="60" value="0" required></div>
@@ -70,6 +71,10 @@
   <h3>Local delivery-zone capacity</h3>
   <p class="sq-policy-note">A state/city zone is not offered to customers until local dispatch capacity is explicitly confirmed. Pause availability whenever capacity is not reliable.</p>
   <form id="sq-local-zone-form" class="sq-policy-form">
+    <div><label for="sq-zone-country">Country code</label><input id="sq-zone-country" value="NG" maxlength="2"></div>
+    <div><label for="sq-zone-state">State code</label><input id="sq-zone-state" maxlength="12" placeholder="e.g. FC"></div>
+    <div><label for="sq-zone-city">City code (optional for state admins)</label><input id="sq-zone-city" maxlength="64" placeholder="e.g. abuja"></div>
+    <div class="sq-policy-wide"><button class="admin-button admin-button--quiet" id="sq-zone-load" type="button">Load my local zones</button></div>
     <div class="sq-policy-wide"><label for="sq-local-zone-option">Delivery zone and option</label><select id="sq-local-zone-option" required><option value="">Loading configured zones…</option></select></div>
     <label class="sq-policy-check"><input id="sq-local-zone-available" type="checkbox"> Make this delivery option available to customers</label>
     <label class="sq-policy-check"><input id="sq-local-zone-capacity" type="checkbox"> Confirm operational capacity for this zone</label>
