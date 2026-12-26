@@ -1,7 +1,11 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 117 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 118 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_country_code')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_state_code')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_location_snapshot')
+    AS digital_gift_recipient_region_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_policy_settings'::regclass)
     AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_route_rules'::regclass)
     AND NOT has_table_privilege('anon','public.surprise_delivery_policy_settings','SELECT')
