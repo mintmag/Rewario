@@ -126,6 +126,9 @@ on:
       - "tests/sql/120_recipient_redemption_top_up_quote_creation_smoke.sql"
       - "supabase/migrations/20261226190000_recipient_redemption_top_up_quote_creation.sql"
       - "supabase/functions/create-recipient-redemption-top-up-quote/**"
+      - "supabase/functions/decide-recipient-redemption-top-up/**"
+      - "supabase/migrations/20261226210000_recipient_redemption_top_up_recipient_decisions.sql"
+      - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
       - "supabase/migrations/20261226170000_recipient_redemption_top_up_fulfilment_gate.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
@@ -156,6 +159,8 @@ on:
       - "tests/sql/068_marketplace_merchant_self_service_submissions_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - "tests/sql/118_recipient_redemption_top_up_foundation_smoke.sql"
+      - "supabase/migrations/20261226210000_recipient_redemption_top_up_recipient_decisions.sql"
+      - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
@@ -235,6 +240,9 @@ jobs:
 
       - name: Verify service launch status RPC is service-role-only
         run: supabase db query --file tests/sql/113_private_service_launch_status_rpc_smoke.sql --output json
+
+      - name: Verify recipient shortfall quote decision and consent boundaries
+        run: supabase db query --file tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql --output json
 
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
