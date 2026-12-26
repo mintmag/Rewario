@@ -236,8 +236,12 @@ const handler = createEdgeHandler(async (request, context) => {
               BigInt(String(listing.retail_price_minor)) !== input.amount.amountMinor) {
             throw new ValidationError("The merchant item is not eligible at the entered gift value. Refresh the catalogue and try again.");
           }
+          const merchantOption = await serviceClient.from("gift_redemption_options").select("id,option_code")
+            .eq("option_code", "merchant_voucher_ng").eq("is_enabled", true).eq("country_code", "NG").eq("currency_code", "NGN").maybeSingle();
+          if (merchantOption.error || !merchantOption.data) throw new ValidationError("Merchant gift redemption is not enabled yet.");
           selectedRedemptionSnapshot = {
-            type: "merchant_product", listing_id: listing.id, product_name: product.product_name,
+            type: "merchant_product", option_id: merchantOption.data.id, option_code: merchantOption.data.option_code,
+            listing_id: listing.id, product_name: product.product_name,
             merchant_name: merchant.public_display_name, store_name: store.store_name,
             store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),
             currency_code: "NGN", redemption_mode: "in_store",
@@ -265,8 +269,12 @@ const handler = createEdgeHandler(async (request, context) => {
             throw new ValidationError("The selected partner experience needs a current active agreement, availability and confirmed matching value.");
           }
           const category = Array.isArray(offer.category) ? offer.category[0] : offer.category;
+          const partnerOption = await serviceClient.from("gift_redemption_options").select("id,option_code")
+            .eq("option_code", "partner_service_ng").eq("is_enabled", true).eq("country_code", "NG").eq("currency_code", "NGN").maybeSingle();
+          if (partnerOption.error || !partnerOption.data) throw new ValidationError("Partner experience redemption is not enabled yet.");
           selectedRedemptionSnapshot = {
-            type: "partner_service", offer_id: offer.id, offer_code: offer.offer_code,
+            type: "partner_service", option_id: partnerOption.data.id, option_code: partnerOption.data.option_code,
+            offer_id: offer.id, offer_code: offer.offer_code,
             offer_name: offer.offer_name, partner_name: provider.provider_name,
             category: category?.category_name, service_type: category?.service_type,
             indicative_price_minor: String(offer.indicative_price_minor), currency_code: "NGN",
