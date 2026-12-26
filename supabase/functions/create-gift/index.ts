@@ -203,6 +203,9 @@ const handler = createEdgeHandler(async (request, context) => {
         state: input.recipientState,
         city: input.recipientCity,
       });
+      if (!redemptionRegion.localAvailable && !input.recipientLocationAcknowledged) {
+        throw new ValidationError("We do not currently have an eligible redemption merchant in " + redemptionRegion.cityName + ", " + redemptionRegion.stateName + ". The recipient can still redeem at another eligible Rewario merchant location in the network. Confirm that you understand this to continue.");
+      }
       // Consumer Digital Gifts always use the Rewario Signature envelope.
       // Consumer Digital Gifts always use the Rewario Signature envelope. The sender selects an inner-card design; the envelope is never selectable:
       // every personal gift uses the official Rewario Signature envelope and seal.
@@ -225,7 +228,7 @@ const handler = createEdgeHandler(async (request, context) => {
       if (input.giftChoiceMode === "restricted") {
         const selectedId = input.restrictedRedemptionId!;
         if (input.restrictedRedemptionType === "merchant_product") {
-          if (!redemptionRegion.eligibleListingIds.includes(selectedId)) {
+          if (!redemptionRegion.networkEligibleListingIds.includes(selectedId)) {
             throw new ValidationError("The selected merchant item is not available in the recipient’s city. Choose an eligible item at a participating location there.");
           }
           const listingResult = await serviceClient.from("marketplace_merchant_product_listings")
@@ -242,7 +245,7 @@ const handler = createEdgeHandler(async (request, context) => {
           const store = Array.isArray(listing.store) ? listing.store[0] : listing.store;
           const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
           if (!product || product.product_status !== "published" || !product.is_gift_eligible ||
-              !store || store.city_id !== redemptionRegion.cityId || store.store_status !== "active" || !merchant || merchant.merchant_status !== "active" ||
+              !store || store.store_status !== "active" || !merchant || merchant.merchant_status !== "active" ||
               merchant.verification_status !== "verified" || merchant.agreement_status !== "signed" ||
               (listing.valid_until && new Date(listing.valid_until).getTime() <= Date.now()) ||
               BigInt(String(listing.retail_price_minor)) !== input.amount.amountMinor) {
@@ -272,8 +275,6 @@ const handler = createEdgeHandler(async (request, context) => {
               .or("effective_until.is.null,effective_until.gte." + new Date().toISOString().slice(0,10)).limit(1),
             serviceClient.from("partner_service_offer_availability").select("id")
               .eq("offer_id", offer.id).eq("country_code", "NG").eq("availability_status", "available")
-              .or("state_code.is.null,state_code.eq." + redemptionRegion.stateCode)
-              .or("city_code.is.null,city_code.eq." + redemptionRegion.citySlug)
               .or("available_from.is.null,available_from.lte." + new Date().toISOString())
               .or("available_until.is.null,available_until.gt." + new Date().toISOString()).limit(1),
           ]);
