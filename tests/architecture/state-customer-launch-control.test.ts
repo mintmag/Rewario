@@ -53,7 +53,7 @@ Deno.test("state launch is one joint customer decision backed by separate digita
   }
   if (!smoke.includes("state_customer_launch_security_ok") ||
       !smoke.includes("count(*) = 37") ||
-      !smoke.includes("count(*) = 129")) {
+      !smoke.includes("count(*) = 130")) {
     throw new Error("Production smoke checks must verify fail-closed state controls and updated migration count.");
   }
 });
