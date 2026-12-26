@@ -86,7 +86,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const [offerResult, agreementResult, availabilityResult] = await Promise.all([
       service.from("partner_service_offers")
         .select("id,provider_id,offer_code,offer_name,offer_description,fulfilment_type,booking_mode,currency_code,indicative_price_minor,minimum_price_minor,maximum_price_minor,terms_and_conditions,restrictions,provider:partner_service_providers!inner(provider_name,provider_type,provider_status,verification_status),category:partner_service_categories!inner(category_name,service_type,is_active)")
-        .eq("offer_status", "published").eq("currency_code", gift.currency_code)
+        .eq("offer_status", "published").gt("indicative_price_minor", 0).eq("currency_code", gift.currency_code)
         .eq("provider.provider_status", "active").eq("provider.verification_status", "verified")
         .eq("category.is_active", true).limit(100),
       service.from("partner_service_agreements").select("provider_id")
