@@ -5,6 +5,7 @@ DO $test$
 DECLARE
     v_user UUID := gen_random_uuid();
     v_country UUID;
+    v_state UUID;
     v_gift UUID;
     v_payment UUID;
     v_order UUID;
@@ -14,6 +15,14 @@ BEGIN
     UPDATE private.service_launch_config
        SET launch_state = 'disabled'
      WHERE service_code IN ('digital_gift_cards', 'rewario_surprises');
+
+    UPDATE private.state_customer_launch
+       SET launch_state = 'disabled',
+           digital_redemption_ready = FALSE,
+           digital_verified_at = NULL,
+           surprises_fulfilment_ready = FALSE,
+           surprises_verified_at = NULL
+     WHERE state_id = v_state;
 
     INSERT INTO auth.users (
         id, aud, role, email, encrypted_password,
@@ -31,15 +40,34 @@ BEGIN
         RAISE EXCEPTION 'Nigeria country fixture is missing.';
     END IF;
 
+    SELECT s.id INTO v_state
+    FROM public.states AS s
+    JOIN public.countries AS c ON c.id = s.country_id
+    WHERE c.iso2 = 'NG' AND s.code = 'NG-FC';
+    IF v_state IS NULL THEN
+        RAISE EXCEPTION 'FCT state fixture is missing.';
+    END IF;
+
+    -- This test exercises the global service kill-switch while placing its
+    -- destination territory in an otherwise valid state-launch condition.
+    UPDATE private.state_customer_launch
+       SET launch_state = 'enabled',
+           digital_redemption_ready = TRUE,
+           digital_verified_at = pg_catalog.now(),
+           surprises_fulfilment_ready = TRUE,
+           surprises_verified_at = pg_catalog.now()
+     WHERE state_id = v_state;
+
     -- A disabled service rejects direct draft insertion, not merely the
     -- customer-facing Edge Function route.
     BEGIN
         INSERT INTO public.digital_gifts (
             sender_user_id, country_id, currency_code, currency_exponent,
+            recipient_country_code, recipient_state_code,
             gift_reference, original_value_minor, remaining_value_minor,
             reveal_pin_hash, redemption_secret_hash, sender_message, status
         ) VALUES (
-            v_user, v_country, 'NGN', 2, v_reference,
+            v_user, v_country, 'NGN', 2, 'NG', 'NG-FC', v_reference,
             50000, 0, pg_catalog.repeat('a', 64), pg_catalog.repeat('b', 64),
             'Launch guard test gift', 'draft'
         );
@@ -146,11 +174,11 @@ BEGIN
     BEGIN
         INSERT INTO public.surprise_orders (
             order_reference, sender_user_id, order_type, order_status, payment_status,
-            recipient_name, recipient_phone, delivery_address,
+            recipient_name, recipient_phone, delivery_country_code, delivery_state, delivery_address,
             includes_physical_card, idempotency_key
         ) VALUES (
             v_order_reference, v_user, 'card_only', 'draft', 'unpaid',
-            'Launch Test Recipient', '+234800000001', 'Test delivery address',
+            'Launch Test Recipient', '+234800000001', 'NG', 'Federal Capital Territory', 'Test delivery address',
             TRUE, 'launch-guard-order-' || replace(v_user::text, '-', '')
         );
         RAISE EXCEPTION 'Disabled Rewario Surprises accepted a new order draft.';
