@@ -4,6 +4,7 @@ const policy = await Deno.readTextFile("docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-O
 const migration = await Deno.readTextFile("supabase/migrations/20261226060000_progressive_partner_pilot_participation.sql");
 const merchant = await Deno.readTextFile("supabase/functions/admin-merchant-agreements/index.ts");
 const supplier = await Deno.readTextFile("supabase/functions/admin-supplier-agreements/index.ts");
+const supplierOnboarding = await Deno.readTextFile("supabase/functions/admin-supplier-onboarding/index.ts");
 const merchantRegister = await Deno.readTextFile("supabase/functions/admin-merchant-governance/index.ts");
 const supplierRegister = await Deno.readTextFile("supabase/functions/admin-supplier-governance/index.ts");
 const merchantUi = await Deno.readTextFile("admin/merchants/merchants.js");
@@ -65,8 +66,8 @@ Deno.test("merchant and supplier admin endpoints expose separately authorised pi
   assert(supplier.includes('action === "record-pilot-acceptance"'));
   assert(supplier.includes('requirePermission(user.id, "manage_supplier_agreements"'));
   assert(supplier.includes('service.rpc("record_supplier_pilot_acceptance"'));
-  assert(supplier.includes('(!email && !phone)'));
-  assert(supplier.includes('p_business_email: email || null'));
+  assert(supplierOnboarding.includes('(!email && !phone)'));
+  assert(supplierOnboarding.includes('p_business_email: email || null'));
   assert((await Deno.readTextFile("admin/suppliers/index.html")).includes("optional if a phone / WhatsApp contact is provided"));
   assert(merchant.includes("pilotAcceptance: pilotResult.data"));
   assert(supplier.includes("pilotAcceptance: pilotResult.data"));
