@@ -324,6 +324,10 @@ CREATE TRIGGER block_pilot_supplier_invitation_insert
   FOR EACH ROW EXECUTE FUNCTION private.block_pilot_supplier_portal_access();
 
 
+ALTER TABLE public.partner_service_providers
+  ADD COLUMN IF NOT EXISTS verification_level TEXT NOT NULL DEFAULT 'standard'
+    CHECK (verification_level IN ('pilot_basic','standard','enhanced'));
+
 -- Service providers use the existing lightweight commercial-agreement model;
 -- this acceptance record supplies the same auditable pilot consent and basic-check trail.
 CREATE TABLE IF NOT EXISTS public.partner_service_provider_pilot_acceptances (
@@ -408,7 +412,7 @@ BEGIN
     nullif(lower(trim(p_contact_email)),''),nullif(trim(p_contact_phone),''),p_acceptance_channel,
     nullif(trim(p_evidence_reference),''),p_identity_check_method,trim(p_identity_check_note),p_admin_user_id
   ) RETURNING * INTO v_acceptance;
-  UPDATE public.partner_service_providers SET provider_status='active',verification_status='verified',
+  UPDATE public.partner_service_providers SET provider_status='active',verification_status='verified',verification_level='pilot_basic',
     approved_at=now(),approved_by=p_admin_user_id WHERE id=p_provider_id RETURNING * INTO v_provider;
   PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
     'approve','partner_governance','partner_service_provider_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
