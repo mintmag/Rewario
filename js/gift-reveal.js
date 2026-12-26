@@ -32,7 +32,8 @@ let currentCurrencyExponent = 2;
 let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
 let revealAccessToken = null;
-let activeRedemptionOptions = [];\nlet activeCardArtworkUrl = null;
+let activeRedemptionOptions = [];
+let activeCardArtworkUrl = null;
 
 function getTabStorage() {
   try { return globalThis.sessionStorage; } catch { return null; }
@@ -198,7 +199,8 @@ function renderGift(payload) {
     cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
     cardArtwork.alt = "";
   }
-\n  const state = document.querySelector("#revealed-state");
+
+  const state = document.querySelector("#revealed-state");
   const envelopeAnimation = applyEnvelopeDesign(gift.envelope);
   state.textContent = gift.status === "redeemed"
     ? "This gift has already been fully redeemed."
