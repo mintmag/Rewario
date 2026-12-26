@@ -117,7 +117,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return jsonResponse({ success: false, message: "Enter a provider name, type and active country. Website and description are optional.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
     }
     const result = await service.rpc("create_partner_service_provider_prospect", {
-      p_admin_user_id: user.id, p_provider_name: value.providerName.trim(), p_provider_type: value.providerType,
+      p_admin_user_id: user.id, p_provider_name: value.providerName.trim(), p_provider_type: String(value.providerType),
       p_country_code: value.countryCode.trim().toUpperCase(), p_website_url: website,
       p_public_description: typeof value.publicDescription === "string" ? value.publicDescription.trim() : null,
       p_request_id: context.requestId,
