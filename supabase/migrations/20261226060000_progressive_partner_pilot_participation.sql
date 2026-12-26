@@ -118,6 +118,10 @@ BEGIN
   ) RETURNING * INTO v_acceptance;
   UPDATE public.marketplace_merchants SET verification_status='verified',verification_level='pilot_basic',agreement_status='signed'
     WHERE id=p_merchant_id RETURNING * INTO v_merchant;
+  UPDATE public.marketplace_merchant_verification_cases
+    SET case_status='approved',decided_at=now(),decision_admin_user_id=p_admin_user_id,
+      decision_reason_code='pilot_basic_accepted',private_review_summary='Proportionate pilot checks recorded; this is not standard or enhanced due diligence.'
+    WHERE merchant_id=p_merchant_id AND case_status IN ('opened','awaiting_evidence','under_review');
   PERFORM public.record_admin_activity(
     p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
     'approve','merchant_governance','merchant_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
@@ -179,6 +183,10 @@ BEGIN
   ) RETURNING * INTO v_acceptance;
   UPDATE public.suppliers SET verification_status='verified',verification_level='pilot_basic',agreement_status='signed'
     WHERE id=p_supplier_id RETURNING * INTO v_supplier;
+  UPDATE public.supplier_verification_cases
+    SET case_status='verified',decided_by=p_admin_user_id,decided_at=now(),
+      decision_reason='pilot_basic_accepted: proportionate basic checks only; not standard or enhanced due diligence.'
+    WHERE supplier_id=p_supplier_id AND case_status IN ('opened','submitted','under_review');
   PERFORM public.record_admin_activity(
     p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
     'approve','supplier_governance','supplier_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
