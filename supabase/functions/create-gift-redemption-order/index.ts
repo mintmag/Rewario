@@ -23,7 +23,7 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({ policy: GIFT_RATE_LIMIT, identifier: ip + ":gift:" + input.giftReference, store: limiter });
 
   const giftResult = await service.from("digital_gifts")
-    .select("id,status,currency_code,expires_at")
+    .select("id,status,currency_code,expires_at,gift_choice_mode,selected_redemption_snapshot")
     .eq("gift_reference", input.giftReference)
     .maybeSingle();
   if (giftResult.error) throw new Error("Gift redemption could not be processed.");
@@ -40,6 +40,55 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const option = optionResult.data;
+  const gift = giftResult.data as any;
+  const snapshot = (gift.selected_redemption_snapshot ?? {}) as Record<string, any>;
+  if (gift.gift_choice_mode === "restricted" && snapshot.option_code !== option.option_code) {
+    return conflictResponse("This gift is restricted to the selection made by the sender.", { requestId: context.requestId });
+  }
+  if (option.option_code === "merchant_voucher_ng") {
+    const listingId = input.details.offer_reference;
+    const listingResult = await service.from("marketplace_merchant_product_listings")
+      .select("id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
+      .eq("id", listingId).eq("listing_status", "published").eq("availability_status", "available")
+      .eq("gift_order_supported", true).eq("currency_code", gift.currency_code)
+      .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
+      .eq("store.store_status", "active").eq("store.merchant.merchant_status", "active")
+      .eq("store.merchant.verification_status", "verified").eq("store.merchant.agreement_status", "signed")
+      .gte("price_checked_at", new Date(Date.now() - 86400000).toISOString())
+      .gte("availability_checked_at", new Date(Date.now() - 86400000).toISOString())
+      .or("valid_until.is.null,valid_until.gt." + new Date().toISOString()).maybeSingle();
+    if (listingResult.error || !listingResult.data ||
+        BigInt(String(listingResult.data.retail_price_minor)) !== BigInt(input.amountMinor) ||
+        (gift.gift_choice_mode === "restricted" && snapshot.listing_id !== listingId)) {
+      return conflictResponse("The selected merchant item is no longer available at that value.", { requestId: context.requestId });
+    }
+  } else if (option.option_code === "partner_service_ng") {
+    const offerId = input.details.offer_reference;
+    const offerResult = await service.from("partner_service_offers")
+      .select("id,provider_id,offer_status,currency_code,indicative_price_minor,provider:partner_service_providers!inner(provider_status,verification_status)")
+      .eq("id", offerId).eq("offer_status", "published").eq("currency_code", gift.currency_code).maybeSingle();
+    if (offerResult.error || !offerResult.data ||
+        (gift.gift_choice_mode === "restricted" && snapshot.offer_id !== offerId)) {
+      return conflictResponse("The selected partner experience is no longer available.", { requestId: context.requestId });
+    }
+    const offer = offerResult.data as any;
+    const provider = Array.isArray(offer.provider) ? offer.provider[0] : offer.provider;
+    const [agreement, availability] = await Promise.all([
+      service.from("partner_service_agreements").select("id").eq("provider_id", offer.provider_id).eq("agreement_status", "active")
+        .or("effective_from.is.null,effective_from.lte." + new Date().toISOString().slice(0,10))
+        .or("effective_until.is.null,effective_until.gte." + new Date().toISOString().slice(0,10)).limit(1),
+      service.from("partner_service_offer_availability").select("id").eq("offer_id", offer.id).eq("country_code", "NG").eq("availability_status", "available")
+        .or("available_from.is.null,available_from.lte." + new Date().toISOString())
+        .or("available_until.is.null,available_until.gt." + new Date().toISOString()).limit(1),
+    ]);
+    if (provider?.provider_status !== "active" || provider?.verification_status !== "verified" ||
+        agreement.error || !agreement.data?.length || availability.error || !availability.data?.length ||
+        offer.indicative_price_minor == null || BigInt(String(offer.indicative_price_minor)) !== BigInt(input.amountMinor)) {
+      return conflictResponse("The selected partner experience is no longer available at that value.", { requestId: context.requestId });
+    }
+  } else if (gift.gift_choice_mode === "restricted" && snapshot.type === "value_service" && snapshot.option_id !== option.id) {
+    return conflictResponse("This gift is restricted to the value service selected by the sender.", { requestId: context.requestId });
+  }
   if ((option.requires_phone && !input.details.phone_number) ||
       (option.requires_network && !input.details.network) ||
       (option.requires_offer && !input.details.offer_reference)) {
