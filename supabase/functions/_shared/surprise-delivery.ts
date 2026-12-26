@@ -157,7 +157,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   // A city-specific calendar overrides the state-wide fallback. The city code
   // represents the whole activated city, not individual streets or districts.
   const statewideSchedule = schedules.find((row: any) => row.city_code === "*") ?? null;
-  if (!statewideSchedule && routeId === null) {
+  if (!statewideSchedule) {
     throw new ValidationError("Statewide delivery operations are not yet configured for " + state.data.name + ". Rewario cannot accept this physical delivery location yet.");
   }
   const schedule = schedules.find((row: any) => row.city_code === resolvedCity.slug)
