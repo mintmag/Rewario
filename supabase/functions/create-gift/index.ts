@@ -228,8 +228,11 @@ const handler = createEdgeHandler(async (request, context) => {
           company_name: input.companyName ?? null,
           company_logo_url: input.companyLogoUrl ?? null,
           scheduled_delivery_at: input.scheduledDeliveryAt ?? null,
-          design_snapshot: envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {},
-          design_selected_at: envelopeSnapshot ? new Date().toISOString() : null,
+          design_snapshot: {
+            ...(envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {}),
+            ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
+          },
+          design_selected_at: envelopeSnapshot || input.cardDesign ? new Date().toISOString() : null,
           status: "draft",
         })
         .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")
