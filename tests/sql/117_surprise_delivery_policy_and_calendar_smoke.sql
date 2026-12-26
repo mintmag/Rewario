@@ -27,4 +27,10 @@ BEGIN
     WHERE table_schema='public' AND table_name='surprise_orders'
       AND column_name='delivery_estimate_earliest_date'
   ) THEN RAISE EXCEPTION 'Surprise order estimate date columns are missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='surprise_delivery_zone_options'
+      AND column_name='capacity_confirmed'
+  ) THEN RAISE EXCEPTION 'Local delivery capacity confirmation is missing'; END IF;
 END $$;
