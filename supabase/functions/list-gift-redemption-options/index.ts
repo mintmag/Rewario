@@ -1,7 +1,7 @@
 /**
  * Recipient redemption options scoped to a verified gift session.
  * Free-choice gifts see eligible merchants, partners and enabled value services.
- * Restricted gifts see only the server-frozen selection made by the sender.
+ * Restricted product gifts remain locked to the selected product, merchant and committed price,\n * while allowing the recipient to choose among that merchant’s eligible branches.
  */
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
@@ -58,7 +58,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   if (shouldLoadMerchant && optionCodes.has("merchant_voucher_ng")) {
     let query = service.from("marketplace_merchant_product_listings")
-      .select("id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,address_line_1,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
+      .select("id,product_id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,store_status,city:cities!inner(name,state:states!inner(code,name)),merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
       .eq("listing_status", "published").eq("availability_status", "available")
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", gift.currency_code)
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
@@ -66,7 +66,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("store.merchant.verification_status", "verified").eq("store.merchant.agreement_status", "signed")
       .gte("price_checked_at", freshness).gte("availability_checked_at", freshness)
       .or("valid_until.is.null,valid_until.gt." + nowIso).limit(100);
-    if (mode === "restricted") query = query.eq("id", String(snapshot.listing_id || ""));
+    if (mode === "restricted" && snapshot.type === "merchant_product") {\n      // The sender locks the product, merchant and committed price—not one branch.\n      // The recipient may choose another eligible branch of that same merchant.\n      query = query.eq("product_id", String(snapshot.product_id || ""))\n        .eq("retail_price_minor", String(snapshot.retail_price_minor || ""));\n    }
     const result = await query;
     if (result.error) throw new Error("Eligible merchant redemption items could not be loaded.");
     merchantItems = (result.data ?? []).map((row: any) => {
