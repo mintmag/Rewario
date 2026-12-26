@@ -67,3 +67,28 @@ export async function listGiftRedemptionCatalogue() {
   }
   return data.data;
 }
+
+
+/** Check the recipient's city against active, verified, gift-eligible merchant locations. */
+export async function checkGiftRedemptionCoverage(location) {
+  if (!location || typeof location.state !== "string" || typeof location.city !== "string") {
+    throw new TypeError("Enter the recipient's state and city before checking redemption availability.");
+  }
+  const { data, error } = await getSupabaseClient().functions.invoke("check-gift-redemption-coverage", {
+    body: { country_code: location.countryCode || "NG", state: location.state, city: location.city },
+  });
+  if (error) {
+    let message = "Rewario could not confirm merchant coverage in that location.";
+    if (error.context instanceof Response) {
+      try {
+        const payload = await error.context.clone().json();
+        if (typeof payload?.message === "string") message = payload.message;
+      } catch { /* Keep safe fallback. */ }
+    }
+    throw new Error(message);
+  }
+  if (data?.success !== true || data?.data?.available !== true) {
+    throw new Error(data?.message || "No eligible Rewario redemption merchants are available in that location.");
+  }
+  return data.data;
+}
