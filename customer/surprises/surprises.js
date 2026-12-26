@@ -231,6 +231,26 @@ function buildPayload() {
     const value = String(data.get(field) || "").trim();
     if (value) payload[target] = value;
   }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("rewario.card-design.v1") || "null");
+    const d = saved?.design;
+    const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
+    const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
+    const elements = ["rose","heart","ribbon","petals","stars","confetti","leaves"];
+    if (d && themes.includes(d.theme) && palettes.includes(d.palette) &&
+        Array.isArray(d.elements) && d.elements.length <= 7 && d.elements.every(x => elements.includes(x)) &&
+        ["balanced","upper-left","upper-right","center"].includes(d.heartPlacement) &&
+        Number.isInteger(d.heartCount) && d.heartCount >= 0 && d.heartCount <= 8 &&
+        Number.isInteger(d.roseCount) && d.roseCount >= 0 && d.roseCount <= 8 &&
+        Number.isFinite(d.roseScale) && d.roseScale >= .65 && d.roseScale <= 1.8) {
+      payload.cardDesign = {
+        theme:d.theme,palette:d.palette,elements:[...new Set(d.elements)],
+        heartPlacement:d.heartPlacement,heartCount:d.heartCount,roseCount:d.roseCount,roseScale:d.roseScale
+      };
+    }
+  } catch { /* An absent or outdated saved design does not block the order. */ }
+
   const design = form.querySelector('input[name="cardDesignId"]:checked')?.value;
   const printOption = form.querySelector('input[name="printOptionId"]:checked')?.value;
   if (!printOption || !catalogue?.print_options?.some(item => item.id === printOption)) throw new Error("Please choose an available paper and finish option.");
