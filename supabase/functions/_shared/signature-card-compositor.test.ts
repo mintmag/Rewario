@@ -97,3 +97,27 @@ Deno.test("signature compositor applies a selected card design theme and retains
     throw new Error("The selected Rewario card design theme was not applied.");
   }
 });
+
+Deno.test("corporate card front can include an approved company logo while the Rewario back remains fixed", () => {
+  const svg = composeSignatureCardSvg({
+    side: "front",
+    corporateLogoDataUri: "data:image/png;base64,AAAA",
+    corporateName: "Example Company",
+  });
+  if (!svg.includes('href="data:image/png;base64,AAAA"') || !svg.includes("Example Company")) {
+    throw new Error("Approved company identity was not added to the corporate card front.");
+  }
+  const back = composeSignatureCardSvg({ side: "back" });
+  if (!back.includes("rewario-signature-card-back.svg")) {
+    throw new Error("Corporate card back must retain the official Rewario logo artwork.");
+  }
+  for (const corporateLogoDataUri of [
+    "https://example.com/logo.png",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "data:image/png;base64,<script>",
+  ]) {
+    let rejected = false;
+    try { composeSignatureCardSvg({ side: "front", corporateLogoDataUri }); } catch { rejected = true; }
+    if (!rejected) throw new Error("Unsafe corporate logo source was accepted.");
+  }
+});
