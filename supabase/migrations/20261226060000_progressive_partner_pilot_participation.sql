@@ -103,6 +103,9 @@ BEGIN
     OR v_merchant.verification_status IN ('rejected','suspended')
     OR v_merchant.agreement_status IN ('expired','terminated')
   THEN RAISE EXCEPTION 'Merchant is not eligible for pilot participation.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.marketplace_merchant_agreements a WHERE a.merchant_id=p_merchant_id
+    AND a.agreement_status IN ('issued','signed_copy_received','signed'))
+  THEN RAISE EXCEPTION 'A formal merchant agreement is already in progress or active.' USING ERRCODE='22023'; END IF;
   IF EXISTS (SELECT 1 FROM public.marketplace_merchant_pilot_acceptances a WHERE a.merchant_id=p_merchant_id AND a.revoked_at IS NULL)
   THEN RAISE EXCEPTION 'An active pilot acceptance already exists for this merchant.' USING ERRCODE='23505'; END IF;
   INSERT INTO public.marketplace_merchant_pilot_acceptances(
@@ -161,6 +164,9 @@ BEGIN
     OR v_supplier.verification_status IN ('rejected','suspended')
     OR v_supplier.agreement_status IN ('expired','terminated')
   THEN RAISE EXCEPTION 'Supplier is not eligible for pilot participation.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.supplier_agreements a WHERE a.supplier_id=p_supplier_id
+    AND a.agreement_status IN ('issued','signed_copy_received','signed'))
+  THEN RAISE EXCEPTION 'A formal supplier agreement is already in progress or active.' USING ERRCODE='22023'; END IF;
   IF EXISTS (SELECT 1 FROM public.supplier_pilot_acceptances a WHERE a.supplier_id=p_supplier_id AND a.revoked_at IS NULL)
   THEN RAISE EXCEPTION 'An active pilot acceptance already exists for this supplier.' USING ERRCODE='23505'; END IF;
   INSERT INTO public.supplier_pilot_acceptances(
@@ -385,6 +391,8 @@ BEGIN
   IF NOT FOUND OR v_provider.provider_status NOT IN ('pending_review','approved','inactive')
     OR v_provider.verification_status IN ('failed','expired')
   THEN RAISE EXCEPTION 'Partner provider is not eligible for pilot participation.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.partner_service_agreements a WHERE a.provider_id=p_provider_id AND a.agreement_status='active')
+  THEN RAISE EXCEPTION 'An active partner commercial agreement already exists for this provider.' USING ERRCODE='22023'; END IF;
   IF EXISTS (SELECT 1 FROM public.partner_service_provider_pilot_acceptances a WHERE a.provider_id=p_provider_id AND a.revoked_at IS NULL)
   THEN RAISE EXCEPTION 'An active pilot acceptance already exists for this provider.' USING ERRCODE='23505'; END IF;
   UPDATE public.partner_service_provider_contacts SET is_primary=FALSE
