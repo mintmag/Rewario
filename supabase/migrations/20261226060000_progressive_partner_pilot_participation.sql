@@ -527,13 +527,13 @@ BEGIN
     WHERE id=v_acceptance.id RETURNING * INTO v_acceptance;
   UPDATE public.partner_service_agreements SET agreement_status='suspended',updated_at=now()
     WHERE id=v_acceptance.agreement_id AND agreement_status='active';
-  UPDATE public.partner_service_providers SET provider_status='temporarily_suspended',verification_status='pending',verification_level='standard'
+  UPDATE public.partner_service_providers SET provider_status='pending_review',verification_status='pending',verification_level='standard'
     WHERE id=v_provider.id RETURNING * INTO v_provider;
   PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
     'update','partner_governance','partner_service_provider_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
     'Moved a pilot service provider into the standard verification and commercial agreement pathway.',
     jsonb_build_object('verification_level','pilot_basic','provider_status','active'),
-    jsonb_build_object('verification_level','standard','verification_status','pending','provider_status',v_provider.provider_status),
+    jsonb_build_object('verification_level','standard','verification_status','pending','provider_status','pending_review'),
     p_request_id,NULL,jsonb_build_object('provider_id',v_provider.id,'reason',trim(p_reason)));
   RETURN QUERY SELECT v_acceptance.id,v_provider.id,v_provider.provider_status,v_provider.verification_level,v_acceptance.agreement_id;
 END;
