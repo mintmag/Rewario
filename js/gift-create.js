@@ -233,6 +233,8 @@ function renderRestrictedChoices() {
   if (!restrictedItems) return;
   restrictedItems.replaceChildren();
   restrictedId.value = "";
+  giftAmountInput.readOnly = false;
+  if (restrictedStatus) restrictedStatus.textContent = "";
   restrictedKind.value = restrictedType.value;
   if (!redemptionCatalogue) {
     restrictedItems.textContent = "The digital redemption catalogue is not available yet.";
