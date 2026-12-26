@@ -618,7 +618,6 @@ BEGIN
      OR (v_trading_name IS NOT NULL AND length(v_trading_name)>200)
      OR p_business_type IS NULL OR p_business_type NOT IN ('manufacturer','distributor','wholesaler','retailer','brand_owner','individual_vendor','other')
     OR v_country !~ '^[A-Z]{2}$'
-    OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
      OR (v_business_email IS NOT NULL AND (length(v_business_email)>254 OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')) OR (v_business_email IS NULL AND v_business_phone IS NULL)
      OR (v_business_phone IS NOT NULL AND length(v_business_phone) NOT BETWEEN 7 AND 30)
      OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
@@ -709,7 +708,8 @@ BEGIN
   v_description:=nullif(trim(COALESCE(p_public_description,'')),'');
   IF p_admin_user_id IS NULL OR p_provider_name IS NULL OR length(trim(p_provider_name)) NOT BETWEEN 2 AND 180
     OR p_provider_type IS NULL OR p_provider_type NOT IN ('airline','travel_agency','hotel','ride_hailing','transport_operator','car_rental','experience_provider','other')
-    OR v_country !~ '^[A-Z]{2}    OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
+    OR v_country !~ '^[A-Z]{2}$'
+    OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
     OR (v_description IS NOT NULL AND length(v_description)>2000)
   THEN RAISE EXCEPTION 'Invalid partner prospect details.' USING ERRCODE='22023'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id=p_admin_user_id
