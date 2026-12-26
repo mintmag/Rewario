@@ -156,12 +156,12 @@
           <div class="gift-form-grid">
             <div><label for="recipient_country_code">Recipient country</label><select id="recipient_country_code" name="recipient_country_code" required><option value="NG" selected>Nigeria</option></select></div>
             <div><label for="recipient_state">Recipient state / region</label><input id="recipient_state" name="recipient_state" maxlength="100" autocomplete="address-level1" placeholder="e.g. Lagos" required></div>
-            <div><label for="recipient_city">Recipient city / town</label><input id="recipient_city" name="recipient_city" maxlength="100" autocomplete="address-level2" placeholder="e.g. Ikeja" required></div>
+            <div><label for="recipient_city">Recipient city / town <span class="optional-label">Optional</span></label><input id="recipient_city" name="recipient_city" maxlength="100" autocomplete="address-level2" placeholder="Add a town to help show nearby locations"></div>
           </div>
           <p class="field-note">Tell us where the recipient expects to redeem. Rewario checks for active, eligible merchant locations and partner services there. If neither is available, we will tell you before you create the gift.</p>
           <button class="button button-secondary" id="gift-check-redemption-coverage" type="button">Check redemption availability</button>
           <p id="gift-redemption-coverage-status" class="field-note" role="status" aria-live="polite">Recipient location has not been checked yet.</p>
-          <label id="gift-location-ack-wrap" class="consent-row" hidden><input id="recipient_location_acknowledged" name="recipient_location_acknowledged" type="checkbox"><span>I understand that there is no eligible merchant or partner service currently in this city. The recipient may need to redeem through another eligible Rewario merchant location or partner service in the network.</span></label>
+          <label id="gift-location-ack-wrap" class="consent-row" hidden><input id="recipient_location_acknowledged" name="recipient_location_acknowledged" type="checkbox"><span>I understand that nearby branches may not be available in this town. The recipient can view other eligible Rewario locations across the active network.</span></label>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
           <p class="field-note">Only tick this box if the recipient has already agreed to receive notifications. Leaving it unchecked is perfectly fine; your gift draft can still be saved.</p>
         </div>
