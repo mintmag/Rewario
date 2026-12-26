@@ -27,15 +27,21 @@ Deno.test("VTpass request IDs use Africa/Lagos YYYYMMDDHHmm plus unique suffix",
   assert(/^\d{12}[A-Za-z0-9_-]+$/.test(id), "Request ID format must be valid.");
 });
 
-Deno.test("VTpass adapter refuses live environment and non-sandbox URLs", () => {
-  let liveRejected = false;
-  try { createVtpassAdapter({ ...baseOptions, environment: "live" }); }
-  catch (error) { liveRejected = error instanceof Error && error.message.includes("live environment"); }
-  assert(liveRejected, "Live must remain disabled.");
-  let urlRejected = false;
+Deno.test("VTpass adapter accepts only matching official sandbox and live environments", () => {
+  const live = createVtpassAdapter({
+    ...baseOptions,
+    environment: "live",
+    baseUrl: "https://vtpass.com/api",
+  });
+  assert(live, "A configured official live endpoint should be supported.");
+  let mismatchedEnvironmentRejected = false;
   try { createVtpassAdapter({ ...baseOptions, baseUrl: "https://vtpass.com/api" }); }
-  catch (error) { urlRejected = error instanceof Error && error.message.includes("not allow-listed"); }
-  assert(urlRejected, "Only the official sandbox URL should be accepted.");
+  catch (error) { mismatchedEnvironmentRejected = error instanceof Error && error.message.includes("does not match"); }
+  assert(mismatchedEnvironmentRejected, "Sandbox mode must not use the live endpoint.");
+  let untrustedHostRejected = false;
+  try { createVtpassAdapter({ ...baseOptions, baseUrl: "https://attacker.example/api" }); }
+  catch (error) { untrustedHostRejected = error instanceof Error && error.message.includes("does not match"); }
+  assert(untrustedHostRejected, "Untrusted provider hosts must be rejected.");
 });
 
 Deno.test("VTpass airtime purchase sends documented headers and MTN payload", async () => {
