@@ -265,3 +265,11 @@ Deno.test("gift draft requires both recipient phone and WhatsApp destinations", 
     "A missing phone number must be rejected.",
   );
 });
+
+
+Deno.test("gift draft requires a recipient redemption state and city", () => {
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"",recipient_city:"Ikeja"}), "Recipient state is required.");
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:""}), "Recipient city is required.");
+  const gift = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja"});
+  assert(gift.recipientCountryCode === "NG" && gift.recipientState === "Lagos" && gift.recipientCity === "Ikeja", "Recipient redemption region should be retained.");
+});
