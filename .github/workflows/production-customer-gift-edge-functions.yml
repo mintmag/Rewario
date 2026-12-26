@@ -70,6 +70,7 @@ jobs:
             authorize-gift-redemption \
             create-gift-redemption-order \\
             create-recipient-redemption-top-up-quote \
+            decide-recipient-redemption-top-up \
             upload-gift-media \
             upload-recipient-portrait \
             upload-service-media \
