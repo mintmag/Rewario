@@ -150,7 +150,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .eq("id", designId).eq("is_active", true).eq("publication_status", "published").maybeSingle();
   if (designResult.error || !designResult.data ||
       !Array.isArray(designResult.data.supported_contexts) ||
-      !designResult.data.supported_contexts.includes(contextType)) {
+      !designResult.data.supported_contexts.includes(String(contextType))) {
     throw new ValidationError("The selected Rewario card design is not approved for this gift type.");
   }
   const selectedDesign = designResult.data;
