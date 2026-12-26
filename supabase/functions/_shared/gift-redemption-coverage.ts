@@ -91,10 +91,6 @@ export async function resolveGiftRecipientRedemptionRegion(
   }
   const localStoreIds = (localStores.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
   const networkStoreIds = (networkStores.data ?? []).map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
-  if (!networkStoreIds.length) {
-    throw new ValidationError("Rewario does not yet have an active merchant redemption network in this country.");
-  }
-
   const freshness = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const nowIso = new Date().toISOString();
   const listingResult = await service.from("marketplace_merchant_product_listings")
@@ -115,10 +111,6 @@ export async function resolveGiftRecipientRedemptionRegion(
   const networkRows = listingResult.data ?? [];
   const networkEligibleListingIds = networkRows.map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
   const networkEligibleStoreIds = new Set(networkRows.map((row: any) => row.store_id).filter((id: unknown): id is string => typeof id === "string"));
-  if (!networkEligibleListingIds.length) {
-    throw new ValidationError("No active merchant location currently has a fresh gift-eligible listing in the Rewario network.");
-  }
-
   const localStoreSet = new Set(localStoreIds);
   const localRows = networkRows.filter((row: any) => localStoreSet.has(row.store_id));
   const localEligibleListingIds = localRows.map((row: any) => row.id).filter((id: unknown): id is string => typeof id === "string");
