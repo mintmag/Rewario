@@ -118,7 +118,10 @@ WITH sizes AS (
   FROM sizes s CROSS JOIN stocks p
   ON CONFLICT (specification_code) DO NOTHING
   RETURNING id,specification_code
-)
+);
+-- This is a separate statement intentionally: PostgreSQL data-modifying CTEs
+-- share one snapshot, so a sibling SELECT cannot see rows inserted by the CTE.
+-- Running the option seed after the specification INSERT makes all 24 rows visible.
 INSERT INTO public.surprise_print_options (
   option_code,option_name,description,specification_id,print_method,finish_type,
   premium_option,country_code,currency_code,base_price_minor,setup_fee_minor,
@@ -136,14 +139,28 @@ SELECT
        WHEN s.specification_code LIKE '%PEARL_350' THEN 'metallic'
        ELSE 'textured' END,
   s.specification_code LIKE '%SOFT_TOUCH_350' OR s.specification_code LIKE '%PEARL_350' OR s.specification_code LIKE '%COTTON_400',
-  'NG','NGN',0,0,0,null,true,
-  row_number() over (order by s.specification_code)::integer,
+  'NG','NGN',0,0,0,NULL,TRUE,
+  row_number() OVER (ORDER BY s.specification_code)::integer,
   jsonb_build_object('provisional',true,'quote_required',true,'production_ready',false),
-  true,false
+  TRUE,FALSE
 FROM public.surprise_print_specifications s
 WHERE s.specification_code LIKE 'RW-%'
   AND s.metadata->>'provisional'='true'
-ON CONFLICT (option_code) DO NOTHING;
+ON CONFLICT (option_code) DO UPDATE SET
+  option_name=EXCLUDED.option_name,
+  description=EXCLUDED.description,
+  specification_id=EXCLUDED.specification_id,
+  country_code='NG',
+  currency_code='NGN',
+  base_price_minor=0,
+  setup_fee_minor=0,
+  additional_copy_fee_minor=0,
+  estimated_production_hours=NULL,
+  is_active=TRUE,
+  metadata=EXCLUDED.metadata,
+  is_customer_selectable=TRUE,
+  is_temporarily_unavailable=FALSE;
+
 
 
 -- A single restricted utility-gift category covers electricity, television and
