@@ -1,6 +1,7 @@
 Deno.test("Digital gifts report local merchant coverage while preserving network-wide redemption", async () => {
   const page = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const catalogue = await Deno.readTextFile(new URL("../../supabase/functions/list-gift-redemption-catalogue/index.ts", import.meta.url));
   const service = await Deno.readTextFile(new URL("../../js/services/gift.service.js", import.meta.url));
   const parser = await Deno.readTextFile(new URL("../../supabase/functions/_shared/gift-creation.ts", import.meta.url));
   const coverage = await Deno.readTextFile(new URL("../../supabase/functions/_shared/gift-redemption-coverage.ts", import.meta.url));
@@ -82,6 +83,11 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
       !order.includes('BigInt(String(snapshot.retail_price_minor || "0")) !== BigInt(input.amountMinor)') ||
       order.includes("snapshot.listing_id !== listingId")) {
     throw new Error("Redemption order must enforce the original merchant and committed price without locking one branch.");
+  }
+  if (!catalogue.includes("marketplace_product_variants") ||
+      !catalogue.includes("variant_name: row.variant_id ? activeVariants.get(row.variant_id)?.variant_name ?? null : null") ||
+      !script.includes("item.variant_name")) {
+    throw new Error("Sender catalogue must disclose the exact active product variant before purchase.");
   }
   if (!page.includes("locked to the selected merchant and committed price") ||
       !script.includes("eligible participating branch of this same merchant")) {
