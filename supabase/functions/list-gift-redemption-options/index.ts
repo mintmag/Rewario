@@ -59,7 +59,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   if (shouldLoadMerchant && optionCodes.has("merchant_voucher_ng")) {
     let query = service.from("marketplace_merchant_product_listings")
-      .select("id,product_id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,store_status,city:cities!inner(name,state:states!inner(code,name)),merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
+      .select("id,product_id,variant_id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,short_description,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,store_status,city:cities!inner(name,state:states!inner(code,name)),merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
       .eq("listing_status", "published").eq("availability_status", "available")
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", gift.currency_code)
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
@@ -73,6 +73,9 @@ const handler = createEdgeHandler(async (request, context) => {
       query = query.eq("product_id", String(snapshot.product_id || ""))
         .eq("retail_price_minor", String(snapshot.retail_price_minor || ""))
         .eq("store.merchant.id", String(snapshot.merchant_id || ""));
+      query = snapshot.variant_id
+        ? query.eq("variant_id", String(snapshot.variant_id))
+        : query.is("variant_id", null);
     }
     const result = await query;
     if (result.error) throw new Error("Eligible merchant redemption items could not be loaded.");
@@ -83,7 +86,7 @@ const handler = createEdgeHandler(async (request, context) => {
       const city = Array.isArray(store?.city) ? store.city[0] : store?.city;
       const state = Array.isArray(city?.state) ? city.state[0] : city?.state;
       return {
-        id: row.id, product_id: row.product_id, merchant_id: merchant?.id, store_id: store?.id,
+        id: row.id, product_id: row.product_id, variant_id: row.variant_id ?? null, merchant_id: merchant?.id, store_id: store?.id,
         name: product?.product_name, description: product?.short_description,
         merchant_name: merchant?.public_display_name, store_name: store?.store_name,
         store_address: store?.address_line_1, city_name: city?.name, state_name: state?.name,
