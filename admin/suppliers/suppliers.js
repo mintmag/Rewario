@@ -58,7 +58,7 @@ async function load(append = false) {
         const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";
         decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);
       }
-      if (item.supplier_status === "active" && item.verification_status === "verified" && item.agreement_status === "signed") {
+      if (item.supplier_status === "active" && item.verification_status === "verified" && item.verification_level !== "pilot_basic" && item.agreement_status === "signed") {
         const teamButton = document.createElement("button"); teamButton.type = "button"; teamButton.className = "admin-button admin-button--secondary"; teamButton.textContent = "Team";
         teamButton.addEventListener("click", () => openSupplierTeam(item.id, item.legal_name || item.reference));
         caseCell.append(document.createTextNode(" "), teamButton);
