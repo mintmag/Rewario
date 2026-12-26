@@ -66,6 +66,14 @@ export async function resolveGiftRecipientRedemptionRegion(
     throw new ValidationError("That recipient state or region is not in Rewario's location directory. Check the spelling and try again.");
   }
 
+  const launchResult = await service.rpc("get_state_customer_launch_status", {
+    p_country_code: countryCode,
+    p_state_code: stateResult.data.code,
+  });
+  if (launchResult.error || !launchResult.data || launchResult.data.available !== true) {
+    throw new ValidationError("Digital Gifts are not yet available in " + stateResult.data.name + ". Rewario will open the state when its digital redemption network and statewide Surprises fulfilment are both ready.");
+  }
+
   // City is useful for nearby branch discovery, but it is not a customer-facing
   // activation boundary. An unlisted town must still inherit the active state
   // network; the recipient can browse actual participating branches.
