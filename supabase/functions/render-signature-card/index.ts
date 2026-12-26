@@ -128,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
     "message", "sender_display_name", "recipient_display_name",
-    "gift_value_label", "remaining_value_label", "design_id",
+    "gift_value_label", "remaining_value_label", "design_id", "campaign_id",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ValidationError("The card render request is invalid.", [
@@ -138,8 +138,10 @@ const handler = createEdgeHandler(async (request, context) => {
   const side = body.side;
   const designId = body.design_id;
   const contextType = body.context_type;
+  const campaignId = body.campaign_id;
   if (typeof designId !== "string" || !UUID.test(designId) ||
-      !["digital_gift","physical_surprise","corporate_gift"].includes(String(contextType))) {
+      !["digital_gift","physical_surprise"].includes(String(contextType)) ||
+      (campaignId !== undefined && (typeof campaignId !== "string" || !UUID.test(campaignId)))) {
     throw new ValidationError("A published Rewario card design and valid gift context are required.");
   }
   const service = createSupabaseServiceRoleClient();
@@ -152,6 +154,50 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new ValidationError("The selected Rewario card design is not approved for this gift type.");
   }
   const selectedDesign = designResult.data;
+  let corporateLogoDataUri: string | null = null;
+  let corporateName: string | null = null;
+  if (campaignId) {
+    const campaignResult = await service.from("corporate_gifting_campaigns")
+      .select("id,campaign_status,gifting_service,campaign_settings")
+      .eq("id", campaignId).maybeSingle();
+    if (campaignResult.error || !campaignResult.data ||
+        !["approved","scheduled","active"].includes(campaignResult.data.campaign_status)) {
+      throw new ValidationError("This corporate campaign is not approved for card production.");
+    }
+    const campaign = campaignResult.data as any;
+    if (campaign.gifting_service !== "mixed" &&
+        !((contextType === "digital_gift" && campaign.gifting_service === "digital_gifts") ||
+          (contextType === "physical_surprise" && campaign.gifting_service === "physical_surprises"))) {
+      throw new ValidationError("The card type does not match the corporate campaign.");
+    }
+    const settings = (campaign.campaign_settings ?? {}) as Record<string, any>;
+    const campaignDesign = settings.card_designs?.[contextType === "digital_gift" ? "digital" : "physical"];
+    if (!campaignDesign || campaignDesign.id !== designId) {
+      throw new ValidationError("The card design does not match the approved corporate campaign.");
+    }
+    const branding = settings.corporate_card_branding;
+    if (branding?.enabled === true && branding.brand_profile_snapshot) {
+      const brand = branding.brand_profile_snapshot as Record<string, unknown>;
+      corporateName = typeof brand.approved_sender_name === "string" ? brand.approved_sender_name : null;
+      const bucket = typeof brand.logo_storage_bucket === "string" ? brand.logo_storage_bucket : "";
+      const storagePath = typeof brand.logo_storage_path === "string" ? brand.logo_storage_path : "";
+      if (bucket && storagePath) {
+        const download = await service.storage.from(bucket).download(storagePath);
+        if (download.error || !download.data) throw new ValidationError("The approved company logo could not be loaded for this card.");
+        const blob = download.data;
+        const mime = blob.type.toLowerCase();
+        if (!["image/png","image/jpeg","image/webp"].includes(mime) || blob.size < 1 || blob.size > 2_000_000) {
+          throw new ValidationError("The approved company logo is not a supported image.");
+        }
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+        }
+        corporateLogoDataUri = "data:" + mime + ";base64," + btoa(binary);
+      }
+    }
+  }
   if (side !== "front" && side !== "inside" && side !== "back") {
     throw new ValidationError("Choose a valid card side.", [{ path: "side", message: "Use front, inside or back." }]);
   }
@@ -208,6 +254,8 @@ const handler = createEdgeHandler(async (request, context) => {
     artworkDataUri,
     designName: selectedDesign.design_name,
     theme: { ...(selectedDesign.theme_config ?? {}), ...(selectedDesign.decoration_config ?? {}) },
+    corporateLogoDataUri,
+    corporateName,
   });
   return new Response(svg, {
     status: 200,
