@@ -21,6 +21,24 @@
 <div id="partner-alert" class="admin-alert" role="status" aria-live="polite">Verifying global Super Admin access.</div>
 <section id="partner-results" hidden>
 <div id="partner-summary" class="partner-summary"></div>
+<section class="admin-panel partner-prospect-panel">
+  <p class="admin-eyebrow">WELCOME NEW PARTNERS</p>
+  <h2>Add a partner prospect</h2>
+  <p class="partner-provider-description">Start with the basics. No registration document, long contract or API integration is required to create a prospect. You can record pilot acceptance after the provider has received and accepted the terms.</p>
+  <form id="partner-prospect-form" class="partner-pilot-form">
+    <label>Provider / business name<input name="providerName" minlength="2" maxlength="180" required></label>
+    <label>Service category<select name="providerType" required>
+      <option value="airline">Airline</option><option value="travel_agency">Travel agency</option><option value="hotel">Hotel / accommodation</option>
+      <option value="ride_hailing">Ride-hailing</option><option value="transport_operator">Transport operator</option>
+      <option value="car_rental">Car rental</option><option value="experience_provider">Experience provider</option><option value="other">Other</option>
+    </select></label>
+    <label>Country<select name="countryCode" required><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option></select></label>
+    <label>Website (optional)<input name="websiteUrl" type="url" placeholder="https://"></label>
+    <label>Short description (optional)<input name="publicDescription" maxlength="2000"></label>
+    <button class="admin-button admin-button--primary" type="submit">Create partner prospect</button>
+    <p id="partner-prospect-result" role="status" aria-live="polite"></p>
+  </form>
+</section>
 <section class="admin-panel partner-filter-panel"><div><p class="admin-eyebrow">DIRECTORY</p><h2>Approved partner network</h2></div><label for="partner-search">Search provider<input id="partner-search" type="search" placeholder="Name or provider code"></label></section>
 <div id="partner-provider-list" class="partner-provider-list"></div>
 <section class="admin-panel"><p class="admin-eyebrow">SERVICE TAXONOMY</p><h2>Partner service categories</h2><div id="partner-category-list" class="partner-category-list"></div></section>
