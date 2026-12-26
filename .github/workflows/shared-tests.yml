@@ -25,7 +25,7 @@ on:
       - "supabase/functions/customer-rewards-activity/**"
       - "supabase/functions/customer-rewards-catalogue/**"
       - "tests/architecture/**"
-      - "tests/admin/physical-card-preprint-release-gate-regression.test.ts tests/customer/gift-create-page-regression.test.ts"
+      - "tests/admin/physical-card-preprint-release-gate-regression.test.ts tests/architecture/progressive-partner-pilot-acceptance-regression.test.ts tests/customer/gift-create-page-regression.test.ts"
       - "tests/customer/**"
       - "supabase/functions/_shared/value-services.ts"
       - "supabase/functions/_shared/value-services.test.ts"
