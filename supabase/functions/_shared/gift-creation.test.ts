@@ -230,3 +230,49 @@ Deno.test("gift draft requires at least one recipient delivery destination", () 
   }
   assert(rejected, "A gift draft without an email, WhatsApp or SMS destination must be rejected.");
 });
+
+Deno.test("gift draft retains only validated structured Card Studio design choices", () => {
+  const input = parseGiftDraftInput({
+    amount: "1000",
+    card_design: {
+      theme: "romantic",
+      palette: "crimson",
+      elements: ["rose", "heart", "ribbon"],
+      heart_placement: "upper-right",
+      heart_count: 4,
+      rose_count: 3,
+      rose_scale: 1.2,
+    },
+  });
+  assert(input.cardDesign?.palette === "crimson", "Card palette was not retained.");
+  assert(input.cardDesign?.heartCount === 4, "Heart quantity was not retained.");
+  assert(input.cardDesign?.roseCount === 3, "Rose quantity was not retained.");
+  assert(input.cardDesign?.elements.includes("ribbon"), "Approved decorative elements were not retained.");
+});
+
+Deno.test("gift draft rejects unsupported Card Studio design tokens and unsafe quantities", () => {
+  assertThrows(() => parseGiftDraftInput({
+    amount: "1000",
+    card_design: {
+      theme: "romantic",
+      palette: "unlisted",
+      elements: ["rose"],
+      heart_placement: "center",
+      heart_count: 2,
+      rose_count: 2,
+      rose_scale: 1,
+    },
+  }), "Unsupported card palette must be rejected.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "1000",
+    card_design: {
+      theme: "romantic",
+      palette: "crimson",
+      elements: ["rose"],
+      heart_placement: "center",
+      heart_count: 99,
+      rose_count: 2,
+      rose_scale: 1,
+    },
+  }), "Out-of-range decoration quantities must be rejected.");
+});
