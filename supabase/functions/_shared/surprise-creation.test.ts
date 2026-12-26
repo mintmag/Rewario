@@ -45,7 +45,7 @@ Deno.test("normalizes optional contact details and explicit privacy preferences"
 });
 
 Deno.test("rejects product orders until procurement and pricing are activated", () => {
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "supported Rewario Surprises order type");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "order type is not available yet");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_id: "untrusted" }), "unsupported properties");
 });
 
