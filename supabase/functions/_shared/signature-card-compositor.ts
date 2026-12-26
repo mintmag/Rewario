@@ -7,6 +7,16 @@
  */
 export type SignatureCardSide = "front" | "inside" | "back";
 
+export interface SignatureCardDesign {
+  theme: "romantic" | "birthday" | "corporate" | "celebration" | "minimal" | "elegant";
+  palette: "champagne" | "burgundy" | "emerald" | "blush" | "ivory" | "midnight" | "crimson" | "lavender" | "ocean" | "onyx" | "sage";
+  elements: Array<"rose" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves">;
+  heartPlacement: "balanced" | "upper-left" | "upper-right" | "center";
+  heartCount: number;
+  roseCount: number;
+  roseScale: number;
+}
+
 export interface SignatureCardRenderInput {
   side: SignatureCardSide;
   message?: string | null;
@@ -30,7 +40,57 @@ const ARTWORK: Record<SignatureCardSide, string> = {
   back: "/assets/images/cards/rewario-signature-card-back.svg",
 };
 
-function safeText(value: unknown, label: string, max: number): string {
+
+const DESIGN_PALETTES: Record<SignatureCardDesign["palette"], { ink: string; accent: string; rose: string; soft: string }> = {
+  champagne: { ink: "#4A3928", accent: "#C99A3B", rose: "#B83B55", soft: "#F8EEDC" },
+  burgundy: { ink: "#FFF4E8", accent: "#E5C17A", rose: "#F18A9B", soft: "#7A1B39" },
+  emerald: { ink: "#F7F3E7", accent: "#E0C27B", rose: "#E68A9B", soft: "#0D5B3D" },
+  blush: { ink: "#593C45", accent: "#B98273", rose: "#C65B78", soft: "#F8E5E8" },
+  ivory: { ink: "#4A3928", accent: "#B88B43", rose: "#B84C61", soft: "#FFF9ED" },
+  midnight: { ink: "#FFF6E7", accent: "#D7B66F", rose: "#D84A65", soft: "#343957" },
+  crimson: { ink: "#FFF4E8", accent: "#E4C17A", rose: "#F07A88", soft: "#7A1B39" },
+  lavender: { ink: "#40345C", accent: "#A58ACB", rose: "#A34D86", soft: "#FBF8FF" },
+  ocean: { ink: "#173B53", accent: "#B58A4B", rose: "#B34C5C", soft: "#F5FBFE" },
+  onyx: { ink: "#FFF4E2", accent: "#D6B66F", rose: "#C95B70", soft: "#34363A" },
+  sage: { ink: "#2F4A3B", accent: "#B58A4B", rose: "#A84B5B", soft: "#F8FBF4" },
+};
+function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, side: SignatureCardSide): string {
+  if (!design) return "";
+  const p = DESIGN_PALETTES[design.palette];
+  if (!p) throw new Error("Unsupported card design palette.");
+  if (!["romantic","birthday","corporate","celebration","minimal","elegant"].includes(design.theme) ||
+      !Array.isArray(design.elements) || design.elements.length > 7 ||
+      design.elements.some((item) => !["rose","heart","ribbon","petals","stars","confetti","leaves"].includes(item)) ||
+      !["balanced","upper-left","upper-right","center"].includes(design.heartPlacement) ||
+      !Number.isInteger(design.heartCount) || design.heartCount < 0 || design.heartCount > 8 ||
+      !Number.isInteger(design.roseCount) || design.roseCount < 0 || design.roseCount > 8 ||
+      !Number.isFinite(design.roseScale) || design.roseScale < .65 || design.roseScale > 1.8) {
+    throw new Error("Unsupported card design choices.");
+  }
+  if (design.theme === "minimal") return `<rect x="24" y="24" width="552" height="792" rx="18" fill="none" stroke="${p.accent}" stroke-width="2" opacity=".8"/>`;
+  const nodes: string[] = [composeDesignOrnaments(input.cardDesign, input.side)];
+  nodes.push(`<rect x="22" y="22" width="556" height="796" rx="20" fill="none" stroke="${p.accent}" stroke-width="2" opacity=".7"/>`);
+  const heartSpots: Array<[number,number,number]> = design.heartPlacement === "upper-left"
+    ? [[95,110,23],[145,150,16],[65,175,13],[190,105,13],[120,220,12],[210,180,11],[55,120,10],[165,230,10]]
+    : design.heartPlacement === "upper-right"
+    ? [[505,110,23],[455,150,16],[535,175,13],[410,105,13],[480,220,12],[390,180,11],[545,120,10],[435,230,10]]
+    : design.heartPlacement === "center"
+    ? [[300,250,25],[350,285,16],[250,290,15],[390,235,13],[210,220,12],[330,335,11],[270,195,10],[390,320,10]]
+    : [[505,150,22],[95,690,18],[480,700,15],[115,230,13],[410,330,12],[190,560,14],[515,450,13],[80,500,12]];
+  if (design.elements.includes("heart")) {
+    for (let i=0;i<design.heartCount;i++){const [x,y,s]=heartSpots[i];nodes.push(`<path d="M ${x} ${y+s*.35} C ${x-s*1.5} ${y-s*.8}, ${x-s*2.2} ${y+s*.8}, ${x} ${y+s*1.7} C ${x+s*2.2} ${y+s*.8}, ${x+s*1.5} ${y-s*.8}, ${x} ${y+s*.35} Z" fill="${i%2?p.accent:p.rose}" opacity=".82"/>`);}
+  }
+  if (design.elements.includes("rose")) {
+    const spots: Array<[number,number,number]> = [[95,130,1],[505,700,.82],[90,710,.72],[510,130,.72],[300,105,.68],[300,735,.68],[88,420,.65],[512,420,.65]];
+    for(let i=0;i<design.roseCount;i++){const [x,y,k]=spots[i],s=12*design.roseScale*k;nodes.push(`<g transform="translate(${x} ${y})"><circle r="${s}" fill="${p.rose}" opacity=".86"/><path d="M 0 -${s*.85} C ${s*.8} -${s*.4} ${s*.7} ${s*.5} 0 ${s*.45} C -${s*.7} ${s*.5} -${s*.8} -${s*.4} 0 -${s*.85}" fill="${p.soft}" opacity=".9"/><circle r="${s*.22}" fill="${p.accent}"/></g>`);}
+  }
+  if (design.elements.includes("ribbon")) nodes.push(`<path d="M 22 64 Q 300 12 578 64" fill="none" stroke="${p.accent}" stroke-width="5" opacity=".9"/>`);
+  if (design.elements.includes("petals")) nodes.push(`<g fill="${p.rose}" opacity=".65"><ellipse cx="72" cy="300" rx="7" ry="15" transform="rotate(-35 72 300)"/><ellipse cx="528" cy="540" rx="7" ry="15" transform="rotate(35 528 540)"/><ellipse cx="525" cy="290" rx="7" ry="15"/><ellipse cx="75" cy="555" rx="7" ry="15"/></g>`);
+  if (design.elements.includes("stars") || design.elements.includes("confetti")) nodes.push(`<g fill="${p.accent}" opacity=".8"><path d="M300 70l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/><path d="M525 390l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><circle cx="78" cy="390" r="4"/><circle cx="520" cy="620" r="4"/></g>`);
+  if (design.elements.includes("leaves")) nodes.push(`<g fill="none" stroke="${p.accent}" stroke-width="3" opacity=".75"><path d="M55 620q20-45 55-55m-37 29q-2-20-18-25m28 12q18-18 33-14M545 230q-20 45-55 55m37-29q2 20 18 25m-28-12q-18 18-33 14"/></g>`);
+  return nodes.join("");
+}
+\nfunction safeText(value: unknown, label: string, max: number): string {
   if (value === null || value === undefined || value === "") return "";
   if (typeof value !== "string") throw new Error("Invalid card " + label + ".");
   const text = value.normalize("NFC").replace(/\r\n?/g, "\n").trim();
