@@ -275,6 +275,7 @@ function createField(labelText, id, inputType = "text") {
 
 function renderOptionFields(option) {
   detailFields.replaceChildren();
+  amountInput.readOnly = false;
   const schema = option.details_schema && typeof option.details_schema === "object" ? option.details_schema : {};
 
   if (option.requires_phone) {
@@ -305,8 +306,19 @@ function renderOptionFields(option) {
       field.input.add(new Option("Choose an eligible option", ""));
       for (const offer of offers) {
         if (!offer || typeof offer.value !== "string" || typeof offer.label !== "string") continue;
-        field.input.add(new Option(offer.label, offer.value));
+        const optionNode = new Option(offer.label, offer.value);
+        if (offer.amount_minor !== undefined && offer.amount_minor !== null) optionNode.dataset.amountMinor = String(offer.amount_minor);
+        field.input.add(optionNode);
       }
+      field.input.addEventListener("change", () => {
+        const selected = offers.find(offer => offer && offer.value === field.input.value);
+        if (selected && selected.amount_minor !== undefined && selected.amount_minor !== null) {
+          amountInput.value = (Number(selected.amount_minor) / 100).toFixed(2);
+          amountInput.readOnly = true;
+        } else {
+          amountInput.readOnly = false;
+        }
+      });
       detailFields.append(field.wrapper);
     } else {
       const field = createField("Offer reference", "offer_reference");
