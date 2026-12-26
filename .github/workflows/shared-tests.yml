@@ -403,7 +403,7 @@ jobs:
         run: deno check supabase/functions/corporate-campaigns/index.ts
 
       - name: Type-check digital gift envelope selection and recipient reveal
-        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/create-gift/index.ts supabase/functions/reveal-gift/index.ts
+        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/create-gift/index.ts supabase/functions/reveal-gift/index.ts supabase/functions/list-gift-redemption-catalogue/index.ts supabase/functions/list-gift-redemption-options/index.ts supabase/functions/create-gift-redemption-order/index.ts
 
       - name: Type-check explicit deferred Edge Function boundaries
         run: deno check supabase/functions/_shared/unavailable-endpoint.ts supabase/functions/admin-actions/index.ts supabase/functions/gift-circle/index.ts supabase/functions/gift-this/index.ts supabase/functions/partner-webhooks/index.ts supabase/functions/process-delivery/index.ts supabase/functions/process-notification-response/index.ts supabase/functions/send-voice-call/index.ts
@@ -413,6 +413,8 @@ jobs:
 
       - name: Type-check physical-card pre-print eligibility gate
         run: deno check supabase/functions/run-physical-card-preprint-gate/index.ts
+      - name: Type-check theme-aware digital and corporate card renderer
+        run: deno check supabase/functions/_shared/signature-card-compositor.ts supabase/functions/render-signature-card/index.ts
 
       - name: Type-check gated Surprises product order endpoint
         run: deno check supabase/functions/create-surprise-product-order/index.ts supabase/functions/_shared/surprise-product-order.ts
