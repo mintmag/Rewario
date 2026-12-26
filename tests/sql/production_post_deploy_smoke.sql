@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 120 FROM supabase_migrations.schema_migrations) AS migration_count_ok,\n  (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
+  (SELECT count(*) = 121 FROM supabase_migrations.schema_migrations) AS migration_count_ok,\n  (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_country_code')
     AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_state_code')
     AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_location_snapshot')
@@ -14,6 +14,15 @@ SELECT
     AND NOT has_table_privilege('authenticated','public.surprise_delivery_route_rules','SELECT')
     AND EXISTS (SELECT 1 FROM public.surprise_delivery_policy_settings WHERE country_code='NG' AND policy_mode='same_state_only' AND inter_state_delivery_enabled=FALSE)
     AS surprise_delivery_policy_security_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_state_schedules'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.surprise_delivery_calendar_exceptions'::regclass)
+    AND NOT has_table_privilege('anon','public.surprise_delivery_state_schedules','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_state_schedules','SELECT')
+    AND NOT has_table_privilege('anon','public.surprise_delivery_calendar_exceptions','SELECT')
+    AND NOT has_table_privilege('authenticated','public.surprise_delivery_calendar_exceptions','SELECT')
+    AS surprise_delivery_calendar_security_ok,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='surprise_delivery_zone_options' AND column_name='capacity_confirmed')
+    AS surprise_delivery_local_capacity_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_fulfilment_jobs'::regclass)
     AND NOT has_table_privilege('anon','public.reward_redemption_fulfilment_jobs','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_redemption_fulfilment_jobs','SELECT') AS rewards_fulfilment_private_ok,
