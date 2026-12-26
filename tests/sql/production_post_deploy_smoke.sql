@@ -1,8 +1,8 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 124 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
-  (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
+  (SELECT count(*) = 125 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,\n  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='private.state_customer_launch'::regclass) IS TRUE\n    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='private.state_customer_launch_events'::regclass) IS TRUE\n    AND NOT has_table_privilege('anon','private.state_customer_launch','SELECT')\n    AND NOT has_table_privilege('authenticated','private.state_customer_launch','SELECT')\n    AND NOT has_table_privilege('anon','private.state_customer_launch_events','SELECT')\n    AND NOT has_table_privilege('authenticated','private.state_customer_launch_events','SELECT')\n    AND EXISTS (SELECT 1 FROM public.states s JOIN public.countries c ON c.id=s.country_id LEFT JOIN private.state_customer_launch l ON l.state_id=s.id WHERE c.iso2='NG' AND s.code='NG-FC' AND l.launch_state='disabled')\n    AS state_customer_launch_security_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.marketplace_merchant_pilot_acceptances'::regclass)
     AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_pilot_acceptances'::regclass)
     AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.partner_service_provider_pilot_acceptances'::regclass)
