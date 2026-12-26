@@ -63,9 +63,12 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   }
 
+  const enabledCodes = new Set((valueResult.data ?? []).map((row: any) => row.option_code));
+  const merchantRouteEnabled = enabledCodes.has("merchant_voucher_ng");
+  const partnerRouteEnabled = enabledCodes.has("partner_service_ng");
   const agreements = new Set((agreementResult.data ?? []).map((row: any) => row.provider_id));
   const availableOffers = new Set((availabilityResult.data ?? []).map((row: any) => row.offer_id));
-  const merchants = (merchantResult.data ?? []).map((row: any) => {
+  const merchants = (merchantRouteEnabled ? merchantResult.data ?? [] : []).map((row: any) => {
     const product = Array.isArray(row.product) ? row.product[0] : row.product;
     const store = Array.isArray(row.store) ? row.store[0] : row.store;
     const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
@@ -84,7 +87,7 @@ const handler = createEdgeHandler(async (request, context) => {
     };
   }).filter((row: any) => row.product_id && row.merchant_name && row.store_name);
 
-  const partners = (partnerResult.data ?? []).filter((row: any) =>
+  const partners = (partnerRouteEnabled ? partnerResult.data ?? [] : []).filter((row: any) =>
     agreements.has(row.provider_id) && availableOffers.has(row.id)
   ).map((row: any) => {
     const provider = Array.isArray(row.provider) ? row.provider[0] : row.provider;
@@ -113,7 +116,7 @@ const handler = createEdgeHandler(async (request, context) => {
     currency: "NGN",
     merchant_items: merchants,
     partner_services: partners,
-    value_services: valueResult.data ?? [],
+    value_services: (valueResult.data ?? []).filter((row: any) => !["merchant_voucher_ng","partner_service_ng"].includes(row.option_code)),
     free_choice_available: true,
     catalogue_scope: "digital_gift_redemption_only",
   }, "Digital gift redemption catalogue loaded.", {
