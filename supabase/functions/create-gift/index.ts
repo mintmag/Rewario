@@ -203,9 +203,11 @@ const handler = createEdgeHandler(async (request, context) => {
         state: input.recipientState,
         city: input.recipientCity,
       });
-      if (!redemptionRegion.localAvailable && !input.recipientLocationAcknowledged) {
-        throw new ValidationError("We do not currently have an eligible redemption merchant in " + redemptionRegion.cityName + ", " + redemptionRegion.stateName + ". The recipient can still redeem at another eligible Rewario merchant location in the network. Confirm that you understand this to continue.");
-      }
+      // Local branch coverage is advisory only. State activation and the
+      // eligible network determine whether a gift can be created; a town
+      // without a nearby branch must not block a statewide digital gift.
+      // Keep the acknowledgement in the request contract for older clients,
+      // but never use it as a city-level eligibility gate.
       // Consumer Digital Gifts always use the Rewario Signature envelope.
       // Consumer Digital Gifts always use the Rewario Signature envelope. The sender selects an inner-card design; the envelope is never selectable:
       // every personal gift uses the official Rewario Signature envelope and seal.
