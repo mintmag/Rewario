@@ -97,8 +97,8 @@ WITH sizes AS (
     ('pearl_350','Pearl metallic',350,'metallic'::text,'Pearlescent metallic effect stock.'),
     ('cotton_400','Cotton textured',400,'textured'::text,'Premium cotton-textured stock.')
   ) AS p(code,label,gsm,finish,description)
-), inserted_specs AS (
-  INSERT INTO public.surprise_print_specifications (
+)
+INSERT INTO public.surprise_print_specifications (
     specification_code,specification_name,description,card_width_mm,card_height_mm,
     card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,
     bleed_required,safe_margin_mm,supports_front_personalisation,
@@ -116,9 +116,7 @@ WITH sizes AS (
     s.tier,false,null,null,null,
     jsonb_build_object('provisional',true,'requires_vendor_proof',true,'quote_required',true,'aspect_ratio','5:7')
   FROM sizes s CROSS JOIN stocks p
-  ON CONFLICT (specification_code) DO NOTHING
-  RETURNING id,specification_code
-);
+ON CONFLICT (specification_code) DO NOTHING;
 -- This is a separate statement intentionally: PostgreSQL data-modifying CTEs
 -- The full bootstrap smoke test verifies all 24 selectable, zero-priced options.
 -- share one snapshot, so a sibling SELECT cannot see rows inserted by the CTE.
