@@ -179,9 +179,4 @@ VALUES (
   )),
   90
 )
-ON CONFLICT (option_code) DO UPDATE SET
-  display_name=EXCLUDED.display_name,
-  description=EXCLUDED.description,
-  redemption_type=EXCLUDED.redemption_type,
-  details_schema=EXCLUDED.details_schema,
-  is_enabled=false;
+ON CONFLICT (option_code) DO NOTHING;
