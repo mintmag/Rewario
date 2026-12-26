@@ -14,6 +14,17 @@ function text(value: unknown, label: string, max = 100): string {
   return value.trim();
 }
 
+async function hasExactCityAssignment(service: any, userId: string, countryCode: string, stateCode: string, cityCode: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  const result = await service.from("regional_admin_assignments").select("id")
+    .eq("user_id", userId).eq("administrative_scope", "city")
+    .eq("country_code", countryCode).eq("state_code", stateCode)
+    .eq("city_code", cityCode).eq("assignment_status", "active")
+    .lte("starts_at", now).or("expires_at.is.null,expires_at.gt." + now).limit(1);
+  if (result.error) throw new Error("Regional administrator scope could not be verified.");
+  return Array.isArray(result.data) && result.data.length > 0;
+}
+
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
@@ -28,7 +39,9 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new ValidationError("Choose a valid country, state and city code.");
   }
   const hasStateDeliveryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "state", scopeId: stateCode });
-  const hasCityDeliveryAccess = cityCode !== "*" && await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: cityCode });
+  const hasCityDeliveryAccess = cityCode !== "*" &&
+    await hasPermission(user.id, "manage_delivery", service, { scopeType: "city", scopeId: cityCode }) &&
+    await hasExactCityAssignment(service, user.id, countryCode, stateCode, cityCode);
   const hasCountryDeliveryAccess = await hasPermission(user.id, "manage_delivery", service, { scopeType: "country", scopeId: countryCode });
   if (!isGlobalSuperAdmin && !hasStateDeliveryAccess && !hasCityDeliveryAccess && !hasCountryDeliveryAccess) {
     throw new PermissionError("You can only manage delivery calendars within your assigned country, state or city.");
