@@ -86,7 +86,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   const zones = (zoneResult.data ?? []).filter((zone: any) => !zone.city_code ||
     [city.data.slug, city.data.name, city.data.id].some((value) => String(value).toLowerCase() === String(zone.city_code).toLowerCase()));
   const localOption = policy.same_state_delivery_enabled === true ? zones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
-    .sort((a: any, b: any) => Number(a.link.delivery_option.minimum_delivery_days ?? 999) - Number(b.link.delivery_option.minimum_delivery_days ?? 999))[0];
+    .sort((a: any, b: any) => Number(a.link.delivery_option.minimum_delivery_days ?? 999) - Number(b.link.delivery_option.minimum_delivery_days ?? 999))[0] : undefined;
 
   if (localOption) {
     const option = localOption.link.delivery_option;
@@ -139,7 +139,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
         .in("city_code", ["*", city.data.slug])
         .gte("exception_date", start).lte("exception_date", addBusinessDays(start, Number(schedule.preparation_maximum_business_days) + maximumDays + 45, schedule.working_days, new Map()));
       if (exceptionResult.error) throw new Error("Calendar exceptions could not be loaded.");
-      const exceptions = new Map<string, boolean>((exceptionResult.data ?? []).map((row: any) => [String(row.exception_date), row.is_working_day === true]));
+      const exceptions = new Map<string, boolean>((exceptionResult.data ?? []).map((row: any) => [String(row.exception_date), row.is_working_day === true] as [string, boolean]));
       const workingDays = (schedule.working_days as number[]).map(Number);
       const prepMin = Number(schedule.preparation_minimum_business_days);
       const prepMax = Number(schedule.preparation_maximum_business_days);
