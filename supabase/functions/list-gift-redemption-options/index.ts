@@ -131,12 +131,14 @@ const handler = createEdgeHandler(async (request, context) => {
     if (item.option_code === "merchant_voucher_ng") {
       detailsSchema.offers = merchantItems.map((offer) => ({
         value: offer.id,
+        amount_minor: offer.price_minor,
         label: offer.name + " · " + offer.merchant_name + " · " + offer.store_name + " · ₦" + (Number(offer.price_minor) / 100).toLocaleString("en-NG"),
       }));
     }
     if (item.option_code === "partner_service_ng") {
       detailsSchema.offers = partnerServices.map((offer) => ({
         value: offer.id,
+        amount_minor: offer.indicative_price_minor,
         label: offer.name + " · " + offer.partner_name + (offer.indicative_price_minor ? " · ₦" + (Number(offer.indicative_price_minor) / 100).toLocaleString("en-NG") : ""),
       }));
     }
