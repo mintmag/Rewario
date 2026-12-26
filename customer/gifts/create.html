@@ -153,6 +153,14 @@
             <div><label for="recipient_email">Email address <span class="field-requirement is-optional">Optional</span></label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
           </div>
           <p class="field-note">Both phone numbers are required and may be different. Enter each in international format beginning with +. Email is an additional optional delivery channel.</p>
+          <div class="gift-form-grid">
+            <div><label for="recipient_country_code">Recipient country</label><select id="recipient_country_code" name="recipient_country_code" required><option value="NG" selected>Nigeria</option></select></div>
+            <div><label for="recipient_state">Recipient state / region</label><input id="recipient_state" name="recipient_state" maxlength="100" autocomplete="address-level1" placeholder="e.g. Lagos" required></div>
+            <div><label for="recipient_city">Recipient city / town</label><input id="recipient_city" name="recipient_city" maxlength="100" autocomplete="address-level2" placeholder="e.g. Ikeja" required></div>
+          </div>
+          <p class="field-note">Tell us where the recipient expects to redeem. Rewario checks for active, eligible merchant locations there. If none are available, we will tell you before you create the gift.</p>
+          <button class="button button-secondary" id="gift-check-redemption-coverage" type="button">Check redemption availability</button>
+          <p id="gift-redemption-coverage-status" class="field-note" role="status" aria-live="polite">Recipient location has not been checked yet.</p>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
           <p class="field-note">Only tick this box if the recipient has already agreed to receive notifications. Leaving it unchecked is perfectly fine; your gift draft can still be saved.</p>
         </div>
