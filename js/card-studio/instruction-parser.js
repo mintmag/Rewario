@@ -29,17 +29,17 @@ export function parseDesignInstruction(instruction,previous=null){
  design.background=CARD_PALETTES[design.palette].background;
  const rules=[["rose",/\b(rose|roses|flower|flowers|floral)\b/],["heart",/\b(heart|hearts)\b/],["ribbon",/\b(ribbon|bow)\b/],["petals",/\b(petal|petals)\b/],["stars",/\b(star|stars|sparkle|sparkles)\b/],["confetti",/\b(confetti)\b/],["leaves",/\b(leaf|leaves|foliage)\b/]];
  const quantityWords={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
- const readQuantity=(match)=>/^\\d+$/.test(match)?Number(match):quantityWords[match]||1;
- const heartQuantity=text.match(/\\b(\\d+|one|two|three|four|five|six|seven|eight)\\s+(more\\s+)?hearts?\\b/);
+ const readQuantity=(match)=>/^\d+$/.test(match)?Number(match):quantityWords[match]||1;
+ const heartQuantity=text.match(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(more\s+)?hearts?\b/);
  if(heartQuantity)design.heartCount=Math.min(8,Math.max(0,heartQuantity[2]?design.heartCount+readQuantity(heartQuantity[1]):readQuantity(heartQuantity[1])));
- else if(/\\b(more|additional|extra)\\s+hearts?\\b|\\badd\\s+(?:some\\s+)?hearts?\\b/.test(text))design.heartCount=Math.min(8,design.heartCount+1);
- else if(/\\b(lots of|many)\\s+hearts?\\b/.test(text))design.heartCount=5;
- else if(/\\b(fewer|less)\\s+hearts?\\b/.test(text))design.heartCount=Math.max(1,design.heartCount-1);
- const roseQuantity=text.match(/\\b(\\d+|one|two|three|four|five|six|seven|eight)\\s+(more\\s+)?(?:roses?|flowers?)\\b/);
+ else if(/\b(more|additional|extra)\s+hearts?\b|\badd\s+(?:some\s+)?hearts?\b/.test(text))design.heartCount=Math.min(8,design.heartCount+1);
+ else if(/\b(lots of|many)\s+hearts?\b/.test(text))design.heartCount=5;
+ else if(/\b(fewer|less)\s+hearts?\b/.test(text))design.heartCount=Math.max(1,design.heartCount-1);
+ const roseQuantity=text.match(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(more\s+)?(?:roses?|flowers?)\b/);
  if(roseQuantity)design.roseCount=Math.min(8,Math.max(0,roseQuantity[2]?design.roseCount+readQuantity(roseQuantity[1]):readQuantity(roseQuantity[1])));
- else if(/\\b(more|additional|extra)\\s+(?:roses?|flowers?)\\b|\\badd\\s+(?:some\\s+)?(?:roses?|flowers?)\\b/.test(text))design.roseCount=Math.min(8,design.roseCount+1);
- else if(/\\b(lots of|many)\\s+(?:roses?|flowers?)\\b/.test(text))design.roseCount=5;
- else if(/\\b(fewer|less)\\s+(?:roses?|flowers?)\\b/.test(text))design.roseCount=Math.max(1,design.roseCount-1);
+ else if(/\b(more|additional|extra)\s+(?:roses?|flowers?)\b|\badd\s+(?:some\s+)?(?:roses?|flowers?)\b/.test(text))design.roseCount=Math.min(8,design.roseCount+1);
+ else if(/\b(lots of|many)\s+(?:roses?|flowers?)\b/.test(text))design.roseCount=5;
+ else if(/\b(fewer|less)\s+(?:roses?|flowers?)\b/.test(text))design.roseCount=Math.max(1,design.roseCount-1);
 
  for(const [name,pattern] of rules)if(pattern.test(text))design.elements.includes(name)||design.elements.push(name);
  const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
