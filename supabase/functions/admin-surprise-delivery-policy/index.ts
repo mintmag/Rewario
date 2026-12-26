@@ -5,7 +5,7 @@
  */
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { requirePermission } from "../_shared/permissions.ts";
+import { PermissionError, hasRole } from "../_shared/permissions.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse } from "../_shared/response.ts";
@@ -31,10 +31,11 @@ const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
   const service = createSupabaseServiceRoleClient();
-  await requirePermission(user.id, "manage_surprise_delivery_policy", service, {
+  const isGlobalSuperAdmin = await hasRole(user.id, "super_admin", service, {
     scopeType: "global",
     scopeId: "*",
   });
+  if (!isGlobalSuperAdmin) throw new PermissionError("Only the Global Super Admin can change worldwide Surprises delivery policy.");
 
   const url = new URL(request.url);
   const countryCode = (url.searchParams.get("country_code") || "NG").trim().toUpperCase();
@@ -68,6 +69,13 @@ const handler = createEdgeHandler(async (request, context) => {
     const destination = requiredText(route.destination_state_code, "Destination state code", 12).toUpperCase();
     if (!STATE_CODE.test(origin) || !STATE_CODE.test(destination) || origin === destination) {
       throw new ValidationError("An inter-state route must have two different valid state codes.");
+    }
+    const country = await service.from("countries").select("id").eq("iso2", countryCode).maybeSingle();
+    if (country.error || !country.data?.id) throw new ValidationError("The selected country is not configured.");
+    const stateRows = await service.from("states").select("code").eq("country_id", country.data.id).in("code", [origin, destination]);
+    const validCodes = new Set((stateRows.data ?? []).map((row: { code: string }) => row.code));
+    if (stateRows.error || !validCodes.has(origin) || !validCodes.has(destination)) {
+      throw new ValidationError("Both route states must exist in the selected country's official Rewario location registry.");
     }
     const fee = route.delivery_fee_minor;
     const minDays = route.minimum_business_days;
