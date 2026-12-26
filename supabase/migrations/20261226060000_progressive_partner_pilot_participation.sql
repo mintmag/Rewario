@@ -549,4 +549,127 @@ GRANT EXECUTE ON FUNCTION public.revoke_marketplace_merchant_pilot_acceptance(UU
 GRANT EXECUTE ON FUNCTION public.revoke_supplier_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION public.revoke_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT) TO service_role;
 
+-- Allow small suppliers to begin with a reachable phone/WhatsApp contact when they do not use business email.
+CREATE OR REPLACE FUNCTION public.create_supplier_onboarding_atomic(
+  p_admin_user_id UUID,
+  p_admin_role_snapshot TEXT,
+  p_idempotency_key UUID,
+  p_payload_hash TEXT,
+  p_legal_business_name TEXT,
+  p_trading_name TEXT,
+  p_business_type TEXT,
+  p_country_code TEXT,
+  p_business_email TEXT,
+  p_business_phone TEXT,
+  p_website_url TEXT,
+  p_business_address TEXT,
+  p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(supplier_id UUID, supplier_reference TEXT, verification_case_id UUID, case_reference TEXT, supplier_status TEXT, created BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_request public.supplier_onboarding_requests%ROWTYPE;
+  v_supplier public.suppliers%ROWTYPE;
+  v_case public.supplier_verification_cases%ROWTYPE;
+  v_name TEXT;
+  v_trading_name TEXT;
+  v_business_email TEXT;
+  v_business_phone TEXT;
+  v_website TEXT;
+  v_address TEXT;
+  v_country TEXT;
+BEGIN
+  v_name := NULLIF(trim(p_legal_business_name),'');
+  v_trading_name := NULLIF(trim(p_trading_name),'');
+  v_business_email := NULLIF(lower(trim(COALESCE(p_business_email,''))),'');
+  v_business_phone := NULLIF(trim(p_business_phone),'');
+  v_website := NULLIF(trim(p_website_url),'');
+  v_address := NULLIF(trim(p_business_address),'');
+  v_country := upper(trim(p_country_code));
+
+  IF p_admin_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(trim(p_admin_role_snapshot))=0
+     OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}
+     OR v_name IS NULL OR length(v_name) NOT BETWEEN 2 AND 200
+     OR (v_trading_name IS NOT NULL AND length(v_trading_name)>200)
+     OR p_business_type IS NULL OR p_business_type NOT IN ('manufacturer','distributor','wholesaler','retailer','brand_owner','individual_vendor','other')
+     OR v_country IS NULL OR v_country !~ '^[A-Z]{2}
+     OR (v_business_email IS NOT NULL AND (length(v_business_email)>254 OR v_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+)) OR (v_business_email IS NULL AND v_business_phone IS NULL)
+     OR (v_business_phone IS NOT NULL AND length(v_business_phone) NOT BETWEEN 7 AND 30)
+     OR (v_website IS NOT NULL AND (length(v_website)>2048 OR v_website !~* '^https://'))
+     OR (v_address IS NOT NULL AND length(v_address)>500) THEN
+    RAISE EXCEPTION 'Invalid supplier onboarding details.' USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.countries AS country WHERE country.iso2=v_country AND country.is_active=TRUE) THEN
+    RAISE EXCEPTION 'Choose an active country.' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.supplier_onboarding_requests(idempotency_key,payload_hash,actor_admin_user_id)
+  VALUES (p_idempotency_key,p_payload_hash,p_admin_user_id)
+  ON CONFLICT (idempotency_key) DO NOTHING;
+
+  SELECT * INTO v_request FROM public.supplier_onboarding_requests AS request_row
+  WHERE request_row.idempotency_key=p_idempotency_key FOR UPDATE;
+
+  IF NOT FOUND OR v_request.payload_hash<>p_payload_hash
+     OR v_request.actor_admin_user_id<>p_admin_user_id THEN
+    RAISE EXCEPTION 'Supplier onboarding idempotency key was used for a different request.' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_request.supplier_id IS NOT NULL THEN
+    SELECT * INTO v_supplier FROM public.suppliers AS supplier WHERE supplier.id=v_request.supplier_id;
+    SELECT * INTO v_case FROM public.supplier_verification_cases AS verification_case
+    WHERE verification_case.id=v_request.verification_case_id;
+    RETURN QUERY SELECT v_supplier.id,v_supplier.supplier_reference,v_case.id,v_case.case_reference,v_supplier.supplier_status,FALSE;
+    RETURN;
+  END IF;
+
+  INSERT INTO public.suppliers(
+    supplier_reference,legal_business_name,trading_name,business_type,country_code,
+    business_email,business_phone,website_url,business_address,
+    verification_status,supplier_status,agreement_status
+  ) VALUES (
+    'SUP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),
+    v_name,v_trading_name,p_business_type,v_country,
+    v_business_email,v_business_phone,v_website,v_address,
+    'pending','pending','not_signed'
+  ) RETURNING * INTO v_supplier;
+
+  INSERT INTO public.supplier_verification_cases(
+    case_reference,supplier_id,case_status,opened_by
+  ) VALUES (
+    'SVC-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),
+    v_supplier.id,'opened',p_admin_user_id
+  ) RETURNING * INTO v_case;
+
+  UPDATE public.supplier_onboarding_requests
+  SET supplier_id=v_supplier.id,verification_case_id=v_case.id
+  WHERE idempotency_key=p_idempotency_key;
+
+  PERFORM public.record_admin_activity(
+    p_admin_user_id,p_admin_role_snapshot,
+    jsonb_build_object('scope_type','global','scope_id','*'),
+    'create','supplier_governance','supplier',v_supplier.id::text,TRUE,NULL,
+    'Created a pending supplier onboarding record and verification case.',
+    NULL,
+    jsonb_build_object('supplier_reference',v_supplier.supplier_reference,'business_type',v_supplier.business_type,'country_code',v_supplier.country_code,'supplier_status',v_supplier.supplier_status,'verification_status',v_supplier.verification_status),
+    p_request_id,NULL,
+    jsonb_build_object('verification_case_id',v_case.id,'case_reference',v_case.case_reference)
+  );
+
+  INSERT INTO public.supplier_activity_events(
+    supplier_id,actor_user_id,event_type,target_type,target_id,details
+  ) VALUES
+    (v_supplier.id,p_admin_user_id,'supplier_created','supplier',v_supplier.id,
+      jsonb_build_object('supplier_reference',v_supplier.supplier_reference,'supplier_status',v_supplier.supplier_status,'request_id',p_request_id)),
+    (v_supplier.id,p_admin_user_id,'verification_case_opened','verification_case',v_case.id,
+      jsonb_build_object('case_reference',v_case.case_reference,'case_status',v_case.case_status,'request_id',p_request_id));
+
+  RETURN QUERY SELECT v_supplier.id,v_supplier.supplier_reference,v_case.id,v_case.case_reference,v_supplier.supplier_status,TRUE;
+END;
+$;
+
 COMMIT;
