@@ -49,8 +49,13 @@ export async function listDigitalGiftCardDesigns() {
 }
 
 /** Digital gift redemption catalogue is separate from the Surprises supplier marketplace. */
-export async function listGiftRedemptionCatalogue() {
-  const { data, error } = await getSupabaseClient().functions.invoke("list-gift-redemption-catalogue", { method: "GET" });
+export async function listGiftRedemptionCatalogue(location) {
+  if (!location || typeof location.state !== "string" || typeof location.city !== "string") {
+    throw new TypeError("Enter the recipient location before loading local redemption choices.");
+  }
+  const functionName = "list-gift-redemption-catalogue?country_code=" + encodeURIComponent(location.countryCode || "NG") +
+    "&state=" + encodeURIComponent(location.state) + "&city=" + encodeURIComponent(location.city);
+  const { data, error } = await getSupabaseClient().functions.invoke(functionName, { method: "GET" });
   if (error) {
     let message = "The merchant and partner redemption collection could not be loaded.";
     if (error.context instanceof Response) {
@@ -62,7 +67,7 @@ export async function listGiftRedemptionCatalogue() {
     throw new Error(message);
   }
   if (data?.success !== true || !data.data || !Array.isArray(data.data.merchant_items) ||
-      !Array.isArray(data.data.partner_services) || !Array.isArray(data.data.value_services)) {
+      !Array.isArray(data.data.partner_services) || !Array.isArray(data.data.value_services) || data.data.coverage?.available !== true) {
     throw new Error(data?.message || "The digital gift redemption collection returned an invalid response.");
   }
   return data.data;
