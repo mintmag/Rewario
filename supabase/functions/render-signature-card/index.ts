@@ -149,7 +149,35 @@ const handler = createEdgeHandler(async (request, context) => {
     return value;
   };
 
-  let portraitDataUri: string | null = null;
+
+  let cardDesign: import("../_shared/signature-card-compositor.ts").SignatureCardDesign | null = null;
+  if (body.card_design !== undefined && body.card_design !== null) {
+    const d = body.card_design as Record<string, unknown>;
+    const allowedDesignKeys = ["theme","palette","elements","heart_placement","heart_count","rose_count","rose_scale"];
+    if (!d || typeof d !== "object" || Array.isArray(d) || Object.keys(d).some((key) => !allowedDesignKeys.includes(key))) {
+      throw new ValidationError("The card design is invalid.", [{ path: "card_design", message: "Only approved design choices are accepted." }]);
+    }
+    const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"] as const;
+    const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"] as const;
+    const elements = ["rose","heart","ribbon","petals","stars","confetti","leaves"] as const;
+    if (typeof d.theme !== "string" || !themes.includes(d.theme as typeof themes[number]) ||
+        typeof d.palette !== "string" || !palettes.includes(d.palette as typeof palettes[number]) ||
+        !Array.isArray(d.elements) || d.elements.length > 7 ||
+        d.elements.some((v) => typeof v !== "string" || !elements.includes(v as typeof elements[number])) ||
+        typeof d.heart_placement !== "string" || !["balanced","upper-left","upper-right","center"].includes(d.heart_placement) ||
+        !Number.isInteger(d.heart_count) || (d.heart_count as number) < 0 || (d.heart_count as number) > 8 ||
+        !Number.isInteger(d.rose_count) || (d.rose_count as number) < 0 || (d.rose_count as number) > 8 ||
+        typeof d.rose_scale !== "number" || !Number.isFinite(d.rose_scale) || d.rose_scale < .65 || d.rose_scale > 1.8) {
+      throw new ValidationError("The card design is invalid.", [{ path: "card_design", message: "Choose a supported theme, palette and decorative layout." }]);
+    }
+    cardDesign = {
+      theme: d.theme as typeof themes[number], palette: d.palette as typeof palettes[number],
+      elements: [...new Set(d.elements)] as typeof elements[number][],
+      heartPlacement: d.heart_placement as "balanced" | "upper-left" | "upper-right" | "center",
+      heartCount: d.heart_count as number, roseCount: d.rose_count as number, roseScale: d.rose_scale,
+    };
+  }
+\n  let portraitDataUri: string | null = null;
   let portraitStyle: "framed" | "circle" | "editorial" = "framed";
   const mediaId = body.media_id;
   if (mediaId !== undefined && mediaId !== null && mediaId !== "") {
