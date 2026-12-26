@@ -353,7 +353,7 @@ async function runRecipientCoverageCheck() {
   coverageStatus.textContent = "Checking active Rewario merchant locations and partner services…";
   try {
     const result = await checkGiftRedemptionCoverage(location);
-    if (result.available) {
+    if (result.local_available) {
       if (locationAckWrap) locationAckWrap.hidden = true;
       if (locationAck) locationAck.checked = false;
       coverageStatus.textContent = "Active Rewario network coverage for " + result.state_name + (location.city ? " (near " + location.city + ")" : "") + ": " +
