@@ -66,6 +66,17 @@
     <button class="admin-button" type="submit" id="sq-calendar-save">Save state calendar</button>
   </form>
   <p id="sq-calendar-status" role="status" aria-live="polite"></p>
+  <hr>
+  <h3>Local delivery-zone capacity</h3>
+  <p class="sq-policy-note">A state/city zone is not offered to customers until local dispatch capacity is explicitly confirmed. Pause availability whenever capacity is not reliable.</p>
+  <form id="sq-local-zone-form" class="sq-policy-form">
+    <div class="sq-policy-wide"><label for="sq-local-zone-option">Delivery zone and option</label><select id="sq-local-zone-option" required><option value="">Loading configured zones…</option></select></div>
+    <label class="sq-policy-check"><input id="sq-local-zone-available" type="checkbox"> Make this delivery option available to customers</label>
+    <label class="sq-policy-check"><input id="sq-local-zone-capacity" type="checkbox"> Confirm operational capacity for this zone</label>
+    <div class="sq-policy-wide"><label for="sq-local-zone-reason">Reason for the capacity decision</label><textarea id="sq-local-zone-reason" rows="2" maxlength="500" required placeholder="Confirmed state dispatch team, local coverage and available capacity…"></textarea></div>
+    <button class="admin-button" type="submit" id="sq-local-zone-save">Save local capacity</button>
+  </form>
+  <p id="sq-local-zone-status" role="status" aria-live="polite"></p>
 </section><section class="admin-panel" aria-label="Rewario Surprises orders">
 <div class="sq-toolbar"><label for="sq-status">Order status</label><select id="sq-status"><option value="all">All statuses</option><option>draft</option><option>payment_pending</option><option>paid</option><option>stock_confirmed</option><option>procurement_required</option><option>procurement</option><option>card_design_approved</option><option>printing</option><option>packaging</option><option>ready_for_dispatch</option><option>dispatched</option><option>delivered</option><option>delivery_failed</option><option>returned</option><option>cancelled</option><option>payment_failed</option><option>refund_pending</option><option>refunded</option></select>
 <label for="sq-payment">Payment</label><select id="sq-payment"><option value="all">All payment states</option><option>unpaid</option><option>pending</option><option>paid</option><option>failed</option><option>partially_refunded</option><option>refunded</option></select><button id="sq-refresh" type="button">Refresh</button></div>
