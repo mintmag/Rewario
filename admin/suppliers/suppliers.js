@@ -389,6 +389,17 @@ async function loadSupplierAgreements() {
       heading.append(title,state);
       const meta=document.createElement("p");meta.textContent="Contact: "+pilot.contactName+" · "+pilot.channel+" · Basic check: "+pilot.identityCheckMethod+" · Review due "+new Date(pilot.reviewDueAt).toLocaleDateString();
       card.append(heading,meta);
+      if(caps.canManage){
+        const progress=document.createElement("button");progress.type="button";progress.className="admin-button admin-button--secondary";progress.textContent="Move to standard onboarding";
+        progress.addEventListener("click",async()=>{
+          const note=document.querySelector("#supplier-agreement-note").value.trim();
+          if(note.length<10){announceSupplierAgreement("Enter a progression reason of at least 10 characters first.","error");return;}
+          progress.disabled=true;
+          try{await supplierAgreementRequest("revoke-pilot-acceptance",{acceptanceId:pilot.id,note});announceSupplierAgreement("Pilot acceptance revoked. Supplier moved to standard verification and agreement review.");await loadSupplierAgreements();offset=0;await load(false);}
+          catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Supplier progression failed.","error");progress.disabled=false;}
+        });
+        card.append(progress);
+      }
       if(caps.canActivate&&["pending","inactive"].includes(data.supplier.supplierStatus)){
         const activate=document.createElement("button");activate.type="button";activate.className="admin-button admin-button--secondary";activate.textContent="Activate pilot supplier";
         activate.addEventListener("click",async()=>{activate.disabled=true;try{await supplierAgreementRequest("activate",{supplierId:activeAgreementSupplierId});announceSupplierAgreement("Pilot supplier activated. Refreshing register.");await loadSupplierAgreements();offset=0;await load(false);}catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Supplier activation failed.","error");activate.disabled=false;}});
