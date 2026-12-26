@@ -9,6 +9,9 @@ function parseGiftDraftInput(
   nowMs = Date.now(),
 ) {
   return parseGiftDraftInputRaw({
+    recipient_country_code: "NG",
+    recipient_state: "Lagos",
+    recipient_city: "Ikeja",
     recipient_email: "recipient@example.com",
     recipient_whatsapp_phone: "+2348012345678",
     recipient_sms_phone: "+2348098765432",
