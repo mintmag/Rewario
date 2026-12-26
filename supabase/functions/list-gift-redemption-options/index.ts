@@ -1,7 +1,8 @@
 /**
  * Recipient redemption options scoped to a verified gift session.
  * Free-choice gifts see eligible merchants, partners and enabled value services.
- * Restricted product gifts remain locked to the selected product, merchant and committed price,\n * while allowing the recipient to choose among that merchant’s eligible branches.
+ * Restricted product gifts remain locked to the selected product, merchant and committed price,
+ * while allowing the recipient to choose among that merchant’s eligible branches.
  */
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
@@ -66,20 +67,29 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("store.merchant.verification_status", "verified").eq("store.merchant.agreement_status", "signed")
       .gte("price_checked_at", freshness).gte("availability_checked_at", freshness)
       .or("valid_until.is.null,valid_until.gt." + nowIso).limit(100);
-    if (mode === "restricted" && snapshot.type === "merchant_product") {\n      // The sender locks the product, merchant and committed price—not one branch.\n      // The recipient may choose another eligible branch of that same merchant.\n      query = query.eq("product_id", String(snapshot.product_id || ""))\n        .eq("retail_price_minor", String(snapshot.retail_price_minor || ""));\n    }
+    if (mode === "restricted" && snapshot.type === "merchant_product") {
+      // The sender locks the product, merchant and committed price—not one branch.
+      // The recipient may choose another eligible branch of that same merchant.
+      query = query.eq("product_id", String(snapshot.product_id || ""))
+        .eq("retail_price_minor", String(snapshot.retail_price_minor || ""));
+    }
     const result = await query;
     if (result.error) throw new Error("Eligible merchant redemption items could not be loaded.");
     merchantItems = (result.data ?? []).map((row: any) => {
       const product = Array.isArray(row.product) ? row.product[0] : row.product;
       const store = Array.isArray(row.store) ? row.store[0] : row.store;
       const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
+      const city = Array.isArray(store?.city) ? store.city[0] : store?.city;
+      const state = Array.isArray(city?.state) ? city.state[0] : city?.state;
       return {
-        id: row.id, name: product?.product_name, description: product?.short_description,
+        id: row.id, product_id: row.product_id, merchant_id: merchant?.id, store_id: store?.id,
+        name: product?.product_name, description: product?.short_description,
         merchant_name: merchant?.public_display_name, store_name: store?.store_name,
-        store_address: store?.address_line_1, price_minor: String(row.retail_price_minor),
-        currency: row.currency_code,
+        store_address: store?.address_line_1, city_name: city?.name, state_name: state?.name,
+        state_code: state?.code, price_minor: String(row.retail_price_minor), currency: row.currency_code,
       };
-    }).filter((row: any) => row.name && row.merchant_name && row.store_name);
+    }).filter((row: any) => row.name && row.merchant_name && row.store_name &&
+      (mode !== "restricted" || row.merchant_id === snapshot.merchant_id));
   }
 
   if (shouldLoadPartner && optionCodes.has("partner_service_ng")) {
@@ -132,7 +142,8 @@ const handler = createEdgeHandler(async (request, context) => {
       detailsSchema.offers = merchantItems.map((offer) => ({
         value: offer.id,
         amount_minor: offer.price_minor,
-        label: offer.name + " · " + offer.merchant_name + " · " + offer.store_name + " · ₦" + (Number(offer.price_minor) / 100).toLocaleString("en-NG"),
+        label: offer.name + " · " + offer.merchant_name + " · " + offer.store_name +
+          (offer.city_name ? " · " + offer.city_name : "") + " · ₦" + (Number(offer.price_minor) / 100).toLocaleString("en-NG"),
       }));
     }
     if (item.option_code === "partner_service_ng") {
