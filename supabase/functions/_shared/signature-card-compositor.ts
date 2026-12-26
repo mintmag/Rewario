@@ -60,8 +60,8 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   const p = DESIGN_PALETTES[design.palette];
   if (!p) throw new Error("Unsupported card design palette.");
   if (!["romantic","birthday","corporate","celebration","minimal","elegant"].includes(design.theme) ||
-      !Array.isArray(design.elements) || design.elements.length > 7 ||
-      design.elements.some((item) => !["rose","heart","ribbon","petals","stars","confetti","leaves"].includes(item)) ||
+      !Array.isArray(design.elements) || design.elements.length > 10 ||
+      design.elements.some((item) => !["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"].includes(item)) ||
       !["balanced","upper-left","upper-right","center"].includes(design.heartPlacement) ||
       !Number.isInteger(design.heartCount) || design.heartCount < 0 || design.heartCount > 8 ||
       !Number.isInteger(design.roseCount) || design.roseCount < 0 || design.roseCount > 8 ||
@@ -84,6 +84,15 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (design.elements.includes("rose")) {
     const spots: Array<[number,number,number]> = [[95,130,1],[505,700,.82],[90,710,.72],[510,130,.72],[300,105,.68],[300,735,.68],[88,420,.65],[512,420,.65]];
     for(let i=0;i<design.roseCount;i++){const [x,y,k]=spots[i],s=12*design.roseScale*k;nodes.push(`<g transform="translate(${x} ${y})"><circle r="${s}" fill="${p.rose}" opacity=".86"/><path d="M 0 -${s*.85} C ${s*.8} -${s*.4} ${s*.7} ${s*.5} 0 ${s*.45} C -${s*.7} ${s*.5} -${s*.8} -${s*.4} 0 -${s*.85}" fill="${p.soft}" opacity=".9"/><circle r="${s*.22}" fill="${p.accent}"/></g>`);}
+  }
+  if (design.elements.includes("tulip") || design.elements.includes("sunflower") || design.elements.includes("lily")) {
+    const spots: Array<[number,number,number]> = [[95,145,1],[505,700,.85],[90,700,.75],[510,145,.75],[300,105,.7],[300,735,.7],[88,420,.65],[512,420,.65]];
+    for (let i=0;i<design.roseCount;i++) {
+      const [x,y,k] = spots[i], scale = design.roseScale*k;
+      if (design.elements.includes("tulip")) nodes.push(`<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 12Q-12 45 -3 68M0 12Q14 42 5 68" fill="none" stroke="#397A58" stroke-width="5"/><path d="M-24 8Q-35 -20 -16 -29Q-6 -38 0 -18Q7 -39 19 -27Q35 -14 23 8Z" fill="${p.rose}" stroke="${p.accent}" stroke-width="2"/></g>`);
+      if (design.elements.includes("sunflower")) nodes.push(`<g transform="translate(${x} ${y})"><circle r="20" fill="#70421F"/>${Array.from({length:12},(_,j)=>`<ellipse cx="0" cy="-28" rx="8" ry="18" transform="rotate(${j*30})" fill="#E6B84F" stroke="${p.accent}"/>`).join("")}</g>`);
+      if (design.elements.includes("lily")) nodes.push(`<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 8Q-22 -32 -6 -48Q4 -28 0 8Q18 -42 31 -30Q31 -8 0 8Q40 -10 43 8Q25 28 0 8Q-30 35 -42 16Q-35 -5 0 8Z" fill="${p.soft}" stroke="${p.rose}" stroke-width="3"/><circle r="7" fill="${p.accent}"/></g>`);
+    }
   }
   if (design.elements.includes("ribbon")) nodes.push(`<path d="M 22 64 Q 300 12 578 64" fill="none" stroke="${p.accent}" stroke-width="5" opacity=".9"/>`);
   if (design.elements.includes("petals")) nodes.push(`<g fill="${p.rose}" opacity=".65"><ellipse cx="72" cy="300" rx="7" ry="15" transform="rotate(-35 72 300)"/><ellipse cx="528" cy="540" rx="7" ry="15" transform="rotate(35 528 540)"/><ellipse cx="525" cy="290" rx="7" ry="15"/><ellipse cx="75" cy="555" rx="7" ry="15"/></g>`);
