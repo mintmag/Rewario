@@ -198,7 +198,7 @@ const handler = createEdgeHandler(async (request, context) => {
       giftMayHaveCommitted = true;
     } else {
       // Consumer Digital Gifts always use the Rewario Signature envelope.
-      // The sender selects an inner-card design. The envelope is never selectable:
+      // Consumer Digital Gifts always use the Rewario Signature envelope. The sender selects an inner-card design; the envelope is never selectable:
       // every personal gift uses the official Rewario Signature envelope and seal.
       const designResult = await serviceClient.from("gift_card_designs")
         .select("id,design_code,design_name,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config")
