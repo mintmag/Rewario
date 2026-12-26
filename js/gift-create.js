@@ -145,6 +145,7 @@ function readSavedCardDesign() {
     }};
   } catch { return {}; }
 }
+readSavedCardDesign();
 
 function optional(formData, key, payloadKey = key) {
   const value = String(formData.get(key) || "").trim();
