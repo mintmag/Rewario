@@ -323,4 +323,103 @@ CREATE TRIGGER block_pilot_supplier_invitation_insert
   BEFORE INSERT ON public.supplier_member_invitations
   FOR EACH ROW EXECUTE FUNCTION private.block_pilot_supplier_portal_access();
 
+
+-- Service providers use the existing lightweight commercial-agreement model;
+-- this acceptance record supplies the same auditable pilot consent and basic-check trail.
+CREATE TABLE IF NOT EXISTS public.partner_service_provider_pilot_acceptances (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  acceptance_reference TEXT NOT NULL UNIQUE DEFAULT ('PSA-' || upper(substr(gen_random_uuid()::text,1,12))),
+  provider_id UUID NOT NULL REFERENCES public.partner_service_providers(id) ON DELETE RESTRICT,
+  agreement_id UUID REFERENCES public.partner_service_agreements(id) ON DELETE RESTRICT,
+  terms_version TEXT NOT NULL CHECK (terms_version='rewario-pilot-terms-v1'),
+  contact_name TEXT NOT NULL CHECK (length(trim(contact_name)) BETWEEN 2 AND 150),
+  contact_title TEXT,
+  contact_email TEXT,
+  contact_phone TEXT,
+  acceptance_channel TEXT NOT NULL CHECK (acceptance_channel IN ('email','whatsapp','phone','in_person','web_form')),
+  evidence_reference TEXT CHECK (evidence_reference IS NULL OR length(trim(evidence_reference)) BETWEEN 1 AND 500),
+  identity_check_method TEXT NOT NULL CHECK (identity_check_method IN ('phone','email','website','in_person','known_referral','basic_document')),
+  identity_check_note TEXT NOT NULL CHECK (length(trim(identity_check_note)) BETWEEN 10 AND 1000),
+  accepted_by_admin_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  accepted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  review_due_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '90 days'),
+  revoked_by_admin_user_id UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
+  revoked_at TIMESTAMPTZ,
+  revocation_reason TEXT,
+  CHECK (nullif(trim(contact_email),'') IS NOT NULL OR nullif(trim(contact_phone),'') IS NOT NULL),
+  CHECK ((revoked_at IS NULL AND revoked_by_admin_user_id IS NULL AND revocation_reason IS NULL)
+    OR (revoked_at IS NOT NULL AND revoked_by_admin_user_id IS NOT NULL AND length(trim(COALESCE(revocation_reason,''))) BETWEEN 10 AND 1000))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS partner_provider_one_active_pilot_acceptance_idx
+  ON public.partner_service_provider_pilot_acceptances(provider_id) WHERE revoked_at IS NULL;
+ALTER TABLE public.partner_service_provider_pilot_acceptances ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.partner_service_provider_pilot_acceptances FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON TABLE public.partner_service_provider_pilot_acceptances TO service_role;
+
+CREATE OR REPLACE FUNCTION public.record_partner_service_provider_pilot_acceptance(
+  p_admin_user_id UUID,p_provider_id UUID,p_terms_version TEXT,p_contact_name TEXT,p_contact_title TEXT,
+  p_contact_email TEXT,p_contact_phone TEXT,p_acceptance_channel TEXT,p_evidence_reference TEXT,
+  p_identity_check_method TEXT,p_identity_check_note TEXT,p_request_id TEXT DEFAULT NULL
+) RETURNS TABLE(acceptance_id UUID,acceptance_reference TEXT,provider_id UUID,agreement_id UUID,review_due_at TIMESTAMPTZ)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_provider public.partner_service_providers%ROWTYPE; v_acceptance public.partner_service_provider_pilot_acceptances%ROWTYPE;
+  v_agreement public.partner_service_agreements%ROWTYPE; v_reference TEXT;
+BEGIN
+  IF p_admin_user_id IS NULL OR p_provider_id IS NULL OR p_terms_version IS DISTINCT FROM 'rewario-pilot-terms-v1'
+    OR p_contact_name IS NULL OR length(trim(p_contact_name)) NOT BETWEEN 2 AND 150
+    OR (nullif(trim(p_contact_email),'') IS NULL AND nullif(trim(p_contact_phone),'') IS NULL)
+    OR p_acceptance_channel IS NULL OR p_acceptance_channel NOT IN ('email','whatsapp','phone','in_person','web_form')
+    OR p_identity_check_method IS NULL OR p_identity_check_method NOT IN ('phone','email','website','in_person','known_referral','basic_document')
+    OR p_identity_check_note IS NULL OR length(trim(p_identity_check_note)) NOT BETWEEN 10 AND 1000
+    OR (p_evidence_reference IS NOT NULL AND length(trim(p_evidence_reference)) NOT BETWEEN 1 AND 500)
+  THEN RAISE EXCEPTION 'Invalid partner pilot acceptance.' USING ERRCODE='22023'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id=p_admin_user_id
+    AND ur.role_key='super_admin' AND ur.scope_type='global' AND ur.scope_id='*')
+  THEN RAISE EXCEPTION 'Only the Global Super Admin may record partner pilot acceptance.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_provider FROM public.partner_service_providers WHERE id=p_provider_id FOR UPDATE;
+  IF NOT FOUND OR v_provider.provider_status NOT IN ('pending_review','approved','inactive')
+    OR v_provider.verification_status IN ('failed','expired')
+  THEN RAISE EXCEPTION 'Partner provider is not eligible for pilot participation.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.partner_service_provider_pilot_acceptances a WHERE a.provider_id=p_provider_id AND a.revoked_at IS NULL)
+  THEN RAISE EXCEPTION 'An active pilot acceptance already exists for this provider.' USING ERRCODE='23505'; END IF;
+  UPDATE public.partner_service_provider_contacts SET is_primary=FALSE
+    WHERE provider_id=p_provider_id AND is_primary=TRUE;
+  INSERT INTO public.partner_service_provider_contacts(provider_id,contact_name,job_title,email,phone,contact_type,is_primary,is_active)
+  VALUES(p_provider_id,trim(p_contact_name),nullif(trim(p_contact_title),''),nullif(lower(trim(p_contact_email)),''),nullif(trim(p_contact_phone),''),'general',TRUE,TRUE);
+  v_reference:='RWP-' || upper(substr(gen_random_uuid()::text,1,12));
+  INSERT INTO public.partner_service_agreements(
+    provider_id,agreement_reference,agreement_type,agreement_status,effective_from,approved_by,approved_at,
+    internal_notes,commercial_terms
+  ) VALUES (
+    p_provider_id,v_reference,'other','active',current_date,p_admin_user_id,now(),
+    'Supervised pilot participation terms accepted through recorded contact confirmation.',
+    jsonb_build_object('participation_tier','pilot','terms_version',p_terms_version,'acceptance_channel',p_acceptance_channel,
+      'contact_name',trim(p_contact_name),'contact_title',nullif(trim(p_contact_title),''),
+      'contact_email',nullif(lower(trim(p_contact_email)),''),'contact_phone',nullif(trim(p_contact_phone),''),
+      'evidence_reference',nullif(trim(p_evidence_reference),''),'identity_check_method',p_identity_check_method,
+      'identity_check_note',trim(p_identity_check_note),'review_due_at',now()+interval '90 days')
+  ) RETURNING * INTO v_agreement;
+  INSERT INTO public.partner_service_provider_pilot_acceptances(
+    provider_id,agreement_id,terms_version,contact_name,contact_title,contact_email,contact_phone,
+    acceptance_channel,evidence_reference,identity_check_method,identity_check_note,accepted_by_admin_user_id
+  ) VALUES (
+    p_provider_id,v_agreement.id,p_terms_version,trim(p_contact_name),nullif(trim(p_contact_title),''),
+    nullif(lower(trim(p_contact_email)),''),nullif(trim(p_contact_phone),''),p_acceptance_channel,
+    nullif(trim(p_evidence_reference),''),p_identity_check_method,trim(p_identity_check_note),p_admin_user_id
+  ) RETURNING * INTO v_acceptance;
+  UPDATE public.partner_service_providers SET provider_status='active',verification_status='verified',
+    approved_at=now(),approved_by=p_admin_user_id WHERE id=p_provider_id RETURNING * INTO v_provider;
+  PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
+    'approve','partner_governance','partner_service_provider_pilot_acceptance',v_acceptance.id::text,TRUE,NULL,
+    'Activated a service provider for supervised pilot participation after recorded contact consent and proportionate basic checks.',
+    jsonb_build_object('provider_status',v_provider.provider_status,'verification_status','pending_review'),
+    jsonb_build_object('provider_status','active','verification_status','verified','agreement_reference',v_agreement.agreement_reference),
+    p_request_id,NULL,jsonb_build_object('provider_id',p_provider_id,'terms_version',p_terms_version,'acceptance_channel',p_acceptance_channel));
+  RETURN QUERY SELECT v_acceptance.id,v_acceptance.acceptance_reference,p_provider_id,v_agreement.id,v_acceptance.review_due_at;
+END;
+$;
+REVOKE ALL ON FUNCTION public.record_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.record_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
+
 COMMIT;
