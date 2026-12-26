@@ -23,6 +23,13 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
       !coverage.includes("availability_checked_at")) {
     throw new Error("Coverage must require active, verified, contracted merchants with fresh gift-eligible listings.");
   }
+  if (!coverage.includes("partner_service_offer_availability") ||
+      !coverage.includes("partner_service_agreements") ||
+      !coverage.includes("localPartnerServiceCount") ||
+      !coverage.includes("networkPartnerServiceCount") ||
+      !endpoint.includes("eligible_partner_services")) {
+    throw new Error("Local and network coverage must include active, verified and contracted partner services as well as merchant locations.");
+  }
   if (!coverage.includes("localAvailable") || !coverage.includes("networkAvailable") ||
       !coverage.includes("networkEligibleListingIds")) {
     throw new Error("Coverage must distinguish recipient-city availability from network-wide redemption.");
