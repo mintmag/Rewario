@@ -256,9 +256,11 @@ const handler = createEdgeHandler(async (request, context) => {
           if (merchantOption.error || !merchantOption.data) throw new ValidationError("Merchant gift redemption is not enabled yet.");
           selectedRedemptionSnapshot = {
             type: "merchant_product", option_id: merchantOption.data.id, option_code: merchantOption.data.option_code,
-            listing_id: listing.id, product_name: product.product_name,
-            merchant_name: merchant.public_display_name, store_name: store.store_name,
-            store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),\n            merchant_lock: "same_merchant_and_product_at_committed_price",
+            listing_id: listing.id, product_id: listing.product_id, merchant_id: merchant.id,
+            product_name: product.product_name, merchant_name: merchant.public_display_name,
+            store_id: store.id, store_name: store.store_name,
+            store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),
+            merchant_lock: "same_merchant_and_product_at_committed_price",
             currency_code: "NGN", redemption_mode: "in_store",
           };
         } else if (input.restrictedRedemptionType === "partner_service") {
