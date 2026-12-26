@@ -126,6 +126,7 @@ const recipientPortrait = bindRecipientPortrait({
 
 
 const CARD_DESIGN_KEY = "rewario.card-design.v1";
+const savedDesignNotice = document.querySelector("#saved-card-design-status");
 function readSavedCardDesign() {
   try {
     const saved = JSON.parse(localStorage.getItem(CARD_DESIGN_KEY) || "null");
@@ -137,6 +138,7 @@ function readSavedCardDesign() {
         !Array.isArray(design.elements) || design.elements.some((item) => !allowed.includes(item)) ||
         !["balanced", "upper-left", "upper-right", "center"].includes(design.heartPlacement) ||
         !Number.isFinite(design.roseScale) || design.roseScale < .65 || design.roseScale > 1.8) return {};
+    if (savedDesignNotice) { savedDesignNotice.textContent = "Your " + design.theme + " " + design.palette + " card design is ready and will be included with this gift."; savedDesignNotice.hidden = false; }
     return { card_design: {
       theme: design.theme, palette: design.palette, elements: [...new Set(design.elements)],
       heart_placement: design.heartPlacement, rose_scale: design.roseScale
