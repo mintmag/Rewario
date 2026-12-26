@@ -159,10 +159,10 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"] as const;
     const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"] as const;
-    const elements = ["rose","heart","ribbon","petals","stars","confetti","leaves"] as const;
+    const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"] as const;
     if (typeof d.theme !== "string" || !themes.includes(d.theme as typeof themes[number]) ||
         typeof d.palette !== "string" || !palettes.includes(d.palette as typeof palettes[number]) ||
-        !Array.isArray(d.elements) || d.elements.length > 7 ||
+        !Array.isArray(d.elements) || d.elements.length > 10 ||
         d.elements.some((v) => typeof v !== "string" || !elements.includes(v as typeof elements[number])) ||
         typeof d.heart_placement !== "string" || !["balanced","upper-left","upper-right","center"].includes(d.heart_placement) ||
         !Number.isInteger(d.heart_count) || (d.heart_count as number) < 0 || (d.heart_count as number) > 8 ||
