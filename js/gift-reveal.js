@@ -641,9 +641,7 @@ orderForm?.addEventListener("submit", async (event) => {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "The redemption request could not be reserved.";
-    const shortfall = error instanceof Error
-      ? (error as Error & { details?: Record<string, unknown> }).details
-      : undefined;
+    const shortfall = error instanceof Error ? error.details : undefined;
     if (shortfall?.checkout_enabled === false &&
         typeof shortfall.item_price_minor === "string" &&
         typeof shortfall.gift_contribution_minor === "string" &&
