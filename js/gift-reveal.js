@@ -650,7 +650,7 @@ orderForm?.addEventListener("submit", async (event) => {
         "Item price: " + formatMinor(shortfall.item_price_minor, currentCurrencyCode, currentCurrencyExponent) +
         ". Gift contribution: " + formatMinor(shortfall.gift_contribution_minor, currentCurrencyCode, currentCurrencyExponent) +
         ". Additional payment required: " + formatMinor(shortfall.shortfall_minor, currentCurrencyCode, currentCurrencyExponent) +
-        ". No payment has been taken. Recipient approval and secure checkout are not enabled yet, so this item has not been reserved.",
+        ". This balance breakdown is informational and may change before you retry. No payment has been taken. Recipient approval and secure checkout are not enabled yet, so this item has not been reserved.",
         "error",
       );
       return;
