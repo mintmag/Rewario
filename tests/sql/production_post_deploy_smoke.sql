@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 129 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 130 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='private.state_customer_launch'::regclass) IS TRUE
     AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='private.state_customer_launch_events'::regclass) IS TRUE
