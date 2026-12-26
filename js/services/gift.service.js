@@ -67,7 +67,7 @@ export async function listGiftRedemptionCatalogue(location) {
     throw new Error(message);
   }
   if (data?.success !== true || !data.data || !Array.isArray(data.data.merchant_items) ||
-      !Array.isArray(data.data.partner_services) || !Array.isArray(data.data.value_services) || data.data.coverage?.available !== true) {
+      !Array.isArray(data.data.partner_services) || !Array.isArray(data.data.value_services) || data.data.coverage?.network_available !== true) {
     throw new Error(data?.message || "The digital gift redemption collection returned an invalid response.");
   }
   return data.data;
@@ -92,8 +92,8 @@ export async function checkGiftRedemptionCoverage(location) {
     }
     throw new Error(message);
   }
-  if (data?.success !== true || data?.data?.available !== true) {
-    throw new Error(data?.message || "No eligible Rewario redemption merchants are available in that location.");
+  if (data?.success !== true || data?.data?.network_available !== true) {
+    throw new Error(data?.message || "No eligible Rewario redemption merchants are currently available in the network.");
   }
   return data.data;
 }
