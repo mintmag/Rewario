@@ -53,6 +53,7 @@ function pilotAcceptanceForm(provider){
  const channel=addSelect("Acceptance channel","acceptanceChannel",[["whatsapp","WhatsApp"],["email","Email"],["phone","Phone call"],["in_person","In person"],["web_form","Web form"]]);
  const check=addSelect("Basic check completed","identityCheckMethod",[["phone","Phone contact confirmed"],["email","Email contact confirmed"],["website","Website / public presence checked"],["in_person","In-person trading presence checked"],["known_referral","Known referral checked"],["basic_document","Basic identity / business document sighted"]]);
  const note=addField("What did you check?","identityCheckNote","text",true);note.minLength=10;
+ const termsLabel=node("label","","I confirm this contact received and accepted the Rewario Pilot Participation Terms v1.");const termsConfirmed=document.createElement("input");termsConfirmed.type="checkbox";termsConfirmed.name="termsConfirmed";termsConfirmed.required=true;const termsLink=node("a","","Read the pilot terms");termsLink.href="/partner-pilot-terms.html";termsLink.target="_blank";termsLink.rel="noopener noreferrer";termsLabel.append(termsConfirmed,termsLink);form.append(termsLabel);
  addField("WhatsApp / email reference (optional)","evidenceReference");
  const button=node("button","admin-button admin-button--primary","Record pilot acceptance");button.type="submit";
  const result=node("p","partner-provider-description","");result.setAttribute("role","status");form.append(button,result);
@@ -62,7 +63,7 @@ function pilotAcceptanceForm(provider){
   try{
    const response=await fetch(new URL("/functions/v1/admin-partner-services-directory",config.supabaseUrl),{
     method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json","X-Rewario-Action":"record-pilot-acceptance",Accept:"application/json"},
-    body:JSON.stringify({providerId:provider.id,contactName:contactName.value.trim(),contactTitle:contactTitle.value.trim()||null,
+    body:JSON.stringify({providerId:provider.id,termsConfirmed:termsConfirmed.checked,contactName:contactName.value.trim(),contactTitle:contactTitle.value.trim()||null,
      contactEmail:email.value.trim().toLowerCase()||null,contactPhone:phone.value.trim()||null,acceptanceChannel:channel.value,
      identityCheckMethod:check.value,identityCheckNote:note.value.trim(),evidenceReference:form.elements.evidenceReference.value.trim()||null}),
     cache:"no-store",credentials:"omit",redirect:"error"
