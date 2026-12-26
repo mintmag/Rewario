@@ -44,6 +44,10 @@ Deno.test("Surprises checkout revalidates approved routes and calculates estimat
       throw new Error("Missing delivery-estimate control: " + expected);
     }
   }
+  if (!resolver.includes("an unlisted town is not a separate launch gate") ||
+      !resolver.includes("const resolvedCity = city.data ??")) {
+    throw new Error("A delivery town absent from the directory must still use state-wide coverage and address-level delivery details.");
+  }
   if (!resolver.includes("activeRoutes.length > 1") ||
       !resolver.includes("must select a single active fulfilment route")) {
     throw new Error("Inter-state quotes must fail closed when more than one dispatch origin is active for the destination.");
