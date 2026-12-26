@@ -3,6 +3,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 const migration = await Deno.readTextFile("supabase/migrations/20261226050000_regional_city_delivery_administration.sql");
 const calendar = await Deno.readTextFile("supabase/functions/admin-surprise-delivery-calendar/index.ts");
 const zones = await Deno.readTextFile("supabase/functions/admin-surprise-delivery-zones/index.ts");
+const delivery = await Deno.readTextFile("supabase/functions/_shared/surprise-delivery.ts");
 const html = await Deno.readTextFile("admin/surprises.html");
 const js = await Deno.readTextFile("admin/surprises.js");
 
@@ -21,6 +22,9 @@ Deno.test("city calendars override the state-wide fallback", () => {
   assert(calendar.includes('url.searchParams.get("city_code") || "*"'));
   assert(calendar.includes('onConflict: "country_code,state_code,city_code"'));
   assert(calendar.includes("city_code: cityCode"));
+  assert(delivery.includes("city-specific calendar overrides the state-wide fallback"));
+  assert(delivery.includes("schedules.find((row: any) => row.city_code === city.data.slug)"));
+  assert(delivery.includes("city-specific exception wins"));
 });
 
 Deno.test("regional zone reads are limited to assigned city or state", () => {
