@@ -425,4 +425,126 @@ COMMENT ON FUNCTION public.get_state_customer_launch_status(TEXT, TEXT) IS
 COMMENT ON FUNCTION public.change_state_customer_launch(UUID, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT, TEXT, BIGINT, UUID, UUID, TEXT) IS
 'Global Super Admin or explicitly delegated launch administrator updates state readiness and the single joint customer launch state with optimistic versioning and append-only audit.';
 
+
+-- Enforce the state decision again at the database transaction boundary.
+-- Edge Functions perform friendly validation, but no future or alternate
+-- service-role writer may bypass the joint state launch decision.
+CREATE OR REPLACE FUNCTION private.require_state_customer_launch_enabled(
+  p_country_code TEXT,
+  p_state_code TEXT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_launch_state TEXT;
+  v_digital_ready BOOLEAN;
+  v_surprises_ready BOOLEAN;
+BEGIN
+  SELECT launch.launch_state,
+         launch.digital_redemption_ready,
+         launch.surprises_fulfilment_ready
+    INTO v_launch_state, v_digital_ready, v_surprises_ready
+  FROM private.state_customer_launch AS launch
+  JOIN public.states AS state ON state.id = launch.state_id
+  JOIN public.countries AS country ON country.id = state.country_id
+  WHERE country.iso2 = pg_catalog.upper(pg_catalog.btrim(p_country_code))
+    AND state.code = pg_catalog.upper(pg_catalog.btrim(p_state_code))
+    AND country.is_active = TRUE
+    AND state.is_active = TRUE
+  FOR SHARE OF launch;
+
+  IF NOT FOUND
+     OR v_launch_state IS DISTINCT FROM 'enabled'
+     OR v_digital_ready IS DISTINCT FROM TRUE
+     OR v_surprises_ready IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'The destination state is not accepting new Rewario customer transactions.'
+      USING ERRCODE = '55000';
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.require_state_customer_launch_enabled(TEXT, TEXT)
+FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION private.enforce_state_customer_launch_for_new_order()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_country_code TEXT;
+  v_state_code TEXT;
+BEGIN
+  IF TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'digital_gifts' THEN
+    v_country_code := NEW.recipient_country_code;
+    v_state_code := NEW.recipient_state_code;
+  ELSIF TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'surprise_orders' THEN
+    v_country_code := COALESCE(NEW.delivery_country_code, NEW.country_code, 'NG');
+    SELECT state.code
+      INTO v_state_code
+    FROM public.states AS state
+    JOIN public.countries AS country ON country.id = state.country_id
+    WHERE country.iso2 = pg_catalog.upper(pg_catalog.btrim(v_country_code))
+      AND state.is_active = TRUE
+      AND pg_catalog.upper(state.name) = pg_catalog.upper(pg_catalog.btrim(NEW.delivery_state))
+    LIMIT 1;
+  ELSE
+    RAISE EXCEPTION 'Unexpected state launch trigger target.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF v_country_code IS NULL OR v_state_code IS NULL THEN
+    RAISE EXCEPTION 'The transaction destination could not be resolved to an active state.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  PERFORM private.require_state_customer_launch_enabled(v_country_code, v_state_code);
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.enforce_state_customer_launch_for_new_order()
+FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS enforce_digital_gift_state_launch_on_insert
+ON public.digital_gifts;
+CREATE TRIGGER enforce_digital_gift_state_launch_on_insert
+BEFORE INSERT ON public.digital_gifts
+FOR EACH ROW
+EXECUTE FUNCTION private.enforce_state_customer_launch_for_new_order();
+
+DROP TRIGGER IF EXISTS enforce_surprise_order_state_launch_on_insert
+ON public.surprise_orders;
+CREATE TRIGGER enforce_surprise_order_state_launch_on_insert
+BEFORE INSERT ON public.surprise_orders
+FOR EACH ROW
+EXECUTE FUNCTION private.enforce_state_customer_launch_for_new_order();
+
+COMMENT ON FUNCTION private.require_state_customer_launch_enabled(TEXT, TEXT) IS
+'Shared-locks and enforces the joint customer launch decision for a destination state at the database transaction boundary.';
+COMMENT ON FUNCTION private.enforce_state_customer_launch_for_new_order() IS
+'Fail-closed database trigger for new Digital Gift and Surprises order inserts. Existing gifts/orders and lifecycle updates are not blocked.';
+
+DO $verification$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_trigger
+    WHERE tgname = 'enforce_digital_gift_state_launch_on_insert'
+      AND tgrelid = 'public.digital_gifts'::regclass
+      AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_trigger
+    WHERE tgname = 'enforce_surprise_order_state_launch_on_insert'
+      AND tgrelid = 'public.surprise_orders'::regclass
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'State launch verification failed: both customer transaction entry points must be protected.';
+  END IF;
+END;
+$verification$;
+
 COMMIT;
