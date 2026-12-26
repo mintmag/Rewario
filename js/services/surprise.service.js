@@ -100,7 +100,6 @@ export async function createPhysicalProductOrderDraft(input, productLines, idemp
     delivery_area: input.deliveryArea,
     delivery_landmark: input.deliveryLandmark,
     delivery_instructions: input.deliveryInstructions,
-    preferred_delivery_date: input.preferredDeliveryDate,
     card_sender_display_name: input.cardSenderDisplayName,
     card_recipient_display_name: input.cardRecipientDisplayName,
   };
