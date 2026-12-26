@@ -308,7 +308,13 @@ function renderRestrictedChoices() {
 }
 async function loadGiftRedemptionCatalogue() {
   try {
-    redemptionCatalogue = await listGiftRedemptionCatalogue();
+    const state = recipientState?.value?.trim() || "";
+    const city = recipientCity?.value?.trim() || "";
+    if (!state || !city) {
+      if (restrictedItems) restrictedItems.textContent = "Enter the recipient’s state and city first so we can show only local redemption choices.";
+      return;
+    }
+    redemptionCatalogue = await listGiftRedemptionCatalogue({countryCode:recipientCountry?.value||"NG",state,city});
     renderRestrictedChoices();
   } catch (error) {
     if (restrictedItems) restrictedItems.textContent = error?.message || "The digital redemption catalogue could not be loaded.";
@@ -358,7 +364,10 @@ async function runRecipientCoverageCheck() {
 coverageButton?.addEventListener("click", runRecipientCoverageCheck);
 [recipientState, recipientCity, recipientCountry].filter(Boolean).forEach(node => node.addEventListener("input", () => {
   if (coverageStatus) coverageStatus.textContent = "Recipient location changed. Check redemption availability again.";
-  if (restrictedPanel && !restrictedPanel.hidden) renderRestrictedChoices();
+  if (restrictedPanel && !restrictedPanel.hidden) void loadGiftRedemptionCatalogue();
+}));
+[recipientState, recipientCity, recipientCountry].filter(Boolean).forEach(node => node.addEventListener("change", () => {
+  if (restrictedPanel && !restrictedPanel.hidden) void loadGiftRedemptionCatalogue();
 }));
 
 function buildPayload() {
