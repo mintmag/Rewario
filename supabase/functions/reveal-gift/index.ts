@@ -86,10 +86,10 @@ function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown>
   const design = value.card_design;
   const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
   const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
-  const elements = ["rose","heart","ribbon","petals","stars","confetti","leaves"];
+  const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"];
   if (typeof design.theme !== "string" || !themes.includes(design.theme) ||
       typeof design.palette !== "string" || !palettes.includes(design.palette) ||
-      !Array.isArray(design.elements) || design.elements.length > 7 ||
+      !Array.isArray(design.elements) || design.elements.length > 10 ||
       design.elements.some((item) => typeof item !== "string" || !elements.includes(item)) ||
       !["balanced","upper-left","upper-right","center"].includes(String(design.heartPlacement)) ||
       !Number.isInteger(design.heartCount) || Number(design.heartCount) < 0 || Number(design.heartCount) > 8 ||
@@ -102,7 +102,8 @@ function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown>
     roseCount: design.roseCount, roseScale: design.roseScale,
   };
 }
-\nfunction readHashPepper(): string {
+
+function readHashPepper(): string {
   const value = Deno.env.get("GIFT_CREDENTIAL_HASH_PEPPER")?.trim() ?? "";
   if (new TextEncoder().encode(value).length < 32) {
     throw new Error("Gift credential verification is not configured.");
