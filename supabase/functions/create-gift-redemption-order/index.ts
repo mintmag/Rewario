@@ -146,7 +146,7 @@ const handler = createEdgeHandler(async (request, context) => {
         return conflictResponse("Your redemption authorization has expired. Verify the separate redemption secret again.", { requestId: context.requestId });
       }
       if (/amount|balance/i.test(reason)) {
-        return conflictResponse("The requested amount exceeds the currently available gift value.", { requestId: context.requestId });
+        return conflictResponse("This item costs more than the gift value currently available. No additional payment has been taken. Any shortfall must be shown separately and explicitly approved by the recipient through a secure payment step before redemption; that additional-payment step is not enabled yet.", { requestId: context.requestId });
       }
       if (/option/i.test(reason)) {
         return conflictResponse("The selected redemption option is no longer available.", { requestId: context.requestId });
