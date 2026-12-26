@@ -26,15 +26,15 @@
     <div class="sq-policy-wide"><label for="sq-policy-reason">Reason for policy change</label><textarea id="sq-policy-reason" rows="2" maxlength="500" required placeholder="Customer demand, approved pricing and operational readiness…"></textarea></div>
     <fieldset id="sq-route-fields" class="sq-policy-wide"><legend>Inter-state route configuration</legend>
       <div class="sq-policy-grid">
-        <div><label for="sq-route-origin">Origin state code</label><input id="sq-route-origin" maxlength="12" placeholder="e.g. NG-FC"></div>
-        <div><label for="sq-route-destination">Destination state code</label><input id="sq-route-destination" maxlength="12" placeholder="e.g. NG-LA"></div>
+        <div><label for="sq-route-origin">Dispatch origin state code</label><input id="sq-route-origin" maxlength="12" placeholder="e.g. NG-FC"></div>
+        <div><label for="sq-route-destination">Recipient destination state code</label><input id="sq-route-destination" maxlength="12" placeholder="e.g. NG-LA"></div>
         <div><label for="sq-route-fee">Delivery charge (NGN)</label><input id="sq-route-fee" type="number" min="0" step="0.01" inputmode="decimal"></div>
         <div><label for="sq-route-currency">Currency</label><input id="sq-route-currency" value="NGN" maxlength="3"></div>
         <div><label for="sq-route-min-days">Minimum business days</label><input id="sq-route-min-days" type="number" min="0" step="1"></div>
         <div><label for="sq-route-max-days">Maximum business days</label><input id="sq-route-max-days" type="number" min="0" step="1"></div>
       </div>
       <label class="sq-policy-check"><input id="sq-route-capacity" type="checkbox"> I confirm that this route has verified operational capacity, dispatch arrangements and a reliable delivery charge.</label>
-      <p class="sq-policy-note">Leave capacity unchecked until the route has been operationally validated. The route will remain unavailable to customers.</p>
+      <p class="sq-policy-note">The origin is the Rewario fulfilment/dispatch state, not the sender’s home address. Leave capacity unchecked until the route has been operationally validated. The route will remain unavailable to customers.</p>
     </fieldset>
     <button class="admin-button" type="submit" id="sq-policy-save">Save policy</button>
   </form>
