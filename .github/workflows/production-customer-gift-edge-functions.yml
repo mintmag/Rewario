@@ -104,6 +104,7 @@ jobs:
             customer-rewards-catalogue \
             get-service-launch-status \
             admin-service-launch \
+            admin-state-customer-launch \
             admin-overview \
             admin-digital-gifts \
             admin-surprise-orders \
