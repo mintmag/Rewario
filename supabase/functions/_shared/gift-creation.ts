@@ -238,7 +238,7 @@ export function parseGiftDraftInput(
     const theme = requiredString(design, "theme", { minLength: 1, maxLength: 24 });
     const palette = requiredString(design, "palette", { minLength: 1, maxLength: 24 });
     const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
-    const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight"];
+    const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight", "crimson", "lavender", "ocean", "onyx", "sage"];
     const elementsAllowed = ["rose", "heart", "ribbon", "petals", "stars", "confetti", "leaves"];
     const elements = design.elements;
     const heartPlacement = requiredString(design, "heart_placement", { minLength: 1, maxLength: 24 });
