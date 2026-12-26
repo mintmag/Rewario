@@ -237,6 +237,7 @@ const handler = createEdgeHandler(async (request, context) => {
             sender_display_name: input.cardSenderDisplayName ?? null,
             recipient_display_name: input.cardRecipientDisplayName ?? null,
             print_option: selectedPrintOption,
+            ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
           },
           pricing_snapshot: {
             status: "not_yet_calculated",
