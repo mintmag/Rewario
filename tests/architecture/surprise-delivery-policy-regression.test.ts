@@ -44,6 +44,10 @@ Deno.test("Surprises checkout revalidates approved routes and calculates estimat
       throw new Error("Missing delivery-estimate control: " + expected);
     }
   }
+  if (!resolver.includes("activeRoutes.length > 1") ||
+      !resolver.includes("must select a single active fulfilment route")) {
+    throw new Error("Inter-state quotes must fail closed when more than one dispatch origin is active for the destination.");
+  }
   if (!cardOrder.includes("resolveSurpriseDeliveryQuote") ||
       !productOrder.includes("resolveSurpriseDeliveryQuote") ||
       !quoteEndpoint.includes("resolveSurpriseDeliveryQuote")) {
