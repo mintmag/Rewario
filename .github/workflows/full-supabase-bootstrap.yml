@@ -129,6 +129,9 @@ on:
       - "supabase/functions/decide-recipient-redemption-top-up/**"
       - "supabase/migrations/20261226210000_recipient_redemption_top_up_recipient_decisions.sql"
       - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
+      - "supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql"
+      - "tests/sql/122_recipient_redemption_top_up_payment_reservation_smoke.sql"
+      - "supabase/functions/create-recipient-redemption-top-up-payment/**"
       - "supabase/migrations/20261226170000_recipient_redemption_top_up_fulfilment_gate.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
@@ -161,6 +164,9 @@ on:
       - "tests/sql/118_recipient_redemption_top_up_foundation_smoke.sql"
       - "supabase/migrations/20261226210000_recipient_redemption_top_up_recipient_decisions.sql"
       - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
+      - "supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql"
+      - "tests/sql/122_recipient_redemption_top_up_payment_reservation_smoke.sql"
+      - "supabase/functions/create-recipient-redemption-top-up-payment/**"
       - ".github/workflows/full-supabase-bootstrap.yml"
 
 # Run the complete clean migration bootstrap, critical SQL regressions, and Surprise item-identity checks on relevant branch pushes and pull requests.
@@ -243,6 +249,9 @@ jobs:
 
       - name: Verify recipient shortfall quote decision and consent boundaries
         run: supabase db query --file tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql --output json
+
+      - name: Verify fail-closed recipient top-up payment reservation and checkout identity
+        run: supabase db query --file tests/sql/122_recipient_redemption_top_up_payment_reservation_smoke.sql --output json
 
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
