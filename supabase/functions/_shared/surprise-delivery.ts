@@ -71,7 +71,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   const resolvedCity = city.data ?? {
     id: null,
     name: cityInput,
-    slug: cityInput.toLowerCase().replace(/[^\\p{L}\\p{M}0-9]+/gu, "-").replace(/^-|-$/g, ""),
+    slug: cityInput.toLowerCase().replace(/[^\p{L}\p{M}0-9]+/gu, "-").replace(/^-|-$/g, ""),
   };
 
   const policyResult = await service.from("surprise_delivery_policy_settings").select("*").eq("country_code", countryCode).maybeSingle();
