@@ -542,7 +542,7 @@ async function loadAgreements() {
       ["not_signed", "expired"].includes(agreementMerchant.agreementStatus) &&
       ["pending", "inactive"].includes(agreementMerchant.merchantStatus);
     agreementIssuedForm.hidden = !canIssue;
-    merchantPilotForm.hidden = !agreementCapabilities.canManage ||
+    merchantPilotForm.hidden = !agreementCapabilities.canManage || Boolean(payload.data.pilotAcceptance?.revokedAt) ||
       !["pending", "inactive"].includes(agreementMerchant.merchantStatus) ||
       ["rejected", "suspended"].includes(agreementMerchant.verificationStatus) ||
       ["expired", "terminated"].includes(agreementMerchant.agreementStatus);
@@ -560,7 +560,7 @@ async function loadAgreements() {
     agreementRows.replaceChildren();
     const fragment = document.createDocumentFragment();
     const agreementEntries = [...payload.data.agreements];
-    if (payload.data.pilotAcceptance) {
+    if (payload.data.pilotAcceptance && !payload.data.pilotAcceptance.revokedAt) {
       const pilot = payload.data.pilotAcceptance;
       agreementEntries.unshift({
         id: pilot.id, reference: pilot.reference, version: pilot.termsVersion,
