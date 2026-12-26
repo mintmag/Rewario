@@ -71,6 +71,7 @@ jobs:
             create-gift-redemption-order \\
             create-recipient-redemption-top-up-quote \
             decide-recipient-redemption-top-up \
+            create-recipient-redemption-top-up-payment \
             upload-gift-media \
             upload-recipient-portrait \
             upload-service-media \
