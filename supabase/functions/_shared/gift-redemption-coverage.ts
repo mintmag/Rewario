@@ -71,7 +71,7 @@ export async function resolveGiftRecipientRedemptionRegion(
     .eq("state_id", stateResult.data.id).eq("is_active", true)
     .ilike("name", cityInput).maybeSingle();
   if (cityResult.error) throw new Error("Recipient city metadata could not be checked.");
-  const resolvedCity = cityResult.data ?? { id: null, name: cityInput, slug: cityInput.toLowerCase().replace(/[^\\p{L}\\p{M}0-9]+/gu, "-").replace(/^-|-$/g, "") };
+  const resolvedCity = cityResult.data ?? { id: null, name: cityInput, slug: cityInput.toLowerCase().replace(/[^\p{L}\p{M}0-9]+/gu, "-").replace(/^-|-$/g, "") };
 
   const [localStores, networkStores] = await Promise.all([
     resolvedCity.id ? service.from("marketplace_merchant_stores")
