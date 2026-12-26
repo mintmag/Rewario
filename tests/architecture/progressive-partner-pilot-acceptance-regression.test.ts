@@ -9,6 +9,11 @@ const supplierRegister = await Deno.readTextFile("supabase/functions/admin-suppl
 const merchantUi = await Deno.readTextFile("admin/merchants/merchants.js");
 const supplierUi = await Deno.readTextFile("admin/suppliers/suppliers.js");
 const partnerBase = await Deno.readTextFile("supabase/migrations/016_partner_services.sql");
+const partnerEndpoint = await Deno.readTextFile("supabase/functions/admin-partner-services-directory/index.ts");
+const partnerUi = await Deno.readTextFile("admin/partner-services/partner-services.js");
+const portalMigration = migration;
+const merchantPortal = await Deno.readTextFile("supabase/functions/merchant-portal-access/index.ts");
+const supplierPortal = await Deno.readTextFile("supabase/functions/supplier-portal-access/index.ts");
 
 Deno.test("pilot participation is a proportionate alternative, not a removal of standard agreements", () => {
   assert(policy.includes("Progressive trust model"));
@@ -21,6 +26,8 @@ Deno.test("pilot participation is a proportionate alternative, not a removal of 
   assert(migration.includes("rewario-pilot-terms-v1"));
   assert(migration.includes("record_marketplace_merchant_pilot_acceptance"));
   assert(migration.includes("record_supplier_pilot_acceptance"));
+  assert(migration.includes("partner_service_provider_pilot_acceptances"));
+  assert(migration.includes("record_partner_service_provider_pilot_acceptance"));
 });
 
 Deno.test("pilot acceptance records contact consent, channel, basic checks and staff accountability", () => {
@@ -61,4 +68,12 @@ Deno.test("service partners retain the simpler existing commercial agreement mod
   assert(partnerBase.includes("agreement_document_path text"));
   assert(partnerBase.includes("'active'"));
   assert(policy.includes("use the existing partner-provider and partner-agreement framework"));
+  assert(partnerEndpoint.includes('action === "record-pilot-acceptance"'));
+  assert(partnerEndpoint.includes('service.rpc("record_partner_service_provider_pilot_acceptance"'));
+  assert(partnerUi.includes('X-Rewario-Action":"record-pilot-acceptance'));
+  assert(partnerUi.includes("function pilotAcceptanceForm(provider)"));
+  assert(portalMigration.includes("block_pilot_merchant_portal_access"));
+  assert(portalMigration.includes("block_pilot_supplier_portal_access"));
+  assert(merchantPortal.includes('merchant.verification_level === "pilot_basic"'));
+  assert(supplierPortal.includes('supplier.verification_level==="pilot_basic"'));
 });
