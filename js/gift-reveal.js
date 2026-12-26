@@ -149,6 +149,19 @@ function applyEnvelopeDesign(envelope) {
   return { enabled, durationMs: Math.max(500, durationMs) };
 }
 
+function applyInnerCardDesign(cardDesign, card) {
+  if (!card || !cardDesign || typeof cardDesign !== "object") return;
+  const theme = cardDesign.theme && typeof cardDesign.theme === "object" ? cardDesign.theme : {};
+  const safeColour = (value, fallback) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  card.style.setProperty("--rw-card-base", safeColour(theme.base, "#4B1025"));
+  card.style.setProperty("--rw-card-accent", safeColour(theme.accent, "#D4AF68"));
+  card.style.setProperty("--rw-card-canvas", safeColour(theme.canvas, "#F9EEDB"));
+  card.dataset.designFamily = String(theme.family || "signature");
+  card.dataset.designCode = String(cardDesign.code || "rewario-signature");
+  card.dataset.designOrnament = String(cardDesign.decoration?.ornament || "minimal");
+  card.setAttribute("aria-label", "Rewario card design: " + String(cardDesign.name || "Rewario Signature"));
+}
+
 function renderGift(payload) {
   const gift = payload?.gift;
   if (payload?.session_scope !== "reveal" || typeof payload?.access_token !== "string" ||
@@ -192,6 +205,7 @@ function renderGift(payload) {
   const envelopeStage = document.querySelector("#envelope-opening-stage");
   const portraitScene = document.querySelector(".portrait-card-scene");
   const portraitCard = document.querySelector("#portrait-gift-card");
+  applyInnerCardDesign(gift.card_design, portraitCard);
   const showGreetingCard = () => {
     // Move the same card node from the envelope into its full-size reading scene.
     // This makes the card itself emerge; the small slip is not a separate fake card.
