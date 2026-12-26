@@ -81,11 +81,11 @@ AS $$
 DECLARE v_merchant public.marketplace_merchants%ROWTYPE; v_acceptance public.marketplace_merchant_pilot_acceptances%ROWTYPE;
 BEGIN
   IF p_admin_user_id IS NULL OR p_merchant_id IS NULL OR p_admin_role_snapshot IS NULL
-    OR p_terms_version <> 'rewario-pilot-terms-v1'
+    OR p_terms_version IS DISTINCT FROM 'rewario-pilot-terms-v1'
     OR p_contact_name IS NULL OR length(trim(p_contact_name)) NOT BETWEEN 2 AND 150
-    OR (p_contact_email IS NULL AND p_contact_phone IS NULL)
-    OR p_acceptance_channel NOT IN ('email','whatsapp','phone','in_person','web_form')
-    OR p_identity_check_method NOT IN ('phone','email','website','in_person','known_referral','basic_document')
+    OR (nullif(trim(p_contact_email),'') IS NULL AND nullif(trim(p_contact_phone),'') IS NULL)
+    OR p_acceptance_channel IS NULL OR p_acceptance_channel NOT IN ('email','whatsapp','phone','in_person','web_form')
+    OR p_identity_check_method IS NULL OR p_identity_check_method NOT IN ('phone','email','website','in_person','known_referral','basic_document')
     OR p_identity_check_note IS NULL OR length(trim(p_identity_check_note)) NOT BETWEEN 10 AND 1000
     OR (p_evidence_reference IS NOT NULL AND length(trim(p_evidence_reference)) NOT BETWEEN 1 AND 500)
   THEN RAISE EXCEPTION 'Invalid merchant pilot acceptance.' USING ERRCODE='22023'; END IF;
