@@ -65,6 +65,7 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
   }
   if (!options.includes('query = query.eq("product_id", String(snapshot.product_id || ""))') ||
       !options.includes('.eq("retail_price_minor", String(snapshot.retail_price_minor || ""))') ||
+      !options.includes('.eq("store.merchant.id", String(snapshot.merchant_id || ""))') ||
       !options.includes("row.merchant_id === snapshot.merchant_id")) {
     throw new Error("Recipient must see only the same product, same merchant and committed price across eligible branches.");
   }
