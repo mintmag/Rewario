@@ -102,9 +102,13 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
       .eq("capacity_status", "available").eq("globally_approved", true)
       .order("minimum_business_days", { ascending: true }).limit(50);
     if (routeResult.error) throw new Error("Inter-state delivery routes could not be verified.");
-    const activeRoute = (routeResult.data ?? []).find((route: any) =>
+    const activeRoutes = (routeResult.data ?? []).filter((route: any) =>
       (!route.effective_from || Date.parse(route.effective_from) <= now.getTime()) &&
       (!route.effective_until || Date.parse(route.effective_until) > now.getTime()));
+    if (activeRoutes.length > 1) {
+      throw new ValidationError("More than one approved dispatch route currently serves " + state.data.name + ". Rewario operations must select a single active fulfilment route before accepting this order.");
+    }
+    const activeRoute = activeRoutes[0];
     if (activeRoute) {
       routeType = "inter_state";
       routeId = activeRoute.id;
