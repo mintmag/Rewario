@@ -155,7 +155,7 @@ async function saveDeliveryCalendar(event) {
     if(!state||!working.length||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min) throw new Error("Complete the state, working days and valid preparation range.");
     const body={reason:$("#sq-calendar-reason").value.trim(),timezone_name:$("#sq-calendar-timezone").value.trim(),order_cutoff_local:$("#sq-calendar-cutoff").value,preparation_minimum_business_days:min,preparation_maximum_business_days:max,working_days:working,exceptions};
     const config=getRuntimeConfig();
-    const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/functions/v1/admin-surprise-delivery-calendar?country_code="+encodeURIComponent(country)+"&state_code="+encodeURIComponent(state),{
+    const response=await fetch((config.supabaseUrl.endsWith("/") ? config.supabaseUrl.slice(0,-1) : config.supabaseUrl)+"/functions/v1/admin-surprise-delivery-calendar?country_code="+encodeURIComponent(country)+"&state_code="+encodeURIComponent(state),{
       method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",Accept:"application/json"},
       body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
     });
