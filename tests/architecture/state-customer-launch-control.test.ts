@@ -52,7 +52,7 @@ Deno.test("state launch is one joint customer decision backed by separate digita
     throw new Error("State launch administration endpoint must be included in the controlled production release workflow.");
   }
   if (!smoke.includes("state_customer_launch_security_ok") ||
-      !smoke.includes("NG-FC") ||
+      !smoke.includes("count(*) = 37") ||
       !smoke.includes("count(*) = 125")) {
     throw new Error("Production smoke checks must verify fail-closed state controls and updated migration count.");
   }
