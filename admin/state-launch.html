@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#4D0818">
+  <title>Rewario Admin — State Launch</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/css/premium-experience.css">
+  <style>
+    .sl-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.sl-toolbar input,.sl-toolbar select,.sl-card input,.sl-card select,.sl-card textarea{width:100%;min-height:42px;padding:9px;border:1px solid #d8cbc5;border-radius:8px;background:#fff;color:#321b20}.sl-toolbar input{max-width:360px}
+    .sl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}.sl-card{border:1px solid #e8e1dc;border-radius:14px;background:#fff;padding:18px;display:grid;gap:14px}.sl-card h3{margin:0;font-size:1.05rem}.sl-meta{color:#766b68;font-size:.8rem}.sl-status{display:inline-block;padding:5px 10px;border-radius:20px;background:#f3eee9;font-size:.75rem;font-weight:700}.sl-status[data-state="enabled"]{background:#e8f5ed;color:#17633b}.sl-status[data-state="paused"]{background:#fff2df;color:#85520a}.sl-readiness{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sl-readiness fieldset{border:1px solid #e8e1dc;border-radius:10px;padding:12px;min-width:0}.sl-readiness legend{font-size:.82rem;font-weight:700;padding:0 5px}.sl-check{display:flex;gap:8px;align-items:flex-start;font-size:.85rem}.sl-check input{width:auto;min-height:0;margin-top:4px}.sl-card textarea{min-height:74px;resize:vertical}.sl-field label{display:block;font-size:.8rem;margin-bottom:6px}.sl-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sl-actions select{max-width:160px}.sl-empty{padding:24px;border:1px dashed #d8cbc5;border-radius:12px;color:#766b68}.sl-footnote{font-size:.8rem;color:#766b68}.sl-card button{min-height:42px;padding:9px 14px;border:0;border-radius:8px;background:#4d0818;color:#fff;font-weight:700}.sl-card button:disabled{opacity:.55}.sl-global-note{margin:14px 0;padding:14px;border-left:3px solid #d4af68;background:#fbf8f3;border-radius:8px}
+    @media(max-width:640px){.sl-readiness{grid-template-columns:1fr}}
+  </style>
+</head>
+<body class="admin-shell">
+<a class="skip-link" href="#admin-main">Skip to administration content</a>
+<aside class="admin-sidebar" aria-label="Administration navigation">
+  <a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+  <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a><a class="admin-nav-link admin-nav-link--active" href="/admin/state-launch.html" aria-current="page">State launch</a></div>
+  <div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/digital-gifts.html">Digital Gifts</a><a class="admin-nav-link" href="/admin/surprises.html">Rewario Surprises</a><a class="admin-nav-link" href="/admin/delivery/">Delivery operations</a><a class="admin-nav-link" href="/admin/locations/">Regional support</a></div>
+  <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+</aside>
+<div class="admin-workspace">
+  <header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / GOVERNANCE</p><h1>State launch readiness</h1></div><div class="admin-account"><span id="admin-identity">Checking secure session…</span><button id="admin-sign-out" class="admin-button admin-button--quiet" type="button" hidden>Sign out</button></div></header>
+  <main id="admin-main" class="admin-main">
+    <section class="admin-intro"><div><p class="admin-eyebrow">JOINT STATEWIDE ACTIVATION</p><h2>One launch decision for Digital Gifts and Surprises.</h2><p>A state or equivalent territory launches only after its digital redemption network and statewide physical fulfilment are both approved. Cities and LGAs remain internal discovery and logistics details, not separate customer launch gates.</p></div></section>
+    <div id="admin-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+    <section id="admin-access-panel" class="admin-panel admin-access" aria-labelledby="access-title"><div class="admin-access__mark" aria-hidden="true">◈</div><h2 id="access-title">Verifying administrator access</h2><p id="admin-access-message">Checking authenticated global launch permissions.</p><a id="admin-login-link" class="admin-button admin-button--primary" href="/auth/login.html" hidden>Sign in to Rewario</a></section>
+    <section id="state-launch-panel" hidden>
+      <div class="sl-global-note"><strong>Two levels of control:</strong> a state must be enabled here, and the global service controls must also be enabled. This page does not override the global kill switch. Suspending a state blocks new drafts there; existing paid gifts and orders remain serviceable.</div>
+      <div class="sl-toolbar"><input id="state-search" type="search" placeholder="Search state or territory" aria-label="Search state or territory"><select id="country-filter" aria-label="Filter by country"><option value="NG">Nigeria</option><option value="all">All countries</option></select><button id="state-refresh" class="admin-button admin-button--secondary" type="button">Refresh states</button></div>
+      <p id="state-count" class="sl-footnote"></p><div id="state-grid" class="sl-grid" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="admin-footer"><span>© 2026 Rewario</span><span>State readiness changes are audited.</span></footer>
+</div>
+<script type="module" src="/admin/state-launch.js"></script>
+</body></html>
