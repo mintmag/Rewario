@@ -5,10 +5,13 @@ SELECT
   (SELECT count(*) FROM supabase_migrations.schema_migrations) AS migration_count_actual,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.marketplace_merchant_pilot_acceptances'::regclass)
     AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_pilot_acceptances'::regclass)
+    AND (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.partner_service_provider_pilot_acceptances'::regclass)
     AND NOT has_table_privilege('anon','public.marketplace_merchant_pilot_acceptances','SELECT')
     AND NOT has_table_privilege('authenticated','public.marketplace_merchant_pilot_acceptances','SELECT')
     AND NOT has_table_privilege('anon','public.supplier_pilot_acceptances','SELECT')
     AND NOT has_table_privilege('authenticated','public.supplier_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('anon','public.partner_service_provider_pilot_acceptances','SELECT')
+    AND NOT has_table_privilege('authenticated','public.partner_service_provider_pilot_acceptances','SELECT')
     AS pilot_acceptance_privacy_ok,
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_country_code')
     AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='digital_gifts' AND column_name='recipient_state_code')
