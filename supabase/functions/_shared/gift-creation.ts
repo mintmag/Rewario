@@ -35,6 +35,9 @@ export interface GiftDraftInput {
   restrictedRedemptionId?: string;
   senderMessage: string;
   recipientName?: string;
+  recipientCountryCode: string;
+  recipientState: string;
+  recipientCity: string;
   recipientEmail?: string;
   recipientWhatsappPhone: string;
   recipientSmsPhone: string;
@@ -54,6 +57,9 @@ const ALLOWED_KEYS = [
   "restricted_redemption_id",
   "sender_message",
   "recipient_name",
+  "recipient_country_code",
+  "recipient_state",
+  "recipient_city",
   "recipient_email",
   "recipient_whatsapp_phone",
   "recipient_sms_phone",
@@ -174,6 +180,13 @@ export function parseGiftDraftInput(
     ]);
   }
 
+  const recipientCountryCode = optionalString(value, "recipient_country_code", { maxLength: 2 })?.toUpperCase() ?? "NG";
+  if (!/^[A-Z]{2}$/.test(recipientCountryCode) || recipientCountryCode !== "NG") {
+    throw new ValidationError("Digital redemption is currently available only in supported Nigerian locations.");
+  }
+  const recipientState = requiredString(value, "recipient_state", { minLength: 2, maxLength: 100 });
+  const recipientCity = requiredString(value, "recipient_city", { minLength: 2, maxLength: 100 });
+
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
   const recipientSmsPhone = optionalPhoneNumber(value, "recipient_sms_phone");
@@ -273,6 +286,9 @@ export function parseGiftDraftInput(
     restrictedRedemptionId,
     senderMessage,
     recipientName: optionalString(value, "recipient_name", { maxLength: 120 }),
+    recipientCountryCode,
+    recipientState,
+    recipientCity,
     recipientEmail,
     recipientWhatsappPhone,
     recipientSmsPhone,
