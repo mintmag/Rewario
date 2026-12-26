@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/migrations/20261226001500_rewario_value_gifting_and_card_collection.sql"
+      - "tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql"
+      - "supabase/migrations/20261226001500_rewario_value_gifting_and_card_collection.sql"
+      - "tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql"
       - "tests/sql/101_physical_card_production_artifact_smoke.sql"
       - "tests/sql/102_physical_card_production_artifact_access_smoke.sql"
       - "tests/sql/103_physical_card_production_artifact_integrity_smoke.sql"
