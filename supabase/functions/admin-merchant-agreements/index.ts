@@ -377,9 +377,9 @@ const handler = createEdgeHandler(async (request, context) => {
 
   if (action === "record-pilot-acceptance") {
     await requirePermission(user.id, "manage_marketplace_agreements", service, { scopeType: "global", scopeId: "*" });
-    const allowed = ["merchantId","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
+    const allowed = ["merchantId","termsConfirmed","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
     if (Object.keys(value).some((key) => !allowed.includes(key)) ||
-        typeof value.merchantId !== "string" || !UUID_PATTERN.test(value.merchantId) ||
+        typeof value.merchantId !== "string" || !UUID_PATTERN.test(value.merchantId) || value.termsConfirmed !== true ||
         typeof value.contactName !== "string" || value.contactName.trim().length < 2 ||
         (value.contactTitle !== undefined && value.contactTitle !== null && typeof value.contactTitle !== "string") ||
         (value.contactEmail !== undefined && value.contactEmail !== null && value.contactEmail !== "" &&
