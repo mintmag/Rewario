@@ -24,6 +24,13 @@
 <label for="campaign-description">Campaign brief <span>(optional)</span></label><textarea id="campaign-description" name="campaignDescription" rows="3" maxlength="1000" placeholder="Describe the occasion, intended recipients and tone of the gifting campaign."></textarea>
 <label for="campaign-type">Campaign purpose</label><select id="campaign-type" name="campaignType"><option value="customer_appreciation">Customer appreciation</option><option value="employee_appreciation">Employee appreciation</option><option value="festive_gifting">Festive gifting</option><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="wedding">Wedding</option><option value="graduation">Graduation</option><option value="employee_reward">Employee reward</option><option value="customer_reward">Customer reward</option><option value="business_event">Business event</option><option value="bulk_gifting">Bulk gifting</option><option value="custom">Other</option></select>
 <label for="campaign-service">Gifting service</label><select id="campaign-service" name="giftingService"><option value="mixed">Digital Gifts and Rewario Surprises</option><option value="digital_gifts">Digital Gifts</option><option value="physical_surprises">Rewario Surprises</option></select>
+<section class="corporate-card-design-choices" aria-labelledby="corporate-card-design-title">
+<h3 id="corporate-card-design-title">Corporate card designs</h3>
+<p>Choose the inner-card design for each gifting format in this campaign. The Rewario Signature envelope and Rewario packaging remain fixed.</p>
+<div id="corporate-digital-design-field"><label for="corporate-digital-card-design">Digital Value Gift Card design</label><select id="corporate-digital-card-design" name="digitalCardDesignId"><option value="">Choose a digital card design</option></select></div>
+<div id="corporate-physical-design-field"><label for="corporate-physical-card-design">Physical Rewario Surprises card design</label><select id="corporate-physical-card-design" name="physicalCardDesignId"><option value="">Choose a physical card design</option></select></div>
+<p id="corporate-design-status" class="corporate-help" role="status" aria-live="polite">Loading the Rewario corporate card collection…</p>
+</section>
 <label for="campaign-brand">Approved brand profile <span>(optional)</span></label><select id="campaign-brand" name="brandProfileId"><option value="">Use the account's default presentation</option></select><div id="corporate-brand-preview" class="corporate-brand-preview" hidden></div>
 <div class="corporate-card-brand-option">
 <label class="corporate-card-brand-option__label" for="campaign-brand-card">
