@@ -43,6 +43,9 @@ Deno.test("recipient reveal retains the saved envelope renderer and selected car
   assertIncludes(endpoint, "DIGITAL_ENVELOPE_ASSET_ROLES", "approved envelope asset role allow-list");
   assertIncludes(endpoint, "design_snapshot", "saved gift design snapshot");
   assertIncludes(endpoint, "card_design: cardDesign", "selected card design returned to recipient");
+  assertIncludes(endpoint, 'snapshot.design_code === "rewario_signature"', "built-in Rewario Signature envelope fallback");
+  assertIncludes(endpoint, "/assets/images/brand/signature-envelope-closed.svg", "official Signature envelope artwork");
+  assertIncludes(endpoint, "/assets/images/brand/envelope-seal.svg", "official integrated Rewario seal artwork");
   assertIncludes(page, "animated-envelope__decoration", "envelope decoration layer");
   assertIncludes(script, "applyEnvelopeDesign", "recipient envelope renderer");
   assertIncludes(script, "applyInnerCardDesign", "recipient selected card renderer");
