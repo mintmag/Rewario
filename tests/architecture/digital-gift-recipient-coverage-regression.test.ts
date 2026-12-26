@@ -27,6 +27,7 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
       !coverage.includes("partner_service_agreements") ||
       !coverage.includes("localPartnerServiceCount") ||
       !coverage.includes("networkPartnerServiceCount") ||
+      !coverage.includes("(!stateCode && !cityCode)") ||
       !endpoint.includes("eligible_partner_services")) {
     throw new Error("Local and network coverage must include active, verified and contracted partner services as well as merchant locations.");
   }
