@@ -51,7 +51,7 @@ export async function listDigitalGiftCardDesigns() {
 /** Digital gift redemption catalogue is separate from the Surprises supplier marketplace. */
 export async function listGiftRedemptionCatalogue(location) {
   if (!location || typeof location.state !== "string" || typeof location.city !== "string") {
-    throw new TypeError("Enter the recipient location before loading local redemption choices.");
+    throw new TypeError("Enter the recipient location before loading network redemption choices.");
   }
   const functionName = "list-gift-redemption-catalogue?country_code=" + encodeURIComponent(location.countryCode || "NG") +
     "&state=" + encodeURIComponent(location.state) + "&city=" + encodeURIComponent(location.city);
