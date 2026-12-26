@@ -87,7 +87,7 @@ const handler = createEdgeHandler(async (request, context) => {
   };
 
   const jobResult = await service.from("surprise_print_jobs")
-    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card)")
+    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,card_personalisation_snapshot)")
     .eq("id", body.print_job_id).maybeSingle();
   const job = jobResult.data as any;
   if (jobResult.error) throw new Error("The print job could not be checked.");
@@ -133,6 +133,7 @@ const handler = createEdgeHandler(async (request, context) => {
       side, message: side === "inside" ? textField("message", 5000) : null,
       sender_display_name: textField("sender_display_name", 120),
       recipient_display_name: textField("recipient_display_name", 120),
+      card_design: side === "front" || side === "inside" ? job.order?.card_personalisation_snapshot?.card_design ?? null : null,
     };
     if (side === "inside" && portraitMediaId) {
       renderBody.media_id = portraitMediaId;
