@@ -279,4 +279,48 @@ GRANT EXECUTE ON FUNCTION public.activate_marketplace_merchant_atomic(UUID,TEXT,
 REVOKE ALL ON FUNCTION public.activate_supplier_atomic(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.activate_supplier_atomic(UUID,TEXT,UUID,TEXT) TO service_role;
 
+
+-- Pilot participants remain staff-supervised. Portal access is a later progression benefit.
+CREATE OR REPLACE FUNCTION private.block_pilot_merchant_portal_access()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.marketplace_merchants m
+    WHERE m.id=NEW.merchant_id AND m.verification_level='pilot_basic') THEN
+    RAISE EXCEPTION 'Pilot merchants remain staff-supervised and cannot receive merchant portal memberships yet.' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE OR REPLACE FUNCTION private.block_pilot_supplier_portal_access()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.suppliers s
+    WHERE s.id=NEW.supplier_id AND s.verification_level='pilot_basic') THEN
+    RAISE EXCEPTION 'Pilot suppliers remain staff-supervised and cannot receive supplier portal memberships yet.' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION private.block_pilot_merchant_portal_access() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION private.block_pilot_supplier_portal_access() FROM PUBLIC,anon,authenticated,service_role;
+
+DROP TRIGGER IF EXISTS block_pilot_merchant_membership_insert ON public.marketplace_merchant_memberships;
+CREATE TRIGGER block_pilot_merchant_membership_insert
+  BEFORE INSERT ON public.marketplace_merchant_memberships
+  FOR EACH ROW EXECUTE FUNCTION private.block_pilot_merchant_portal_access();
+DROP TRIGGER IF EXISTS block_pilot_merchant_invitation_insert ON public.marketplace_merchant_invitations;
+CREATE TRIGGER block_pilot_merchant_invitation_insert
+  BEFORE INSERT ON public.marketplace_merchant_invitations
+  FOR EACH ROW EXECUTE FUNCTION private.block_pilot_merchant_portal_access();
+DROP TRIGGER IF EXISTS block_pilot_supplier_membership_insert ON public.supplier_members;
+CREATE TRIGGER block_pilot_supplier_membership_insert
+  BEFORE INSERT ON public.supplier_members
+  FOR EACH ROW EXECUTE FUNCTION private.block_pilot_supplier_portal_access();
+DROP TRIGGER IF EXISTS block_pilot_supplier_invitation_insert ON public.supplier_member_invitations;
+CREATE TRIGGER block_pilot_supplier_invitation_insert
+  BEFORE INSERT ON public.supplier_member_invitations
+  FOR EACH ROW EXECUTE FUNCTION private.block_pilot_supplier_portal_access();
+
 COMMIT;
