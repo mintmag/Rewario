@@ -223,6 +223,10 @@ document.querySelector("#supplier-onboarding-form").addEventListener("submit", a
     websiteUrl: document.querySelector("#supplier-website").value.trim(),
     businessAddress: document.querySelector("#supplier-business-address").value.trim(),
   };
+  if (!payload.businessEmail && !payload.businessPhone) {
+    result.textContent = "Enter at least one reachable business email or phone / WhatsApp contact.";
+    return;
+  }
   const fingerprint = JSON.stringify(payload);
   if (fingerprint !== createFingerprint) { createFingerprint = fingerprint; createKey = crypto.randomUUID(); }
   submit.disabled = true; result.textContent = "Creating pending supplier case…";
