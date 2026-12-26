@@ -361,7 +361,7 @@ const handler = createEdgeHandler(async (request, context) => {
             city_id: redemptionRegion.cityId,
             city_name: redemptionRegion.cityName,
             coverage_verified_at: new Date().toISOString(),
-            eligible_merchant_locations: redemptionRegion.eligibleMerchantLocationCount,
+            eligible_merchant_locations: redemptionRegion.localMerchantLocationCount,
           },
           recipient_email: input.recipientEmail ?? null,
           recipient_whatsapp_phone: input.recipientWhatsappPhone ?? null,
