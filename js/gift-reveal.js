@@ -14,6 +14,7 @@ const orderForm = document.querySelector("#gift-redemption-order-form");
 const orderStatus = document.querySelector("#gift-redemption-order-status");
 const optionSelect = document.querySelector("#redemption_option");
 const optionDescription = document.querySelector("#redemption-option-description");
+const redemptionChoiceNotice = document.querySelector("#redemption-choice-notice");
 const amountInput = document.querySelector("#redemption_amount");
 const detailFields = document.querySelector("#redemption-detail-fields");
 const redemptionHistoryPanel = document.querySelector("#gift-redemption-history");
@@ -339,7 +340,7 @@ function renderOptionFields(option) {
   }
 }
 
-function renderOptions(options) {
+function renderOptions(options, giftChoiceMode = "free_choice", selectedRedemption = null) {
   activeRedemptionOptions = Array.isArray(options) ? options : [];
   optionSelect.replaceChildren();
 
@@ -366,6 +367,16 @@ function renderOptions(options) {
   orderPanel.hidden = false;
   const selected = activeRedemptionOptions[0];
   optionDescription.textContent = selected.description || "Choose an eligible redemption option.";
+  if (redemptionChoiceNotice) {
+    if (giftChoiceMode === "restricted" && selectedRedemption) {
+      const label = selectedRedemption.product_name || selectedRedemption.offer_name || selectedRedemption.display_name || "the selected value service";
+      const partner = selectedRedemption.merchant_name || selectedRedemption.partner_name || "";
+      const location = selectedRedemption.store_name || selectedRedemption.store_address || "";
+      redemptionChoiceNotice.textContent = "This is a restricted gift for " + label + (partner ? " · " + partner : "") + (location ? " · " + location : "") + ". Redeem according to the sender's selection and its terms.";
+    } else {
+      redemptionChoiceNotice.textContent = "This gift gives you free choice. Select an eligible Rewario merchant, partner experience or enabled value service. You may split your remaining gift value across eligible redemptions.";
+    }
+  }
   amountInput.placeholder = "Amount in " + currentCurrencyCode;
   renderOptionFields(selected);
 }
@@ -453,7 +464,7 @@ async function loadRedemptionOptions() {
     currentRemainingValueMinor = String(result.remaining_value_minor);
     currentCurrencyCode = result.currency_code || currentCurrencyCode;
     currentCurrencyExponent = Number(result.currency_exponent ?? currentCurrencyExponent);
-    renderOptions(result.options);
+    renderOptions(result.options, result.gift_choice_mode, result.selected_redemption);
     await loadRedemptionOrderHistory();
   } catch (error) {
     announceRedemption(error instanceof Error ? error.message : "Redemption options could not be loaded.", "error");
