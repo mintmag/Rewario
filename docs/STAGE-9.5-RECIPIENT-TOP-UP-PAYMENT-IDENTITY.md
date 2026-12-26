@@ -27,3 +27,10 @@ This is a database identity contract, not a working co-payment checkout. It does
 6. Enable checkout only after end-to-end tests and the required provider credentials/configuration are verified.
 
 No production migration or deployment is part of this stage.
+
+
+## Recipient shortfall disclosure — safe interim behaviour
+
+The existing redemption endpoint now distinguishes an insufficient gift balance from other reservation conflicts. When a validated item costs more than the currently unreserved gift value, the server re-reads the gift-value account and returns the exact item price, available gift contribution and additional amount required in minor currency units. The recipient page renders all three amounts in NGN.
+
+This is disclosure only. The response explicitly says no payment was taken, no redemption order was reserved, and recipient approval/secure checkout are not yet enabled. The balance read is informational and does not reserve funds; the existing atomic redemption reservation remains the only authority for a covered redemption. A future checkout must still create an immutable quote, capture authenticated recipient consent and reconcile a verified provider webhook before fulfilment.
