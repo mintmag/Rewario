@@ -150,7 +150,6 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("is_temporarily_unavailable", false)
         .eq("is_active", true)
         .eq("specification.is_active", true)
-        .eq("specification.production_ready", true)
         .maybeSingle();
       if (optionResult.error || !optionResult.data) {
         throw new ValidationError("That paper or finish is no longer available. Refresh the collection and choose another option.");
@@ -176,6 +175,9 @@ const handler = createEdgeHandler(async (request, context) => {
         print_method: option.print_method,
         finish: option.finish_type,
         premium: option.premium_option === true,
+        production_ready: specification.production_ready === true,
+        selection_status: specification.production_ready === true ? "production_ready" : "preference_only",
+        quote_required: true,
         size: {
           specification_code: specification.specification_code,
           specification_name: specification.specification_name,
