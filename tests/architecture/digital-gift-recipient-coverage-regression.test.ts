@@ -1,7 +1,6 @@
 Deno.test("Digital gifts report local merchant coverage while preserving network-wide redemption", async () => {
   const page = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
-  const catalogue = await Deno.readTextFile(new URL("../../supabase/functions/list-gift-redemption-catalogue/index.ts", import.meta.url));
   const service = await Deno.readTextFile(new URL("../../js/services/gift.service.js", import.meta.url));
   const parser = await Deno.readTextFile(new URL("../../supabase/functions/_shared/gift-creation.ts", import.meta.url));
   const coverage = await Deno.readTextFile(new URL("../../supabase/functions/_shared/gift-redemption-coverage.ts", import.meta.url));
@@ -60,6 +59,7 @@ Deno.test("restricted physical product gifts lock merchant, product and price wh
   const order = await Deno.readTextFile(new URL("../../supabase/functions/create-gift-redemption-order/index.ts", import.meta.url));
   const page = await Deno.readTextFile(new URL("../../customer/gifts/create.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const catalogue = await Deno.readTextFile(new URL("../../supabase/functions/list-gift-redemption-catalogue/index.ts", import.meta.url));
 
   for (const field of ["product_id: listing.product_id", "variant_id: listing.variant_id ?? null", "merchant_id: merchant.id", "retail_price_minor: String(listing.retail_price_minor)", "same_merchant_product_variant_at_committed_price", "variant_name: selectedVariant?.variant_name"]) {
     if (!create.includes(field)) throw new Error("Restricted product snapshot is missing " + field);
