@@ -241,6 +241,17 @@ const handler = createEdgeHandler(async (request, context) => {
             .or("valid_until.is.null,valid_until.gt." + new Date().toISOString()).maybeSingle();
           if (listingResult.error || !listingResult.data) throw new ValidationError("The selected merchant item is no longer available.");
           const listing = listingResult.data as any;
+          let selectedVariant: Record<string, unknown> | null = null;
+          if (listing.variant_id) {
+            const variantResult = await serviceClient.from("marketplace_product_variants")
+              .select("id,product_id,variant_name,attributes,is_active")
+              .eq("id", listing.variant_id).eq("product_id", listing.product_id).eq("is_active", true)
+              .maybeSingle();
+            if (variantResult.error || !variantResult.data) {
+              throw new ValidationError("The selected product variant is no longer active. Refresh the catalogue and try again.");
+            }
+            selectedVariant = variantResult.data as Record<string, unknown>;
+          }
           const product = Array.isArray(listing.product) ? listing.product[0] : listing.product;
           const store = Array.isArray(listing.store) ? listing.store[0] : listing.store;
           const merchant = Array.isArray(store?.merchant) ? store.merchant[0] : store?.merchant;
