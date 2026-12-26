@@ -72,7 +72,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const [providerResult, categoryResult, integrationResult, agreementResult, offerResult] = await Promise.all([
     service.from("partner_service_providers")
-      .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,approved_at,created_at,updated_at")
+      .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,verification_level,approved_at,created_at,updated_at")
       .order("provider_name").limit(500),
     service.from("partner_service_categories")
       .select("id,category_code,category_name,parent_category_id,service_type,description,display_order,is_active")
