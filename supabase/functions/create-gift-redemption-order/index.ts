@@ -50,7 +50,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const listingResult = await service.from("marketplace_merchant_product_listings")
       .select("id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
       .eq("id", listingId).eq("listing_status", "published").eq("availability_status", "available")
-      .eq("gift_order_supported", true).eq("currency_code", gift.currency_code)
+      .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", gift.currency_code)
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
       .eq("store.store_status", "active").eq("store.merchant.merchant_status", "active")
       .eq("store.merchant.verification_status", "verified").eq("store.merchant.agreement_status", "signed")
