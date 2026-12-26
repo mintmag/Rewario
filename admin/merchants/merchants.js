@@ -603,6 +603,9 @@ async function loadAgreements() {
         actionCount++;
       };
       const isIssuerOrUploader = item.issuedBy === currentUserId || item.signedCopyUploadedBy === currentUserId;
+      if (item.status === "pilot_accepted" && agreementCapabilities.canManage) {
+        addAction("Move to standard onboarding", "revoke-pilot-acceptance");
+      }
       if (item.status === "signed_copy_received" && agreementCapabilities.canVerify && !isIssuerOrUploader) {
         addAction("Verify signed copy", "verify-signed");
       }
@@ -724,13 +727,15 @@ async function submitAgreementPdf(kind, form, button, resultElement) {
 async function runAgreementAction(action, agreement) {
   agreementActionResult.textContent = "Processing agreement action…";
   const note = agreementActionNote.value.trim();
-  if ((action === "verify-signed" || action === "terminate") && note.length < 10) {
+  if (["verify-signed", "terminate", "revoke-pilot-acceptance"].includes(action) && note.length < 10) {
     agreementActionResult.textContent = "Enter a reason of at least 10 characters before continuing.";
     return;
   }
   const payload = action === "activate"
     ? { merchantId: agreementMerchantId.value.trim() }
-    : action === "expire"
+    : action === "revoke-pilot-acceptance"
+      ? { acceptanceId: agreement.id, note }
+      : action === "expire"
       ? { agreementId: agreement.id }
       : action === "verify-signed"
         ? { agreementId: agreement.id, note }
