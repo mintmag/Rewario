@@ -420,6 +420,9 @@ BEGIN
     nullif(lower(trim(p_contact_email)),''),nullif(trim(p_contact_phone),''),p_acceptance_channel,
     nullif(trim(p_evidence_reference),''),p_identity_check_method,trim(p_identity_check_note),p_admin_user_id
   ) RETURNING * INTO v_acceptance;
+  UPDATE public.partner_service_agreements
+    SET commercial_terms=commercial_terms || jsonb_build_object('pilot_acceptance_id',v_acceptance.id)
+    WHERE id=v_agreement.id;
   UPDATE public.partner_service_providers SET provider_status='active',verification_status='verified',verification_level='pilot_basic',
     approved_at=now(),approved_by=p_admin_user_id WHERE id=p_provider_id RETURNING * INTO v_provider;
   PERFORM public.record_admin_activity(p_admin_user_id,'super_admin',jsonb_build_object('scope_type','global','scope_id','*'),
