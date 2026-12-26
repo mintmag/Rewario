@@ -68,6 +68,24 @@ const handler = createEdgeHandler(async (request, context) => {
   }, { onConflict: "country_code,state_code" }).select("*").single();
   if (saved.error || !saved.data) throw new Error("The delivery calendar could not be saved.");
 
+  const rawExceptions = body.exceptions;
+  if (rawExceptions !== undefined) {
+    if (!Array.isArray(rawExceptions) || rawExceptions.length > 100) throw new ValidationError("Provide no more than 100 calendar exceptions at a time.");
+    const rows = rawExceptions.map((item) => {
+      const entry = object(item);
+      const date = text(entry.exception_date, "An exception date", 10);
+      const name = text(entry.exception_name, "A holiday or closure name", 120);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + "T00:00:00Z")) ||
+          new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date) throw new ValidationError("Calendar exception dates must use YYYY-MM-DD.");
+      if (entry.is_working_day !== undefined && typeof entry.is_working_day !== "boolean") throw new ValidationError("Calendar exception working-day override must be true or false.");
+      return { country_code: countryCode, state_code: stateCode, city_code: "*", exception_date: date,
+        is_working_day: entry.is_working_day === true, exception_name: name, created_by: user.id };
+    });
+    const exceptionResult = await service.from("surprise_delivery_calendar_exceptions")
+      .upsert(rows, { onConflict: "country_code,state_code,city_code,exception_date" });
+    if (exceptionResult.error) throw new Error("Public holidays and calendar exceptions could not be saved.");
+  }
+
   const audit = await service.from("surprise_delivery_policy_audit").insert({
     country_code: countryCode, actor_user_id: user.id, action: "calendar_updated",
     previous_values: previous.data ?? {}, new_values: saved.data, reason,
