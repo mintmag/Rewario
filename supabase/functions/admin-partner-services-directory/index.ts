@@ -38,11 +38,11 @@ const handler = createEdgeHandler(async (request, context) => {
       return jsonResponse({ success: false, message: "The pilot acceptance request is invalid.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
     }
     const value = body as Record<string, unknown>;
-    const allowed = ["providerId","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
+    const allowed = ["providerId","termsConfirmed","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
     const email = typeof value.contactEmail === "string" ? value.contactEmail.trim().toLowerCase() : "";
     const phone = typeof value.contactPhone === "string" ? value.contactPhone.trim() : "";
     if (Object.keys(value).some(key => !allowed.includes(key)) ||
-      typeof value.providerId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.providerId) ||
+      typeof value.providerId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.providerId) || value.termsConfirmed !== true ||
       typeof value.contactName !== "string" || value.contactName.trim().length < 2 || value.contactName.trim().length > 150 ||
       (value.contactTitle !== undefined && value.contactTitle !== null && typeof value.contactTitle !== "string") ||
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (!email && !phone) ||
