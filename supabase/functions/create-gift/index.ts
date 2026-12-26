@@ -229,10 +229,10 @@ const handler = createEdgeHandler(async (request, context) => {
         const selectedId = input.restrictedRedemptionId!;
         if (input.restrictedRedemptionType === "merchant_product") {
           if (!redemptionRegion.networkEligibleListingIds.includes(selectedId)) {
-            throw new ValidationError("The selected merchant item is not available in the recipient’s city. Choose an eligible item at a participating location there.");
+            throw new ValidationError("The selected merchant item is not currently available in Rewario’s participating merchant network. Refresh the catalogue and try again.");
           }
           const listingResult = await serviceClient.from("marketplace_merchant_product_listings")
-            .select("id,retail_price_minor,currency_code,availability_status,listing_status,gift_order_supported,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(store_name,address_line_1,city_id,store_status,merchant:marketplace_merchants!inner(public_display_name,merchant_status,verification_status,agreement_status))")
+            .select("id,product_id,retail_price_minor,currency_code,availability_status,listing_status,gift_order_supported,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,address_line_1,city_id,store_status,merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
             .eq("id", selectedId).eq("listing_status", "published")
             .eq("availability_status", "available").eq("gift_order_supported", true)
             .gt("retail_price_minor", 0).eq("currency_code", "NGN")
@@ -258,7 +258,7 @@ const handler = createEdgeHandler(async (request, context) => {
             type: "merchant_product", option_id: merchantOption.data.id, option_code: merchantOption.data.option_code,
             listing_id: listing.id, product_name: product.product_name,
             merchant_name: merchant.public_display_name, store_name: store.store_name,
-            store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),
+            store_address: store.address_line_1, retail_price_minor: String(listing.retail_price_minor),\n            merchant_lock: "same_merchant_and_product_at_committed_price",
             currency_code: "NGN", redemption_mode: "in_store",
           };
         } else if (input.restrictedRedemptionType === "partner_service") {
