@@ -23,7 +23,7 @@ function getIdempotencyKey(request: Request) {
 
 function parseInput(value: unknown) {
   assertObject(value);
-  assertAllowedKeys(value, ["corporate_account_id","campaign_name","campaign_description","campaign_type","gifting_service","brand_profile_id","starts_at","ends_at","planned_recipient_count","corporate_card_branding_enabled"]);
+  assertAllowedKeys(value, ["corporate_account_id","campaign_name","campaign_description","campaign_type","gifting_service","brand_profile_id","starts_at","ends_at","planned_recipient_count","corporate_card_branding_enabled","digital_card_design_id","physical_card_design_id"]);
   const accountId = requiredString(value, "corporate_account_id", { minLength: 36, maxLength: 36 });
   if (!UUID.test(accountId)) throw new ValidationError("Choose a valid business account.");
   const name = requiredString(value, "campaign_name", { minLength: 2, maxLength: 140 });
@@ -32,6 +32,12 @@ function parseInput(value: unknown) {
   const service = optionalString(value, "gifting_service", { maxLength: 30 }) ?? "mixed";
   if (!CAMPAIGN_TYPES.has(type)) throw new ValidationError("Choose a valid campaign type.");
   if (!GIFTING_SERVICES.has(service)) throw new ValidationError("Choose a valid gifting service.");
+  const digitalCardDesignId = optionalString(value, "digital_card_design_id", { maxLength: 36 });
+  const physicalCardDesignId = optionalString(value, "physical_card_design_id", { maxLength: 36 });
+  if (digitalCardDesignId && !UUID.test(digitalCardDesignId)) throw new ValidationError("Choose a valid digital card design.");
+  if (physicalCardDesignId && !UUID.test(physicalCardDesignId)) throw new ValidationError("Choose a valid physical card design.");
+  if ((service === "digital_gifts" || service === "mixed") && !digitalCardDesignId) throw new ValidationError("Choose the digital Value Gift Card design for this campaign.");
+  if ((service === "physical_surprises" || service === "mixed") && !physicalCardDesignId) throw new ValidationError("Choose the physical Rewario Surprises card design for this campaign.");
   const brandId = optionalString(value, "brand_profile_id", { maxLength: 36 });
   if (brandId && !UUID.test(brandId)) throw new ValidationError("Choose a valid brand profile.");
   const startsAt = optionalString(value, "starts_at", { maxLength: 64 });
