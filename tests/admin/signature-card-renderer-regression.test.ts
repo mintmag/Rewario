@@ -28,3 +28,24 @@ Deno.test("trusted renderer embeds only the selected brand artwork and emits a n
   assertStringIncludes(source, 'Content-Type": "image/svg+xml; charset=utf-8"');
   assertStringIncludes(source, "default-src 'none'; img-src data:");
 });
+
+Deno.test("corporate card rendering loads only the approved company logo and retains Rewario back identity", async () => {
+  const renderer = await Deno.readTextFile(new URL("../../supabase/functions/render-signature-card/index.ts", import.meta.url));
+  const compositor = await Deno.readTextFile(new URL("../../supabase/functions/_shared/signature-card-compositor.ts", import.meta.url));
+  for (const fragment of [
+    "campaign_id",
+    "corporate_card_branding",
+    "brand_profile_snapshot",
+    "rewario_logo_placement",
+    "campaignDesign.id !== designId",
+    "logo_storage_bucket",
+    "logo_storage_path",
+    "corporateLogoDataUri",
+  ]) {
+    if (!renderer.includes(fragment)) throw new Error("Corporate card renderer is missing safeguard: " + fragment);
+  }
+  if (!compositor.includes("safeCorporateLogoDataUri") ||
+      !compositor.includes("rewario-signature-card-back.svg")) {
+    throw new Error("Corporate logo must be safe and the Rewario back artwork must remain fixed.");
+  }
+});
