@@ -92,7 +92,7 @@ const handler = createEdgeHandler(async (request, context) => {
     return jsonResponse({ success: true, message: "Pilot acceptance revoked. The provider is suspended pending standard verification and agreement review.", data: Array.isArray(result.data) ? result.data[0] : result.data, requestId: context.requestId }, { status: 200, requestId: context.requestId });
   }
 
-  const [providerResult, categoryResult, integrationResult, agreementResult, offerResult] = await Promise.all([
+  const [providerResult, categoryResult, integrationResult, agreementResult, offerResult, pilotAcceptanceResult] = await Promise.all([
     service.from("partner_service_providers")
       .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,verification_level,approved_at,created_at,updated_at")
       .order("provider_name").limit(500),
@@ -108,8 +108,11 @@ const handler = createEdgeHandler(async (request, context) => {
     service.from("partner_service_offers")
       .select("id,provider_id,category_id,offer_code,offer_name,fulfilment_type,booking_mode,currency_code,offer_status,updated_at,requires_customer_details,requires_identity_verification,requires_provider_confirmation,cancellation_supported,refund_supported,published_at")
       .order("provider_id").limit(1000),
+    service.from("partner_service_provider_pilot_acceptances")
+      .select("id,provider_id,acceptance_reference,terms_version,accepted_at,review_due_at,revoked_at,revocation_reason")
+      .order("accepted_at", { ascending: false }).limit(1000),
   ]);
-  if ([providerResult,categoryResult,integrationResult,agreementResult,offerResult].some(result => result.error)) {
+  if ([providerResult,categoryResult,integrationResult,agreementResult,offerResult,pilotAcceptanceResult].some(result => result.error)) {
     throw Object.assign(new Error("Partner service governance data could not be loaded."), { status: 503, code: "PARTNER_SERVICE_DIRECTORY_UNAVAILABLE" });
   }
   const offerIds = (offerResult.data ?? []).map(offer => offer.id);
@@ -145,6 +148,7 @@ const handler = createEdgeHandler(async (request, context) => {
     ...provider,
     integrations: integrations.filter(item => item.provider_id === provider.id),
     agreements: (agreementResult.data ?? []).filter(item => item.provider_id === provider.id),
+    pilot_acceptance: (pilotAcceptanceResult.data ?? []).find(item => item.provider_id === provider.id) ?? null,
     offers: (offerResult.data ?? []).filter(item => item.provider_id === provider.id).map(offer => ({
       ...offer,
       availability: (availabilityResult.data ?? []).filter(item => item.offer_id === offer.id),
