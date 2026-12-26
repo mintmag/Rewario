@@ -26,6 +26,9 @@ Deno.test("pilot participation is a proportionate alternative, not a removal of 
   assert(migration.includes("rewario-pilot-terms-v1"));
   assert(migration.includes("record_marketplace_merchant_pilot_acceptance"));
   assert(migration.includes("record_supplier_pilot_acceptance"));
+  assert(migration.includes("revoke_marketplace_merchant_pilot_acceptance"));
+  assert(migration.includes("revoke_supplier_pilot_acceptance"));
+  assert(migration.includes("revoke_partner_service_provider_pilot_acceptance"));
   assert(migration.includes("partner_service_provider_pilot_acceptances"));
   assert(migration.includes("record_partner_service_provider_pilot_acceptance"));
   assert(migration.includes("ALTER TABLE public.partner_service_providers"));
