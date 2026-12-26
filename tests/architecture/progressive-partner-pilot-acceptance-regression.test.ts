@@ -1,6 +1,7 @@
 import { assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const policy = await Deno.readTextFile("docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-ONBOARDING-PILOT-POLICY.md");
+const terms = await Deno.readTextFile("partner-pilot-terms.html");
 const migration = await Deno.readTextFile("supabase/migrations/20261226060000_progressive_partner_pilot_participation.sql");
 const merchant = await Deno.readTextFile("supabase/functions/admin-merchant-agreements/index.ts");
 const supplier = await Deno.readTextFile("supabase/functions/admin-supplier-agreements/index.ts");
@@ -22,6 +23,9 @@ Deno.test("pilot participation is a proportionate alternative, not a removal of 
   assert(policy.includes("Funds and settlement integrity"));
   assert(policy.includes("Supplier identity, wholesale costs and private procurement arrangements remain hidden"));
   assert(policy.includes("Existing signed-PDF merchant and supplier agreement workflows remain available"));
+  assert(terms.includes("rewario-pilot-terms-v1"));
+  assert(terms.includes("One Rewario customer policy"));
+  assert(terms.includes("Do not substitute another merchant, a different variant or a different price through this gift redemption flow"));
   assert(migration.includes("verification_level IN ('pilot_basic','standard','enhanced')"));
   assert(migration.includes("review_due_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '90 days')"));
   assert(migration.includes("v_business_email := NULLIF(lower(trim(COALESCE(p_business_email,''))),'')"));
@@ -59,6 +63,9 @@ Deno.test("pilot acceptance records contact consent, channel, basic checks and s
 
 Deno.test("merchant and supplier admin endpoints expose separately authorised pilot acceptance actions", () => {
   assert(merchant.includes('action === "record-pilot-acceptance"'));
+  assert(merchant.includes("value.termsConfirmed !== true"));
+  assert(supplier.includes("value.termsConfirmed !== true"));
+  assert(partnerEndpoint.includes("value.termsConfirmed !== true"));
   assert(merchant.includes('action === "revoke-pilot-acceptance"'));
   assert(supplier.includes('action === "revoke-pilot-acceptance"'));
   assert(merchant.includes('service.rpc("revoke_marketplace_merchant_pilot_acceptance"'));
