@@ -136,6 +136,21 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const envelope = await createPublicEnvelopeSnapshot(service, gift.design_snapshot).catch(() => null);
+  const storedDesign = gift.design_snapshot && typeof gift.design_snapshot === "object"
+    ? (gift.design_snapshot as Record<string, unknown>).inner_card as Record<string, unknown> | undefined
+    : undefined;
+  const cardDesign = storedDesign ? {
+    id: storedDesign.id,
+    code: storedDesign.code,
+    name: storedDesign.name,
+    version: storedDesign.version,
+    aspect_ratio: storedDesign.aspect_ratio,
+    theme: storedDesign.theme,
+    typography: storedDesign.typography,
+    decoration: storedDesign.decoration,
+    rewario_logo_required: true,
+    rewario_logo_placement: "back",
+  } : null;
 
   const accessToken = generateSecureUrlToken(32);
   const accessTokenHash = await sha256Hex(accessToken);
@@ -184,6 +199,7 @@ const handler = createEdgeHandler(async (request, context) => {
       status: session.gift_status,
       expires_at: gift.expires_at,
       envelope,
+      card_design: cardDesign,
     },
   }, "Your Rewario gift has been revealed.", { requestId: context.requestId });
 }, { functionName: "reveal-gift", allowedMethods: ["POST"] });
