@@ -361,7 +361,7 @@ const handler = createEdgeHandler(async (request, context) => {
       action === "upload-issued" ? "issued_document" : "signed_copy");
   }
 
-  if (action !== "record-pilot-acceptance" && action !== "verify-signed" && action !== "activate" && action !== "expire" && action !== "terminate") {
+  if (action !== "record-pilot-acceptance" && action !== "revoke-pilot-acceptance" && action !== "verify-signed" && action !== "activate" && action !== "expire" && action !== "terminate") {
     return badRequestResponse("Choose a supported agreement action.", { requestId: context.requestId });
   }
   if ((request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -409,6 +409,25 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("Merchant pilot acceptance could not be recorded.");
     }
     return successResponse(firstRecord(result.data), "Merchant pilot participation recorded. Basic verification is distinguished from standard verification; a separate administrator must activate the merchant.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
+
+  if (action === "revoke-pilot-acceptance") {
+    await requirePermission(user.id, "manage_marketplace_agreements", service, { scopeType: "global", scopeId: "*" });
+    if (Object.keys(value).some(key => !["acceptanceId","note"].includes(key)) ||
+        typeof value.acceptanceId !== "string" || !UUID_PATTERN.test(value.acceptanceId) ||
+        typeof value.note !== "string" || value.note.trim().length < 10 || value.note.trim().length > 1000) {
+      return badRequestResponse("A pilot acceptance ID and progression reason are required.", { requestId: context.requestId });
+    }
+    const result = await service.rpc("revoke_marketplace_merchant_pilot_acceptance", {
+      p_admin_user_id: user.id, p_admin_role_snapshot: roleSnapshot,
+      p_acceptance_id: value.acceptanceId, p_reason: value.note.trim(), p_request_id: context.requestId,
+    });
+    if (result.error) {
+      if (result.error.code === "42501") return forbiddenResponse("You are not authorised to progress this merchant.", { requestId: context.requestId });
+      if (result.error.code === "22023") return badRequestResponse("The pilot acceptance is no longer active or the reason is invalid.", { requestId: context.requestId });
+      throw new Error("The merchant could not be moved to standard onboarding.");
+    }
+    return successResponse(firstRecord(result.data), "Pilot acceptance revoked. The merchant is now inactive/pending and may proceed through standard verification and agreement checks.", { requestId: context.requestId, cacheControl: "no-store" });
   }
 
   if (action === "verify-signed") {
