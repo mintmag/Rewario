@@ -164,8 +164,8 @@ form?.addEventListener("submit", event => {
       ["Recipient", normalized],
       ["Bundle", selected.name],
       ["Provider catalogue amount", formatNaira(selected.amountMinor / 100)],
-      ["Service fee", "To be confirmed"],
-      ["Final total", "To be confirmed before payment"]
+      ["Service fee", formatNaira(0)],
+      ["Total to debit", formatNaira(selected.amountMinor / 100)]
     ], "Your Rewario Credit balance will be charged only after you confirm below.", async () => {
       const result = await purchaseVtu({
         serviceType: "data", network: purchaseNetwork, phone: purchasePhone,
@@ -192,8 +192,8 @@ form?.addEventListener("submit", event => {
     ["Network", networkName],
     ["Recipient", normalized],
     ["Requested amount", formatNaira(naira)],
-    ["Service fee", "To be confirmed"],
-    ["Total", "To be confirmed before payment"]
+    ["Service fee", formatNaira(0)],
+    ["Total to debit", formatNaira(naira)]
   ], "Your Rewario Credit balance will be charged only after you confirm below.", async () => {
     const result = await purchaseVtu({
       serviceType: "airtime", network: purchaseNetwork, phone: purchasePhone,
