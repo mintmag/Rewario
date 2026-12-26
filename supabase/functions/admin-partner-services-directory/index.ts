@@ -92,6 +92,44 @@ const handler = createEdgeHandler(async (request, context) => {
     return jsonResponse({ success: true, message: "Pilot acceptance revoked. The provider is suspended pending standard verification and agreement review.", data: Array.isArray(result.data) ? result.data[0] : result.data, requestId: context.requestId }, { status: 200, requestId: context.requestId });
   }
 
+  if (action === "create-pilot-prospect") {
+    let body: unknown;
+    try { body = await request.json(); } catch { return jsonResponse({ success: false, message: "A valid JSON request is required.", requestId: context.requestId }, { status: 400, requestId: context.requestId }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResponse({ success: false, message: "The prospect request is invalid.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    const value = body as Record<string, unknown>;
+    const allowed = ["providerName","providerType","countryCode","websiteUrl","publicDescription"];
+    let website: string | null = null;
+    if (typeof value.websiteUrl === "string" && value.websiteUrl.trim()) {
+      try {
+        const parsed = new URL(value.websiteUrl.trim());
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) throw new Error();
+        website = parsed.href;
+      } catch { return jsonResponse({ success: false, message: "Partner websites must use a valid HTTPS URL.", requestId: context.requestId }, { status: 400, requestId: context.requestId }); }
+    } else if (value.websiteUrl !== undefined && value.websiteUrl !== null && typeof value.websiteUrl !== "string") {
+      return jsonResponse({ success: false, message: "The partner website is invalid.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    }
+    if (Object.keys(value).some(key => !allowed.includes(key)) ||
+      typeof value.providerName !== "string" || value.providerName.trim().length < 2 || value.providerName.trim().length > 180 ||
+      !["airline","travel_agency","hotel","ride_hailing","transport_operator","car_rental","experience_provider","other"].includes(String(value.providerType)) ||
+      typeof value.countryCode !== "string" || !/^[A-Z]{2}$/.test(value.countryCode.trim().toUpperCase()) ||
+      (typeof value.publicDescription === "string" && value.publicDescription.trim().length > 2000) ||
+      (value.publicDescription !== undefined && value.publicDescription !== null && typeof value.publicDescription !== "string")) {
+      return jsonResponse({ success: false, message: "Enter a provider name, type and active country. Website and description are optional.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    }
+    const result = await service.rpc("create_partner_service_provider_prospect", {
+      p_admin_user_id: user.id, p_provider_name: value.providerName.trim(), p_provider_type: value.providerType,
+      p_country_code: value.countryCode.trim().toUpperCase(), p_website_url: website,
+      p_public_description: typeof value.publicDescription === "string" ? value.publicDescription.trim() : null,
+      p_request_id: context.requestId,
+    });
+    if (result.error) {
+      const code = (result.error as { code?: string }).code;
+      const status = code === "42501" ? 403 : code === "22023" ? 400 : 500;
+      return jsonResponse({ success: false, message: status === 403 ? "Only the Global Super Admin may create a partner prospect." : status === 400 ? "The provider details or country are invalid." : "The partner prospect could not be created.", requestId: context.requestId }, { status, requestId: context.requestId });
+    }
+    return jsonResponse({ success: true, message: "Partner prospect created. Contact them and record pilot acceptance when they agree to the terms.", data: Array.isArray(result.data) ? result.data[0] : result.data, requestId: context.requestId }, { status: 201, requestId: context.requestId });
+  }
+
   const [providerResult, categoryResult, integrationResult, agreementResult, offerResult, pilotAcceptanceResult] = await Promise.all([
     service.from("partner_service_providers")
       .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,verification_level,approved_at,created_at,updated_at")
