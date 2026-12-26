@@ -46,6 +46,23 @@ async function createPublicEnvelopeSnapshot(
 ): Promise<Record<string, unknown> | null> {
   if (!isRecord(designSnapshot) || !isRecord(designSnapshot.digital_envelope)) return null;
   const snapshot = designSnapshot.digital_envelope;
+  if (snapshot.design_code === "rewario_signature") {
+    return {
+      design_code: "rewario_signature",
+      design_name: "Rewario Signature",
+      design_version: 1,
+      renderer: parseDigitalEnvelopeRendererConfig({
+        schemaVersion: 1,
+        aspectRatio: "portrait",
+        animation: { durationMs: 900, easing: "ease-in-out", enabled: true },
+        reducedMotion: "direct-reveal",
+      }),
+      assets: [
+        { role: "envelope_exterior", url: "/assets/images/brand/signature-envelope-closed.svg", mime_type: "image/svg+xml" },
+        { role: "envelope_seal", url: "/assets/images/brand/envelope-seal.svg", mime_type: "image/svg+xml" },
+      ],
+    };
+  }
   if (snapshot.snapshotSchemaVersion !== 1 ||
       typeof snapshot.designId !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(snapshot.designId) ||
