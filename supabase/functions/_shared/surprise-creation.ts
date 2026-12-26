@@ -75,18 +75,6 @@ export function parseSurpriseCardOrderInput(value: unknown, _nowMs = Date.now())
     ]);
   }
 
-  const preferredDate = optionalString(value, "preferred_delivery_date", { maxLength: 10 });
-  if (preferredDate !== undefined) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
-      throw new ValidationError("Enter a valid preferred delivery date.");
-    }
-    const parsed = Date.parse(preferredDate + "T00:00:00Z");
-    if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== preferredDate ||
-        parsed < Date.parse(new Date(nowMs).toISOString().slice(0, 10) + "T00:00:00Z")) {
-      throw new ValidationError("Preferred delivery date must be today or a future date.");
-    }
-  }
-
   const booleanValue = (key: string, fallback: boolean): boolean => {
     const candidate = value[key];
     if (candidate === undefined) return fallback;
