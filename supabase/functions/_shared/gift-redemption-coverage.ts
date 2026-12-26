@@ -77,7 +77,8 @@ export async function resolveGiftRecipientRedemptionRegion(
       .eq("merchant.verification_status", "verified")
       .eq("merchant.agreement_status", "signed").limit(200),
     service.from("marketplace_merchant_stores")
-      .select("id,city_id,merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
+      .select("id,city_id,city:cities!inner(state:states!inner(country:countries!inner(iso2))),merchant:marketplace_merchants!inner(merchant_status,verification_status,agreement_status)")
+      .eq("city.state.country.iso2", countryCode)
       .eq("store_status", "active")
       .eq("merchant.merchant_status", "active")
       .eq("merchant.verification_status", "verified")
