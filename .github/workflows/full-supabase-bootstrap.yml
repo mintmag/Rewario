@@ -120,7 +120,12 @@ on:
       - "tests/sql/public_default_privileges_smoke.sql"
       - "tests/sql/production_post_deploy_smoke.sql"
       - "tests/sql/118_recipient_redemption_top_up_foundation_smoke.sql"
+      - "tests/sql/120_recipient_redemption_top_up_quote_creation_smoke.sql"
+      - "supabase/migrations/20261226190000_recipient_redemption_top_up_quote_creation.sql"
       - "tests/sql/119_recipient_redemption_top_up_fulfilment_gate_smoke.sql"
+      - "tests/sql/120_recipient_redemption_top_up_quote_creation_smoke.sql"
+      - "supabase/migrations/20261226190000_recipient_redemption_top_up_quote_creation.sql"
+      - "supabase/functions/create-recipient-redemption-top-up-quote/**"
       - "supabase/migrations/20261226170000_recipient_redemption_top_up_fulfilment_gate.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
   push:
@@ -409,6 +414,9 @@ jobs:
 
       - name: Verify recipient top-up fulfilment payment gate
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/119_recipient_redemption_top_up_fulfilment_gate_smoke.sql
+
+      - name: Verify authenticated recipient top-up quote creation remains payment-free
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/120_recipient_redemption_top_up_quote_creation_smoke.sql
 
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
