@@ -225,7 +225,6 @@ const handler = createEdgeHandler(async (request, context) => {
           delivery_address: input.deliveryAddress,
           delivery_address_landmark: input.deliveryLandmark ?? null,
           delivery_instructions: input.deliveryInstructions ?? null,
-          preferred_delivery_date: input.preferredDeliveryDate ?? null,
           recipient_contact_preference: input.recipientContactPreference,
           recipient_contact_authorised: input.recipientContactAuthorised,
           preserve_surprise: input.preserveSurprise,
