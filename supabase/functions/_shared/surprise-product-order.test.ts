@@ -72,7 +72,7 @@ Deno.test("rejects a product-only order because every physical surprise must inc
   assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_message: undefined }), "designed, printed and personalised Rewario card");
 });
 
-Deno.test("recipient calls require explicit authorisation and dates are bounded", () => {
+Deno.test("recipient calls require explicit authorisation and sender-selected delivery dates are rejected", () => {
   assertThrows(() => parseSurpriseProductOrderInput({
     ...valid,
     recipient_contact_preference: "delivery_coordination_call",
@@ -80,5 +80,5 @@ Deno.test("recipient calls require explicit authorisation and dates are bounded"
   assertThrows(() => parseSurpriseProductOrderInput({
     ...valid,
     preferred_delivery_date: "25/12/2026",
-  }), "valid preferred delivery date");
+  }), "unsupported properties");
 });
