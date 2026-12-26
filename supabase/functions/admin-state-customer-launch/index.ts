@@ -103,7 +103,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const code = (result.error as { code?: string }).code;
     if (code === "42501") return forbiddenResponse("You are not authorised to change state launch settings.", { requestId: context.requestId });
     if (code === "40001") return conflictResponse("The state launch setting changed in another session. Refresh and try again.", { requestId: context.requestId });
-    if (code === "55000") return conflictResponse("Both digital redemption and statewide physical fulfilment must be approved, with evidence recorded, before the state can launch.", { requestId: context.requestId });
+    if (code === "55000") return conflictResponse("Both readiness approvals, a live eligible merchant listing, a capacity-confirmed statewide delivery zone and an active statewide operating calendar are required before launch.", { requestId: context.requestId });
     if (code === "22023") return badRequestResponse("The state launch request is invalid or its idempotency key has already been used.", { requestId: context.requestId });
     throw new Error("The state launch setting could not be changed.");
   }
