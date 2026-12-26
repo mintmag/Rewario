@@ -166,6 +166,8 @@ function renderGiftCardDesigns() {
     swatch.style.setProperty("--card-base", theme.base || "#4b1025");
     swatch.style.setProperty("--card-accent", theme.accent || "#d4af68");
     swatch.style.setProperty("--card-canvas", theme.canvas || "#f7f0e5");
+    swatch.dataset.style = String(theme.background_style || "minimal");
+    swatch.dataset.ornament = String(design.decoration_config?.ornament || "minimal");
     const title = document.createElement("span");
     title.textContent = design.design_name;
     swatch.append(title);
