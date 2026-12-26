@@ -21,6 +21,7 @@ import {
   createUnissuedCredentialHash,
   parseGiftDraftInput,
 } from "../_shared/gift-creation.ts";
+import { resolveGiftRecipientRedemptionRegion } from "../_shared/gift-redemption-coverage.ts";
 import {
   getUserRateLimitIdentifier,
   requireRateLimit,
