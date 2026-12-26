@@ -82,10 +82,11 @@ BEGIN
 
     INSERT INTO public.digital_gifts (
         sender_user_id, country_id, currency_code, currency_exponent,
+        recipient_country_code, recipient_state_code,
         gift_reference, original_value_minor, remaining_value_minor,
         reveal_pin_hash, redemption_secret_hash, sender_message, status
     ) VALUES (
-        v_user, v_country, 'NGN', 2, v_reference,
+        v_user, v_country, 'NGN', 2, 'NG', 'NG-FC', v_reference,
         50000, 0, pg_catalog.repeat('a', 64), pg_catalog.repeat('b', 64),
         'Launch guard test gift', 'draft'
     ) RETURNING id INTO v_gift;
@@ -192,11 +193,11 @@ BEGIN
 
     INSERT INTO public.surprise_orders (
         order_reference, sender_user_id, order_type, order_status, payment_status,
-        recipient_name, recipient_phone, delivery_address,
+        recipient_name, recipient_phone, delivery_country_code, delivery_state, delivery_address,
         includes_physical_card, idempotency_key
     ) VALUES (
         v_order_reference, v_user, 'card_only', 'draft', 'unpaid',
-        'Launch Test Recipient', '+234800000001', 'Test delivery address',
+        'Launch Test Recipient', '+234800000001', 'NG', 'Federal Capital Territory', 'Test delivery address',
         TRUE, 'launch-guard-order-' || replace(v_user::text, '-', '')
     ) RETURNING id INTO v_order;
 
