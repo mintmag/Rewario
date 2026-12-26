@@ -369,7 +369,7 @@ const handler = createEdgeHandler(async (request, context) => {
         typeof value.contactName !== "string" || value.contactName.trim().length < 2 ||
         (value.contactTitle !== undefined && value.contactTitle !== null && typeof value.contactTitle !== "string") ||
         (value.contactEmail !== undefined && value.contactEmail !== null && value.contactEmail !== "" &&
-          (typeof value.contactEmail !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.contactEmail.trim()))) ||
+          (typeof value.contactEmail !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.contactEmail.trim()))) ||
         (value.contactPhone !== undefined && value.contactPhone !== null && value.contactPhone !== "" && typeof value.contactPhone !== "string") ||
         (!value.contactEmail && !value.contactPhone) ||
         !["email","whatsapp","phone","in_person","web_form"].includes(String(value.acceptanceChannel)) ||
