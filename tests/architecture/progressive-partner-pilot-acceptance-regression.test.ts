@@ -1,0 +1,52 @@
+import { assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
+
+const policy = await Deno.readTextFile("docs/STAGE-9.5.243-PROGRESSIVE-PARTNER-ONBOARDING-PILOT-POLICY.md");
+const migration = await Deno.readTextFile("supabase/migrations/20261226060000_progressive_partner_pilot_participation.sql");
+const merchant = await Deno.readTextFile("supabase/functions/admin-merchant-agreements/index.ts");
+const supplier = await Deno.readTextFile("supabase/functions/admin-supplier-agreements/index.ts");
+const partnerBase = await Deno.readTextFile("supabase/migrations/016_partner_services.sql");
+
+Deno.test("pilot participation is a proportionate alternative, not a removal of standard agreements", () => {
+  assert(policy.includes("Progressive trust model"));
+  assert(policy.includes("One Rewario customer policy"));
+  assert(policy.includes("Funds and settlement integrity"));
+  assert(policy.includes("Supplier identity, wholesale costs and private procurement arrangements remain hidden"));
+  assert(policy.includes("Existing signed-PDF merchant and supplier agreement workflows remain available"));
+  assert(migration.includes("verification_level IN ('pilot_basic','standard','enhanced')"));
+  assert(migration.includes("review_due_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '90 days')"));
+  assert(migration.includes("rewario-pilot-terms-v1"));
+  assert(migration.includes("record_marketplace_merchant_pilot_acceptance"));
+  assert(migration.includes("record_supplier_pilot_acceptance"));
+});
+
+Deno.test("pilot acceptance records contact consent, channel, basic checks and staff accountability", () => {
+  for (const table of ["marketplace_merchant_pilot_acceptances", "supplier_pilot_acceptances"]) {
+    assert(migration.includes(`CREATE TABLE IF NOT EXISTS public.${table}`));
+    assert(migration.includes("acceptance_channel TEXT NOT NULL CHECK"));
+    assert(migration.includes("identity_check_method TEXT NOT NULL CHECK"));
+    assert(migration.includes("identity_check_note TEXT NOT NULL"));
+    assert(migration.includes("accepted_by_admin_user_id UUID NOT NULL"));
+  }
+  assert(migration.includes("REVOKE ALL ON TABLE public.marketplace_merchant_pilot_acceptances, public.supplier_pilot_acceptances"));
+  assert(migration.includes("GRANT SELECT ON TABLE public.marketplace_merchant_pilot_acceptances, public.supplier_pilot_acceptances TO service_role"));
+  assert(migration.includes("The staff member who recorded pilot acceptance cannot activate the merchant."));
+  assert(migration.includes("The staff member who recorded pilot acceptance cannot activate the supplier."));
+});
+
+Deno.test("merchant and supplier admin endpoints expose separately authorised pilot acceptance actions", () => {
+  assert(merchant.includes('action === "record-pilot-acceptance"'));
+  assert(merchant.includes('requirePermission(user.id, "manage_marketplace_agreements"'));
+  assert(merchant.includes('service.rpc("record_marketplace_merchant_pilot_acceptance"'));
+  assert(supplier.includes('action === "record-pilot-acceptance"'));
+  assert(supplier.includes('requirePermission(user.id, "manage_supplier_agreements"'));
+  assert(supplier.includes('service.rpc("record_supplier_pilot_acceptance"'));
+  assert(merchant.includes('requirePermission(user.id, "activate_marketplace_merchants"'));
+  assert(supplier.includes('requirePermission(user.id, "activate_suppliers"'));
+});
+
+Deno.test("service partners retain the simpler existing commercial agreement model", () => {
+  assert(partnerBase.includes("CREATE TABLE public.partner_service_agreements"));
+  assert(partnerBase.includes("agreement_document_path text"));
+  assert(partnerBase.includes("'active'"));
+  assert(policy.includes("use the existing partner-provider and partner-agreement framework"));
+});
