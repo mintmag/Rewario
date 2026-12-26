@@ -69,16 +69,20 @@ Deno.test("the animated envelope seal uses Rewario's official ribbon-R artwork",
 
 
 Deno.test("recipient sees exact item price, gift contribution and shortfall without a payment attempt", async () => {
-  const pageSource = await Deno.readTextFile(new URL("../supabase/functions/create-gift-redemption-order/index.ts", import.meta.url));
-  assertIncludes("REDEMPTION_SHORTFALL_REQUIRES_APPROVAL", "distinct shortfall response code");
-  assertIncludes("No payment has been taken", "explicit no-charge recipient message");
-  assertIncludes("checkout_enabled: false", "checkout remains disabled in shortfall response");
-  assertIncludes("payment_taken: false", "response explicitly confirms no payment was taken");
-  if (!pageSource.includes("gift_contribution_minor") ||
-      !pageSource.includes("shortfall_minor") ||
-      !pageSource.includes("item_price_minor")) {
-    throw new Error("The API must return the exact three-part item/gift/shortfall breakdown.");
+  const endpoint = await Deno.readTextFile(new URL("../supabase/functions/create-gift-redemption-order/index.ts", import.meta.url));
+  if (!endpoint.includes("REDEMPTION_SHORTFALL_REQUIRES_APPROVAL") ||
+      !endpoint.includes("gift_contribution_minor") ||
+      !endpoint.includes("shortfall_minor") ||
+      !endpoint.includes("item_price_minor")) {
+    throw new Error("The API must return the exact item/gift/shortfall breakdown.");
   }
-  assertIncludes("Recipient approval and secure checkout are not enabled yet", "do not imply approval or payment is available");
-  assertIncludes("Additional payment required: " + '" + formatMinor(shortfall.shortfall_minor', "recipient UI renders exact shortfall");
+  if (!endpoint.includes("checkout_enabled: false") ||
+      !endpoint.includes("payment_taken: false") ||
+      !endpoint.includes("No payment has been taken")) {
+    throw new Error("The API must explicitly confirm that checkout is disabled and no payment was taken.");
+  }
+  assertIncludes("formatMinor(shortfall.item_price_minor", "recipient UI displays item price");
+  assertIncludes("formatMinor(shortfall.gift_contribution_minor", "recipient UI displays gift contribution");
+  assertIncludes("formatMinor(shortfall.shortfall_minor", "recipient UI displays exact additional payment");
+  assertIncludes("Recipient approval and secure checkout are not enabled yet", "recipient UI does not imply approval or payment is available");
 });
