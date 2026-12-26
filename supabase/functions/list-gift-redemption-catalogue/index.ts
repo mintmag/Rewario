@@ -37,6 +37,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", "NGN")
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
       .eq("store.store_status", "active")
+      .eq("store.city.state.country.iso2", region.countryCode)
       .eq("store.merchant.merchant_status", "active")
       .eq("store.merchant.verification_status", "verified")
       .eq("store.merchant.agreement_status", "signed")
