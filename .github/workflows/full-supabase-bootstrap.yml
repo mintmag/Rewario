@@ -396,6 +396,9 @@ jobs:
       - name: Verify Rewario value gifting and card collection
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/116_rewario_value_gifting_and_card_collection_smoke.sql
 
+      - name: Verify configurable Surprises delivery policy and working calendar
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/117_surprise_delivery_policy_and_calendar_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
