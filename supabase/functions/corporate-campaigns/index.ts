@@ -150,7 +150,7 @@ const handler = createEdgeHandler(async (request, context) => {
         rewario_identity_required: true,
         rewario_logo_required: true,
         rewario_logo_placement: "back",
-        company_logo_placement: "front_or_inside",
+        company_logo_placement: "front",
         snapshot_created_at: new Date().toISOString(),
       };
     }
