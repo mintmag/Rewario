@@ -48,7 +48,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (option.option_code === "merchant_voucher_ng") {
     const listingId = input.details.offer_reference;
     const listingResult = await service.from("marketplace_merchant_product_listings")
-      .select("id,product_id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,store_status,merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
+      .select("id,product_id,variant_id,retail_price_minor,currency_code,valid_until,product:marketplace_products!inner(product_name,product_status,is_gift_eligible),store:marketplace_merchant_stores!inner(id,store_name,store_status,merchant:marketplace_merchants!inner(id,public_display_name,merchant_status,verification_status,agreement_status))")
       .eq("id", listingId).eq("listing_status", "published").eq("availability_status", "available")
       .eq("gift_order_supported", true).gt("retail_price_minor", 0).eq("currency_code", gift.currency_code)
       .eq("product.product_status", "published").eq("product.is_gift_eligible", true)
