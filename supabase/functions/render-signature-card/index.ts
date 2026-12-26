@@ -177,7 +177,8 @@ const handler = createEdgeHandler(async (request, context) => {
       heartCount: d.heart_count as number, roseCount: d.rose_count as number, roseScale: d.rose_scale,
     };
   }
-\n  let portraitDataUri: string | null = null;
+
+  let portraitDataUri: string | null = null;
   let portraitStyle: "framed" | "circle" | "editorial" = "framed";
   const mediaId = body.media_id;
   if (mediaId !== undefined && mediaId !== null && mediaId !== "") {
