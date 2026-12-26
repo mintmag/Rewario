@@ -297,7 +297,7 @@ GRANT EXECUTE ON FUNCTION public.activate_supplier_atomic(UUID,TEXT,UUID,TEXT) T
 -- Pilot participants remain staff-supervised. Portal access is a later progression benefit.
 CREATE OR REPLACE FUNCTION private.block_pilot_merchant_portal_access()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.marketplace_merchants m
     WHERE m.id=NEW.merchant_id AND m.verification_level='pilot_basic') THEN
@@ -305,10 +305,10 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE OR REPLACE FUNCTION private.block_pilot_supplier_portal_access()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.suppliers s
     WHERE s.id=NEW.supplier_id AND s.verification_level='pilot_basic') THEN
@@ -316,7 +316,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.block_pilot_merchant_portal_access() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION private.block_pilot_supplier_portal_access() FROM PUBLIC,anon,authenticated,service_role;
 
@@ -380,7 +380,7 @@ CREATE OR REPLACE FUNCTION public.record_partner_service_provider_pilot_acceptan
   p_identity_check_method TEXT,p_identity_check_note TEXT,p_request_id TEXT DEFAULT NULL
 ) RETURNS TABLE(acceptance_id UUID,acceptance_reference TEXT,provider_id UUID,agreement_id UUID,review_due_at TIMESTAMPTZ)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_provider public.partner_service_providers%ROWTYPE; v_acceptance public.partner_service_provider_pilot_acceptances%ROWTYPE;
   v_agreement public.partner_service_agreements%ROWTYPE; v_reference TEXT;
 BEGIN
@@ -444,7 +444,7 @@ BEGIN
     p_request_id,NULL,jsonb_build_object('provider_id',p_provider_id,'terms_version',p_terms_version,'acceptance_channel',p_acceptance_channel));
   RETURN QUERY SELECT v_acceptance.id,v_acceptance.acceptance_reference,p_provider_id,v_agreement.id,v_acceptance.review_due_at;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.record_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.record_partner_service_provider_pilot_acceptance(UUID,UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
 
@@ -453,7 +453,7 @@ CREATE OR REPLACE FUNCTION public.revoke_marketplace_merchant_pilot_acceptance(
   p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_acceptance_id UUID,p_reason TEXT,p_request_id TEXT DEFAULT NULL
 ) RETURNS TABLE(acceptance_id UUID,merchant_id UUID,merchant_status TEXT,verification_level TEXT,agreement_status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_acceptance public.marketplace_merchant_pilot_acceptances%ROWTYPE; v_merchant public.marketplace_merchants%ROWTYPE;
 BEGIN
   IF p_admin_user_id IS NULL OR p_acceptance_id IS NULL OR p_admin_role_snapshot IS NULL
@@ -491,13 +491,13 @@ BEGIN
     p_request_id,NULL,jsonb_build_object('merchant_id',v_merchant.id,'reason',trim(p_reason)));
   RETURN QUERY SELECT v_acceptance.id,v_merchant.id,v_merchant.merchant_status,v_merchant.verification_level,v_merchant.agreement_status;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.revoke_supplier_pilot_acceptance(
   p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_acceptance_id UUID,p_reason TEXT,p_request_id TEXT DEFAULT NULL
 ) RETURNS TABLE(acceptance_id UUID,supplier_id UUID,supplier_status TEXT,verification_level TEXT,agreement_status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_acceptance public.supplier_pilot_acceptances%ROWTYPE; v_supplier public.suppliers%ROWTYPE;
 BEGIN
   IF p_admin_user_id IS NULL OR p_acceptance_id IS NULL OR p_admin_role_snapshot IS NULL
@@ -531,13 +531,13 @@ BEGIN
     p_request_id,NULL,jsonb_build_object('supplier_id',v_supplier.id,'reason',trim(p_reason)));
   RETURN QUERY SELECT v_acceptance.id,v_supplier.id,v_supplier.supplier_status,v_supplier.verification_level,v_supplier.agreement_status;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.revoke_partner_service_provider_pilot_acceptance(
   p_admin_user_id UUID,p_acceptance_id UUID,p_reason TEXT,p_request_id TEXT DEFAULT NULL
 ) RETURNS TABLE(acceptance_id UUID,provider_id UUID,provider_status TEXT,verification_level TEXT,agreement_id UUID)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_acceptance public.partner_service_provider_pilot_acceptances%ROWTYPE; v_provider public.partner_service_providers%ROWTYPE;
 BEGIN
   IF p_admin_user_id IS NULL OR p_acceptance_id IS NULL OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 10 AND 1000
@@ -562,7 +562,7 @@ BEGIN
     p_request_id,NULL,jsonb_build_object('provider_id',v_provider.id,'reason',trim(p_reason)));
   RETURN QUERY SELECT v_acceptance.id,v_provider.id,v_provider.provider_status,v_provider.verification_level,v_acceptance.agreement_id;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.revoke_marketplace_merchant_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.revoke_supplier_pilot_acceptance(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
@@ -700,7 +700,7 @@ CREATE OR REPLACE FUNCTION public.create_partner_service_provider_prospect(
   p_website_url TEXT,p_public_description TEXT,p_request_id TEXT DEFAULT NULL
 ) RETURNS TABLE(provider_id UUID,provider_code TEXT,provider_status TEXT,verification_status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_provider public.partner_service_providers%ROWTYPE; v_country TEXT; v_website TEXT; v_description TEXT;
 BEGIN
   v_country:=upper(trim(COALESCE(p_country_code,'')));
@@ -732,7 +732,7 @@ BEGIN
     p_request_id,NULL,jsonb_build_object('pilot_prospect',TRUE));
   RETURN QUERY SELECT v_provider.id,v_provider.provider_code,v_provider.provider_status,v_provider.verification_status;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.create_partner_service_provider_prospect(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_partner_service_provider_prospect(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
 
