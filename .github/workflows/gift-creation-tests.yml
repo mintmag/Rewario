@@ -7,6 +7,28 @@ on:
       - "supabase/functions/_shared/gift-creation.ts"
       - "supabase/functions/_shared/gift-creation.test.ts"
       - ".github/workflows/gift-creation-tests.yml"
+      - "supabase/functions/_shared/gift-redemption-coverage.ts"
+      - "supabase/functions/check-gift-redemption-coverage/**"
+      - "supabase/functions/list-gift-redemption-catalogue/**"
+      - "supabase/functions/admin-surprise-delivery-policy/**"
+      - "supabase/functions/_shared/surprise-creation.ts"
+      - "supabase/functions/_shared/surprise-creation.test.ts"
+      - "supabase/functions/create-surprise-order/**"
+      - "tests/architecture/**"
+      - "tests/customer/gift-create-page-regression.test.ts"
+      - "tests/customer/surprises-page-regression.test.ts"
+      - "supabase/migrations/20261226030000_global_surprise_delivery_policy.sql"
+      - "supabase/migrations/20261226031500_digital_gift_recipient_redemption_region.sql"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
+      - "customer/gifts/create.html"
+      - "js/gift-create.js"
+      - "js/services/gift.service.js"
+      - "customer/surprises/index.html"
+      - "customer/surprises/surprises.js"
+      - "js/services/surprise.service.js"
+      - "admin/surprises.html"
+      - "admin/surprises.js"
   push:
     branches:
       - main
@@ -16,6 +38,28 @@ on:
       - "supabase/functions/_shared/gift-creation.ts"
       - "supabase/functions/_shared/gift-creation.test.ts"
       - ".github/workflows/gift-creation-tests.yml"
+      - "supabase/functions/_shared/gift-redemption-coverage.ts"
+      - "supabase/functions/check-gift-redemption-coverage/**"
+      - "supabase/functions/list-gift-redemption-catalogue/**"
+      - "supabase/functions/admin-surprise-delivery-policy/**"
+      - "supabase/functions/_shared/surprise-creation.ts"
+      - "supabase/functions/_shared/surprise-creation.test.ts"
+      - "supabase/functions/create-surprise-order/**"
+      - "tests/architecture/**"
+      - "tests/customer/gift-create-page-regression.test.ts"
+      - "tests/customer/surprises-page-regression.test.ts"
+      - "supabase/migrations/20261226030000_global_surprise_delivery_policy.sql"
+      - "supabase/migrations/20261226031500_digital_gift_recipient_redemption_region.sql"
+      - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/production_post_deploy_smoke.sql"
+      - "customer/gifts/create.html"
+      - "js/gift-create.js"
+      - "js/services/gift.service.js"
+      - "customer/surprises/index.html"
+      - "customer/surprises/surprises.js"
+      - "js/services/surprise.service.js"
+      - "admin/surprises.html"
+      - "admin/surprises.js"
 
 permissions:
   contents: read
@@ -34,7 +78,16 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check gift creation modules
-        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/_shared/gift-creation.test.ts supabase/functions/create-gift/index.ts
+        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/_shared/gift-creation.test.ts supabase/functions/_shared/gift-redemption-coverage.ts supabase/functions/create-gift/index.ts supabase/functions/check-gift-redemption-coverage/index.ts supabase/functions/list-gift-redemption-catalogue/index.ts supabase/functions/admin-surprise-delivery-policy/index.ts supabase/functions/_shared/surprise-creation.ts supabase/functions/_shared/surprise-creation.test.ts supabase/functions/create-surprise-order/index.ts
 
-      - name: Run gift draft contract tests
-        run: deno test supabase/functions/_shared/gift-creation.test.ts
+      - name: Run gift draft and Surprises contract tests
+        run: deno test supabase/functions/_shared/gift-creation.test.ts supabase/functions/_shared/surprise-creation.test.ts
+
+      - name: Run delivery and recipient coverage architecture tests
+        run: deno test tests/architecture/digital-gift-recipient-coverage-regression.test.ts tests/architecture/surprise-delivery-policy-regression.test.ts
+
+      - name: Run customer location and date-selection regressions
+        run: deno test --filter "Send Gift page asks for recipient redemption location" tests/customer/gift-create-page-regression.test.ts && deno test --filter "Surprises delivery date is calculated by Rewario" tests/customer/surprises-page-regression.test.ts
+
+      - name: Check changed browser JavaScript
+        run: for file in js/gift-create.js js/services/gift.service.js customer/surprises/surprises.js js/services/surprise.service.js admin/surprises.js; do node --input-type=module --check < "$file"; done
