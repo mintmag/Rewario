@@ -161,7 +161,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,campaign_status,gifting_service,campaign_settings")
       .eq("id", campaignId).maybeSingle();
     if (campaignResult.error || !campaignResult.data ||
-        !["approved","scheduled","active"].includes(campaignResult.data.campaign_status)) {
+        !["approved","budget_reserved","ready","processing"].includes(campaignResult.data.campaign_status)) {
       throw new ValidationError("This corporate campaign is not approved for card production.");
     }
     const campaign = campaignResult.data as any;
