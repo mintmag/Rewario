@@ -35,6 +35,10 @@ Deno.test("Digital gifts report local merchant coverage while preserving network
       !coverage.includes("networkEligibleListingIds")) {
     throw new Error("Coverage must distinguish recipient-city availability from network-wide redemption.");
   }
+  if (!coverage.includes("City is useful for nearby branch discovery, but it is not a customer-facing") ||
+      !coverage.includes("cityId: string | null") || !coverage.includes("resolvedCity.id")) {
+    throw new Error("An unlisted town must inherit the state network; city directory membership cannot block digital gift creation.");
+  }
   if (!create.includes("resolveGiftRecipientRedemptionRegion") ||
       !create.includes("recipient_location_snapshot") ||
       !create.includes("eligible_partner_services: redemptionRegion.localPartnerServiceCount") ||
