@@ -3,11 +3,11 @@ Deno.test("consumer gift creation permanently uses Rewario Signature branding", 
   const ui = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
   const parser = await Deno.readTextFile(new URL("../../supabase/functions/_shared/gift-creation.ts", import.meta.url));
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/create-gift/index.ts", import.meta.url));
-  if (!html.includes("Every Rewario Gift arrives in the unmistakable Rewario envelope")) throw new Error("Consumer gift page must state the fixed Rewario envelope identity.");
+  if (!html.includes("fixed brand packaging, not a customer-selectable design")) throw new Error("Consumer gift page must state the fixed Rewario envelope identity.");
   for (const forbidden of ["gift-envelope-options", "envelopeDesignId", "envelope_design_id"]) {
     if (html.includes(forbidden) || ui.includes(forbidden) || parser.includes(forbidden)) throw new Error("Consumer gift flow must not expose customer-controlled envelope design: " + forbidden);
   }
-  if (!endpoint.includes("Consumer Digital Gifts always use the Rewario Signature envelope")) throw new Error("Server-side consumer gift creation must enforce the signature envelope.");
+  if (!endpoint.includes("Consumer Digital Gifts always use the Rewario Signature envelope") || !endpoint.includes("customer_selectable: false")) throw new Error("Server-side consumer gift creation must enforce the signature envelope.");
 });
 
 Deno.test("Security Command Centre is global Super Admin only and uses server-side evidence", async () => {
