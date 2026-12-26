@@ -345,6 +345,7 @@ const supplierAgreementStatus = document.querySelector("#supplier-agreement-stat
 const supplierAgreementIssueForm = document.querySelector("#supplier-agreement-issue-form");
 const supplierAgreementSignedForm = document.querySelector("#supplier-agreement-signed-form");
 const supplierAgreementList = document.querySelector("#supplier-agreement-list");
+const supplierPilotForm = document.querySelector("#supplier-pilot-acceptance-form");
 let activeAgreementSupplierId = "", issuedAgreementKey = "", issuedAgreementFingerprint = "", signedAgreementKey = "", signedAgreementFingerprint = "";
 function announceSupplierAgreement(message, kind="info") {
   supplierAgreementStatus.textContent=message; supplierAgreementStatus.dataset.kind=kind; supplierAgreementStatus.hidden=!message;
@@ -373,6 +374,7 @@ async function loadSupplierAgreements() {
     const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Agreement register unavailable.");
     const data=payload.data, caps=data.capabilities||{};
     supplierAgreementIssueForm.hidden=!caps.canManage||data.supplier.verificationStatus!=="verified"||!["pending","inactive"].includes(data.supplier.supplierStatus)||!["not_signed","expired"].includes(data.supplier.agreementStatus);
+    supplierPilotForm.hidden=!caps.canManage||!["pending","inactive"].includes(data.supplier.supplierStatus)||["rejected","suspended"].includes(data.supplier.verificationStatus)||["expired","terminated"].includes(data.supplier.agreementStatus);
     supplierAgreementSignedForm.hidden=!caps.canManage;
     const select=document.querySelector("#supplier-agreement-signed-target");select.replaceChildren();
     for(const a of data.agreements.filter(x=>x.status==="issued")){const option=document.createElement("option");option.value=a.id;option.textContent=a.reference+" · "+a.version;select.append(option);}
@@ -419,6 +421,27 @@ async function uploadSupplierAgreement(kind,form) {
   }catch(e){announceSupplierAgreement(e instanceof Error?e.message:"Agreement upload failed. Retry with the same file and details.","error");}
   finally{button.disabled=false;}
 }
+supplierPilotForm.addEventListener("submit",async e=>{
+ e.preventDefault();const button=supplierPilotForm.querySelector('button[type="submit"]');
+ const email=document.querySelector("#supplier-pilot-contact-email").value.trim().toLowerCase();
+ const phone=document.querySelector("#supplier-pilot-contact-phone").value.trim();
+ if(!email&&!phone){announceSupplierAgreement("Enter at least one reachable email or phone number.","error");return;}
+ button.disabled=true;announceSupplierAgreement("Recording supplier pilot acceptance…");
+ try{
+  const result=await supplierAgreementRequest("record-pilot-acceptance",{
+   supplierId:activeAgreementSupplierId,
+   contactName:document.querySelector("#supplier-pilot-contact-name").value.trim(),
+   contactTitle:document.querySelector("#supplier-pilot-contact-title").value.trim()||null,
+   contactEmail:email||null,contactPhone:phone||null,
+   acceptanceChannel:document.querySelector("#supplier-pilot-channel").value,
+   identityCheckMethod:document.querySelector("#supplier-pilot-check-method").value,
+   identityCheckNote:document.querySelector("#supplier-pilot-check-note").value.trim(),
+   evidenceReference:document.querySelector("#supplier-pilot-evidence").value.trim()||null
+  });
+  supplierPilotForm.reset();announceSupplierAgreement("Pilot acceptance recorded. A separate authorised administrator must activate the supplier.");await loadSupplierAgreements();offset=0;await load(false);
+ }catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Pilot acceptance could not be recorded.","error");}
+ finally{button.disabled=false;}
+});
 supplierAgreementIssueForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("issued_document",supplierAgreementIssueForm);});
 supplierAgreementSignedForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("signed_copy",supplierAgreementSignedForm);});
 document.querySelector("#supplier-agreement-refresh").addEventListener("click",loadSupplierAgreements);
