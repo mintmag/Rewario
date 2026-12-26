@@ -44,3 +44,14 @@ Deno.test("Gift draft requires at least one recipient delivery destination", asy
   assert(script.includes("Add at least one recipient delivery destination"), "Client must require a recipient destination.");
   assert(contract.includes("Recipient delivery details are required."), "Server must enforce recipient delivery details.");
 });
+
+
+Deno.test("Send Gift page asks for recipient redemption location and checks merchant coverage", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const script = await Deno.readTextFile("js/gift-create.js");
+  assert(html.includes('name="recipient_state"'), "Recipient state is required for redemption coverage.");
+  assert(html.includes('name="recipient_city"'), "Recipient city is required for redemption coverage.");
+  assert(html.includes('id="gift-check-redemption-coverage"'), "Sender must be able to check merchant availability.");
+  assert(script.includes("await checkGiftRedemptionCoverage"), "Gift submission must revalidate recipient coverage.");
+  assert(script.includes("The recipient may also redeem at any other eligible Rewario merchant location in the network."), "Coverage notice must explain network-wide redemption.");
+});
