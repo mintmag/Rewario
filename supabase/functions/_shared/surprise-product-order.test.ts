@@ -66,7 +66,7 @@ Deno.test("rejects duplicate product lines, malformed IDs and unsafe quantities"
 });
 
 Deno.test("rejects a product-only order because every physical surprise must include a card", () => {
-  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, order_type: "product_only" }), "supported Rewario Surprises order type");
+  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, order_type: "product_only" }), "designed, printed and personalised Rewario card");
   assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_design_id: undefined }), "mandatory physical Rewario card");
   assertThrows(() => parseSurpriseProductOrderInput({ ...valid, print_option_id: undefined }), "mandatory physical Rewario card");
   assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_message: undefined }), "mandatory physical Rewario card");
