@@ -30,6 +30,46 @@ const handler = createEdgeHandler(async (request, context) => {
   if (roleError) throw new Error("Partner service permissions could not be verified.");
   if (!ownRole) return forbidden(context.requestId);
 
+  const action = request.headers.get("X-Rewario-Action") ?? "";
+  if (action === "record-pilot-acceptance") {
+    let body: unknown;
+    try { body = await request.json(); } catch { return jsonResponse({ success: false, message: "A valid JSON request is required.", requestId: context.requestId }, { status: 400, requestId: context.requestId }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonResponse({ success: false, message: "The pilot acceptance request is invalid.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    }
+    const value = body as Record<string, unknown>;
+    const allowed = ["providerId","contactName","contactTitle","contactEmail","contactPhone","acceptanceChannel","evidenceReference","identityCheckMethod","identityCheckNote"];
+    const email = typeof value.contactEmail === "string" ? value.contactEmail.trim().toLowerCase() : "";
+    const phone = typeof value.contactPhone === "string" ? value.contactPhone.trim() : "";
+    if (Object.keys(value).some(key => !allowed.includes(key)) ||
+      typeof value.providerId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.providerId) ||
+      typeof value.contactName !== "string" || value.contactName.trim().length < 2 || value.contactName.trim().length > 150 ||
+      (value.contactTitle !== undefined && value.contactTitle !== null && typeof value.contactTitle !== "string") ||
+      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (!email && !phone) ||
+      (value.contactEmail !== undefined && value.contactEmail !== null && typeof value.contactEmail !== "string") ||
+      (value.contactPhone !== undefined && value.contactPhone !== null && typeof value.contactPhone !== "string") ||
+      !["email","whatsapp","phone","in_person","web_form"].includes(String(value.acceptanceChannel)) ||
+      !["phone","email","website","in_person","known_referral","basic_document"].includes(String(value.identityCheckMethod)) ||
+      typeof value.identityCheckNote !== "string" || value.identityCheckNote.trim().length < 10 || value.identityCheckNote.trim().length > 1000 ||
+      (value.evidenceReference !== undefined && value.evidenceReference !== null && typeof value.evidenceReference !== "string")) {
+      return jsonResponse({ success: false, message: "Provide the provider contact, acceptance channel and proportionate basic-check details.", requestId: context.requestId }, { status: 400, requestId: context.requestId });
+    }
+    const result = await service.rpc("record_partner_service_provider_pilot_acceptance", {
+      p_admin_user_id: user.id, p_provider_id: value.providerId, p_terms_version: "rewario-pilot-terms-v1",
+      p_contact_name: value.contactName.trim(), p_contact_title: typeof value.contactTitle === "string" ? value.contactTitle.trim() : null,
+      p_contact_email: email || null, p_contact_phone: phone || null,
+      p_acceptance_channel: value.acceptanceChannel, p_evidence_reference: typeof value.evidenceReference === "string" ? value.evidenceReference.trim() : null,
+      p_identity_check_method: value.identityCheckMethod, p_identity_check_note: value.identityCheckNote.trim(),
+      p_request_id: context.requestId,
+    });
+    if (result.error) {
+      const code = (result.error as { code?: string }).code;
+      const status = code === "42501" ? 403 : code === "23505" ? 409 : code === "22023" ? 400 : 500;
+      return jsonResponse({ success: false, message: status === 403 ? "Only the Global Super Admin may record partner pilot acceptance." : status === 409 ? "An active pilot acceptance already exists for this provider." : status === 400 ? "The provider is not eligible for pilot participation or the acceptance details are invalid." : "Partner pilot acceptance could not be recorded.", requestId: context.requestId }, { status, requestId: context.requestId });
+    }
+    return jsonResponse({ success: true, message: "Partner pilot acceptance recorded and the supervised provider agreement activated.", data: Array.isArray(result.data) ? result.data[0] : result.data, requestId: context.requestId }, { status: 201, requestId: context.requestId });
+  }
+
   const [providerResult, categoryResult, integrationResult, agreementResult, offerResult] = await Promise.all([
     service.from("partner_service_providers")
       .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,approved_at,created_at,updated_at")
@@ -41,7 +81,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,provider_id,integration_name,integration_type,environment,authentication_method,supported_operations,integration_status,updated_at,last_successful_request_at,last_failed_request_at,last_health_check_at,health_status,timeout_seconds,retry_limit,rate_limit_per_minute,credential_secret_name,webhook_secret_name")
       .order("provider_id").limit(1000),
     service.from("partner_service_agreements")
-      .select("id,provider_id,agreement_reference,agreement_type,agreement_status,effective_from,effective_until,approved_at")
+      .select("id,provider_id,agreement_reference,agreement_type,agreement_status,effective_from,effective_until,approved_at,commercial_terms")
       .order("provider_id").limit(1000),
     service.from("partner_service_offers")
       .select("id,provider_id,category_id,offer_code,offer_name,fulfilment_type,booking_mode,currency_code,offer_status,updated_at,requires_customer_details,requires_identity_verification,requires_provider_confirmation,cancellation_supported,refund_supported,published_at")
