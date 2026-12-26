@@ -1,5 +1,6 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { createSupabaseServiceRoleClient, createSupabaseRateLimitStore } from "../_shared/supabase.ts";
+import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
+import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { resolveSurpriseDeliveryQuote } from "../_shared/surprise-delivery.ts";
 import { parseJsonRequest } from "../_shared/validation.ts";
