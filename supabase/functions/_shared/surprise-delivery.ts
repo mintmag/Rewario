@@ -85,7 +85,7 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
   if (zoneResult.error) throw new Error("Local delivery coverage could not be verified.");
   const zones = (zoneResult.data ?? []).filter((zone: any) => !zone.city_code ||
     [city.data.slug, city.data.name, city.data.id].some((value) => String(value).toLowerCase() === String(zone.city_code).toLowerCase()));
-  const localOption = zones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
+  const localOption = policy.same_state_delivery_enabled === true ? zones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
     .sort((a: any, b: any) => Number(a.link.delivery_option.minimum_delivery_days ?? 999) - Number(b.link.delivery_option.minimum_delivery_days ?? 999))[0];
 
   if (localOption) {
