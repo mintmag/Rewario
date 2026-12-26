@@ -76,8 +76,13 @@ const handler = createEdgeHandler(async (request, context) => {
   }
   const country = await service.from("countries").select("id").eq("iso2", countryCode).eq("is_active", true).maybeSingle();
   if (country.error || !country.data) throw new ValidationError("The country is not active in Rewario.");
-  const state = await service.from("states").select("code").eq("country_id", country.data.id).eq("code", stateCode).eq("is_active", true).maybeSingle();
+  const state = await service.from("states").select("id,code").eq("country_id", country.data.id).eq("code", stateCode).eq("is_active", true).maybeSingle();
   if (state.error || !state.data) throw new ValidationError("The state is not active in the Rewario location directory.");
+  if (cityCode !== "*") {
+    const city = await service.from("cities").select("id").eq("state_id", state.data.id)
+      .eq("slug", cityCode).eq("is_active", true).maybeSingle();
+    if (city.error || !city.data) throw new ValidationError("Choose an active city within the selected state.");
+  }
 
   const previous = await service.from("surprise_delivery_state_schedules").select("*").eq("country_code", countryCode).eq("state_code", stateCode).eq("city_code", cityCode).maybeSingle();
   if (previous.error) throw new Error("The existing delivery calendar could not be read.");
