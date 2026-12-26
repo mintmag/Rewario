@@ -292,6 +292,68 @@ BEGIN
       USING ERRCODE = '55000';
   END IF;
 
+  -- Readiness notes are not a substitute for live operational configuration.
+  -- Require at least one currently eligible merchant redemption listing in
+  -- the state before the digital-readiness approval can be activated.
+  IF p_requested_state = 'enabled' AND NOT EXISTS (
+    SELECT 1
+    FROM public.marketplace_merchant_stores AS store
+    JOIN public.cities AS city ON city.id = store.city_id
+    JOIN public.marketplace_merchants AS merchant ON merchant.id = store.merchant_id
+    JOIN public.marketplace_merchant_product_listings AS listing ON listing.store_id = store.id
+    JOIN public.marketplace_products AS product ON product.id = listing.product_id
+    WHERE city.state_id = p_state_id
+      AND store.store_status = 'active'
+      AND merchant.merchant_status = 'active'
+      AND merchant.verification_status = 'verified'
+      AND merchant.agreement_status = 'signed'
+      AND listing.listing_status = 'published'
+      AND listing.availability_status = 'available'
+      AND listing.gift_order_supported = TRUE
+      AND listing.retail_price_minor > 0
+      AND listing.currency_code = 'NGN'
+      AND listing.price_checked_at >= v_now - INTERVAL '24 hours'
+      AND listing.availability_checked_at >= v_now - INTERVAL '24 hours'
+      AND (listing.valid_until IS NULL OR listing.valid_until > v_now)
+      AND product.product_status = 'published'
+      AND product.is_gift_eligible = TRUE
+  ) THEN
+    RAISE EXCEPTION 'Digital readiness cannot be approved until the state has at least one active, verified merchant location with a fresh eligible redemption listing.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  -- Physical readiness requires a real statewide ("*") operating calendar,
+  -- plus a statewide delivery zone with a live option and confirmed capacity.
+  -- City-only schedules/zones cannot be used to activate a partial-state launch.
+  IF p_requested_state = 'enabled' AND (
+    NOT EXISTS (
+      SELECT 1
+      FROM public.surprise_delivery_state_schedules AS schedule
+      WHERE schedule.country_code = v_state.iso2
+        AND schedule.state_code = v_state.code
+        AND schedule.city_code = '*'
+        AND schedule.schedule_status = 'active'
+    )
+    OR NOT EXISTS (
+      SELECT 1
+      FROM public.surprise_delivery_zones AS zone
+      JOIN public.surprise_delivery_zone_options AS zone_option
+        ON zone_option.delivery_zone_id = zone.id
+      JOIN public.surprise_delivery_options AS delivery_option
+        ON delivery_option.id = zone_option.delivery_option_id
+      WHERE zone.country_code = v_state.iso2
+        AND zone.state_code = v_state.code
+        AND COALESCE(NULLIF(pg_catalog.btrim(zone.city_code), ''), '*') = '*'
+        AND zone.zone_status = 'active'
+        AND zone_option.is_available = TRUE
+        AND zone_option.capacity_confirmed = TRUE
+        AND delivery_option.option_status = 'active'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Surprises readiness cannot be approved until an active statewide delivery zone, confirmed capacity and statewide operating calendar are configured.'
+      USING ERRCODE = '55000';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM private.state_customer_launch_events
     WHERE actor_user_id = p_actor_user_id AND idempotency_key = p_idempotency_key
