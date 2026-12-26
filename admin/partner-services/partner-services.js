@@ -91,7 +91,7 @@ function renderProviders(){
   for(const item of provider.agreements){
    const row=node("div","partner-simple-row");const pilot=item.commercial_terms?.participation_tier==="pilot";
    row.append(node("strong","",item.agreement_reference),node("span","",label(item.agreement_type)+" · "+label(item.agreement_status)+(pilot?" · Pilot terms "+item.commercial_terms.terms_version:"")),node("small","",date(item.effective_from)+" – "+date(item.effective_until)));
-   if(pilot&&item.commercial_terms?.pilot_acceptance_id){
+   if(pilot&&provider.verification_level==="pilot_basic"&&item.commercial_terms?.pilot_acceptance_id){
     const controls=node("div","partner-action-controls");const reason=document.createElement("input");reason.type="text";reason.minLength=10;reason.maxLength=1000;reason.placeholder="Reason to move this provider to standard onboarding";
     const button=node("button","admin-button admin-button--secondary","Move to standard onboarding");button.type="button";
     button.addEventListener("click",async()=>{
@@ -116,7 +116,7 @@ function renderProviders(){
   if(!provider.offers.length)offers.append(node("p","partner-empty","No service offers."));
   for(const item of provider.offers){const row=node("div","partner-simple-row");row.append(node("strong","",item.offer_name),node("span","",label(item.offer_status)+" · "+label(item.fulfilment_type)+" · "+label(item.booking_mode)));const requirements=[];if(item.requires_customer_details)requirements.push("Customer details");if(item.requires_identity_verification)requirements.push("Identity check");if(item.requires_provider_confirmation)requirements.push("Provider confirmation");if(item.cancellation_supported)requirements.push("Cancellation");if(item.refund_supported)requirements.push("Refund");row.append(node("small","",requirements.length?requirements.join(" · "):"No additional requirements recorded"));if(item.offer_status==="paused")row.append(actionControls("offer",item,"offer_resumed"));else if(item.offer_status==="published")row.append(actionControls("offer",item,"offer_paused"));for(const availability of item.availability||[])row.append(node("small","partner-availability",label(availability.availability_status)+" · "+[availability.country_code,availability.state_code,availability.city_code].filter(Boolean).join(" / ")));offers.append(row);}
   card.append(offers);
-  if(provider.provider_status!=="active"&&!["failed","expired"].includes(provider.verification_status))card.append(pilotAcceptanceForm(provider));
+  if(["pending_review","approved","inactive"].includes(provider.provider_status)&&!["failed","expired"].includes(provider.verification_status))card.append(pilotAcceptanceForm(provider));
   providerRoot.append(card);
  }
 }
