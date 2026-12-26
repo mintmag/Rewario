@@ -328,7 +328,7 @@ function buildPayload() {
     preserveSurprise: data.get("preserveSurprise") === "on",
     revealSenderIdentity: data.get("revealSenderIdentity") === "on",
   };
-  const keys = {recipientEmail:"recipientEmail",recipientWhatsapp:"recipientWhatsapp",deliveryArea:"deliveryArea",deliveryLandmark:"deliveryLandmark",deliveryInstructions:"deliveryInstructions",preferredDeliveryDate:"preferredDeliveryDate",cardSenderDisplayName:"cardSenderDisplayName",cardRecipientDisplayName:"cardRecipientDisplayName"};
+  const keys = {recipientEmail:"recipientEmail",recipientWhatsapp:"recipientWhatsapp",deliveryArea:"deliveryArea",deliveryLandmark:"deliveryLandmark",deliveryInstructions:"deliveryInstructions",cardSenderDisplayName:"cardSenderDisplayName",cardRecipientDisplayName:"cardRecipientDisplayName"};
   for (const [field, target] of Object.entries(keys)) {
     const value = String(data.get(field) || "").trim();
     if (value) payload[target] = value;
