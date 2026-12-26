@@ -80,7 +80,7 @@ function renderProviders(){
  for(const provider of visible){
   const card=node("article","admin-panel partner-provider-card");
   const heading=node("div","partner-provider-heading");const title=node("div","");title.append(node("p","admin-eyebrow",provider.provider_code),node("h3","",provider.provider_name),node("p","partner-provider-description",provider.public_description||"No public description supplied."));heading.append(title);
-  const state=node("div","partner-status-stack");state.append(node("span","partner-status",label(provider.provider_status)),node("span","partner-status partner-status--muted",label(provider.verification_status)));heading.append(state);card.append(heading);
+  const state=node("div","partner-status-stack");state.append(node("span","partner-status",label(provider.provider_status)),node("span","partner-status partner-status--muted",label(provider.verification_level==="pilot_basic"?"pilot_basic":provider.verification_status)));heading.append(state);card.append(heading);
   const details=node("div","partner-detail-grid");details.append(node("span","","Type: "+label(provider.provider_type)),node("span","","Country: "+(provider.registration_country_code||"—")),node("span","","Website: "+(provider.website_url||"Not supplied")));card.append(details);
   const integrations=node("section","partner-subsection");integrations.append(node("h4","","Integrations"));
   if(!provider.integrations.length)integrations.append(node("p","partner-empty","No integration records."));
