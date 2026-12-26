@@ -44,7 +44,9 @@ export async function resolveGiftRecipientRedemptionRegion(
     throw new ValidationError("Digital merchant redemption is not yet available in that country. Choose a location with an active Rewario merchant network.");
   }
   const stateInput = cleanLocation(input.state, "state or region");
-  const cityInput = cleanLocation(input.city, "city or town");
+  const cityInput = typeof input.city === "string" && input.city.trim().length > 0
+    ? cleanLocation(input.city, "city or town")
+    : "";
 
   const countryResult = await service.from("countries").select("id,iso2")
     .eq("iso2", countryCode).eq("is_active", true).maybeSingle();
@@ -157,7 +159,7 @@ export async function resolveGiftRecipientRedemptionRegion(
     const cityCode = typeof row.city_code === "string" ? row.city_code.trim().toLowerCase() : "";
     const stateMatches = stateCode === stateResult.data.code.toUpperCase() ||
       (!stateCode && !cityCode); // A country-wide offer must have neither state nor city restriction.
-    const cityMatches = !cityCode || cityCode === resolvedCity.slug.toLowerCase() || cityCode === resolvedCity.name.toLowerCase();
+    const cityMatches = !cityCode || cityCode === "*" || !resolvedCity.slug || cityCode === resolvedCity.slug.toLowerCase() || cityCode === resolvedCity.name.toLowerCase();
     return stateMatches && cityMatches;
   }).map((row: any) => row.offer_id));
 
