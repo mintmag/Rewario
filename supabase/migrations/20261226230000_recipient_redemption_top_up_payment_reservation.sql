@@ -97,7 +97,9 @@ BEGIN
        OR v_payment.related_entity_id <> v_quote.id
        OR v_payment.amount_minor <> v_quote.shortfall_minor
        OR v_payment.currency_code <> v_quote.currency_code
-    THEN RAISE EXCEPTION 'Existing recipient top-up payment identity is inconsistent.'; END IF;
+       OR v_payment.payment_method <> p_payment_method
+       OR v_payment.provider_config_id <> p_provider_config_id
+    THEN RAISE EXCEPTION 'Existing recipient top-up payment identity or original provider route is inconsistent.'; END IF;
     RETURN v_payment;
   END IF;
 
