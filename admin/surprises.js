@@ -41,11 +41,17 @@ async function load() {
     const page=payload.data?.page, orders=payload.data?.orders;
     if(!page || !Array.isArray(orders) || !Number.isSafeInteger(page.total) || page.total<0) throw new Error("The server returned an invalid order page.");
     rows.replaceChildren();
-    if(!orders.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No orders match these filters.";tr.append(td);rows.append(tr);}
+    if(!orders.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="No orders match these filters.";tr.append(td);rows.append(tr);}
     for(const order of orders){
       const tr=document.createElement("tr");
-      const values=[order.order_reference,order.order_type,order.order_status,order.payment_status,money(order.total_amount_minor,order.currency_code),dateLabel(order.created_at)];
-      values.forEach((value,index)=>{const td=document.createElement("td");if(index===2||index===3){const pill=document.createElement("span");pill.className="sq-pill";pill.textContent=String(value??"unknown");td.append(pill);}else td.textContent=String(value??"—");tr.append(td);});
+      const estimate = order.delivery_estimate_status === "estimated" && order.delivery_estimate_earliest_date && order.delivery_estimate_latest_date
+        ? String(order.delivery_estimate_earliest_date) + " – " + String(order.delivery_estimate_latest_date)
+        : String(order.delivery_estimate_status || "not calculated").replaceAll("_"," ");
+      const values=[order.order_reference,order.order_type,order.order_status,order.payment_status,
+        [order.delivery_city,order.delivery_state].filter(Boolean).join(", ") || "—",
+        estimate+" · "+String(order.delivery_route_type||"route pending").replaceAll("_"," "),
+        money(order.total_amount_minor,order.currency_code),dateLabel(order.created_at)];
+      values.forEach((value,index)=>{const td=document.createElement("td");if(index===2||index===3||index===5){const pill=document.createElement("span");pill.className="sq-pill";pill.textContent=String(value??"unknown");td.append(pill);}else td.textContent=String(value??"—");tr.append(td);});
       rows.append(tr);
     }
     total=page.total;countLabel.textContent=total.toLocaleString("en-NG")+" matching orders";
