@@ -128,12 +128,23 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const renderSecret = rendererSecret;
+  const savedDesign = job.order?.card_personalisation_snapshot?.card_design;
+  const rendererCardDesign = savedDesign && typeof savedDesign === "object" ? {
+    theme: savedDesign.theme,
+    palette: savedDesign.palette,
+    elements: savedDesign.elements,
+    heart_placement: savedDesign.heartPlacement ?? savedDesign.heart_placement,
+    heart_count: savedDesign.heartCount ?? savedDesign.heart_count,
+    rose_count: savedDesign.roseCount ?? savedDesign.rose_count,
+    rose_scale: savedDesign.roseScale ?? savedDesign.rose_scale,
+  } : null;
+
   const renderSide = async (side: "front" | "inside" | "back") => {
     const renderBody: Record<string, unknown> = {
       side, message: side === "inside" ? textField("message", 5000) : null,
       sender_display_name: textField("sender_display_name", 120),
       recipient_display_name: textField("recipient_display_name", 120),
-      card_design: side === "front" || side === "inside" ? job.order?.card_personalisation_snapshot?.card_design ?? null : null,
+      card_design: side === "front" || side === "inside" ? rendererCardDesign : null,
     };
     if (side === "inside" && portraitMediaId) {
       renderBody.media_id = portraitMediaId;
