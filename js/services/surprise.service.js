@@ -2,6 +2,17 @@ import { invokeAuthenticatedFunction } from "./edge-functions.js";
 import { getRuntimeConfig } from "../config.js";
 import { createIdempotencyKey } from "./payment-contract.js";
 
+export async function quoteSurpriseDelivery(state, city) {
+  const cleanState = String(state ?? "").trim();
+  const cleanCity = String(city ?? "").trim();
+  if (!cleanState || !cleanCity) throw new Error("Enter the recipient's state and city to check delivery.");
+  return invokeAuthenticatedFunction("quote-surprise-delivery", {
+    country_code: "NG",
+    state: cleanState,
+    city: cleanCity,
+  });
+}
+
 export function newSurpriseOrderIdempotencyKey() {
   return createIdempotencyKey("rewario-surprise-card");
 }
