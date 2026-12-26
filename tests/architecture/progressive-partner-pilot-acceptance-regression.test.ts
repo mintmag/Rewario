@@ -50,6 +50,10 @@ Deno.test("pilot acceptance records contact consent, channel, basic checks and s
 
 Deno.test("merchant and supplier admin endpoints expose separately authorised pilot acceptance actions", () => {
   assert(merchant.includes('action === "record-pilot-acceptance"'));
+  assert(merchant.includes('action === "revoke-pilot-acceptance"'));
+  assert(supplier.includes('action === "revoke-pilot-acceptance"'));
+  assert(merchant.includes('service.rpc("revoke_marketplace_merchant_pilot_acceptance"'));
+  assert(supplier.includes('service.rpc("revoke_supplier_pilot_acceptance"'));
   assert(merchant.includes('requirePermission(user.id, "manage_marketplace_agreements"'));
   assert(merchant.includes('service.rpc("record_marketplace_merchant_pilot_acceptance"'));
   assert(supplier.includes('action === "record-pilot-acceptance"'));
@@ -74,6 +78,9 @@ Deno.test("service partners retain the simpler existing commercial agreement mod
   assert(policy.includes("use the existing partner-provider and partner-agreement framework"));
   assert(partnerEndpoint.includes('action === "record-pilot-acceptance"'));
   assert(partnerEndpoint.includes('service.rpc("record_partner_service_provider_pilot_acceptance"'));
+  assert(partnerEndpoint.includes('action === "move-to-standard"'));
+  assert(partnerEndpoint.includes('service.rpc("revoke_partner_service_provider_pilot_acceptance"'));
+  assert(partnerEndpoint.includes("pilot_acceptance: (pilotAcceptanceResult.data ?? []).find"));
   assert(partnerUi.includes('X-Rewario-Action":"record-pilot-acceptance'));
   assert(partnerUi.includes("function pilotAcceptanceForm(provider)"));
   assert(portalMigration.includes("block_pilot_merchant_portal_access"));
