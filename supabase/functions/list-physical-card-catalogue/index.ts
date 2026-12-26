@@ -122,17 +122,16 @@ const handler = createEdgeHandler(async (request, context) => {
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`)
       .order("display_order", { ascending: true })
-      .limit(100),
+      .limit(500),
     service
       .from("surprise_print_options")
-      .select("id,option_code,option_name,description,print_method,finish_type,premium_option,estimated_production_hours,display_order,specification:surprise_print_specifications!inner(id,specification_code,specification_name,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,bleed_required,safe_margin_mm,supports_front_personalisation,supports_inside_personalisation,supports_back_personalisation,size_tier)")
+      .select("id,option_code,option_name,description,print_method,finish_type,premium_option,estimated_production_hours,display_order,specification:surprise_print_specifications!inner(id,specification_code,specification_name,card_width_mm,card_height_mm,card_orientation,paper_type,paper_weight_gsm,print_sides,finish_type,fold_type,bleed_required,safe_margin_mm,supports_front_personalisation,supports_inside_personalisation,supports_back_personalisation,size_tier,production_ready)")
       .eq("country_code", "NG")
       .eq("currency_code", "NGN")
       .eq("is_customer_selectable", true)
       .eq("is_temporarily_unavailable", false)
       .eq("is_active", true)
       .eq("specification.is_active", true)
-      .eq("specification.production_ready", true)
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`)
       .order("display_order", { ascending: true })
@@ -219,6 +218,9 @@ const handler = createEdgeHandler(async (request, context) => {
           supports_front_personalisation: spec.supports_front_personalisation,
           supports_inside_personalisation: spec.supports_inside_personalisation,
           supports_back_personalisation: spec.supports_back_personalisation,
+          production_ready: spec.production_ready,
+          selection_status: spec.production_ready ? "production_ready" : "preference_only",
+          production_notice: spec.production_ready ? null : "Preference only. Final printer proof and confirmed pricing are required before payment or dispatch.",
         },
       }];
     }) : [];
