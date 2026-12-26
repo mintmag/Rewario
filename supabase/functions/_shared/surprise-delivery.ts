@@ -83,8 +83,15 @@ export async function resolveSurpriseDeliveryQuote(service: any, input: Delivery
     .eq("country_code", countryCode).eq("state_code", state.data.code).eq("zone_status", "active")
     .eq("delivery_zone_options.is_available", true).eq("delivery_zone_options.capacity_confirmed", true).eq("delivery_zone_options.delivery_option.option_status", "active");
   if (zoneResult.error) throw new Error("Local delivery coverage could not be verified.");
-  const zones = (zoneResult.data ?? []).filter((zone: any) => !zone.city_code ||
-    [city.data.slug, city.data.name, city.data.id].some((value) => String(value).toLowerCase() === String(zone.city_code).toLowerCase()));
+  // A null/empty city code and the explicit "*" code both represent
+  // statewide operating coverage. City-specific zones remain optional
+  // operational overrides; they are not separate customer launch gates.
+  const zones = (zoneResult.data ?? []).filter((zone: any) => {
+    const cityCode = typeof zone.city_code === "string" ? zone.city_code.trim() : "";
+    if (!cityCode || cityCode === "*") return true;
+    return [city.data.slug, city.data.name, city.data.id]
+      .some((value) => String(value).toLowerCase() === cityCode.toLowerCase());
+  });
   const localOption = policy.same_state_delivery_enabled === true ? zones.flatMap((zone: any) => (zone.delivery_zone_options ?? []).map((link: any) => ({ zone, link })))
     .sort((a: any, b: any) => Number(a.link.delivery_option.minimum_delivery_days ?? 999) - Number(b.link.delivery_option.minimum_delivery_days ?? 999))[0] : undefined;
 
