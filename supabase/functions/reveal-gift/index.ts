@@ -92,13 +92,14 @@ function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown>
       !Array.isArray(design.elements) || design.elements.length > 10 ||
       design.elements.some((item) => typeof item !== "string" || !elements.includes(item)) ||
       !["balanced","upper-left","upper-right","center"].includes(String(design.heartPlacement)) ||
+      (design.flowerPlacement !== undefined && !["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(String(design.flowerPlacement))) ||
       !Number.isInteger(design.heartCount) || Number(design.heartCount) < 0 || Number(design.heartCount) > 8 ||
       !Number.isInteger(design.roseCount) || Number(design.roseCount) < 0 || Number(design.roseCount) > 8 ||
       typeof design.roseScale !== "number" || !Number.isFinite(design.roseScale) ||
       design.roseScale < .65 || design.roseScale > 1.8) return null;
   return {
     theme: design.theme, palette: design.palette, elements: [...new Set(design.elements)],
-    heartPlacement: design.heartPlacement, heartCount: design.heartCount,
+    heartPlacement: design.heartPlacement, flowerPlacement: design.flowerPlacement ?? "balanced", heartCount: design.heartCount,
     roseCount: design.roseCount, roseScale: design.roseScale,
   };
 }
