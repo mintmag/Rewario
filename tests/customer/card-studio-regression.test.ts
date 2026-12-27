@@ -55,3 +55,20 @@ Deno.test("first prompt uses the requested flower without adding an unrelated de
   assert(!design.elements.includes("rose"));
   assertEquals(design.roseCount, 2);
 });
+
+
+Deno.test("flower placement refines independently from heart placement", () => {
+  const base = parseDesignInstruction("Create a card with two tulips and three hearts.");
+  const refined = parseDesignInstruction("Move the flowers to the upper-left and keep the hearts in the upper-right.", base);
+  assertEquals(refined.flowerPlacement, "upper-left");
+  assertEquals(refined.heartPlacement, "upper-right");
+  const svg = composeGiftCardSvg(refined);
+  assertStringIncludes(svg, "translate(95 115)");
+  assertStringIncludes(svg, "translate(505 115)");
+});
+
+Deno.test("flower placement supports top, bottom and lower corners", () => {
+  assertEquals(parseDesignInstruction("Place the flowers at the top.").flowerPlacement, "top");
+  assertEquals(parseDesignInstruction("Move the flowers to the bottom.").flowerPlacement, "bottom");
+  assertEquals(parseDesignInstruction("Put the lilies in the lower-right corner.").flowerPlacement, "lower-right");
+});
