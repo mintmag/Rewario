@@ -140,7 +140,14 @@ BEGIN
       WHERE id=v_quote.authorization_session_id),
     v_option_id,
     v_quote.gift_contribution_minor,
-    pg_catalog.jsonb_build_object('offer_reference',v_listing_id::TEXT),
+    pg_catalog.jsonb_build_object(
+      'offer_reference',v_listing_id::TEXT,
+      'top_up_quote_id',v_quote.id::TEXT,
+      'item_price_minor',v_quote.item_price_minor::TEXT,
+      'gift_contribution_minor',v_quote.gift_contribution_minor::TEXT,
+      'recipient_top_up_minor',v_quote.shortfall_minor::TEXT,
+      'currency_code',pg_catalog.btrim(v_quote.currency_code)
+    ),
     'rwt-redemption-order:' || v_quote.id::TEXT,
     p_recipient_user_id
   );
