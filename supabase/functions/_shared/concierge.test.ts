@@ -21,6 +21,7 @@ Deno.test("digital Concierge preserves the Rewario Credit open-choice model", ()
     mode: "digital_gift",
     budget_naira: 25000,
     occasion: "Birthday",
+    recipient_interests: ["books", "music"],
     priority: "flexibility",
   });
   const advice = buildConciergeAdvice(input, emptyInventory);
