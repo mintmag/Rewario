@@ -2,7 +2,7 @@
 <title id="title">Rewario Signature envelope</title>
 <!-- Exact ribbon-R path geometry is reused from the canonical Rewario logo. -->
 <!-- The canonical envelope-seal.svg is overlaid by recipient reveal for the reveal interaction. -->
-<desc id="desc">The official Rewario deep burgundy envelope with champagne-gold satin ribbons, a sculpted bow, the integrated gold and emerald ribbon-R logo, Rewario wordmark and matching wax seal.</desc>
+<desc id="desc">The official Rewario deep burgundy envelope with champagne-gold satin ribbons, a sculpted bow, the exact official integrated ribbon-R logo symbol in champagne gold and emerald, Rewario wordmark and matching wax seal.</desc>
 <defs>
  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F8F5EF"/><stop offset="1" stop-color="#EEE9E0"/></linearGradient>
  <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8C203C"/><stop offset=".38" stop-color="#74152F"/><stop offset=".72" stop-color="#5A1026"/><stop offset="1" stop-color="#3D0919"/></linearGradient>
