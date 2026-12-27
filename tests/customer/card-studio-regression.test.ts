@@ -64,7 +64,7 @@ Deno.test("flower placement refines independently from heart placement", () => {
   assertEquals(refined.heartPlacement, "upper-right");
   const svg = composeGiftCardSvg(refined);
   assertStringIncludes(svg, "translate(95 115)");
-  assertStringIncludes(svg, "translate(505 115)");
+  assertStringIncludes(svg, "M490 127.92");
 });
 
 Deno.test("flower placement supports top, bottom and lower corners", () => {
