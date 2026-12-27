@@ -276,3 +276,17 @@ Deno.test("gift draft rejects unsupported Card Studio design tokens and unsafe q
     },
   }), "Out-of-range decoration quantities must be rejected.");
 });
+
+
+Deno.test("digital gift design retains flower placement independently from hearts", () => {
+  const parsed = parseGiftDraftInput({
+    amount: "1000",
+    card_design: {
+      theme:"romantic", palette:"crimson", elements:["lily","heart"],
+      heart_placement:"upper-right", flower_placement:"top",
+      heart_count:2, rose_count:2, rose_scale:1,
+    },
+  });
+  assert(parsed.cardDesign?.flowerPlacement === "top", "Flower placement was not retained.");
+  assert(parsed.cardDesign.heartPlacement === "upper-right", "Heart placement was changed.");
+});
