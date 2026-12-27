@@ -10,8 +10,12 @@ on:
       - "supabase/functions/create-recipient-redemption-top-up-payment/index.ts"
       - "supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql"
       - "supabase/migrations/20261227010000_recipient_redemption_top_up_atomic_gift_reservation.sql"
+      - "supabase/migrations/20261227030000_recipient_redemption_top_up_verified_settlement.sql"
       - "tests/sql/122_recipient_redemption_top_up_payment_reservation_smoke.sql"
       - "tests/sql/123_recipient_redemption_top_up_atomic_gift_reservation_smoke.sql"
+      - "tests/sql/124_recipient_redemption_top_up_verified_settlement_smoke.sql"
+      - "supabase/functions/paystack-webhook/index.ts"
+      - "supabase/functions/flutterwave-webhook/index.ts"
       - "supabase/migrations/20261226210000_recipient_redemption_top_up_recipient_decisions.sql"
       - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
       - "js/gift-reveal.js"
@@ -79,6 +83,12 @@ jobs:
         run: deno check supabase/functions/decide-recipient-redemption-top-up/index.ts
       - name: Type-check recipient shortfall payment endpoint
         run: deno check supabase/functions/create-recipient-redemption-top-up-payment/index.ts
+
+      - name: Type-check Paystack webhook with recipient top-up settlement
+        run: deno check supabase/functions/paystack-webhook/index.ts
+
+      - name: Type-check Flutterwave webhook with recipient top-up settlement
+        run: deno check supabase/functions/flutterwave-webhook/index.ts
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
