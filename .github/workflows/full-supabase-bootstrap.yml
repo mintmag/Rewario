@@ -131,8 +131,10 @@ on:
       - "tests/sql/121_recipient_redemption_top_up_decisions_smoke.sql"
       - "supabase/migrations/20261226230000_recipient_redemption_top_up_payment_reservation.sql"
       - "supabase/migrations/20261227010000_recipient_redemption_top_up_atomic_gift_reservation.sql"
+      - "supabase/migrations/20261227030000_recipient_redemption_top_up_verified_settlement.sql"
       - "tests/sql/122_recipient_redemption_top_up_payment_reservation_smoke.sql"
       - "tests/sql/123_recipient_redemption_top_up_atomic_gift_reservation_smoke.sql"
+      - "tests/sql/124_recipient_redemption_top_up_verified_settlement_smoke.sql"
       - "supabase/functions/create-recipient-redemption-top-up-payment/**"
       - "supabase/migrations/20261226170000_recipient_redemption_top_up_fulfilment_gate.sql"
       - ".github/workflows/full-supabase-bootstrap.yml"
@@ -259,6 +261,9 @@ jobs:
 
       - name: Verify atomic gift contribution reservation for recipient top-ups
         run: supabase db query --file tests/sql/123_recipient_redemption_top_up_atomic_gift_reservation_smoke.sql --output json
+
+      - name: Verify trusted Paystack and Flutterwave recipient top-up settlement
+        run: supabase db query --file tests/sql/124_recipient_redemption_top_up_verified_settlement_smoke.sql --output json
 
       - name: Verify Stage 9.5.209 audited partner service availability controls
         run: supabase db query --file tests/sql/094_audited_partner_service_availability_smoke.sql --output json
