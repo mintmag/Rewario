@@ -35,6 +35,7 @@ Deno.test("landing and recipient envelope signatures use the approved integrated
   assertStringIncludes(landing, "canonical envelope-seal.svg is overlaid");
   assertStringIncludes(seal, "integrated Rewario ribbon-R symbol");
   assertStringIncludes(recipient, "Exact ribbon-R path geometry");
+  assertStringIncludes(recipient, "translate(434.5 482.8) scale(.62)");
   assertStringIncludes(seal, "Rewario signature wax seal");
   assertStringIncludes(reveal, "signature-envelope-closed.svg");
   assertStringIncludes(reveal, 'src="/assets/images/brand/envelope-seal.svg"');
