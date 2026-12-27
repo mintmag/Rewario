@@ -83,3 +83,5 @@ Deno.test("heart-only placement does not move flowers and flower-only placement 
   assertEquals(flowers.flowerPlacement, "lower-right");
   assertEquals(flowers.heartPlacement, "upper-left");
 });
+
+Deno.test("Card Studio recognises and draws non-floral design motifs",()=>{const d=parseDesignInstruction("Create a birthday card with balloons, a cake, a crown and confetti.");for(const x of ["balloons","cake","crown","confetti"])assert(d.elements.includes(x));const r=parseDesignInstruction("Add butterflies, doves and a crescent moon.");for(const x of ["butterfly","doves","moon"])assert(r.elements.includes(x));const svg=composeGiftCardSvg(parseDesignInstruction("Create a card with a gift box, geometric patterns and music notes."));for(const x of ["translate(300 430)","circle cx=\"300\"","M190 330"])assert(svg.includes(x));});
