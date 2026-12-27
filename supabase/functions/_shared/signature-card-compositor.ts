@@ -10,7 +10,7 @@ export type SignatureCardSide = "front" | "inside" | "back";
 export interface SignatureCardDesign {
   theme: "romantic" | "birthday" | "corporate" | "celebration" | "minimal" | "elegant";
   palette: "champagne" | "burgundy" | "emerald" | "blush" | "ivory" | "midnight" | "crimson" | "lavender" | "ocean" | "onyx" | "sage";
-  elements: Array<"rose" | "tulip" | "sunflower" | "lily" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves">;
+  elements: Array<"rose" | "tulip" | "sunflower" | "lily" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves" | "butterfly" | "balloons" | "cake" | "giftbox" | "crown" | "doves" | "music" | "geometric" | "clouds" | "moon" >;
   heartPlacement: "balanced" | "upper-left" | "upper-right" | "center";
   flowerPlacement?: "balanced" | "top" | "bottom" | "upper-left" | "upper-right" | "lower-left" | "lower-right";
   heartCount: number;
@@ -62,7 +62,7 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (!p) throw new Error("Unsupported card design palette.");
   if (!["romantic","birthday","corporate","celebration","minimal","elegant"].includes(design.theme) ||
       !Array.isArray(design.elements) || design.elements.length > 10 ||
-      design.elements.some((item) => !["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"].includes(item)) ||
+      design.elements.some((item) => !["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"].includes(item)) ||
       !["balanced","upper-left","upper-right","center"].includes(design.heartPlacement) ||
       !["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(design.flowerPlacement ?? "balanced") ||
       !Number.isInteger(design.heartCount) || design.heartCount < 0 || design.heartCount > 8 ||
