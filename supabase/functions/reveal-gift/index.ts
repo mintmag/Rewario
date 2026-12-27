@@ -86,7 +86,7 @@ function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown>
   const design = value.card_design;
   const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
   const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
-  const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves,butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
+  const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
   if (typeof design.theme !== "string" || !themes.includes(design.theme) ||
       typeof design.palette !== "string" || !palettes.includes(design.palette) ||
       !Array.isArray(design.elements) || design.elements.length > 10 ||
