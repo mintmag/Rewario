@@ -88,9 +88,9 @@ const handler = createEdgeHandler(async (request, context) => {
   const reference = webhookEvent.reference;
   const providerTransactionId = webhookEvent.providerTransactionId;
 
-  // This endpoint currently fulfils only successful gift collections.
-  // Other Paystack event types are acknowledged but never issue gift value.
-  if (eventType !== "charge.success") {
+  // Successful and failed charge events are reconciled against the provider API.
+  // No webhook payload status or amount is trusted for settlement.
+  if (eventType !== "charge.success" && eventType !== "charge.failed") {
     return response(context.requestId, 200, "Paystack event acknowledged without gift fulfilment.", {
       event: eventType,
       processed: false,
@@ -280,12 +280,40 @@ const handler = createEdgeHandler(async (request, context) => {
       });
     }
 
-    if (verified.status !== "success") {
-      await markEventFailed(service, eventId, claimToken);
-      return response(context.requestId, 500, "Paystack has not yet confirmed a successful payment. The webhook may be retried.");
-    }
-
     const isTopUp = payment.payment_purpose === "redemption_top_up";
+    const verifiedStatus = verified.status.toLowerCase();
+    if (isTopUp && ["failed","abandoned","cancelled"].includes(verifiedStatus)) {
+      const failureResult = await service.rpc("fail_paystack_redemption_top_up_payment", {
+        p_payment_transaction_id: payment.id,
+        p_verified_reference: verified.reference,
+          p_verified_amount_minor: verified.amount,
+          p_verified_currency: verified.currency,
+          p_verified_customer_email: verified.customerEmail,
+          p_provider_transaction_id: String(verified.id),
+          p_failure_reason: "provider_payment_failed",
+      });
+      if (failureResult.error || !failureResult.data) {
+        throw new Error("Verified recipient payment failure could not release the reserved gift contribution.");
+      }
+      const finishFailure = await service.rpc("complete_payment_event", {
+        p_event_id: eventId,
+        p_claim_token: claimToken,
+      });
+      if (finishFailure.error || finishFailure.data !== true) {
+        throw new Error("The failed-payment webhook event could not be completed by its current claim.");
+      }
+      return response(context.requestId, 200,
+        "The provider confirmed that the recipient's additional payment failed. The reserved gift contribution has been released.", {
+          processed: true,
+          payment_transaction_id: payment.id,
+          quote_id: payment.related_entity_id,
+          settlement: failureResult.data,
+        });
+    }
+    if (!(verified.status === "success")) {
+      await markEventFailed(service, eventId, claimToken);
+      return response(context.requestId, 500, "The provider has not returned a final payment result. The webhook may be retried.");
+    }
     const confirmation = await service.rpc(
       isTopUp ? "confirm_paystack_redemption_top_up_payment" : "confirm_paystack_gift_payment",
       {
