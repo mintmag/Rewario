@@ -134,6 +134,7 @@ const handler = createEdgeHandler(async (request, context) => {
     palette: savedDesign.palette,
     elements: savedDesign.elements,
     heart_placement: savedDesign.heartPlacement ?? savedDesign.heart_placement,
+    flower_placement: savedDesign.flowerPlacement ?? savedDesign.flower_placement ?? "balanced",
     heart_count: savedDesign.heartCount ?? savedDesign.heart_count,
     rose_count: savedDesign.roseCount ?? savedDesign.rose_count,
     rose_scale: savedDesign.roseScale ?? savedDesign.rose_scale,
