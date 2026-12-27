@@ -40,7 +40,7 @@ export interface GiftDraftInput {
   companyName?: string;
   companyLogoUrl?: string;
   scheduledDeliveryAt?: string;
-  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; heartCount: number; roseCount: number; roseScale: number };
+  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; flowerPlacement?: string; heartCount: number; roseCount: number; roseScale: number };
 }
 
 const ALLOWED_KEYS = [
@@ -234,7 +234,7 @@ export function parseGiftDraftInput(
   if (value.card_design !== undefined && value.card_design !== null) {
     const design = value.card_design as JsonObject;
     assertObject(design);
-    assertAllowedKeys(design, ["theme", "palette", "elements", "heart_placement", "heart_count", "rose_count", "rose_scale"]);
+    assertAllowedKeys(design, ["theme", "palette", "elements", "heart_placement", "flower_placement", "heart_count", "rose_count", "rose_scale"]);
     const theme = requiredString(design, "theme", { minLength: 1, maxLength: 24 });
     const palette = requiredString(design, "palette", { minLength: 1, maxLength: 24 });
     const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
@@ -242,6 +242,7 @@ export function parseGiftDraftInput(
     const elementsAllowed = ["rose", "tulip", "sunflower", "lily", "heart", "ribbon", "petals", "stars", "confetti", "leaves"];
     const elements = design.elements;
     const heartPlacement = requiredString(design, "heart_placement", { minLength: 1, maxLength: 24 });
+    const flowerPlacement = design.flower_placement === undefined ? "balanced" : requiredString(design, "flower_placement", { minLength: 1, maxLength: 24 });
     const heartCount = design.heart_count;
     const roseCount = design.rose_count;
     const roseScale = design.rose_scale;
@@ -250,6 +251,7 @@ export function parseGiftDraftInput(
         elements.some((item) => typeof item !== "string" || !elementsAllowed.includes(item)) ||
         new Set(elements).size !== elements.length ||
         !["balanced", "upper-left", "upper-right", "center"].includes(heartPlacement) ||
+        !["balanced", "top", "bottom", "upper-left", "upper-right", "lower-left", "lower-right"].includes(flowerPlacement) ||
         typeof heartCount !== "number" || !Number.isInteger(heartCount) || heartCount < 0 || heartCount > 8 ||
         typeof roseCount !== "number" || !Number.isInteger(roseCount) || roseCount < 0 || roseCount > 8 ||
         typeof roseScale !== "number" || !Number.isFinite(roseScale) || roseScale < 0.65 || roseScale > 1.8) {
@@ -257,7 +259,7 @@ export function parseGiftDraftInput(
         { path: "card_design", message: "Choose a supported theme, colour palette and decorative layout." },
       ]);
     }
-    cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, heartCount, roseCount, roseScale };
+    cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, flowerPlacement, heartCount, roseCount, roseScale };
   }
 
   return {
