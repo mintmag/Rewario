@@ -44,16 +44,20 @@ export function parseDesignInstruction(instruction,previous=null){
  for(const [name,pattern] of rules)if(pattern.test(text))design.elements.includes(name)||design.elements.push(name);
  const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["tulip",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?tulips?\b/],["sunflower",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?sunflowers?\b/],["lily",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?lilies\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
  for(const [name,pattern] of removals)if(pattern.test(text)){design.elements=design.elements.filter(item=>item!==name);if(name==="heart")design.heartCount=0;if(["rose","tulip","sunflower","lily"].includes(name))design.roseCount=0;}
- if(/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
- else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
- else if(/\b(center|middle)\b/.test(text))design.heartPlacement="center";
- if(/\b(upper left|top left|top-left|upper-left)\b/.test(text))design.flowerPlacement="upper-left";
- else if(/\b(upper right|top right|top-right|upper-right)\b/.test(text))design.flowerPlacement="upper-right";
- else if(/\b(lower left|bottom left|bottom-left|lower-left)\b/.test(text))design.flowerPlacement="lower-left";
- else if(/\b(lower right|bottom right|bottom-right|lower-right)\b/.test(text))design.flowerPlacement="lower-right";
- else if(/\b(top|upper)\b/.test(text)&&/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.flowerPlacement="top";
- else if(/\b(bottom|lower)\b/.test(text)&&/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.flowerPlacement="bottom";
- else if(/\b(center|middle|balanced)\b/.test(text)&&/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.flowerPlacement="balanced";
+ const targetsHearts=/\b(heart|hearts)\b/.test(text);
+ if(targetsHearts&&/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
+ else if(targetsHearts&&/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
+ else if(targetsHearts&&/\b(center|middle)\b/.test(text))design.heartPlacement="center";
+ const targetsFlowers=/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text);
+ if(targetsFlowers){
+  if(/\b(upper left|top left|top-left|upper-left)\b/.test(text))design.flowerPlacement="upper-left";
+  else if(/\b(upper right|top right|top-right|upper-right)\b/.test(text))design.flowerPlacement="upper-right";
+  else if(/\b(lower left|bottom left|bottom-left|lower-left)\b/.test(text))design.flowerPlacement="lower-left";
+  else if(/\b(lower right|bottom right|bottom-right|lower-right)\b/.test(text))design.flowerPlacement="lower-right";
+  else if(/\b(top|upper)\b/.test(text))design.flowerPlacement="top";
+  else if(/\b(bottom|lower)\b/.test(text))design.flowerPlacement="bottom";
+  else if(/\b(center|middle|balanced)\b/.test(text))design.flowerPlacement="balanced";
+ }
  if(/\b(bigger|larger|increase|enlarge)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.min(1.8,design.roseScale+.2);
  if(/\b(smaller|reduce|shrink)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.max(.65,design.roseScale-.2);
  if(/\b(minimal|minimalist|less decoration|simpler)\b/.test(text))design.elements=design.elements.filter(item=>["rose","ribbon"].includes(item));
