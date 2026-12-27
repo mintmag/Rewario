@@ -90,3 +90,18 @@ Deno.test("physical surprise order accepts a validated Card Studio design snapsh
     throw new Error("Physical card design was not retained.");
   }
 });
+
+
+Deno.test("physical card order retains independent flower placement", () => {
+  const parsed = parseSurpriseCardOrderInput({
+    ...valid,
+    card_design: {
+      theme:"romantic", palette:"crimson", elements:["tulip","heart"],
+      heart_placement:"upper-right", flower_placement:"lower-left",
+      heart_count:2, rose_count:2, rose_scale:1,
+    },
+  });
+  if (parsed.cardDesign?.flowerPlacement !== "lower-left" || parsed.cardDesign.heartPlacement !== "upper-right") {
+    throw new Error("Physical card flower placement was not retained independently.");
+  }
+});
