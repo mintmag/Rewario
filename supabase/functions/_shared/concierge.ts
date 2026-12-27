@@ -119,6 +119,13 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
         reason: "It keeps the gift useful even when you are unsure what the recipient needs most.",
       });
     }
+    if (input.recipientInterests.length) {
+      recommendations.push({
+        title: "Bring their interests into the personal touch",
+        detail: "You mentioned " + input.recipientInterests.join(", ") + ". Use these details to shape your message or card design. The recipient still chooses how to redeem the Rewario Credit.",
+        reason: "Their interests can make the gift feel personal without restricting the value to a preselected item.",
+      });
+    }
     if (input.priority === "personalisation" || input.occasion || input.relationship) {
       recommendations.push({
         title: "Personalise the moment, not the value",
@@ -154,6 +161,16 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
     });
   } else {
     limitations.push("The physical card catalogue does not currently have both a published design and a production-ready print option. Do not submit an order based on an unavailable option.");
+  }
+
+  if (input.recipientInterests.length && hasMarketplace) {
+    recommendations.push({
+      title: "Browse with their interests in mind",
+      detail: "You mentioned " + input.recipientInterests.join(", ") + ". Use these as browsing preferences across the published marketplace. The Concierge has not verified individual product matches, stock or prices.",
+      reason: "This makes the search more purposeful without presenting an unverified product as available or orderable.",
+    });
+  } else if (input.recipientInterests.length && !hasMarketplace) {
+    limitations.push("Their interests (" + input.recipientInterests.join(", ") + ") have been noted, but there are no published marketplace products to match against right now.");
   }
 
   if (hasMarketplace) {
