@@ -17,6 +17,7 @@ export function bindRewarioConcierge(panel) {
   const status = panel.querySelector("[data-concierge-status]");
   const output = panel.querySelector("[data-concierge-output]");
   const priority = panel.querySelector("[data-concierge-priority]");
+  const interests = panel.querySelector("[data-concierge-interests]");
   const budget = panel.querySelector("[data-concierge-budget]");
 
   function announce(message, kind = "info") {
@@ -79,6 +80,7 @@ export function bindRewarioConcierge(panel) {
         state: stateNode?.value || "",
         city: cityNode?.value || "",
         priority: priority?.value || "not_sure",
+        recipient_interests: String(interests?.value || "").split(/[,;\n]/).map(value => value.trim()).filter(Boolean).slice(0, 8),
       });
       render(advice);
       announce("Your guidance is ready. Review it before continuing.", "success");
