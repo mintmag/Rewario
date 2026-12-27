@@ -17,6 +17,10 @@
 - Added the private agreement workspace to the admin merchant register. Agreement-only operators can access the register and agreement documents without being granted evidence or marketplace write privileges.
 - Added SQL smoke coverage for private bucket settings, RLS, role separation, service-role privileges, upload idempotency, signed-copy review, activation gates, expiry, termination and audit events.
 
+## Progressive pilot participation
+
+The later Stage 9.5.243 policy adds a lighter, audited pilot acceptance route for low-risk merchants. Small merchants do not universally need to print, sign, scan and upload a full PDF before supervised pilot participation. Pilot acceptance records the business contact, acceptance channel, terms version and proportionate basic checks; it is explicitly marked `pilot_basic` and is not represented as standard or enhanced due diligence. Full signed-PDF agreements remain available for standard, strategic and higher-risk participation.
+
 ## Operational boundaries
 
 - Agreement PDFs must be prepared from Rewario's legally approved contract text and version. This stage stores and governs those documents; it does not draft legal terms.

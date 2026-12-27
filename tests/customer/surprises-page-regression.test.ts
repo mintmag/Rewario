@@ -1,4 +1,4 @@
-function assertIncludes(source, value, label) {
+function assertIncludes(source: string, value: string, label: string) {
   if (!source.includes(value)) throw new Error(label + ": expected " + value);
 }
 
@@ -68,4 +68,24 @@ Deno.test("physical card quotes require the approved price rule for the exact se
     throw new Error("Quotes must fail closed when a print option is unavailable or has no approved price.");
   }
   if (!admin.includes("SURPRISE_PRINT_OPTION_CODE")) throw new Error("Admin pricing instructions must document the print-option price rule convention.");
+});
+
+
+Deno.test("Surprises delivery date is calculated by Rewario and cannot be selected by the sender", async () => {
+  const html = await Deno.readTextFile(new URL("../../customer/surprises/index.html", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
+  const service = await Deno.readTextFile(new URL("../../js/services/surprise.service.js", import.meta.url));
+  const parser = await Deno.readTextFile(new URL("../../supabase/functions/_shared/surprise-creation.ts", import.meta.url));
+  const create = await Deno.readTextFile(new URL("../../supabase/functions/create-surprise-order/index.ts", import.meta.url));
+  if (html.includes('name="preferredDeliveryDate"') || html.includes('id="surprise-date"')) {
+    throw new Error("Customer must not choose a physical delivery date.");
+  }
+  if (!html.includes("Delivery timing is arranged by Rewario") || !html.includes("estimated delivery window")) {
+    throw new Error("Checkout must explain system-calculated delivery timing.");
+  }
+  for (const source of [script, service, parser, create]) {
+    if (source.includes("preferredDeliveryDate") || source.includes("preferred_delivery_date")) {
+      throw new Error("Customer-selected delivery dates must not be passed to the backend.");
+    }
+  }
 });

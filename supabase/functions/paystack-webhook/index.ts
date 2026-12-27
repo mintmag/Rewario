@@ -88,9 +88,9 @@ const handler = createEdgeHandler(async (request, context) => {
   const reference = webhookEvent.reference;
   const providerTransactionId = webhookEvent.providerTransactionId;
 
-  // This endpoint currently fulfils only successful gift collections.
-  // Other Paystack event types are acknowledged but never issue gift value.
-  if (eventType !== "charge.success") {
+  // Successful and failed charge events are reconciled against the provider API.
+  // No webhook payload status or amount is trusted for settlement.
+  if (eventType !== "charge.success" && eventType !== "charge.failed") {
     return response(context.requestId, 200, "Paystack event acknowledged without gift fulfilment.", {
       event: eventType,
       processed: false,
@@ -102,9 +102,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("id,user_id,provider_id,amount_minor,currency_code,currency_exponent,status,merchant_reference,provider_reference,payment_purpose,related_entity_type,related_entity_id,customer_email")
     .eq("provider_reference", reference)
     .eq("merchant_reference", reference)
-    .eq("payment_purpose", "gift_purchase")
-    .eq("related_entity_type", "gift")
-    .in("status", ["pending", "processing", "succeeded"])
+    .in("status", ["pending", "processing", "succeeded", "failed"])
     .maybeSingle();
 
   if (paymentResult.error) {
@@ -126,6 +124,11 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const payment = paymentResult.data;
+  if (!["gift_purchase","redemption_top_up"].includes(payment.payment_purpose) ||
+      (payment.payment_purpose === "gift_purchase" && payment.related_entity_type !== "gift") ||
+      (payment.payment_purpose === "redemption_top_up" && payment.related_entity_type !== "gift_redemption_top_up")) {
+    return response(context.requestId, 200, "Webhook acknowledged; this payment purpose is not eligible for this provider settlement path.", { processed: false });
+  }
   if (!payment.provider_id || !payment.related_entity_id ||
       payment.currency_code.trim() !== "NGN" ||
       payment.currency_exponent !== 2 ||
@@ -277,24 +280,58 @@ const handler = createEdgeHandler(async (request, context) => {
       });
     }
 
-    if (verified.status !== "success") {
+    const isTopUp = payment.payment_purpose === "redemption_top_up";
+    const verifiedStatus = verified.status.toLowerCase();
+    if (isTopUp && ["failed","abandoned","cancelled"].includes(verifiedStatus)) {
+      const failureResult = await service.rpc("fail_paystack_redemption_top_up_payment", {
+        p_payment_transaction_id: payment.id,
+        p_verified_reference: verified.reference,
+          p_verified_amount_minor: verified.amount,
+          p_verified_currency: verified.currency,
+          p_verified_customer_email: verified.customerEmail,
+          p_provider_transaction_id: String(verified.id),
+          p_failure_reason: "provider_payment_failed",
+      });
+      if (failureResult.error || !failureResult.data) {
+        throw new Error("Verified recipient payment failure could not release the reserved gift contribution.");
+      }
+      const finishFailure = await service.rpc("complete_payment_event", {
+        p_event_id: eventId,
+        p_claim_token: claimToken,
+      });
+      if (finishFailure.error || finishFailure.data !== true) {
+        throw new Error("The failed-payment webhook event could not be completed by its current claim.");
+      }
+      return response(context.requestId, 200,
+        "The provider confirmed that the recipient's additional payment failed. The reserved gift contribution has been released.", {
+          processed: true,
+          payment_transaction_id: payment.id,
+          quote_id: payment.related_entity_id,
+          settlement: failureResult.data,
+        });
+    }
+    if (!(verified.status === "success")) {
       await markEventFailed(service, eventId, claimToken);
-      return response(context.requestId, 500, "Paystack has not yet confirmed a successful payment. The webhook may be retried.");
+      return response(context.requestId, 500, "The provider has not returned a final payment result. The webhook may be retried.");
     }
-
-    const confirmation = await service.rpc("confirm_paystack_gift_payment", {
-      p_payment_transaction_id: payment.id,
-      p_verified_reference: verified.reference,
-      p_verified_amount_minor: verified.amount,
-      p_verified_currency: verified.currency,
-      p_verified_customer_email: verified.customerEmail,
-      p_provider_transaction_id: String(verified.id),
-    });
+    const confirmation = await service.rpc(
+      isTopUp ? "confirm_paystack_redemption_top_up_payment" : "confirm_paystack_gift_payment",
+      {
+        p_payment_transaction_id: payment.id,
+        p_verified_reference: verified.reference,
+        p_verified_amount_minor: verified.amount,
+        p_verified_currency: verified.currency,
+        p_verified_customer_email: verified.customerEmail,
+        p_provider_transaction_id: String(verified.id),
+      },
+    );
     if (confirmation.error || !confirmation.data) {
-      throw new Error("Atomic gift funding could not be confirmed.");
+      throw new Error(isTopUp
+        ? "Atomic recipient top-up settlement could not be confirmed."
+        : "Atomic gift funding could not be confirmed.");
     }
 
-    const giftActivation = await activatePaidGiftCredentials(
+    const giftActivation = isTopUp ? null : await activatePaidGiftCredentials(
       service,
       payment.related_entity_id,
     );
@@ -310,7 +347,9 @@ const handler = createEdgeHandler(async (request, context) => {
         id: payment.id,
         name: payment.merchant_reference,
       },
-      description: "A signed Paystack charge.success webhook was independently verified and gift funding was confirmed atomically.",
+      description: isTopUp
+        ? "A signed Paystack charge.success webhook was independently verified and the recipient's exact shortfall payment and approved quote were settled atomically."
+        : "A signed Paystack charge.success webhook was independently verified and gift funding was confirmed atomically.",
       request: {
         requestId: context.requestId,
         correlationId: context.requestId,
@@ -320,11 +359,17 @@ const handler = createEdgeHandler(async (request, context) => {
       metadata: {
         provider: "paystack",
         provider_transaction_id: String(verified.id),
-        gift_id: payment.related_entity_id,
-        amount_minor: String(payment.amount_minor),
-        currency: "NGN",
-        credential_outbox_id: giftActivation.outboxId,
-        credential_outbox_status: giftActivation.outboxStatus,
+        ...(isTopUp ? {
+          quote_id: payment.related_entity_id,
+          amount_minor: String(payment.amount_minor),
+          currency: "NGN",
+        } : {
+          gift_id: payment.related_entity_id,
+          amount_minor: String(payment.amount_minor),
+          currency: "NGN",
+          credential_outbox_id: giftActivation?.outboxId,
+          credential_outbox_status: giftActivation?.outboxStatus,
+        }),
       },
     });
 
@@ -336,13 +381,18 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("The Paystack webhook event could not be completed by its current claim.");
     }
 
-    return response(context.requestId, 200, "Paystack payment verified and Rewario gift funded.", {
-      processed: true,
-      payment_transaction_id: payment.id,
-      gift_id: payment.related_entity_id,
-      funding: confirmation.data,
-      gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus },
-    });
+    return response(context.requestId, 200,
+      isTopUp
+        ? "Paystack recipient top-up payment verified and approved redemption quote settled."
+        : "Paystack payment verified and Rewario gift funded.", {
+        processed: true,
+        payment_transaction_id: payment.id,
+        ...(isTopUp ? { quote_id: payment.related_entity_id, settlement: confirmation.data } : {
+          gift_id: payment.related_entity_id,
+          funding: confirmation.data,
+          gift_activation: { status: "activated", credential_delivery: giftActivation?.outboxStatus },
+        }),
+      });
   } catch (error) {
     try {
       await markEventFailed(service, eventId, claimToken);

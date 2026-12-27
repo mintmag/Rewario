@@ -66,3 +66,23 @@ Deno.test("the animated envelope seal uses Rewario's official ribbon-R artwork",
     throw new Error("The envelope animation must use the official Rewario seal artwork.");
   }
 });
+
+
+Deno.test("recipient sees exact item price, gift contribution and shortfall without a payment attempt", async () => {
+  const endpoint = await Deno.readTextFile(new URL("../supabase/functions/create-gift-redemption-order/index.ts", import.meta.url));
+  if (!endpoint.includes("REDEMPTION_SHORTFALL_REQUIRES_APPROVAL") ||
+      !endpoint.includes("gift_contribution_minor") ||
+      !endpoint.includes("shortfall_minor") ||
+      !endpoint.includes("item_price_minor")) {
+    throw new Error("The API must return the exact item/gift/shortfall breakdown.");
+  }
+  if (!endpoint.includes("checkout_enabled: false") ||
+      !endpoint.includes("payment_taken: false") ||
+      !endpoint.includes("No payment has been taken")) {
+    throw new Error("The API must explicitly confirm that checkout is disabled and no payment was taken.");
+  }
+  assertIncludes("formatMinor(shortfall.item_price_minor", "recipient UI displays item price");
+  assertIncludes("formatMinor(shortfall.gift_contribution_minor", "recipient UI displays gift contribution");
+  assertIncludes("formatMinor(shortfall.shortfall_minor", "recipient UI displays exact additional payment");
+  assertIncludes("Recipient approval and secure checkout are not enabled yet", "recipient UI does not imply approval or payment is available");
+});

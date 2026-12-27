@@ -80,3 +80,24 @@ Deno.test("homepage has consistent social-sharing metadata", async () => {
     if (!html.includes(token)) throw new Error(`Missing social metadata: ${token}`);
   }
 });
+
+Deno.test("every HTML page uses the shared Rewario browser favicon", async () => {
+  const root = new URL("../../", import.meta.url).pathname;
+  const pages: string[] = [];
+  async function collect(directory: string): Promise<void> {
+    for await (const entry of Deno.readDir(directory)) {
+      if (entry.name === ".git" || entry.name === "node_modules") continue;
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory) await collect(path);
+      else if (entry.isFile && entry.name.endsWith(".html")) pages.push(path);
+    }
+  }
+  await collect(root);
+  if (pages.length < 50) throw new Error("Expected the full Rewario HTML page inventory.");
+  for (const path of pages) {
+    const html = await Deno.readTextFile(path);
+    if (!/<link rel="icon" type="image\/svg\+xml" href="\/assets\/images\/icons\/app-icon\.svg\?v=20261227">/i.test(html)) {
+      throw new Error(`Page is missing the shared Rewario favicon: ${path.replace(root, "")}`);
+    }
+  }
+});

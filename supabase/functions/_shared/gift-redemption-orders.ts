@@ -75,7 +75,7 @@ export function parseGiftRedemptionOrderInput(value: unknown): GiftRedemptionOrd
     throw new ValidationError("Redemption details must be an object.");
   }
   const rawDetails = body.details as Record<string, unknown>;
-  const allowedDetails = new Set(["phone_number", "network", "offer_reference"]);
+  const allowedDetails = new Set(["phone_number", "network", "offer_reference", "service_type", "provider_code", "customer_reference", "account_type"]);
   if (Object.keys(rawDetails).some((key) => !allowedDetails.has(key))) {
     throw new ValidationError("The redemption details contain unsupported fields.");
   }
@@ -99,6 +99,30 @@ export function parseGiftRedemptionOrderInput(value: unknown): GiftRedemptionOrd
       throw new ValidationError("Enter a valid redemption offer reference.");
     }
     details.offer_reference = rawDetails.offer_reference.trim();
+  }
+  if (rawDetails.service_type !== undefined) {
+    if (typeof rawDetails.service_type !== "string" || !["electricity","television","internet"].includes(rawDetails.service_type.trim())) {
+      throw new ValidationError("Choose a supported utility service type.");
+    }
+    details.service_type = rawDetails.service_type.trim();
+  }
+  if (rawDetails.provider_code !== undefined) {
+    if (typeof rawDetails.provider_code !== "string" || !/^[A-Za-z0-9_-]{2,80}$/.test(rawDetails.provider_code.trim())) {
+      throw new ValidationError("Choose a valid utility provider.");
+    }
+    details.provider_code = rawDetails.provider_code.trim();
+  }
+  if (rawDetails.customer_reference !== undefined) {
+    if (typeof rawDetails.customer_reference !== "string" || !/^[A-Za-z0-9_-]{4,80}$/.test(rawDetails.customer_reference.trim())) {
+      throw new ValidationError("Enter a valid meter, smartcard or utility account number.");
+    }
+    details.customer_reference = rawDetails.customer_reference.trim();
+  }
+  if (rawDetails.account_type !== undefined) {
+    if (typeof rawDetails.account_type !== "string" || !["prepaid","postpaid"].includes(rawDetails.account_type.trim())) {
+      throw new ValidationError("Choose a supported utility account type.");
+    }
+    details.account_type = rawDetails.account_type.trim();
   }
 
   return {

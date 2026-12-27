@@ -44,3 +44,17 @@ Deno.test("Gift draft requires at least one recipient delivery destination", asy
   assert(script.includes("Add at least one recipient delivery destination"), "Client must require a recipient destination.");
   assert(contract.includes("Recipient delivery details are required."), "Server must enforce recipient delivery details.");
 });
+
+
+Deno.test("Send Gift page uses state-wide redemption eligibility and optional town metadata", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const script = await Deno.readTextFile("js/gift-create.js");
+  assert(html.includes('name="recipient_state"'), "Recipient state is required for redemption coverage.");
+  assert(html.includes('name="recipient_city"'), "Optional town metadata field should remain available.");
+  assert(!/name="recipient_city"[^>]*required/.test(html), "Recipient town must not be a customer-facing activation gate.");
+  assert(html.includes('id="gift-check-redemption-coverage"'), "Sender must be able to check merchant availability.");
+  assert(script.includes("await checkGiftRedemptionCoverage"), "Gift submission must revalidate recipient coverage.");
+  assert(script.includes("The recipient may also redeem through any other eligible Rewario merchant or partner location in the network."), "Coverage notice must explain network-wide redemption.");
+  assert(script.includes("recipient_location_acknowledged: locationAck?.checked === true"), "Legacy acknowledgement data remains backward compatible.");
+  assert(!script.includes("Acknowledgement is required to continue."), "Local city acknowledgement must not block a statewide gift.");
+});

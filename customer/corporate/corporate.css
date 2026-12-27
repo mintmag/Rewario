@@ -18,11 +18,24 @@
 .corporate-operations-grid .corporate-list-item:last-child{border-bottom:0}
 @media(max-width:760px){.corporate-operations-grid{grid-template-columns:1fr}}
 
-.corporate-envelope-brand-option{margin:1rem 0;padding:1rem;border:1px solid #dfd2bd;border-radius:12px;background:linear-gradient(120deg,#fffdf8,#f8f2e8)}
-.corporate-envelope-brand-option__label{display:flex;align-items:flex-start;gap:.7rem;cursor:pointer}
-.corporate-envelope-brand-option__label input{width:18px;height:18px;flex:0 0 18px;margin-top:.2rem;accent-color:#8b1734}
-.corporate-envelope-brand-option__label strong,.corporate-envelope-brand-option__label small{display:block}
-.corporate-envelope-brand-option__label strong{color:#551529;font-size:.82rem}
-.corporate-envelope-brand-option__label small{margin-top:.3rem;color:#7f7072;font-size:.73rem;line-height:1.55}
-.corporate-envelope-brand-option__label input:disabled+span{opacity:.62;cursor:not-allowed}
+.corporate-card-brand-option{margin:1rem 0;padding:1rem;border:1px solid #dfd2bd;border-radius:12px;background:linear-gradient(120deg,#fffdf8,#f8f2e8)}
+.corporate-card-brand-option__label{display:flex;align-items:flex-start;gap:.7rem;cursor:pointer}
+.corporate-card-brand-option__label input{width:18px;height:18px;flex:0 0 18px;margin-top:.2rem;accent-color:#8b1734}
+.corporate-card-brand-option__label strong,.corporate-card-brand-option__label small{display:block}
+.corporate-card-brand-option__label strong{color:#551529;font-size:.82rem}
+.corporate-card-brand-option__label small{margin-top:.3rem;color:#7f7072;font-size:.73rem;line-height:1.55}
+.corporate-card-brand-option__label input:disabled+span{opacity:.62;cursor:not-allowed}
 .corporate-envelope-branding-pill{display:inline-flex;margin-top:.45rem;padding:.25rem .5rem;border-radius:999px;background:#f6f0e4;color:#795a30;font-size:.68rem;font-weight:700}
+
+.corporate-gifting-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:0 0 1.2rem}
+.corporate-gifting-type{padding:1.25rem;border:1px solid #e5d6c1;border-radius:16px;background:linear-gradient(145deg,#fffdf9,#f8f0e5)}
+.corporate-gifting-type h2{margin:.25rem 0 .6rem;color:#651126;font:500 1.45rem Georgia,serif}
+.corporate-gifting-type p:not(.eyebrow){color:#695a52;line-height:1.65}
+.corporate-gifting-type span{display:block;padding-top:.7rem;border-top:1px solid #eadcc8;color:#80633b;font-size:.82rem;line-height:1.5}
+@media(max-width:600px){.corporate-gifting-types{grid-template-columns:1fr}}
+
+.corporate-card-design-choices{display:grid;gap:.65rem;margin:1rem 0;padding:1rem;border:1px solid #e5d6c1;border-radius:14px;background:linear-gradient(145deg,#fffdf9,#f8f0e5)}
+.corporate-card-design-choices h3{margin:0;color:#651126;font:500 1.2rem Georgia,serif}
+.corporate-card-design-choices p{margin:0;color:#75665c;font-size:.82rem;line-height:1.55}
+.corporate-card-design-choices>div{display:grid;gap:.35rem}
+.corporate-card-design-choices select{width:100%;min-height:44px;border:1px solid #d9c9b3;border-radius:8px;padding:.6rem;background:#fff}

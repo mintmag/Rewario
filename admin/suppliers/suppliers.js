@@ -58,13 +58,13 @@ async function load(append = false) {
         const decisionButton = document.createElement("button"); decisionButton.type = "button"; decisionButton.className = "admin-button admin-button--secondary"; decisionButton.textContent = "Decision";
         decisionButton.addEventListener("click", () => openDecision(item.verification_case.id, item.verification_case.reference)); caseCell.append(document.createTextNode(" "), decisionButton);
       }
-      if (item.supplier_status === "active" && item.verification_status === "verified" && item.agreement_status === "signed") {
+      if (item.supplier_status === "active" && item.verification_status === "verified" && item.verification_level !== "pilot_basic" && item.agreement_status === "signed") {
         const teamButton = document.createElement("button"); teamButton.type = "button"; teamButton.className = "admin-button admin-button--secondary"; teamButton.textContent = "Team";
         teamButton.addEventListener("click", () => openSupplierTeam(item.id, item.legal_name || item.reference));
         caseCell.append(document.createTextNode(" "), teamButton);
       }
       const agreementButton = document.createElement("button"); agreementButton.type = "button"; agreementButton.className = "admin-button admin-button--secondary"; agreementButton.textContent = "Agreement"; agreementButton.addEventListener("click", () => openSupplierAgreement(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), agreementButton);
-      tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
+      tr.append(supplier, typeCountry, state(item.verification_level === "pilot_basic" ? "pilot_basic" : item.verification_status), state(item.verification_level === "pilot_basic" ? "pilot_accepted" : item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
     rows.append(fragment); offset += payload.data.items.length; hasMore = payload.data.page?.has_more === true;
@@ -223,6 +223,10 @@ document.querySelector("#supplier-onboarding-form").addEventListener("submit", a
     websiteUrl: document.querySelector("#supplier-website").value.trim(),
     businessAddress: document.querySelector("#supplier-business-address").value.trim(),
   };
+  if (!payload.businessEmail && !payload.businessPhone) {
+    result.textContent = "Enter at least one reachable business email or phone / WhatsApp contact.";
+    return;
+  }
   const fingerprint = JSON.stringify(payload);
   if (fingerprint !== createFingerprint) { createFingerprint = fingerprint; createKey = crypto.randomUUID(); }
   submit.disabled = true; result.textContent = "Creating pending supplier case…";
@@ -345,6 +349,7 @@ const supplierAgreementStatus = document.querySelector("#supplier-agreement-stat
 const supplierAgreementIssueForm = document.querySelector("#supplier-agreement-issue-form");
 const supplierAgreementSignedForm = document.querySelector("#supplier-agreement-signed-form");
 const supplierAgreementList = document.querySelector("#supplier-agreement-list");
+const supplierPilotForm = document.querySelector("#supplier-pilot-acceptance-form");
 let activeAgreementSupplierId = "", issuedAgreementKey = "", issuedAgreementFingerprint = "", signedAgreementKey = "", signedAgreementFingerprint = "";
 function announceSupplierAgreement(message, kind="info") {
   supplierAgreementStatus.textContent=message; supplierAgreementStatus.dataset.kind=kind; supplierAgreementStatus.hidden=!message;
@@ -373,12 +378,40 @@ async function loadSupplierAgreements() {
     const payload=await response.json();if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Agreement register unavailable.");
     const data=payload.data, caps=data.capabilities||{};
     supplierAgreementIssueForm.hidden=!caps.canManage||data.supplier.verificationStatus!=="verified"||!["pending","inactive"].includes(data.supplier.supplierStatus)||!["not_signed","expired"].includes(data.supplier.agreementStatus);
+    supplierPilotForm.hidden=!caps.canManage||Boolean(data.pilotAcceptance?.revokedAt)||!["pending","inactive"].includes(data.supplier.supplierStatus)||["rejected","suspended"].includes(data.supplier.verificationStatus)||["expired","terminated"].includes(data.supplier.agreementStatus);
     supplierAgreementSignedForm.hidden=!caps.canManage;
     const select=document.querySelector("#supplier-agreement-signed-target");select.replaceChildren();
     for(const a of data.agreements.filter(x=>x.status==="issued")){const option=document.createElement("option");option.value=a.id;option.textContent=a.reference+" · "+a.version;select.append(option);}
     supplierAgreementSignedForm.hidden=supplierAgreementSignedForm.hidden||select.options.length===0;
     supplierAgreementList.replaceChildren();
-    if(!data.agreements.length){const p=document.createElement("p");p.textContent="No supplier agreements recorded.";supplierAgreementList.append(p);}
+    if(data.pilotAcceptance&&!data.pilotAcceptance.revokedAt){
+      const pilot=data.pilotAcceptance;
+      const card=document.createElement("article");card.className="supplier-evidence-item";
+      const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
+      const title=document.createElement("strong");title.textContent=pilot.reference+" · Rewario Pilot Participation Terms";
+      const state=document.createElement("span");state.className="supplier-state";state.dataset.state="pilot_accepted";state.textContent="pilot accepted";
+      heading.append(title,state);
+      const meta=document.createElement("p");meta.textContent="Contact: "+pilot.contactName+" · "+pilot.channel+" · Basic check: "+pilot.identityCheckMethod+" · Review due "+new Date(pilot.reviewDueAt).toLocaleDateString();
+      card.append(heading,meta);
+      if(caps.canManage){
+        const progress=document.createElement("button");progress.type="button";progress.className="admin-button admin-button--secondary";progress.textContent="Move to standard onboarding";
+        progress.addEventListener("click",async()=>{
+          const note=document.querySelector("#supplier-agreement-note").value.trim();
+          if(note.length<10){announceSupplierAgreement("Enter a progression reason of at least 10 characters first.","error");return;}
+          progress.disabled=true;
+          try{await supplierAgreementRequest("revoke-pilot-acceptance",{acceptanceId:pilot.id,note});announceSupplierAgreement("Pilot acceptance revoked. Supplier moved to standard verification and agreement review.");await loadSupplierAgreements();offset=0;await load(false);}
+          catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Supplier progression failed.","error");progress.disabled=false;}
+        });
+        card.append(progress);
+      }
+      if(caps.canActivate&&["pending","inactive"].includes(data.supplier.supplierStatus)){
+        const activate=document.createElement("button");activate.type="button";activate.className="admin-button admin-button--secondary";activate.textContent="Activate pilot supplier";
+        activate.addEventListener("click",async()=>{activate.disabled=true;try{await supplierAgreementRequest("activate",{supplierId:activeAgreementSupplierId});announceSupplierAgreement("Pilot supplier activated. Refreshing register.");await loadSupplierAgreements();offset=0;await load(false);}catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Supplier activation failed.","error");activate.disabled=false;}});
+        card.append(activate);
+      }
+      supplierAgreementList.append(card);
+    }
+    if(!data.agreements.length&&!data.pilotAcceptance){const p=document.createElement("p");p.textContent="No supplier agreements recorded.";supplierAgreementList.append(p);}
     for(const a of data.agreements){
       const card=document.createElement("article");card.className="supplier-evidence-item";
       const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
@@ -419,6 +452,28 @@ async function uploadSupplierAgreement(kind,form) {
   }catch(e){announceSupplierAgreement(e instanceof Error?e.message:"Agreement upload failed. Retry with the same file and details.","error");}
   finally{button.disabled=false;}
 }
+supplierPilotForm.addEventListener("submit",async e=>{
+ e.preventDefault();const button=supplierPilotForm.querySelector('button[type="submit"]');
+ const email=document.querySelector("#supplier-pilot-contact-email").value.trim().toLowerCase();
+ const phone=document.querySelector("#supplier-pilot-contact-phone").value.trim();
+ if(!email&&!phone){announceSupplierAgreement("Enter at least one reachable email or phone number.","error");return;}
+ button.disabled=true;announceSupplierAgreement("Recording supplier pilot acceptance…");
+ try{
+  const result=await supplierAgreementRequest("record-pilot-acceptance",{
+   supplierId:activeAgreementSupplierId,
+   termsConfirmed:document.querySelector("#supplier-pilot-terms-confirmed").checked,
+   contactName:document.querySelector("#supplier-pilot-contact-name").value.trim(),
+   contactTitle:document.querySelector("#supplier-pilot-contact-title").value.trim()||null,
+   contactEmail:email||null,contactPhone:phone||null,
+   acceptanceChannel:document.querySelector("#supplier-pilot-channel").value,
+   identityCheckMethod:document.querySelector("#supplier-pilot-check-method").value,
+   identityCheckNote:document.querySelector("#supplier-pilot-check-note").value.trim(),
+   evidenceReference:document.querySelector("#supplier-pilot-evidence").value.trim()||null
+  });
+  supplierPilotForm.reset();announceSupplierAgreement("Pilot acceptance recorded. A separate authorised administrator must activate the supplier.");await loadSupplierAgreements();offset=0;await load(false);
+ }catch(error){announceSupplierAgreement(error instanceof Error?error.message:"Pilot acceptance could not be recorded.","error");}
+ finally{button.disabled=false;}
+});
 supplierAgreementIssueForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("issued_document",supplierAgreementIssueForm);});
 supplierAgreementSignedForm.addEventListener("submit",e=>{e.preventDefault();uploadSupplierAgreement("signed_copy",supplierAgreementSignedForm);});
 document.querySelector("#supplier-agreement-refresh").addEventListener("click",loadSupplierAgreements);

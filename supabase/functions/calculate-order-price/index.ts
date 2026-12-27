@@ -6,6 +6,7 @@ import { getUserRateLimitIdentifier, requireRateLimit } from "../_shared/rate-li
 import { assertAllowedKeys, assertObject, parseJsonRequest, requiredString, ValidationError } from "../_shared/validation.ts";
 import { successResponse } from "../_shared/response.ts";
 import { calculateSurpriseCardPrice, SURPRISE_PRICE_COMPONENTS, type TrustedSurprisePriceComponent } from "../_shared/surprise-pricing.ts";
+import { resolveSurpriseDeliveryQuote } from "../_shared/surprise-delivery.ts";
 
 const POLICY = { name: "surprise-card-price-preview", limit: 10, windowSeconds: 300 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -30,6 +31,31 @@ const handler = createEdgeHandler(async (request, context) => {
   if (order.order_type !== "card_only" || order.order_status !== "draft" || order.payment_status !== "unpaid" || order.currency_code !== "NGN") {
     throw new ValidationError("A price can only be requested for an unpaid physical card order.");
   }
+
+  const deliveryQuote = await resolveSurpriseDeliveryQuote(service, {
+    countryCode: "NG",
+    state: order.delivery_state,
+    city: order.delivery_city,
+  });
+  if (!Number.isSafeInteger(deliveryQuote.delivery_fee_minor) ||
+      deliveryQuote.currency_code !== order.currency_code) {
+    throw Object.assign(new Error("The confirmed delivery charge is not available for this location yet."), {
+      status: 503, code: "SURPRISE_DELIVERY_PRICE_NOT_CONFIGURED",
+    });
+  }
+  const deliverySnapshotUpdate = await service.from("surprise_orders").update({
+    delivery_route_type: deliveryQuote.route_type,
+    delivery_route_rule_id: deliveryQuote.route_rule_id,
+    delivery_estimate_status: deliveryQuote.estimate_status,
+    delivery_estimate_earliest_date: deliveryQuote.earliest_delivery_date,
+    delivery_estimate_latest_date: deliveryQuote.latest_delivery_date,
+    delivery_estimate_timezone: deliveryQuote.timezone,
+    delivery_fee_quote_minor: deliveryQuote.delivery_fee_minor,
+    delivery_fee_quote_currency: deliveryQuote.currency_code,
+    delivery_policy_version: deliveryQuote.policy_version,
+    delivery_policy_snapshot: deliveryQuote.policy_snapshot,
+  }).eq("id", order.id).eq("sender_user_id", user.id);
+  if (deliverySnapshotUpdate.error) throw new Error("The delivery quote could not be refreshed before pricing.");
 
   let requiredPrintRuleCode: string | null = null;
   const personalisation = order.card_personalisation_snapshot && typeof order.card_personalisation_snapshot === "object"
@@ -147,7 +173,9 @@ const handler = createEdgeHandler(async (request, context) => {
     trustedComponents.push({
       code: component.component_code,
       label: component.component_name,
-      amountMinor: String(item.amount_minor),
+      amountMinor: component.component_code === "delivery"
+        ? String(deliveryQuote.delivery_fee_minor)
+        : String(item.amount_minor),
       pricingRuleId: rule.id,
       pricingRuleCode: rule.rule_code,
       componentId: component.id,

@@ -31,7 +31,7 @@ async function load(append = false) {
       const strong = document.createElement("strong"), small = document.createElement("small");
       strong.textContent = item.display_name; small.textContent = item.legal_name + " · " + item.reference; merchant.append(strong, small);
       const stores = item.stores || {}, listings = item.listings || {};
-      tr.append(merchant, statusPill(item.verification_status), statusPill(item.agreement_status), statusPill(item.merchant_status));
+      tr.append(merchant, statusPill(item.verification_level === "pilot_basic" ? "pilot_basic" : item.verification_status), statusPill(item.verification_level === "pilot_basic" ? "pilot_accepted" : item.agreement_status), statusPill(item.merchant_status));
       tr.append(cell(String(stores.active || 0) + " active / " + String(stores.total || 0) + " total · " + String(stores.pending || 0) + " pending"));
       tr.append(cell(String(listings.published || 0) + " published / " + String(listings.total || 0) + " total · " + String(listings.under_review || 0) + " in review"));
       const agreementCell = document.createElement("td");
@@ -44,7 +44,7 @@ async function load(append = false) {
         agreementCell.append(agreementButton);
       }
       if (payload.data.capabilities?.membership_management && !item.owner_active &&
-          item.verification_status === "verified" && item.agreement_status === "signed" && item.merchant_status === "active") {
+          item.verification_status === "verified" && item.verification_level !== "pilot_basic" && item.agreement_status === "signed" && item.merchant_status === "active") {
         const ownerButton = document.createElement("button");
         ownerButton.type = "button";
         ownerButton.className = "admin-button admin-button--secondary merchant-open-agreements";
@@ -481,6 +481,8 @@ const agreementActionNote = document.querySelector("#agreement-action-note");
 const agreementActionResult = document.querySelector("#agreement-action-result");
 const agreementIssueResult = document.querySelector("#agreement-issue-result");
 const agreementSignedResult = document.querySelector("#agreement-signed-result");
+const merchantPilotForm = document.querySelector("#merchant-pilot-acceptance-form");
+const merchantPilotResult = document.querySelector("#merchant-pilot-result");
 let agreementCapabilities = { canManage: false, canVerify: false, canActivate: false, canTerminate: false };
 let agreementMerchant = null;
 let issuedUploadKey = null, issuedUploadFingerprint = "";
@@ -532,13 +534,18 @@ async function loadAgreements() {
     agreementMerchantSummary.textContent = agreementMerchant.displayName + " · " + agreementMerchant.reference +
       " · verification: " + agreementMerchant.verificationStatus.replaceAll("_", " ") +
       " · agreement: " + agreementMerchant.agreementStatus.replaceAll("_", " ") +
-      " · account: " + agreementMerchant.merchantStatus.replaceAll("_", " ");
+      " · account: " + agreementMerchant.merchantStatus.replaceAll("_", " ") +
+      " · participation: " + (agreementMerchant.verificationLevel === "pilot_basic" ? "supervised pilot" : agreementMerchant.verificationLevel || "standard");
 
     const canIssue = agreementCapabilities.canManage &&
       agreementMerchant.verificationStatus === "verified" &&
       ["not_signed", "expired"].includes(agreementMerchant.agreementStatus) &&
       ["pending", "inactive"].includes(agreementMerchant.merchantStatus);
     agreementIssuedForm.hidden = !canIssue;
+    merchantPilotForm.hidden = !agreementCapabilities.canManage || Boolean(payload.data.pilotAcceptance?.revokedAt) ||
+      !["pending", "inactive"].includes(agreementMerchant.merchantStatus) ||
+      ["rejected", "suspended"].includes(agreementMerchant.verificationStatus) ||
+      ["expired", "terminated"].includes(agreementMerchant.agreementStatus);
     const issuedAgreements = payload.data.agreements.filter((item) => item.status === "issued");
     agreementSignedForm.hidden = !agreementCapabilities.canManage || issuedAgreements.length === 0;
     const target = document.querySelector("#agreement-signed-target");
@@ -552,7 +559,21 @@ async function loadAgreements() {
 
     agreementRows.replaceChildren();
     const fragment = document.createDocumentFragment();
-    for (const item of payload.data.agreements) {
+    const agreementEntries = [...payload.data.agreements];
+    if (payload.data.pilotAcceptance && !payload.data.pilotAcceptance.revokedAt) {
+      const pilot = payload.data.pilotAcceptance;
+      agreementEntries.unshift({
+        id: pilot.id, reference: pilot.reference, version: pilot.termsVersion,
+        templateReference: "Rewario Pilot Participation Terms", status: "pilot_accepted",
+        issuedAt: pilot.acceptedAt, expiresAt: null, issuedBy: pilot.acceptedBy,
+        signedCopyUploadedBy: null, signerName: pilot.contactName,
+        signerTitle: pilot.contactTitle || "Pilot contact",
+        signerEmail: pilot.contactEmail || pilot.contactPhone,
+        pilotChannel: pilot.channel, pilotReviewDueAt: pilot.reviewDueAt,
+        pilotIdentityCheck: pilot.identityCheckMethod,
+      });
+    }
+    for (const item of agreementEntries) {
       const tr = document.createElement("tr");
       const title = document.createElement("td");
       const strong = document.createElement("strong"), small = document.createElement("small");
@@ -563,6 +584,7 @@ async function loadAgreements() {
       const dates = cell("Issued " + agreementDate(item.issuedAt) + " · Expires " + agreementDate(item.expiresAt));
       const signer = cell(item.signerName ? item.signerName + " · " + item.signerTitle + " · " + item.signerEmail : "No signed copy received");
       const documents = document.createElement("td");
+      if (item.status === "pilot_accepted") documents.textContent = "Digital acceptance · " + item.pilotChannel + " · " + item.pilotIdentityCheck + " check · review due " + agreementDate(item.pilotReviewDueAt);
       if (item.issuedDownloadUrl) documents.append(agreementLink("Issued PDF", item.issuedDownloadUrl));
       if (item.signedDownloadUrl) {
         if (documents.childNodes.length) documents.append(document.createTextNode(" · "));
@@ -581,10 +603,13 @@ async function loadAgreements() {
         actionCount++;
       };
       const isIssuerOrUploader = item.issuedBy === currentUserId || item.signedCopyUploadedBy === currentUserId;
+      if (item.status === "pilot_accepted" && agreementCapabilities.canManage) {
+        addAction("Move to standard onboarding", "revoke-pilot-acceptance");
+      }
       if (item.status === "signed_copy_received" && agreementCapabilities.canVerify && !isIssuerOrUploader) {
         addAction("Verify signed copy", "verify-signed");
       }
-      if (item.status === "signed" && agreementCapabilities.canActivate &&
+      if (["signed", "pilot_accepted"].includes(item.status) && agreementCapabilities.canActivate &&
           ["pending", "inactive"].includes(agreementMerchant.merchantStatus) && !isIssuerOrUploader) {
         addAction("Activate merchant", "activate");
       }
@@ -600,7 +625,7 @@ async function loadAgreements() {
       fragment.append(tr);
     }
     agreementRows.append(fragment);
-    if (!payload.data.agreements.length) {
+    if (!agreementEntries.length) {
       const tr = document.createElement("tr"), td = document.createElement("td");
       td.colSpan = 6; td.textContent = "No agreement has been issued for this merchant.";
       tr.append(td); agreementRows.append(tr);
@@ -702,13 +727,15 @@ async function submitAgreementPdf(kind, form, button, resultElement) {
 async function runAgreementAction(action, agreement) {
   agreementActionResult.textContent = "Processing agreement action…";
   const note = agreementActionNote.value.trim();
-  if ((action === "verify-signed" || action === "terminate") && note.length < 10) {
+  if (["verify-signed", "terminate", "revoke-pilot-acceptance"].includes(action) && note.length < 10) {
     agreementActionResult.textContent = "Enter a reason of at least 10 characters before continuing.";
     return;
   }
   const payload = action === "activate"
     ? { merchantId: agreementMerchantId.value.trim() }
-    : action === "expire"
+    : action === "revoke-pilot-acceptance"
+      ? { acceptanceId: agreement.id, note }
+      : action === "expire"
       ? { agreementId: agreement.id }
       : action === "verify-signed"
         ? { agreementId: agreement.id, note }
@@ -735,6 +762,39 @@ async function runAgreementAction(action, agreement) {
     agreementActionResult.textContent = error instanceof Error ? error.message : "The agreement action failed.";
   }
 }
+
+merchantPilotForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = merchantPilotForm.querySelector('button[type="submit"]');
+  const email = document.querySelector("#merchant-pilot-contact-email").value.trim().toLowerCase();
+  const phone = document.querySelector("#merchant-pilot-contact-phone").value.trim();
+  if (!email && !phone) { merchantPilotResult.textContent = "Enter at least one reachable email or phone number."; return; }
+  button.disabled = true; merchantPilotResult.textContent = "Recording pilot acceptance…";
+  try {
+    const response = await fetch(new URL("/functions/v1/admin-merchant-agreements", config.supabaseUrl), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await getToken(), "Content-Type": "application/json", "X-Rewario-Action": "record-pilot-acceptance", Accept: "application/json" },
+      body: JSON.stringify({
+        merchantId: agreementMerchantId.value.trim(),
+        termsConfirmed: document.querySelector("#merchant-pilot-terms-confirmed").checked,
+        contactName: document.querySelector("#merchant-pilot-contact-name").value.trim(),
+        contactTitle: document.querySelector("#merchant-pilot-contact-title").value.trim() || null,
+        contactEmail: email || null, contactPhone: phone || null,
+        acceptanceChannel: document.querySelector("#merchant-pilot-channel").value,
+        identityCheckMethod: document.querySelector("#merchant-pilot-check-method").value,
+        identityCheckNote: document.querySelector("#merchant-pilot-check-note").value.trim(),
+        evidenceReference: document.querySelector("#merchant-pilot-evidence").value.trim() || null,
+      }), cache: "no-store", credentials: "omit", redirect: "error",
+    });
+    const result = await response.json();
+    if (!response.ok || result?.success !== true) throw new Error(result?.message || "Pilot acceptance could not be recorded.");
+    merchantPilotForm.reset();
+    merchantPilotResult.textContent = "Pilot acceptance recorded. A separate authorised administrator must activate the merchant.";
+    await loadAgreements(); offset = 0; await load();
+  } catch (error) {
+    merchantPilotResult.textContent = error instanceof Error ? error.message : "Pilot acceptance could not be recorded.";
+  } finally { button.disabled = false; }
+});
 
 agreementIssuedForm.addEventListener("submit", (event) => {
   event.preventDefault();

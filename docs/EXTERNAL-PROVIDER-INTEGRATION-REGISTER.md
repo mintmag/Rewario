@@ -13,7 +13,7 @@ The following names are configuration keys only. They are not real credentials o
 | Capability | Primary configuration placeholders | Readiness |
 | --- | --- | --- |
 | Payment collection | `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` | Awaiting provider approval |
-| Airtime and data | `VTPASS_ENVIRONMENT`, `VTPASS_BASE_URL`, `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`, plus backup-provider placeholders | VTpass sandbox adapter implemented; credentials and provider approval pending |
+| Airtime and data | `VTPASS_ENVIRONMENT`, `VTPASS_BASE_URL`, `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`, plus backup-provider placeholders | VTpass sandbox/live adapter and customer purchase/re-query flow implemented; provider credentials and live API provisioning pending |
 | Bill payments | `BILL_PROVIDER`, `BILL_PROVIDER_API_URL`, `BILL_PROVIDER_API_KEY` | Awaiting provider approval |
 | SMS | `SMS_PROVIDER`, `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID` | Awaiting provider approval |
 | WhatsApp | `WHATSAPP_PROVIDER`, `WHATSAPP_API_URL`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Awaiting provider approval |
@@ -39,17 +39,17 @@ Test and live credentials must remain outside the repository and browser code. D
 
 ## VTpass airtime and data integration
 
-VTpass is the intended primary VTU provider. A server-only adapter is available at `supabase/functions/_shared/vtu-providers/vtpass.ts`. It is restricted to the official sandbox base URL and refuses the live environment.
+VTpass is the intended primary VTU provider. A server-only adapter is available at `supabase/functions/_shared/vtu-providers/vtpass.ts`. It supports both official VTpass environments and accepts only the exact sandbox (`https://sandbox.vtpass.com/api`) or live (`https://vtpass.com/api`) base URL matching `VTPASS_ENVIRONMENT`.
 
 | Secret/configuration | Purpose | Sandbox setting |
 | --- | --- | --- |
 | `VTPASS_ENVIRONMENT` | Environment selector | `sandbox` |
-| `VTPASS_BASE_URL` | API base URL | `https://sandbox.vtpass.com/api` |
+| `VTPASS_BASE_URL` | API base URL | `https://sandbox.vtpass.com/api` in sandbox; `https://vtpass.com/api` in live |
 | `VTPASS_API_KEY` | Static API key | Owner-configured secret |
 | `VTPASS_PUBLIC_KEY` | GET requests such as data catalogue | Owner-configured secret |
 | `VTPASS_SECRET_KEY` | POST requests such as purchase and re-query | Owner-configured secret |
 
-VTpass documents the static API key plus public key for GET requests, and static API key plus secret key for POST requests. Credentials must be generated separately in the sandbox profile and stored only in Supabase Edge Function Secrets. Do not commit them or paste them into chat.
+VTpass documents the static API key plus public key for GET requests, and static API key plus secret key for POST requests. Credentials must be generated separately in the sandbox profile and stored only in Supabase Edge Function Secrets. Do not commit them or paste them into chat. For production, obtain a separately provisioned live VTpass account and generate its own live API key, public key and secret key. Set `VTPASS_ENVIRONMENT=live`; the adapter then accepts only `https://vtpass.com/api`. Keep sandbox and live credentials separate, and never copy sandbox keys into the live environment.
 
 Supported adapter operations:
 - Fetch data bundle variations for MTN, Airtel, Glo and 9mobile.
@@ -60,7 +60,7 @@ Supported adapter operations:
 
 VTpass request IDs use the Africa/Lagos date and time prefix `YYYYMMDDHHmm`, followed by a unique suffix. Sandbox test scenarios and exact payloads are documented by VTpass; no real airtime is delivered from sandbox.
 
-The adapter is connected to an authenticated sandbox purchase and re-query flow. ### Rewario purchase and balance protection\n\n- `supabase/functions/vtu-purchase/index.ts` authenticates the customer, rate-limits requests, validates the selected bundle against the live sandbox catalogue, reserves Rewario Credit and then submits the provider request.\n- `supabase/functions/vtu-requery/index.ts` lets an authenticated customer reconcile only their own purchase using the original VTpass request ID.\n- Migration `078_vtu_credit_reservation_and_ledger.sql` creates the VTU transaction record and server-only RPCs. Reservation debits the existing general Rewario Credit account through the append-only credit ledger in the same database transaction.\n- A definitive provider failure returns the reserved value through a distinct immutable refund ledger entry. Pending and ambiguous outcomes retain the reservation until re-query resolves them.\n- Repeated purchase requests with the same customer idempotency key return the original VTpass request ID. The system re-queries that reference rather than blindly submitting a second purchase.\n- The customer purchase flow is sandbox-only. It is not production-ready until migration 078 is applied, sandbox credentials are configured, tests pass and provider account access is approved.\nLive remains blocked in code.
+The adapter is connected to the authenticated purchase, data catalogue and re-query flows. Set `VTPASS_ENVIRONMENT=sandbox` for sandbox credentials or `VTPASS_ENVIRONMENT=live` with separately provisioned live credentials for production. ### Rewario purchase and balance protection\n\n- `supabase/functions/vtu-purchase/index.ts` authenticates the customer, rate-limits requests, validates the selected bundle against the live sandbox catalogue, reserves Rewario Credit and then submits the provider request.\n- `supabase/functions/vtu-requery/index.ts` lets an authenticated customer reconcile only their own purchase using the original VTpass request ID.\n- Migration `078_vtu_credit_reservation_and_ledger.sql` creates the VTU transaction record and server-only RPCs. Reservation debits the existing general Rewario Credit account through the append-only credit ledger in the same database transaction.\n- A definitive provider failure returns the reserved value through a distinct immutable refund ledger entry. Pending and ambiguous outcomes retain the reservation until re-query resolves them.\n- Repeated purchase requests with the same customer idempotency key return the original VTpass request ID. The system re-queries that reference rather than blindly submitting a second purchase.\n- The customer purchase flow supports sandbox and live environments. Live transactions require VTpass to provision the live API account, the matching live credentials in Supabase Edge Function Secrets, the live base URL, successful sandbox tests, and an approved controlled production launch.
 
 ## Payment collection
 

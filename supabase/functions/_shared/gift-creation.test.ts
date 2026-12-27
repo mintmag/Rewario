@@ -9,7 +9,14 @@ function parseGiftDraftInput(
   nowMs = Date.now(),
 ) {
   return parseGiftDraftInputRaw({
+    recipient_country_code: "NG",
+    recipient_state: "Lagos",
+    recipient_city: "Ikeja",
+    recipient_location_acknowledged: false,
     recipient_email: "recipient@example.com",
+    recipient_whatsapp_phone: "+2348012345678",
+    recipient_sms_phone: "+2348098765432",
+    design_id: "123e4567-e89b-42d3-a456-426614174000",
     ...value,
   }, nowMs);
 }
@@ -68,6 +75,30 @@ Deno.test("gift draft supports anonymous and company display rules", () => {
   assert(anonymous.senderDisplayMode === "anonymous", "Anonymous mode was not retained.");
   assert(company.companyName === "Example Limited", "Company name was not retained.");
   assert(company.companyLogoUrl === "https://example.com/logo.png", "Company logo URL was not retained.");
+});
+
+Deno.test("gift draft separates free-choice and restricted redemption modes", () => {
+  const freeChoice = parseGiftDraftInput({ amount: "2500", sender_message: "Enjoy choosing." });
+  assert(freeChoice.giftChoiceMode === "free_choice", "Free choice must remain the default.");
+  const restricted = parseGiftDraftInput({
+    amount: "2500",
+    sender_message: "A selected experience for you.",
+    gift_choice_mode: "restricted",
+    restricted_redemption_type: "merchant_product",
+    restricted_redemption_id: "123e4567-e89b-42d3-a456-426614174001",
+  });
+  assert(restricted.giftChoiceMode === "restricted", "Restricted gift mode was not retained.");
+  assert(restricted.restrictedRedemptionType === "merchant_product", "Restricted redemption type was not retained.");
+  assert(restricted.restrictedRedemptionId === "123e4567-e89b-42d3-a456-426614174001", "Restricted selection ID was not retained.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "2500", sender_message: "Invalid selection.",
+    gift_choice_mode: "restricted", restricted_redemption_type: "merchant_product",
+  }), "Restricted gifts must require a valid selected item.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "2500", sender_message: "Invalid free choice.",
+    restricted_redemption_type: "merchant_product",
+    restricted_redemption_id: "123e4567-e89b-42d3-a456-426614174001",
+  }), "Free-choice gifts must not carry restricted selections.");
 });
 
 Deno.test("gift draft rejects unknown identity, payment and status fields", () => {
@@ -214,19 +245,41 @@ Deno.test("consumer gift drafts cannot submit a custom envelope design", () => {
 });
 
 
-Deno.test("gift draft allows the personal message to be omitted or left blank", () => {
-  const withoutMessage = parseGiftDraftInput({ amount: "1000" });
-  const blankMessage = parseGiftDraftInput({ amount: "1000", sender_message: "   " });
-  assert(withoutMessage.senderMessage === undefined, "A missing personal message should be accepted.");
-  assert(blankMessage.senderMessage === undefined, "A whitespace-only personal message should be treated as omitted.");
+Deno.test("gift draft rejects a missing or blank personal message", () => {
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "" }),
+    "A missing personal message must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "   " }),
+    "A whitespace-only personal message must be rejected.",
+  );
 });
 
-Deno.test("gift draft requires at least one recipient delivery destination", () => {
-  let rejected = false;
-  try {
-    parseGiftDraftInputRaw({ amount: "1000" });
-  } catch {
-    rejected = true;
-  }
-  assert(rejected, "A gift draft without an email, WhatsApp or SMS destination must be rejected.");
+Deno.test("gift draft requires both recipient phone and WhatsApp destinations", () => {
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "Hello.", recipient_whatsapp_phone: undefined }),
+    "A missing WhatsApp number must be rejected.",
+  );
+  assertThrows(
+    () => parseGiftDraftInput({ amount: "1000", sender_message: "Hello.", recipient_sms_phone: undefined }),
+    "A missing phone number must be rejected.",
+  );
+});
+
+
+Deno.test("gift draft requires a recipient state but treats city as optional metadata", () => {
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:""}), "Recipient state is required.");
+  const stateOnly = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:undefined});
+  assert(stateOnly.recipientCountryCode === "NG" && stateOnly.recipientState === "Lagos", "Recipient state should be retained.");
+  assert(stateOnly.recipientCity === undefined, "A city must not be required to create a statewide digital gift.");
+  const withCity = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja"});
+  assert(withCity.recipientCity === "Ikeja", "Optional city metadata should be retained when supplied.");
+});
+
+
+Deno.test("gift draft records explicit acknowledgement when local merchant coverage is absent", () => {
+  const gift = parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:true});
+  assert(gift.recipientLocationAcknowledged === true, "Sender acknowledgement must be retained.");
+  assertThrows(() => parseGiftDraftInput({amount:"1000",sender_message:"Hello.",recipient_state:"Lagos",recipient_city:"Ikeja",recipient_location_acknowledged:"yes"}), "confirmed explicitly");
 });

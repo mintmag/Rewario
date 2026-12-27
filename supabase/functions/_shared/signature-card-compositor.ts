@@ -18,6 +18,10 @@ export interface SignatureCardRenderInput {
   portraitStyle?: "framed" | "circle" | "editorial";
   artworkBaseUrl?: string;
   artworkDataUri?: string;
+  designName?: string | null;
+  theme?: Record<string, unknown> | null;
+  corporateLogoDataUri?: string | null;
+  corporateName?: string | null;
 }
 
 const WIDTH = 600;
@@ -38,6 +42,15 @@ function safeText(value: unknown, label: string, max: number): string {
     throw new Error("Card " + label + " exceeds permitted content limits.");
   }
   return text;
+}
+
+function safeCorporateLogoDataUri(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (typeof value !== "string" || value.length > 2_800_000 ||
+      !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    throw new Error("Invalid approved corporate card logo.");
+  }
+  return value;
 }
 
 function escapeXml(value: string): string {
@@ -130,5 +143,26 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     }
     artwork = origin.origin + artwork;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Rewario ${input.side} portrait gift card"><image href="${escapeXml(artwork)}" xlink:href="${escapeXml(artwork)}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"/>${nodes.join("")}</svg>`;
+  const theme = input.theme ?? {};
+  const safeColour = (value: unknown, fallback: string) =>
+    typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  const accent = safeColour(theme.accent, "#D4AF68");
+  const themeName = safeText(input.designName, "design name", 120);
+  const frame = '<rect x="18" y="18" width="564" height="804" rx="22" fill="none" stroke="' + accent + '" stroke-width="2" opacity=".75"/>' +
+    '<path d="M48 72 H552 M48 768 H552" stroke="' + accent + '" stroke-width="1.5" opacity=".7"/>';
+  const ornament = theme.ornament === "botanical"
+    ? '<path d="M72 150 C120 90 155 130 130 190 C105 250 65 230 72 150 M528 690 C480 750 445 710 470 650 C495 590 535 610 528 690" fill="none" stroke="' + accent + '" stroke-width="3" opacity=".55"/>'
+    : theme.ornament === "starburst"
+      ? '<path d="M300 75 L315 115 L355 130 L315 145 L300 185 L285 145 L245 130 L285 115 Z" fill="' + accent + '" opacity=".5"/>'
+      : theme.ornament === "ribbon"
+        ? '<path d="M70 210 Q300 150 530 210 M70 630 Q300 690 530 630" fill="none" stroke="' + accent + '" stroke-width="5" opacity=".4"/>'
+        : '<path d="M85 115 L515 115 M85 725 L515 725" stroke="' + accent + '" stroke-width="2" opacity=".45"/>';
+  const designCaption = themeName && !input.corporateLogoDataUri ? textNode(themeName, 300, 105, 12, "600") : "";
+  const corporateLogo = input.side === "front" && input.corporateLogoDataUri
+    ? '<image href="' + escapeXml(safeCorporateLogoDataUri(input.corporateLogoDataUri)) + '" x="235" y="92" width="130" height="72" preserveAspectRatio="xMidYMid meet"/>'
+    : "";
+  const corporateName = input.side === "front" && input.corporateName
+    ? textNode(safeText(input.corporateName, "corporate name", 100), 300, 188, 17, "600")
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Rewario ${input.side} portrait gift card"><image href="${escapeXml(artwork)}" xlink:href="${escapeXml(artwork)}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"/><g>${frame}${ornament}</g>${corporateLogo}${corporateName}${input.side === "front" ? designCaption : ""}${nodes.join("")}</svg>`;
 }

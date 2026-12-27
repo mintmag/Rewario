@@ -1,5 +1,5 @@
 import {
-  createVtpassAdapter, createVtpassRequestId, VTPASS_SANDBOX_BASE_URL,
+  createVtpassAdapter, createVtpassRequestId, VTPASS_LIVE_BASE_URL, VTPASS_SANDBOX_BASE_URL,
 } from "./vtpass.ts";
 
 function assert(value: unknown, message: string): asserts value {
@@ -27,15 +27,21 @@ Deno.test("VTpass request IDs use Africa/Lagos YYYYMMDDHHmm plus unique suffix",
   assert(/^\d{12}[A-Za-z0-9_-]+$/.test(id), "Request ID format must be valid.");
 });
 
-Deno.test("VTpass adapter refuses live environment and non-sandbox URLs", () => {
-  let liveRejected = false;
-  try { createVtpassAdapter({ ...baseOptions, environment: "live" }); }
-  catch (error) { liveRejected = error instanceof Error && error.message.includes("live environment"); }
-  assert(liveRejected, "Live must remain disabled.");
-  let urlRejected = false;
+Deno.test("VTpass adapter accepts only matching official sandbox and live environments", () => {
+  const live = createVtpassAdapter({
+    ...baseOptions,
+    environment: "live",
+    baseUrl: "https://vtpass.com/api",
+  });
+  assert(live, "A configured official live endpoint should be supported.");
+  let mismatchedEnvironmentRejected = false;
   try { createVtpassAdapter({ ...baseOptions, baseUrl: "https://vtpass.com/api" }); }
-  catch (error) { urlRejected = error instanceof Error && error.message.includes("not allow-listed"); }
-  assert(urlRejected, "Only the official sandbox URL should be accepted.");
+  catch (error) { mismatchedEnvironmentRejected = error instanceof Error && error.message.includes("does not match"); }
+  assert(mismatchedEnvironmentRejected, "Sandbox mode must not use the live endpoint.");
+  let untrustedHostRejected = false;
+  try { createVtpassAdapter({ ...baseOptions, baseUrl: "https://attacker.example/api" }); }
+  catch (error) { untrustedHostRejected = error instanceof Error && error.message.includes("does not match"); }
+  assert(untrustedHostRejected, "Untrusted provider hosts must be rejected.");
 });
 
 Deno.test("VTpass airtime purchase sends documented headers and MTN payload", async () => {
@@ -182,5 +188,28 @@ Deno.test("VTpass requery uses the original request ID and returns current state
   const result = await adapter.requery("202612221200requery1");
   assert(body, "VTpass requery body should be captured.");
   equal(body.request_id, "202612221200requery1");
+  equal(result.status, "success");
+});
+
+Deno.test("VTpass live purchase uses the official live host when live credentials are configured", async () => {
+  let capturedUrl = "";
+  const adapter = createVtpassAdapter({
+    environment: "live",
+    apiKey: "live-api-key",
+    secretKey: "SK_live-secret",
+    publicKey: "PK_live-public",
+    fetcher: async (url) => {
+      capturedUrl = String(url);
+      return response({
+        code: "000", response_description: "TRANSACTION SUCCESSFUL",
+        content: { transactions: { status: "delivered", transactionId: "live-provider-1" } },
+      });
+    },
+  });
+  const result = await adapter.buyAirtime({
+    network: "mtn", phone: "08012345678", amount: 100,
+    requestId: "202612221200live123",
+  });
+  equal(capturedUrl, VTPASS_LIVE_BASE_URL + "/pay");
   equal(result.status, "success");
 });

@@ -87,7 +87,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const eventType = webhookEvent.event;
-  if (eventType !== "charge.completed") {
+  if (eventType !== "charge.completed" && eventType !== "charge.failed") {
     return response(context.requestId, 200, "Flutterwave event acknowledged without gift fulfilment.", {
       event: eventType,
       processed: false,
@@ -99,9 +99,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("id,user_id,provider_id,amount_minor,currency_code,currency_exponent,status,merchant_reference,provider_reference,payment_purpose,related_entity_type,related_entity_id,customer_email")
     .eq("provider_reference", webhookEvent.reference)
     .eq("merchant_reference", webhookEvent.reference)
-    .eq("payment_purpose", "gift_purchase")
-    .eq("related_entity_type", "gift")
-    .in("status", ["pending", "processing", "succeeded"])
+    .in("status", ["pending", "processing", "succeeded", "failed"])
     .maybeSingle();
 
   if (paymentResult.error) {
@@ -123,6 +121,11 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const payment = paymentResult.data;
+  if (!["gift_purchase","redemption_top_up"].includes(payment.payment_purpose) ||
+      (payment.payment_purpose === "gift_purchase" && payment.related_entity_type !== "gift") ||
+      (payment.payment_purpose === "redemption_top_up" && payment.related_entity_type !== "gift_redemption_top_up")) {
+    return response(context.requestId, 200, "Webhook acknowledged; this payment purpose is not eligible for this provider settlement path.", { processed: false });
+  }
   if (
     !payment.provider_id ||
     !payment.related_entity_id ||
@@ -263,24 +266,73 @@ const handler = createEdgeHandler(async (request, context) => {
       });
     }
 
-    if (verified.status !== "successful" && verified.status !== "succeeded") {
+    if (String(verified.id) !== webhookEvent.providerTransactionId) {
       await markEventFailed(service, eventId, claimToken);
-      return response(context.requestId, 500, "Flutterwave has not yet confirmed a successful payment. The webhook may be retried.");
+      await recordSecuritySignal(service, request, context.requestId, {
+        eventType: "fraud_signal",
+        severity: "critical",
+        riskScore: 98,
+        provider: "flutterwave",
+        reason: "provider_transaction_id_mismatch",
+        providerTransactionId: webhookEvent.providerTransactionId,
+        reference: webhookEvent.reference,
+        affectedUserId: payment.user_id,
+      });
+      return response(context.requestId, 200, "Webhook details did not match the server-verified transaction identity. No value was issued.", { processed: false });
     }
 
-    const confirmation = await service.rpc("confirm_flutterwave_gift_payment", {
-      p_payment_transaction_id: payment.id,
-      p_verified_reference: verified.reference,
-      p_verified_amount_minor: verified.amountMinor.toString(),
-      p_verified_currency: verified.currency,
-      p_verified_customer_email: verified.customerEmail,
-      p_provider_transaction_id: String(verified.id),
-    });
+    const isTopUp = payment.payment_purpose === "redemption_top_up";
+    const verifiedStatus = verified.status.toLowerCase();
+    if (isTopUp && ["failed","abandoned","cancelled"].includes(verifiedStatus)) {
+      const failureResult = await service.rpc("fail_flutterwave_redemption_top_up_payment", {
+        p_payment_transaction_id: payment.id,
+        p_verified_reference: verified.reference,
+          p_verified_amount_minor: verified.amountMinor.toString(),
+          p_verified_currency: verified.currency,
+          p_verified_customer_email: verified.customerEmail,
+          p_provider_transaction_id: String(verified.id),
+          p_failure_reason: "provider_payment_failed",
+      });
+      if (failureResult.error || !failureResult.data) {
+        throw new Error("Verified recipient payment failure could not release the reserved gift contribution.");
+      }
+      const finishFailure = await service.rpc("complete_payment_event", {
+        p_event_id: eventId,
+        p_claim_token: claimToken,
+      });
+      if (finishFailure.error || finishFailure.data !== true) {
+        throw new Error("The failed-payment webhook event could not be completed by its current claim.");
+      }
+      return response(context.requestId, 200,
+        "The provider confirmed that the recipient's additional payment failed. The reserved gift contribution has been released.", {
+          processed: true,
+          payment_transaction_id: payment.id,
+          quote_id: payment.related_entity_id,
+          settlement: failureResult.data,
+        });
+    }
+    if (!(verified.status === "successful" || verified.status === "succeeded")) {
+      await markEventFailed(service, eventId, claimToken);
+      return response(context.requestId, 500, "The provider has not returned a final payment result. The webhook may be retried.");
+    }
+    const confirmation = await service.rpc(
+      isTopUp ? "confirm_flutterwave_redemption_top_up_payment" : "confirm_flutterwave_gift_payment",
+      {
+        p_payment_transaction_id: payment.id,
+        p_verified_reference: verified.reference,
+        p_verified_amount_minor: verified.amountMinor.toString(),
+        p_verified_currency: verified.currency,
+        p_verified_customer_email: verified.customerEmail,
+        p_provider_transaction_id: String(verified.id),
+      },
+    );
     if (confirmation.error || !confirmation.data) {
-      throw new Error("Atomic Flutterwave gift funding could not be confirmed.");
+      throw new Error(isTopUp
+        ? "Atomic recipient top-up settlement could not be confirmed."
+        : "Atomic Flutterwave gift funding could not be confirmed.");
     }
 
-    const giftActivation = await activatePaidGiftCredentials(
+    const giftActivation = isTopUp ? null : await activatePaidGiftCredentials(
       service,
       payment.related_entity_id,
     );
@@ -296,7 +348,9 @@ const handler = createEdgeHandler(async (request, context) => {
         id: payment.id,
         name: payment.merchant_reference,
       },
-      description: "A signed Flutterwave charge.completed webhook was independently verified and gift funding was confirmed atomically.",
+      description: isTopUp
+        ? "A signed Flutterwave charge.completed webhook was independently verified and the recipient's exact shortfall payment and approved quote were settled atomically."
+        : "A signed Flutterwave charge.completed webhook was independently verified and gift funding was confirmed atomically.",
       request: {
         requestId: context.requestId,
         correlationId: context.requestId,
@@ -307,11 +361,17 @@ const handler = createEdgeHandler(async (request, context) => {
         provider: "flutterwave",
         provider_transaction_id: String(verified.id),
         webhook_event_id: webhookEvent.webhookEventId,
-        gift_id: payment.related_entity_id,
-        amount_minor: String(payment.amount_minor),
-        currency: "NGN",
-        credential_outbox_id: giftActivation.outboxId,
-        credential_outbox_status: giftActivation.outboxStatus,
+        ...(isTopUp ? {
+          quote_id: payment.related_entity_id,
+          amount_minor: String(payment.amount_minor),
+          currency: "NGN",
+        } : {
+          gift_id: payment.related_entity_id,
+          amount_minor: String(payment.amount_minor),
+          currency: "NGN",
+          credential_outbox_id: giftActivation?.outboxId,
+          credential_outbox_status: giftActivation?.outboxStatus,
+        }),
       },
     });
 
@@ -323,13 +383,18 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("The Flutterwave webhook event could not be completed by its current claim.");
     }
 
-    return response(context.requestId, 200, "Flutterwave payment verified and Rewario gift funded.", {
-      processed: true,
-      payment_transaction_id: payment.id,
-      gift_id: payment.related_entity_id,
-      funding: confirmation.data,
-      gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus },
-    });
+    return response(context.requestId, 200,
+      isTopUp
+        ? "Flutterwave recipient top-up payment verified and approved redemption quote settled."
+        : "Flutterwave payment verified and Rewario gift funded.", {
+        processed: true,
+        payment_transaction_id: payment.id,
+        ...(isTopUp ? { quote_id: payment.related_entity_id, settlement: confirmation.data } : {
+          gift_id: payment.related_entity_id,
+          funding: confirmation.data,
+          gift_activation: { status: "activated", credential_delivery: giftActivation?.outboxStatus },
+        }),
+      });
   } catch (error) {
     try {
       await markEventFailed(service, eventId, claimToken);

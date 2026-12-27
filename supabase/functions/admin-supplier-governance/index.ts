@@ -30,7 +30,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let query = service.from("suppliers")
-    .select("id,supplier_reference,legal_business_name,trading_name,business_type,country_code,verification_status,supplier_status,agreement_status,created_at,updated_at", { count: "exact" })
+    .select("id,supplier_reference,legal_business_name,trading_name,business_type,country_code,verification_status,verification_level,supplier_status,agreement_status,created_at,updated_at", { count: "exact" })
     .order("updated_at", { ascending: false }).range(offset, offset + limit - 1);
   if (verification !== "all") query = query.eq("verification_status", verification);
   if (search) {
@@ -55,7 +55,7 @@ const handler = createEdgeHandler(async (request, context) => {
     return {
       id: supplier.id, reference: supplier.supplier_reference, legal_name: supplier.legal_business_name,
       trading_name: supplier.trading_name, business_type: supplier.business_type, country_code: supplier.country_code,
-      verification_status: supplier.verification_status, supplier_status: supplier.supplier_status,
+      verification_status: supplier.verification_status, verification_level: supplier.verification_level, supplier_status: supplier.supplier_status,
       agreement_status: supplier.agreement_status, created_at: supplier.created_at, updated_at: supplier.updated_at,
       verification_case: activeCase ? { id: activeCase.id, reference: activeCase.case_reference, status: activeCase.case_status, opened_at: activeCase.opened_at } : null,
     };

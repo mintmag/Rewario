@@ -46,6 +46,23 @@ async function createPublicEnvelopeSnapshot(
 ): Promise<Record<string, unknown> | null> {
   if (!isRecord(designSnapshot) || !isRecord(designSnapshot.digital_envelope)) return null;
   const snapshot = designSnapshot.digital_envelope;
+  if (snapshot.design_code === "rewario_signature") {
+    return {
+      design_code: "rewario_signature",
+      design_name: "Rewario Signature",
+      design_version: 1,
+      renderer: parseDigitalEnvelopeRendererConfig({
+        schemaVersion: 1,
+        aspectRatio: "portrait",
+        animation: { durationMs: 900, easing: "ease-in-out", enabled: true },
+        reducedMotion: "direct-reveal",
+      }),
+      assets: [
+        { role: "envelope_exterior", url: "/assets/images/brand/signature-envelope-closed.svg", mime_type: "image/svg+xml" },
+        { role: "envelope_seal", url: "/assets/images/brand/envelope-seal.svg", mime_type: "image/svg+xml" },
+      ],
+    };
+  }
   if (snapshot.snapshotSchemaVersion !== 1 ||
       typeof snapshot.designId !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(snapshot.designId) ||
@@ -136,6 +153,21 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const envelope = await createPublicEnvelopeSnapshot(service, gift.design_snapshot).catch(() => null);
+  const storedDesign = gift.design_snapshot && typeof gift.design_snapshot === "object"
+    ? (gift.design_snapshot as Record<string, unknown>).inner_card as Record<string, unknown> | undefined
+    : undefined;
+  const cardDesign = storedDesign ? {
+    id: storedDesign.id,
+    code: storedDesign.code,
+    name: storedDesign.name,
+    version: storedDesign.version,
+    aspect_ratio: storedDesign.aspect_ratio,
+    theme: storedDesign.theme,
+    typography: storedDesign.typography,
+    decoration: storedDesign.decoration,
+    rewario_logo_required: true,
+    rewario_logo_placement: "back",
+  } : null;
 
   const accessToken = generateSecureUrlToken(32);
   const accessTokenHash = await sha256Hex(accessToken);
@@ -184,6 +216,7 @@ const handler = createEdgeHandler(async (request, context) => {
       status: session.gift_status,
       expires_at: gift.expires_at,
       envelope,
+      card_design: cardDesign,
     },
   }, "Your Rewario gift has been revealed.", { requestId: context.requestId });
 }, { functionName: "reveal-gift", allowedMethods: ["POST"] });

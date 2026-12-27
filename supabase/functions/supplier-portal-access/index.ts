@@ -33,11 +33,11 @@ const handler=createEdgeHandler(async(request,context)=>{
  const membershipsResult=await query;if(membershipsResult.error)throw new Error("Your supplier portal memberships could not be loaded.");
  const memberships=membershipsResult.data??[],supplierIds=memberships.map(x=>x.supplier_id);
  let suppliers:Record<string,unknown>[]=[];
- if(supplierIds.length){const result=await service.from("suppliers").select("id,supplier_reference,legal_business_name,trading_name,verification_status,agreement_status,supplier_status,country_code").in("id",supplierIds).limit(50);if(result.error)throw new Error("Your supplier account details could not be loaded.");suppliers=result.data??[];}
+ if(supplierIds.length){const result=await service.from("suppliers").select("id,supplier_reference,legal_business_name,trading_name,verification_status,verification_level,agreement_status,supplier_status,country_code").in("id",supplierIds).limit(50);if(result.error)throw new Error("Your supplier account details could not be loaded.");suppliers=result.data??[];}
  if(!requestedSupplierId)return successResponse({memberships,suppliers},"Your supplier portal accounts loaded.",{requestId:context.requestId,cacheControl:"no-store"});
  const membership=memberships.find(x=>x.supplier_id===requestedSupplierId),supplier=suppliers.find(x=>x.id===requestedSupplierId);
  if(!membership||!supplier)return badRequestResponse("You do not have active access to this supplier account.",{requestId:context.requestId});
- if(supplier.supplier_status!=="active"||supplier.verification_status!=="verified"||supplier.agreement_status!=="signed")return badRequestResponse("This supplier account is not currently eligible for portal operations. Contact Rewario.",{requestId:context.requestId});
+ if(supplier.supplier_status!=="active"||supplier.verification_status!=="verified"||supplier.verification_level==="pilot_basic"||supplier.agreement_status!=="signed")return badRequestResponse("This supplier account is not currently eligible for portal operations. Contact Rewario.",{requestId:context.requestId});
  return successResponse({supplier,membership,capabilities:{manageTeam:membership.can_manage_staff===true,manageProducts:membership.can_manage_products===true,manageInventory:membership.can_manage_inventory===true,managePrices:membership.can_manage_prices===true,submitOffers:true,approveOrActivate:false}},"Supplier portal workspace loaded.",{requestId:context.requestId,cacheControl:"no-store"});
 },{functionName:"supplier-portal-access",allowedMethods:["GET","POST"]});
 Deno.serve(handler);

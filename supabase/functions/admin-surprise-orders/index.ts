@@ -59,7 +59,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let query = service.from("surprise_orders")
-    .select("order_reference,order_type,order_status,payment_status,currency_code,product_subtotal_minor,card_price_minor,printing_fee_minor,packaging_fee_minor,procurement_fee_minor,delivery_fee_minor,service_fee_minor,other_fee_minor,discount_minor,tax_minor,total_amount_minor,paid_at,procurement_started_at,printing_started_at,packaging_started_at,dispatched_at,delivered_at,cancelled_at,created_at,updated_at", { count: "exact" })
+    .select("order_reference,order_type,order_status,payment_status,currency_code,delivery_state,delivery_city,delivery_route_type,delivery_estimate_status,delivery_estimate_earliest_date,delivery_estimate_latest_date,delivery_estimate_timezone,delivery_fee_quote_minor,delivery_fee_quote_currency,product_subtotal_minor,card_price_minor,printing_fee_minor,packaging_fee_minor,procurement_fee_minor,delivery_fee_minor,service_fee_minor,other_fee_minor,discount_minor,tax_minor,total_amount_minor,paid_at,procurement_started_at,printing_started_at,packaging_started_at,dispatched_at,delivered_at,cancelled_at,created_at,updated_at", { count: "exact" })
     .eq("country_code", "NG")
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
@@ -76,6 +76,15 @@ const handler = createEdgeHandler(async (request, context) => {
     order_status: order.order_status,
     payment_status: order.payment_status,
     currency_code: order.currency_code,
+    delivery_state: order.delivery_state,
+    delivery_city: order.delivery_city,
+    delivery_route_type: order.delivery_route_type,
+    delivery_estimate_status: order.delivery_estimate_status,
+    delivery_estimate_earliest_date: order.delivery_estimate_earliest_date,
+    delivery_estimate_latest_date: order.delivery_estimate_latest_date,
+    delivery_estimate_timezone: order.delivery_estimate_timezone,
+    delivery_fee_quote_minor: order.delivery_fee_quote_minor,
+    delivery_fee_quote_currency: order.delivery_fee_quote_currency,
     product_subtotal_minor: order.product_subtotal_minor,
     card_price_minor: order.card_price_minor,
     printing_fee_minor: order.printing_fee_minor,

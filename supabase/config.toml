@@ -402,3 +402,20 @@ verify_jwt = false
 # Security Command Centre is authenticated and global Super Admin-only.
 [functions.admin-security-command-centre]
 verify_jwt = true
+
+# Digital gift sender/recipient catalogue: only verified merchant listings,
+# active contracted partner services and enabled Rewario value services.
+[functions.list-gift-redemption-catalogue]
+verify_jwt = false
+
+# Authenticated recipient consent for shortfall quotes. The endpoint independently verifies JWT identity and redemption-session ownership.
+[functions.decide-recipient-redemption-top-up]
+verify_jwt = true
+
+[functions.create-recipient-redemption-top-up-payment]
+verify_jwt = true
+
+# Internal provider-verified reconciliation of stale recipient shortfall checkouts.
+# Requires REDEMPTION_TOP_UP_RECONCILIATION_SECRET; never accepts user JWTs.
+[functions.reconcile-recipient-redemption-top-up-payments]
+verify_jwt = false

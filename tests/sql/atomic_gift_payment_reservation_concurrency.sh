@@ -17,6 +17,7 @@ PROVIDER_ID=""
 
 cleanup() {
   "${PSQL[@]}" -c "UPDATE private.service_launch_config SET launch_state = 'disabled' WHERE service_code = 'digital_gift_cards';" >/dev/null 2>&1 || true
+  "${PSQL[@]}" -c "UPDATE private.state_customer_launch SET launch_state = 'disabled', digital_redemption_ready = FALSE, digital_verified_at = NULL, surprises_fulfilment_ready = FALSE, surprises_verified_at = NULL WHERE country_code = 'NG' AND state_code = 'NG-FC';" >/dev/null 2>&1 || true
   if [[ -n "$SESSION_A_PID" ]]; then kill "$SESSION_A_PID" 2>/dev/null || true; fi
   if [[ -n "$SESSION_B_PID" ]]; then kill "$SESSION_B_PID" 2>/dev/null || true; fi
   if [[ -n "$GIFT_ID" ]]; then
@@ -38,7 +39,15 @@ cleanup() {
 trap cleanup EXIT
 
 # Create isolated fixture rows using the seeded Nigeria country/currency.
+# The database-level launch trigger requires a jointly enabled destination.
+# Use the FCT fixture and restore its disabled default in cleanup.
 "${PSQL[@]}" -c "UPDATE private.service_launch_config SET launch_state = 'enabled' WHERE service_code = 'digital_gift_cards';"
+"${PSQL[@]}" -c "UPDATE private.state_customer_launch SET launch_state = 'enabled', digital_redemption_ready = TRUE, digital_verified_at = now(), surprises_fulfilment_ready = TRUE, surprises_verified_at = now() WHERE country_code = 'NG' AND state_code = 'NG-FC';"
+FCT_READY="$("${PSQL[@]}" -c "SELECT count(*) FROM private.state_customer_launch WHERE country_code = 'NG' AND state_code = 'NG-FC' AND launch_state = 'enabled' AND digital_redemption_ready AND surprises_fulfilment_ready;")"
+if [[ "$FCT_READY" != "1" ]]; then
+  echo "FCT state launch fixture could not be enabled." >&2
+  exit 1
+fi
 FIXTURE="$("${PSQL[@]}" <<'SQL'
 WITH new_user AS (
   INSERT INTO auth.users (
@@ -74,10 +83,11 @@ WITH new_user AS (
 ), new_gift AS (
   INSERT INTO public.digital_gifts (
     sender_user_id, country_id, currency_code, currency_exponent,
+    recipient_country_code, recipient_state_code,
     gift_reference, original_value_minor, remaining_value_minor,
     reveal_pin_hash, redemption_secret_hash, sender_message, status
   )
-  SELECT u.id, cfg.country_id, 'NGN', 2,
+  SELECT u.id, cfg.country_id, 'NGN', 2, 'NG', 'NG-FC',
     'TEST-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 20)),
     125000, 0, repeat('a', 64), repeat('b', 64),
     'Concurrency reservation integration test', 'draft'

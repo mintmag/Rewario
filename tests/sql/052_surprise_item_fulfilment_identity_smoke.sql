@@ -19,6 +19,13 @@ DECLARE
   v_product UUID;
 BEGIN
   UPDATE private.service_launch_config SET launch_state = 'enabled' WHERE service_code = 'rewario_surprises';
+  UPDATE private.state_customer_launch
+     SET launch_state = 'enabled',
+         digital_redemption_ready = TRUE,
+         digital_verified_at = pg_catalog.now(),
+         surprises_fulfilment_ready = TRUE,
+         surprises_verified_at = pg_catalog.now()
+   WHERE country_code = 'NG' AND state_code = 'NG-FC';
 
   INSERT INTO auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
   VALUES
@@ -39,23 +46,23 @@ BEGIN
 
   INSERT INTO public.surprise_orders (
     order_reference, sender_user_id, order_type, order_status, payment_status,
-    recipient_name, recipient_phone, delivery_address, includes_physical_card,
+    recipient_name, recipient_phone, delivery_country_code, delivery_state, delivery_address, includes_physical_card,
     total_amount_minor, idempotency_key
   ) VALUES (
     'RWS-IDENTITY-' || replace(v_sender::text, '-', ''),
     v_sender, 'product_only', 'paid', 'paid',
-    'Recipient A', '+234800000001', 'Test delivery address A',
+    'Recipient A', '+234800000001', 'NG', 'Federal Capital Territory', 'Test delivery address A',
     false, 100000, 'rws-identity-a-' || v_sender
   ) RETURNING id INTO v_order_a;
 
   INSERT INTO public.surprise_orders (
     order_reference, sender_user_id, order_type, order_status, payment_status,
-    recipient_name, recipient_phone, delivery_address, includes_physical_card,
+    recipient_name, recipient_phone, delivery_country_code, delivery_state, delivery_address, includes_physical_card,
     total_amount_minor, idempotency_key
   ) VALUES (
     'RWS-IDENTITY-B-' || replace(v_sender::text, '-', ''),
     v_sender, 'product_only', 'paid', 'paid',
-    'Recipient B', '+234800000002', 'Test delivery address B',
+    'Recipient B', '+234800000002', 'NG', 'Federal Capital Territory', 'Test delivery address B',
     false, 200000, 'rws-identity-b-' || v_sender
   ) RETURNING id INTO v_order_b;
 
@@ -167,6 +174,13 @@ BEGIN
     NULL;
   END;
 UPDATE private.service_launch_config SET launch_state = 'disabled' WHERE service_code = 'rewario_surprises';
+UPDATE private.state_customer_launch
+   SET launch_state = 'disabled',
+       digital_redemption_ready = FALSE,
+       digital_verified_at = NULL,
+       surprises_fulfilment_ready = FALSE,
+       surprises_verified_at = NULL
+ WHERE country_code = 'NG' AND state_code = 'NG-FC';
 
 END;
 $test$;

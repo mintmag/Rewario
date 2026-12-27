@@ -85,7 +85,7 @@ const handler = createEdgeHandler(async (request, context) => {
   let merchants: Record<string, unknown>[] = [];
   if (merchantIds.length) {
     const result = await service.from("marketplace_merchants")
-      .select("id,merchant_reference,public_display_name,public_description,public_website_url,verification_status,agreement_status,merchant_status")
+      .select("id,merchant_reference,public_display_name,public_description,public_website_url,verification_status,verification_level,agreement_status,merchant_status")
       .in("id", merchantIds).limit(50);
     if (result.error) throw new Error("Your merchant account details could not be loaded.");
     merchants = result.data ?? [];
@@ -96,7 +96,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const membership = memberships.find((item) => item.merchant_id === requestedMerchantId);
   const merchant = merchants.find((item) => item.id === requestedMerchantId);
   if (!membership || !merchant) return badRequestResponse("You do not have active access to this merchant account.", { requestId: context.requestId });
-  if (merchant.merchant_status !== "active" || merchant.verification_status !== "verified" || merchant.agreement_status !== "signed") {
+  if (merchant.merchant_status !== "active" || merchant.verification_status !== "verified" || merchant.verification_level === "pilot_basic" || merchant.agreement_status !== "signed") {
     return badRequestResponse("This merchant account is not currently eligible for portal operations. Contact Rewario support.", { requestId: context.requestId });
   }
   const storesResult = await service.from("marketplace_merchant_stores")

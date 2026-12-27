@@ -12,14 +12,16 @@ const RATE_LIMIT: RateLimitPolicy = { name: "vtu-status", limit: 12, windowSecon
 function readEnv(name: string): string {
   try { return Deno.env.get(name)?.trim() ?? ""; } catch { return ""; }
 }
-function ensureSandboxConfigured() {
-  if ((readEnv("VTPASS_ENVIRONMENT") || "sandbox") !== "sandbox") {
-    throw new Error("VTpass live transactions are not enabled.");
+function ensureProviderConfigured() {
+  const environment = readEnv("VTPASS_ENVIRONMENT") || "sandbox";
+  const expectedBase = environment === "live" ? "https://vtpass.com/api" : VTPASS_SANDBOX_BASE_URL;
+  if (environment !== "sandbox" && environment !== "live") {
+    throw new Error("VTpass environment configuration is invalid.");
   }
   const base = readEnv("VTPASS_BASE_URL");
-  if (base && base !== VTPASS_SANDBOX_BASE_URL) throw new Error("VTpass sandbox configuration is invalid.");
+  if (base && base !== expectedBase) throw new Error("VTpass base URL does not match the selected environment.");
   if (!readEnv("VTPASS_API_KEY") || !readEnv("VTPASS_PUBLIC_KEY") || !readEnv("VTPASS_SECRET_KEY")) {
-    throw new Error("VTpass sandbox access has not been configured yet.");
+    throw new Error("VTpass credentials for the selected environment have not been configured.");
   }
 }
 
@@ -65,7 +67,7 @@ const handler = createEdgeHandler(async (request, context) => {
     }, { status: 200, requestId: context.requestId });
   }
 
-  ensureSandboxConfigured();
+  ensureProviderConfigured();
   let result;
   try {
     result = await createVtpassAdapter().requery(transaction.provider_request_id);

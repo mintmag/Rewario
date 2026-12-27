@@ -155,7 +155,7 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
   ]);
   assertIncludes(html, 'src="/assets/images/brand/signature-envelope-closed.svg"', "signature envelope artwork");
   assertIncludes(svg, "exact official integrated ribbon-R logo symbol", "official Rewario logo on the signature seal");
-  assertIncludes(svg, "translate(459.3 412.6) scale(.15)", "centred ribbon-R seal artwork");
+  assertIncludes(svg, "translate(434.5 482.8) scale(.62)", "centred ribbon-R seal artwork");
   const [standaloneSeal, envelopeArtwork, closedEnvelope, officialLogo] = await Promise.all([
     read("../assets/images/brand/envelope-seal.svg"),
     read("../assets/images/brand/signature-envelope.svg"),
@@ -173,7 +173,7 @@ Deno.test("recipient gift reveal begins with the Rewario signature envelope artw
   assertIncludes(standaloneSeal, "translate(83.8 104.9) scale(.62)", "standalone seal uses the official ribbon-R");
   assertIncludes(standaloneSeal, '<linearGradient id="green"', "standalone seal defines the emerald ribbon gradient");
   assertIncludes(envelopeArtwork, "translate(388.4 336.2) scale(.23)", "envelope seal uses the official ribbon-R");
-  assertIncludes(closedEnvelope, "translate(459.3 412.6) scale(.15)", "closed envelope centres the official ribbon-R");
+  assertIncludes(closedEnvelope, "translate(434.5 482.8) scale(.62)", "closed envelope centres the official ribbon-R");
   assertExcludes(standaloneSeal, "rotate(45)", "standalone seal has no flower rosette");
   assertExcludes(envelopeArtwork, "rotate(45)", "envelope seal has no flower rosette");
   assertIncludes(svg, "fill=\"url(#green)\"", "emerald detail retained in the seal mark");
