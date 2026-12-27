@@ -37,7 +37,7 @@ export interface SurpriseCardOrderInput {
   preserveSurprise: boolean;
   revealSenderIdentity: boolean;
   cardDesignId?: string;
-  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; heartCount: number; roseCount: number; roseScale: number };
+  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; flowerPlacement?: string; heartCount: number; roseCount: number; roseScale: number };
   printOptionId?: string;
   cardMessage: string;
   cardSenderDisplayName?: string;
@@ -104,11 +104,12 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
   if (value.card_design !== undefined && value.card_design !== null) {
     const design = value.card_design as JsonObject;
     assertObject(design);
-    assertAllowedKeys(design, ["theme","palette","elements","heart_placement","heart_count","rose_count","rose_scale"]);
+    assertAllowedKeys(design, ["theme","palette","elements","heart_placement","flower_placement","heart_count","rose_count","rose_scale"]);
     const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
     const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
     const allowedElements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"];
     const heartPlacement = requiredString(design,"heart_placement",{maxLength:24});
+    const flowerPlacement = design.flower_placement === undefined ? "balanced" : requiredString(design,"flower_placement",{maxLength:24});
     const heartCount = design.heart_count, roseCount = design.rose_count, roseScale = design.rose_scale;
     if (typeof design.theme !== "string" || !themes.includes(design.theme) ||
         typeof design.palette !== "string" || !palettes.includes(design.palette) ||
@@ -116,12 +117,13 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
         design.elements.some((item) => typeof item !== "string" || !allowedElements.includes(item)) ||
         new Set(design.elements).size !== design.elements.length ||
         !["balanced","upper-left","upper-right","center"].includes(heartPlacement) ||
+        !["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(flowerPlacement) ||
         !Number.isInteger(heartCount) || Number(heartCount) < 0 || Number(heartCount) > 8 ||
         !Number.isInteger(roseCount) || Number(roseCount) < 0 || Number(roseCount) > 8 ||
         typeof roseScale !== "number" || !Number.isFinite(roseScale) || roseScale < .65 || roseScale > 1.8) {
       throw new ValidationError("The physical card design is not supported.", [{path:"card_design",message:"Choose a supported theme, palette and decorative layout."}]);
     }
-    cardDesign = {theme:design.theme,palette:design.palette,elements:[...design.elements] as string[],heartPlacement,heartCount:Number(heartCount),roseCount:Number(roseCount),roseScale};
+    cardDesign = {theme:design.theme,palette:design.palette,elements:[...design.elements] as string[],heartPlacement,flowerPlacement,heartCount:Number(heartCount),roseCount:Number(roseCount),roseScale};
   }
 
   return {
