@@ -107,7 +107,7 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
     assertAllowedKeys(design, ["theme","palette","elements","heart_placement","flower_placement","heart_count","rose_count","rose_scale"]);
     const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
     const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
-    const allowedElements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves,butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
+    const allowedElements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
     const heartPlacement = requiredString(design,"heart_placement",{maxLength:24});
     const flowerPlacement = design.flower_placement === undefined ? "balanced" : requiredString(design,"flower_placement",{maxLength:24});
     const heartCount = design.heart_count, roseCount = design.rose_count, roseScale = design.rose_scale;
