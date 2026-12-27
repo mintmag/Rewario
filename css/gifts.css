@@ -151,3 +151,10 @@
   .gift-page-nav a{white-space:nowrap}
 }
 \n.gift-envelope-brand-promise{display:flex;align-items:center;gap:1rem;max-width:520px;padding:1rem 1.1rem;border:1px solid #dfd1b5;border-radius:12px;background:linear-gradient(120deg,#fffdf8,#f7f0e4)}.gift-envelope-brand-promise__seal{width:48px;height:48px;flex:0 0 48px;object-fit:contain;border-radius:50%}.gift-envelope-brand-promise strong,.gift-envelope-brand-promise small{display:block}.gift-envelope-brand-promise strong{color:#5b182a;font-size:.84rem}.gift-envelope-brand-promise small{margin-top:.25rem;color:#86787a;font-size:.73rem;line-height:1.4}\n
+/* Official Rewario Signature envelope artwork in the gift composer. */
+.gift-envelope-brand-promise{display:grid;gap:.8rem;width:100%;max-width:900px;padding:0;border:1px solid #dfd1b5;border-radius:16px;overflow:hidden;background:#fbf7ef;box-shadow:0 12px 32px rgba(52,18,27,.08)}
+.gift-envelope-signature-art{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#f8f5ef}
+.gift-envelope-brand-promise>span{display:block;padding:0 1rem 1rem}
+.gift-envelope-brand-promise strong,.gift-envelope-brand-promise small{display:block}
+.gift-envelope-brand-promise strong{color:#5b182a;font-size:.9rem}
+.gift-envelope-brand-promise small{margin-top:.25rem;color:#86787a;font-size:.78rem;line-height:1.45}
