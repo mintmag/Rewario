@@ -15,7 +15,10 @@ Deno.test("personal Digital Gifts use the fixed Rewario Signature envelope and s
   assertIncludes(html, "/assets/images/brand/signature-envelope-closed.svg", "fixed signature envelope in composer");
   assertIncludes(html, "integrated ribbon-R seal", "fixed signature seal in composer");
   assertIncludes(html, "gift-card-designs", "separate inner-card design catalogue");
-  assertIncludes(envelope, "embossed wax seal bearing the exact Rewario ribbon-R symbol", "official signature envelope artwork");
+  assertIncludes(envelope, "official Rewario deep burgundy envelope", "official signature envelope artwork");
+  assertIncludes(envelope, 'viewBox="0 0 1152 864"', "approved landscape envelope composition");
+  assertIncludes(envelope, "Sculpted satin bow", "signature gold ribbon bow");
+  assertIncludes(envelope, "Thoughtfully given. Freely chosen.", "official envelope brand line");
   assertIncludes(seal, "official integrated Rewario ribbon-R symbol", "canonical Rewario seal artwork");
   assertIncludes(landing, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal on landing envelope");
   assertIncludes(catalogueApi, "authorization.isSuperAdmin", "alternate envelope catalogue restricted to Super Admin");
