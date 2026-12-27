@@ -414,3 +414,8 @@ verify_jwt = true
 
 [functions.create-recipient-redemption-top-up-payment]
 verify_jwt = true
+
+# Internal provider-verified reconciliation of stale recipient shortfall checkouts.
+# Requires REDEMPTION_TOP_UP_RECONCILIATION_SECRET; never accepts user JWTs.
+[functions.reconcile-recipient-redemption-top-up-payments]
+verify_jwt = false
