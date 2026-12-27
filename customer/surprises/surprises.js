@@ -241,12 +241,13 @@ function buildPayload() {
     if (d && themes.includes(d.theme) && palettes.includes(d.palette) &&
         Array.isArray(d.elements) && d.elements.length <= 7 && d.elements.every(x => elements.includes(x)) &&
         ["balanced","upper-left","upper-right","center"].includes(d.heartPlacement) &&
+         ["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(d.flowerPlacement || "balanced") &&
         Number.isInteger(d.heartCount) && d.heartCount >= 0 && d.heartCount <= 8 &&
         Number.isInteger(d.roseCount) && d.roseCount >= 0 && d.roseCount <= 8 &&
         Number.isFinite(d.roseScale) && d.roseScale >= .65 && d.roseScale <= 1.8) {
       payload.cardDesign = {
         theme:d.theme,palette:d.palette,elements:[...new Set(d.elements)],
-        heartPlacement:d.heartPlacement,heartCount:d.heartCount,roseCount:d.roseCount,roseScale:d.roseScale
+        heartPlacement:d.heartPlacement,flowerPlacement:d.flowerPlacement || "balanced",heartCount:d.heartCount,roseCount:d.roseCount,roseScale:d.roseScale
       };
     }
   } catch { /* An absent or outdated saved design does not block the order. */ }
