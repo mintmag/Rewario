@@ -124,3 +124,5 @@ Deno.test("signature compositor positions flowers independently from hearts", ()
 });
 
 Deno.test("signature compositor renders non-floral decorative motifs",()=>{const svg=composeSignatureCardSvg({side:"front",cardDesign:{theme:"celebration",palette:"champagne",elements:["butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"],heartPlacement:"balanced",flowerPlacement:"balanced",heartCount:0,roseCount:0,roseScale:1}});for(const x of ["translate(300 390)","<ellipse cx=\"195\"","<rect x=\"218\"","circle cx=\"300\""])if(!svg.includes(x))throw new Error("Motif missing: "+x);});
+
+Deno.test("signature compositor renders mountain landscape artwork",()=>{const svg=composeSignatureCardSvg({side:"front",cardDesign:{theme:"celebration",palette:"ocean",elements:["mountains","clouds","moon"],heartPlacement:"balanced",flowerPlacement:"balanced",heartCount:0,roseCount:0,roseScale:1}});if(!svg.includes("L190 430"))throw new Error("Mountain artwork missing");});
