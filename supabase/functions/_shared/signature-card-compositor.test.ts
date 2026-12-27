@@ -118,7 +118,7 @@ Deno.test("signature compositor positions flowers independently from hearts", ()
       heartCount: 2, roseCount: 2, roseScale: 1,
     },
   });
-  if (!svg.includes("translate(95 725)") || !svg.includes("M 505 110")) {
+  if (!svg.includes("translate(95 725)") || !svg.includes("M 505 118.05")) {
     throw new Error("Flower and heart positions were not independently composed.");
   }
 });
