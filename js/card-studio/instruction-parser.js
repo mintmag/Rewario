@@ -26,6 +26,20 @@ export function parseDesignInstruction(instruction,previous=null){
  else if(/\b(luxury|elegant|premium|classy)\b/.test(text))design.theme="elegant";
  const palettes=[["champagne",/\b(champagne|gold|golden)\b/],["burgundy",/\b(burgundy|wine red|maroon)\b/],["crimson",/\b(crimson|scarlet|ruby|red background|red theme)\b/],["emerald",/\b(emerald|forest green)\b/],["sage",/\b(sage|olive|moss green)\b/],["blush",/\b(blush|pink|rose pink)\b/],["lavender",/\b(lavender|purple|lilac|violet)\b/],["ocean",/\b(ocean|blue|teal|turquoise)\b/],["onyx",/\b(onyx|black|charcoal|black tie)\b/],["ivory",/\b(ivory|cream|white)\b/],["midnight",/\b(midnight|navy|dark blue)\b/]];
  for(const [name,pattern] of palettes)if(pattern.test(text)){design.palette=name;break;}
+
+ const styles=[
+  ["watercolor",/\\b(watercolor|watercolour|soft wash|painted wash)\\b/,"lavender",["petals","clouds"]],
+  ["vintage",/\\b(vintage|retro|antique|heritage)\\b/,"champagne",["ribbon","stars","leaves"]],
+  ["foil",/\\b(foil|metallic|gold foil|silver foil|rose gold)\\b/,"onyx",["geometric","stars"]],
+  ["art deco",/\\b(art deco|deco style)\\b/,"onyx",["geometric","ribbon","stars"]],
+  ["abstract",/\\b(abstract art|abstract design|modern abstract)\\b/,"lavender",["geometric","confetti"]],
+  ["landscape",/\\b(landscape|scenery|mountains?|sunset|seascape)\\b/,"ocean",["clouds","moon","leaves"]],
+  ["botanical",/\\b(botanical|garden|foliage art)\\b/,"sage",["leaves","petals","butterfly"]],
+  ["editorial",/\\b(editorial|magazine cover|fashion illustration)\\b/,"ivory",["geometric","stars"]],
+  ["celestial",/\\b(celestial|galaxy|starlit|night sky|cosmic)\\b/,"midnight",["moon","stars","clouds"]],
+  ["paper-cut",/\\b(paper[- ]cut|cut paper|layered paper)\\b/,"blush",["geometric","petals"]]
+ ];
+ for(const [,pattern,palette,motifs] of styles)if(pattern.test(text)){design.palette=palette;for(const motif of motifs)if(!design.elements.includes(motif)&&design.elements.length<10)design.elements.push(motif);break;}
  design.background=CARD_PALETTES[design.palette].background;
  const rules=[["rose",/\b(rose|roses|flower|flowers|floral)\b/],["tulip",/\b(tulip|tulips)\b/],["sunflower",/\b(sunflower|sunflowers)\b/],["lily",/\b(lily|lilies)\b/],["heart",/\b(heart|hearts)\b/],["ribbon",/\b(ribbon|bow)\b/],["petals",/\b(petal|petals)\b/],["stars",/\b(star|stars|sparkle|sparkles)\b/],["confetti",/\b(confetti)\b/],["leaves",/\b(leaf|leaves|foliage)\b/],["butterfly",/\b(butterfl(?:y|ies))\b/],["balloons",/\b(balloons?)\b/],["cake",/\b(cakes?|cupcakes?)\b/],["giftbox",/\b(gift box|gift boxes|present box|present boxes)\b/],["crown",/\b(crowns?)\b/],["doves",/\b(doves?|white birds)\b/],["music",/\b(music notes?|musical notes?)\b/],["geometric",/\b(geometric|geometry|abstract shapes?)\b/],["clouds",/\b(clouds?)\b/],["moon",/\b(moon|crescent)\b/]];
  const quantityWords={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
