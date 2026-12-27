@@ -107,3 +107,18 @@ Deno.test("signature compositor renders validated Card Studio artwork on the app
   } catch { rejected = true; }
   if (!rejected) throw new Error("An unsupported palette must be rejected.");
 });
+
+
+Deno.test("signature compositor positions flowers independently from hearts", () => {
+  const svg = composeSignatureCardSvg({
+    side: "front",
+    cardDesign: {
+      theme: "romantic", palette: "crimson", elements: ["rose","heart"],
+      heartPlacement: "upper-right", flowerPlacement: "lower-left",
+      heartCount: 2, roseCount: 2, roseScale: 1,
+    },
+  });
+  if (!svg.includes("translate(95 725)") || !svg.includes("M 505 110")) {
+    throw new Error("Flower and heart positions were not independently composed.");
+  }
+});
