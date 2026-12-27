@@ -29,6 +29,7 @@ Deno.test("digital Concierge preserves the Rewario Credit open-choice model", ()
   assert(advice.recommendations.every((item) => !/select.*airtime|choose.*voucher/i.test(item.title)), "Concierge must not choose a redemption item.");
   assert(advice.budget.amountNaira === 25000, "Budget must be preserved.");
   assert(advice.advisoryOnly === true, "Advice must be non-transactional.");
+  assert(advice.recommendations.some((item) => item.title.includes("interests")), "Recipient interests must influence digital advice without restricting redemption.");
 });
 
 Deno.test("physical Concierge never invents items or production options", () => {
@@ -52,6 +53,9 @@ Deno.test("physical Concierge only mentions catalogued products and options", ()
   assert(advice.recommendations.some((item) => item.title.includes("physical card")), "Published physical card options may be recommended.");
   assert(advice.recommendations.some((item) => item.title.includes("marketplace products separately")), "Only published marketplace inventory may be described.");
   assert(advice.catalogue.availablePhysicalPrintOptions === 4, "Catalogue counts must be retained.");
+  const interestAdvice = buildConciergeAdvice(parseConciergeInput({ mode: "physical_surprise", recipient_interests: ["books", "football"] }), inventory);
+  assert(interestAdvice.recommendations.some((item) => item.title.includes("interests")), "Recipient interests must guide physical catalogue browsing.");
+  assert(interestAdvice.recommendations.some((item) => JSON.stringify(item).includes("not verified individual product matches")), "The Concierge must disclose that individual product matches are not verified.");
 });
 
 Deno.test("Concierge rejects unknown fields, unsupported modes and out-of-range budgets", () => {
