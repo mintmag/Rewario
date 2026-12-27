@@ -122,3 +122,5 @@ Deno.test("signature compositor positions flowers independently from hearts", ()
     throw new Error("Flower and heart positions were not independently composed.");
   }
 });
+
+Deno.test("signature compositor renders non-floral decorative motifs",()=>{const svg=composeSignatureCardSvg({side:"front",cardDesign:{theme:"celebration",palette:"champagne",elements:["butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"],heartPlacement:"balanced",flowerPlacement:"balanced",heartCount:0,roseCount:0,roseScale:1}});for(const x of ["translate(300 390)","<ellipse cx=\"195\"","<rect x=\"218\"","circle cx=\"300\""])if(!svg.includes(x))throw new Error("Motif missing: "+x);});
