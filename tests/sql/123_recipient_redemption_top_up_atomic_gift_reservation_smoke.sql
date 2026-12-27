@@ -8,6 +8,7 @@ BEGIN
       AND pg_catalog.pg_get_functiondef(oid) LIKE '%reserve_gift_redemption_order%'
       AND pg_catalog.pg_get_functiondef(oid) LIKE '%redemption_order_id%'
       AND pg_catalog.pg_get_functiondef(oid) LIKE '%merchant_voucher_ng%'
+      AND pg_catalog.pg_get_functiondef(oid) LIKE '%recipient_top_up_minor%'
   ) THEN RAISE EXCEPTION 'Top-up reservation does not atomically create and link a merchant redemption order.'; END IF;
   IF has_function_privilege('anon','public.reserve_recipient_redemption_top_up_payment(uuid,uuid,uuid,text,text,text)','EXECUTE')
      OR has_function_privilege('authenticated','public.reserve_recipient_redemption_top_up_payment(uuid,uuid,uuid,text,text,text)','EXECUTE')
