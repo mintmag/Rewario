@@ -101,6 +101,17 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (design.elements.includes("petals")) nodes.push(`<g fill="${p.rose}" opacity=".65"><ellipse cx="72" cy="300" rx="7" ry="15" transform="rotate(-35 72 300)"/><ellipse cx="528" cy="540" rx="7" ry="15" transform="rotate(35 528 540)"/><ellipse cx="525" cy="290" rx="7" ry="15"/><ellipse cx="75" cy="555" rx="7" ry="15"/></g>`);
   if (design.elements.includes("stars") || design.elements.includes("confetti")) nodes.push(`<g fill="${p.accent}" opacity=".8"><path d="M300 70l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/><path d="M525 390l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><circle cx="78" cy="390" r="4"/><circle cx="520" cy="620" r="4"/></g>`);
   if (design.elements.includes("leaves")) nodes.push(`<g fill="none" stroke="${p.accent}" stroke-width="3" opacity=".75"><path d="M55 620q20-45 55-55m-37 29q-2-20-18-25m28 12q18-18 33-14M545 230q-20 45-55 55m37-29q2 20 18 25m-28-12q-18 18-33 14"/></g>`);
+
+  if (design.elements.includes("butterfly")) nodes.push(`<g transform="translate(300 390)" fill="${p.rose}" stroke="${p.accent}" stroke-width="3"><path d="M0 0C-65-65-75 5-8 12C-40 65-12 65 0 15C12 65 40 65 8 12C75 5 65-65 0 0Z"/></g>`);
+  if (design.elements.includes("balloons")) nodes.push(`<g><ellipse cx="195" cy="300" rx="30" ry="40" fill="${p.rose}"/><ellipse cx="300" cy="265" rx="30" ry="40" fill="${p.accent}"/><ellipse cx="405" cy="300" rx="30" ry="40" fill="${p.rose}"/><path d="M195 340q-10 55 15 95m90-130q-5 65 0 130m105-95q10 55-15 95" fill="none" stroke="${p.ink}" stroke-width="2"/></g>`);
+  if (design.elements.includes("cake")) nodes.push(`<g><rect x="218" y="390" width="164" height="100" rx="8" fill="${p.soft}" stroke="${p.accent}" stroke-width="4"/><path d="M210 390q90 28 180 0v-20q-90 28-180 0z" fill="${p.rose}"/><path d="M255 365v-38m45 38v-48m45 48v-38" stroke="${p.ink}" stroke-width="4"/></g>`);
+  if (design.elements.includes("giftbox")) nodes.push(`<g transform="translate(300 430)"><rect x="-70" y="-35" width="140" height="105" rx="7" fill="${p.rose}" stroke="${p.accent}" stroke-width="4"/><path d="M0-35v105M-78-38h156v22h-156zM0-38C-70-100-90-35 0-25C90-35 70-100 0-38Z" fill="${p.accent}"/></g>`);
+  if (design.elements.includes("crown")) nodes.push(`<path d="M205 360l32-75 63 52 63-52 32 75-18 65H223z" fill="${p.accent}" stroke="${p.rose}" stroke-width="4"/>`);
+  if (design.elements.includes("doves")) nodes.push(`<g fill="${p.soft}" stroke="${p.accent}" stroke-width="3"><path d="M135 350q45-70 90 0q-35-18-42 25q-15-35-48-25m45-10l35-28-10 40"/></g>`);
+  if (design.elements.includes("music")) nodes.push(`<g fill="${p.accent}" stroke="${p.accent}" stroke-width="5"><path d="M190 330v-55l35-8v55" fill="none"/><ellipse cx="186" cy="330" rx="11" ry="7"/><ellipse cx="221" cy="322" rx="11" ry="7"/></g>`);
+  if (design.elements.includes("geometric")) nodes.push(`<g fill="none" stroke="${p.accent}" stroke-width="4"><circle cx="300" cy="420" r="90"/><path d="M300 320l100 100-100 100-100-100zM200 420h200M300 320v200"/></g>`);
+  if (design.elements.includes("clouds")) nodes.push(`<g fill="${p.soft}" stroke="${p.accent}" stroke-width="3"><path d="M75 580q-25-35 10-52q20-42 55-8q38-22 55 20q35 5 18 40z"/></g>`);
+  if (design.elements.includes("moon")) nodes.push(`<path d="M390 205a85 85 0 1 1-100 110a68 68 0 0 0 100-110z" fill="${p.accent}" stroke="${p.rose}" stroke-width="3"/>`);
   return nodes.join("");
 }
 function safeText(value: unknown, label: string, max: number): string {
