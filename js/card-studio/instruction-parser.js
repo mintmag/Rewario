@@ -12,7 +12,7 @@ export const CARD_PALETTES = Object.freeze({
   sage:{background:"#E4EDE3",ink:"#2F4A3B",accent:"#B58A4B",rose:"#A84B5B",soft:"#F8FBF4"}
 });
 const ELEMENTS=new Set(["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"]);
-function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:[],heartPlacement:value?.heartPlacement||"balanced",heartCount:Number.isFinite(value?.heartCount)?Math.min(8,Math.max(0,value.heartCount)):2,roseCount:Number.isFinite(value?.roseCount)?Math.min(8,Math.max(0,value.roseCount)):2,roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
+function clone(value){return{theme:value?.theme||"elegant",palette:value?.palette||"champagne",background:value?.background||CARD_PALETTES.champagne.background,elements:Array.isArray(value?.elements)?[...value.elements]:[],heartPlacement:value?.heartPlacement||"balanced",flowerPlacement:value?.flowerPlacement||"balanced",heartCount:Number.isFinite(value?.heartCount)?Math.min(8,Math.max(0,value.heartCount)):2,roseCount:Number.isFinite(value?.roseCount)?Math.min(8,Math.max(0,value.roseCount)):2,roseScale:Number.isFinite(value?.roseScale)?Math.min(1.8,Math.max(.65,value.roseScale)):1,message:typeof value?.message==="string"?value.message:"",recipient:typeof value?.recipient==="string"?value.recipient:"",sender:typeof value?.sender==="string"?value.sender:""};}
 /** @param {string} instruction @param {(Omit<ReturnType<typeof clone>, "elements"> & { elements: readonly string[] }) | null} [previous=null] */
 export function parseDesignInstruction(instruction,previous=null){
  if(typeof instruction!=="string")throw new TypeError("Describe the card design in words.");
@@ -47,6 +47,13 @@ export function parseDesignInstruction(instruction,previous=null){
  if(/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
  else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
  else if(/\b(center|middle)\b/.test(text))design.heartPlacement="center";
+ if(/\b(upper left|top left|top-left|upper-left)\b/.test(text))design.flowerPlacement="upper-left";
+ else if(/\b(upper right|top right|top-right|upper-right)\b/.test(text))design.flowerPlacement="upper-right";
+ else if(/\b(lower left|bottom left|bottom-left|lower-left)\b/.test(text))design.flowerPlacement="lower-left";
+ else if(/\b(lower right|bottom right|bottom-right|lower-right)\b/.test(text))design.flowerPlacement="lower-right";
+ else if(/\b(top|upper)\b/.test(text)&&/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.flowerPlacement="top";
+ else if(/\b(bottom|lower)\b/.test(text)&&/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.flowerPlacement="bottom";
+ else if(/\b(center|middle|balanced)\b/.test(text)&&/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.flowerPlacement="balanced";
  if(/\b(bigger|larger|increase|enlarge)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.min(1.8,design.roseScale+.2);
  if(/\b(smaller|reduce|shrink)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.max(.65,design.roseScale-.2);
  if(/\b(minimal|minimalist|less decoration|simpler)\b/.test(text))design.elements=design.elements.filter(item=>["rose","ribbon"].includes(item));
