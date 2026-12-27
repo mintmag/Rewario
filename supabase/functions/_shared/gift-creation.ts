@@ -239,7 +239,7 @@ export function parseGiftDraftInput(
     const palette = requiredString(design, "palette", { minLength: 1, maxLength: 24 });
     const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
     const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight", "crimson", "lavender", "ocean", "onyx", "sage"];
-    const elementsAllowed = ["rose", "tulip", "sunflower", "lily", "heart", "ribbon", "petals", "stars", "confetti", "leaves"];
+    const elementsAllowed = ["rose", "tulip", "sunflower", "lily", "heart", "ribbon", "petals", "stars", "confetti", "leaves,butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
     const elements = design.elements;
     const heartPlacement = requiredString(design, "heart_placement", { minLength: 1, maxLength: 24 });
     const flowerPlacement = design.flower_placement === undefined ? "balanced" : requiredString(design, "flower_placement", { minLength: 1, maxLength: 24 });
