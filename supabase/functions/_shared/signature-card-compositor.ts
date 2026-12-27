@@ -10,7 +10,7 @@ export type SignatureCardSide = "front" | "inside" | "back";
 export interface SignatureCardDesign {
   theme: "romantic" | "birthday" | "corporate" | "celebration" | "minimal" | "elegant";
   palette: "champagne" | "burgundy" | "emerald" | "blush" | "ivory" | "midnight" | "crimson" | "lavender" | "ocean" | "onyx" | "sage";
-  elements: Array<"rose" | "tulip" | "sunflower" | "lily" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves" | "butterfly" | "balloons" | "cake" | "giftbox" | "crown" | "doves" | "music" | "geometric" | "clouds" | "moon" >;
+  elements: Array<"rose" | "tulip" | "sunflower" | "lily" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves" | "butterfly" | "balloons" | "cake" | "giftbox" | "crown" | "doves" | "music" | "geometric" | "clouds" | "moon" | "mountains" >;
   heartPlacement: "balanced" | "upper-left" | "upper-right" | "center";
   flowerPlacement?: "balanced" | "top" | "bottom" | "upper-left" | "upper-right" | "lower-left" | "lower-right";
   heartCount: number;
@@ -62,7 +62,7 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (!p) throw new Error("Unsupported card design palette.");
   if (!["romantic","birthday","corporate","celebration","minimal","elegant"].includes(design.theme) ||
       !Array.isArray(design.elements) || design.elements.length > 10 ||
-      design.elements.some((item) => !["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"].includes(item)) ||
+      design.elements.some((item) => !["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon","mountains"].includes(item)) ||
       !["balanced","upper-left","upper-right","center"].includes(design.heartPlacement) ||
       !["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(design.flowerPlacement ?? "balanced") ||
       !Number.isInteger(design.heartCount) || design.heartCount < 0 || design.heartCount > 8 ||
@@ -112,6 +112,7 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (design.elements.includes("geometric")) nodes.push(`<g fill="none" stroke="${p.accent}" stroke-width="4"><circle cx="300" cy="420" r="90"/><path d="M300 320l100 100-100 100-100-100zM200 420h200M300 320v200"/></g>`);
   if (design.elements.includes("clouds")) nodes.push(`<g fill="${p.soft}" stroke="${p.accent}" stroke-width="3"><path d="M75 580q-25-35 10-52q20-42 55-8q38-22 55 20q35 5 18 40z"/></g>`);
   if (design.elements.includes("moon")) nodes.push(`<path d="M390 205a85 85 0 1 1-100 110a68 68 0 0 0 100-110z" fill="${p.accent}" stroke="${p.rose}" stroke-width="3"/>`);
+  if (design.elements.includes("mountains")) nodes.push(`<path d="M35 660L190 430L270 535L365 380L565 660Z" fill="${p.soft}" stroke="${p.accent}" stroke-width="5"/><path d="M190 430l-35 52 42-13 25 24 48 42m95-155l-35 58 38-12 28 28 52 57" fill="none" stroke="${p.rose}" stroke-width="4"/>`);
   return nodes.join("");
 }
 function safeText(value: unknown, label: string, max: number): string {
