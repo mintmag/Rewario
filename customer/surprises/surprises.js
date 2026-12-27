@@ -237,7 +237,7 @@ function buildPayload() {
     const d = saved?.design;
     const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
     const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
-    const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves,butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
+    const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"];
     if (d && themes.includes(d.theme) && palettes.includes(d.palette) &&
         Array.isArray(d.elements) && d.elements.length <= 10 && d.elements.every(x => elements.includes(x)) &&
         ["balanced","upper-left","upper-right","center"].includes(d.heartPlacement) &&
