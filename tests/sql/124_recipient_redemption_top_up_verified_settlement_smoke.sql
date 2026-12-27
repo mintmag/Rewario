@@ -10,6 +10,7 @@ IF pg_catalog.pg_get_functiondef('public.confirm_flutterwave_redemption_top_up_p
      OR pg_catalog.pg_get_functiondef('public.confirm_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text)'::regprocedure) NOT LIKE '%recipient_approved_user_id%'
      OR pg_catalog.pg_get_functiondef('public.confirm_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text)'::regprocedure) NOT LIKE '%redemption_order_id%'
      OR pg_catalog.pg_get_functiondef('public.confirm_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text)'::regprocedure) NOT LIKE '%status=''paid''%'
+     OR pg_catalog.pg_get_functiondef('public.confirm_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text)'::regprocedure) NOT LIKE '%v_payment.created_at > v_quote.expires_at%'
   THEN RAISE EXCEPTION 'flutterwave recipient top-up settlement is missing exact quote/order/paid-state checks.'; END IF;
   IF pg_catalog.pg_get_functiondef('public.fail_paystack_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)'::regprocedure) NOT LIKE '%release_gift_redemption_order%'
      OR pg_catalog.pg_get_functiondef('public.fail_paystack_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)'::regprocedure) NOT LIKE '%status=''payment_failed''%'
