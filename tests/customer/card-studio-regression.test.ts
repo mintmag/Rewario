@@ -72,3 +72,14 @@ Deno.test("flower placement supports top, bottom and lower corners", () => {
   assertEquals(parseDesignInstruction("Move the flowers to the bottom.").flowerPlacement, "bottom");
   assertEquals(parseDesignInstruction("Put the lilies in the lower-right corner.").flowerPlacement, "lower-right");
 });
+
+
+Deno.test("heart-only placement does not move flowers and flower-only placement does not move hearts", () => {
+  const start = parseDesignInstruction("Create a card with roses and hearts.");
+  const hearts = parseDesignInstruction("Move the hearts to the upper-left.", start);
+  assertEquals(hearts.heartPlacement, "upper-left");
+  assertEquals(hearts.flowerPlacement, "balanced");
+  const flowers = parseDesignInstruction("Move the flowers to the lower-right.", hearts);
+  assertEquals(flowers.flowerPlacement, "lower-right");
+  assertEquals(flowers.heartPlacement, "upper-left");
+});
