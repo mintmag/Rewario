@@ -45,8 +45,8 @@ export function parseDesignInstruction(instruction,previous=null){
  const removals=[["rose",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:rose|roses|flower|flowers|floral)\b/],["tulip",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?tulips?\b/],["sunflower",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?sunflowers?\b/],["lily",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?lilies\b/],["heart",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?hearts?\b/],["ribbon",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?(?:ribbon|bow)\b/],["petals",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?petals?\b/],["stars",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?stars?\b/],["confetti",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?confetti\b/],["leaves",/\b(?:no|without|remove|exclude|take out)\s+(?:the\s+)?leaves?\b/]];
  for(const [name,pattern] of removals)if(pattern.test(text)){design.elements=design.elements.filter(item=>item!==name);if(name==="heart")design.heartCount=0;if(["rose","tulip","sunflower","lily"].includes(name))design.roseCount=0;}
  const targetsHearts=/\b(heart|hearts)\b/.test(text);
- if(targetsHearts&&/\b(upper right|top right|right corner)\b/.test(text))design.heartPlacement="upper-right";
- else if(targetsHearts&&/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
+ if(targetsHearts&&/\b(upper right|upper-right|top right|top-right|right corner)\b/.test(text))design.heartPlacement="upper-right";
+ else if(targetsHearts&&/\b(upper left|upper-left|top left|top-left|left corner)\b/.test(text))design.heartPlacement="upper-left";
  else if(targetsHearts&&/\b(center|middle)\b/.test(text))design.heartPlacement="center";
  const targetsFlowers=/\b(flower|flowers|rose|roses|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text);
  if(targetsFlowers){
