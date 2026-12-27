@@ -28,16 +28,16 @@ export function parseDesignInstruction(instruction,previous=null){
  for(const [name,pattern] of palettes)if(pattern.test(text)){design.palette=name;break;}
 
  const styles=[
-  ["watercolor",/\\b(watercolor|watercolour|soft wash|painted wash)\\b/,"lavender",["petals","clouds"]],
-  ["vintage",/\\b(vintage|retro|antique|heritage)\\b/,"champagne",["ribbon","stars","leaves"]],
-  ["foil",/\\b(foil|metallic|gold foil|silver foil|rose gold)\\b/,"onyx",["geometric","stars"]],
-  ["art deco",/\\b(art deco|deco style)\\b/,"onyx",["geometric","ribbon","stars"]],
-  ["abstract",/\\b(abstract art|abstract design|modern abstract)\\b/,"lavender",["geometric","confetti"]],
-  ["landscape",/\\b(landscape|scenery|mountains?|sunset|seascape)\\b/,"ocean",["clouds","moon","leaves"]],
-  ["botanical",/\\b(botanical|garden|foliage art)\\b/,"sage",["leaves","petals","butterfly"]],
-  ["editorial",/\\b(editorial|magazine cover|fashion illustration)\\b/,"ivory",["geometric","stars"]],
-  ["celestial",/\\b(celestial|galaxy|starlit|night sky|cosmic)\\b/,"midnight",["moon","stars","clouds"]],
-  ["paper-cut",/\\b(paper[- ]cut|cut paper|layered paper)\\b/,"blush",["geometric","petals"]]
+  ["watercolor",/\b(watercolor|watercolour|soft wash|painted wash)\b/,"lavender",["petals","clouds"]],
+  ["vintage",/\b(vintage|retro|antique|heritage)\b/,"champagne",["ribbon","stars","leaves"]],
+  ["foil",/\b(foil|metallic|gold foil|silver foil|rose gold)\b/,"onyx",["geometric","stars"]],
+  ["art deco",/\b(art deco|deco style)\b/,"onyx",["geometric","ribbon","stars"]],
+  ["abstract",/\b(abstract art|abstract design|modern abstract)\b/,"lavender",["geometric","confetti"]],
+  ["landscape",/\b(landscape|scenery|mountains?|sunset|seascape)\b/,"ocean",["clouds","moon","leaves"]],
+  ["botanical",/\b(botanical|garden|foliage art)\b/,"sage",["leaves","petals","butterfly"]],
+  ["editorial",/\b(editorial|magazine cover|fashion illustration)\b/,"ivory",["geometric","stars"]],
+  ["celestial",/\b(celestial|galaxy|starlit|night sky|cosmic)\b/,"midnight",["moon","stars","clouds"]],
+  ["paper-cut",/\b(paper[- ]cut|cut paper|layered paper)\b/,"blush",["geometric","petals"]]
  ];
  for(const [,pattern,palette,motifs] of styles)if(pattern.test(text)){design.palette=palette;for(const motif of motifs)if(!design.elements.includes(motif)&&design.elements.length<10)design.elements.push(motif);break;}
  design.background=CARD_PALETTES[design.palette].background;
