@@ -1,69 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" role="img" aria-labelledby="title desc">
-<title id="title">Rewario signature gift envelope</title>
-<desc id="desc">A deep wine-red luxury envelope with champagne-gold edging, an elegant folded flap, signature ribbon crossing and an embossed wax seal bearing the exact Rewario ribbon-R symbol.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 864" role="img" aria-labelledby="title desc">
+<title id="title">Rewario Signature envelope</title>
+<desc id="desc">The official Rewario deep burgundy envelope with champagne-gold satin ribbons, a sculpted bow, the integrated gold and emerald ribbon-R logo, Rewario wordmark and matching wax seal.</desc>
 <defs>
-  <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8B2943"/><stop offset=".38" stop-color="#64172E"/><stop offset=".72" stop-color="#48101F"/><stop offset="1" stop-color="#2B0712"/></linearGradient>
-  <linearGradient id="flap" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#8A2942"/><stop offset=".55" stop-color="#5B1429"/><stop offset="1" stop-color="#350B18"/></linearGradient>
-  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF5D3"/><stop offset=".22" stop-color="#E7C77F"/><stop offset=".48" stop-color="#B9863D"/><stop offset=".72" stop-color="#F4D993"/><stop offset="1" stop-color="#A87531"/></linearGradient>
-  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#43B77A"/><stop offset=".5" stop-color="#087A43"/><stop offset="1" stop-color="#03492B"/></linearGradient>
-  <radialGradient id="wax" cx="30%" cy="23%" r="85%"><stop stop-color="#B23A51"/><stop offset=".5" stop-color="#78152D"/><stop offset="1" stop-color="#350914"/></radialGradient>
-  <filter id="shadow" x="-25%" y="-25%" width="150%" height="170%"><feGaussianBlur stdDeviation="19"/></filter>
-  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>
+ <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F8F5EF"/><stop offset="1" stop-color="#EEE9E0"/></linearGradient>
+ <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8C203C"/><stop offset=".38" stop-color="#74152F"/><stop offset=".72" stop-color="#5A1026"/><stop offset="1" stop-color="#3D0919"/></linearGradient>
+ <linearGradient id="flap" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#8E2944"/><stop offset=".5" stop-color="#6E1730"/><stop offset="1" stop-color="#4A0D20"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#FFF0B5"/><stop offset=".2" stop-color="#E7C477"/><stop offset=".46" stop-color="#B9853E"/><stop offset=".68" stop-color="#F8DFA0"/><stop offset=".86" stop-color="#D2A653"/><stop offset="1" stop-color="#9B6B2F"/></linearGradient>
+ <linearGradient id="goldEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF4CB"/><stop offset=".5" stop-color="#C39143"/><stop offset="1" stop-color="#F3D68E"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#43B77A"/><stop offset=".5" stop-color="#087A43"/><stop offset="1" stop-color="#034C2C"/></linearGradient>
+ <radialGradient id="wax" cx=".28" cy=".2" r=".9"><stop stop-color="#A92D48"/><stop offset=".55" stop-color="#76132D"/><stop offset="1" stop-color="#350815"/></radialGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="12"/></filter>
+ <filter id="bowShadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+ <g id="ribbonR" stroke-linejoin="round">
+  <path d="M247 94 C211 52 146 38 119 65 C91 94 135 145 233 157 C251 148 260 122 247 94Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+  <path d="M253 94 C289 52 354 38 381 65 C409 94 365 145 267 157 C249 148 240 122 253 94Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+  <path d="M236 119 Q250 108 264 119 L267 151 Q250 164 233 151Z" fill="url(#gold)" stroke="#A87932" stroke-width="2"/>
+  <path d="M86 165 Q250 145 414 165 L405 219 Q390 239 365 246 C326 260 286 268 250 279 L124 304 Q91 309 79 286 L91 238 Q102 255 133 250 L350 207 Q375 202 383 186 Q250 175 99 190Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+  <path d="M125 226 Q157 232 190 223 L190 403 Q190 425 169 427 L112 427 Q126 407 126 385Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+  <path d="M181 222 C250 208 335 192 381 220 C426 250 398 305 344 324 C307 338 272 342 238 350 L208 302 C254 296 318 286 338 267 C351 254 335 246 310 250 L185 276Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+  <path d="M171 315 C230 318 269 351 314 370 C360 389 410 376 457 350 C425 398 380 430 325 422 C272 414 222 372 173 365 L105 429 Q91 434 95 418 L142 346Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
+  <path d="M156 326 C217 326 260 365 310 383 C359 401 405 385 445 359 C413 400 371 414 327 407 C272 397 226 357 175 352 L121 411 L151 352Z" fill="url(#green)" stroke="#D4AF68" stroke-width="5"/>
+  <path d="M174 333 C228 339 270 374 316 390 C359 405 397 392 426 375" fill="none" stroke="#F6D98B" stroke-width="3" stroke-linecap="round"/>
+ </g>
 </defs>
-<ellipse cx="500" cy="576" rx="365" ry="43" fill="#16060B" opacity=".34" filter="url(#shadow)"/>
-<!-- Envelope body -->
-<path d="M145 180 Q145 151 177 151 H823 Q855 151 855 183 V520 Q855 550 824 550 H176 Q145 550 145 520Z" fill="url(#wine)" stroke="url(#gold)" stroke-width="6"/>
-<path d="M162 194 Q162 174 184 174 H816 Q838 174 838 196 V506 Q838 528 816 528 H184 Q162 528 162 506Z" fill="none" stroke="#F6D98B" stroke-opacity=".34" stroke-width="2"/>
-<!-- Folded envelope panels -->
-<path d="M153 198 L500 435 L847 198" fill="none" stroke="#D7B36E" stroke-opacity=".7" stroke-width="4"/>
-<path d="M153 522 L385 343 L500 435 L615 343 L847 522" fill="#541225" stroke="#B9854B" stroke-width="3"/>
-<path d="M162 518 L385 346 L500 437 L615 346 L838 518" fill="none" stroke="#F4D993" stroke-opacity=".35" stroke-width="2"/>
-<!-- Front flap with fine embossed detail -->
-<path d="M154 194 L500 426 L846 194" fill="url(#flap)" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round"/>
-<path d="M195 210 L500 415 L805 210" fill="none" stroke="#F7DFA8" stroke-opacity=".28" stroke-width="2"/>
-<path d="M223 224 L500 399 L777 224" fill="none" stroke="#2D0813" stroke-opacity=".34" stroke-width="2"/>
-<!-- Small corner ornament -->
-<g fill="none" stroke="url(#gold)" stroke-width="2" opacity=".72">
-  <path d="M202 475 Q232 449 262 475 Q232 501 202 475Z"/>
-  <path d="M738 475 Q768 449 798 475 Q768 501 738 475Z"/>
-  <circle cx="232" cy="475" r="5" fill="url(#gold)"/>
-  <circle cx="768" cy="475" r="5" fill="url(#gold)"/>
+<rect width="1152" height="864" fill="url(#paper)"/>
+<ellipse cx="579" cy="790" rx="520" ry="28" fill="#2A1015" opacity=".18" filter="url(#shadow)"/>
+<!-- Structured envelope body and fine champagne edging -->
+<rect x="49" y="75" width="1055" height="702" rx="3" fill="url(#wine)" stroke="#B88643" stroke-width="3"/>
+<rect x="56" y="82" width="1041" height="688" rx="2" fill="none" stroke="#F6D98B" stroke-opacity=".25" stroke-width="1.5"/>
+<!-- Folded corners and envelope construction -->
+<path d="M50 76 L576 445 L1104 76" fill="url(#flap)" stroke="#4B0D20" stroke-width="3"/>
+<path d="M50 777 L405 451 L576 575 L748 451 L1104 777" fill="#65132C" stroke="#3D0919" stroke-width="3"/>
+<path d="M50 76 L375 430 L50 777 M1104 76 L778 430 L1104 777" fill="none" stroke="#A34A5E" stroke-opacity=".46" stroke-width="3"/>
+<path d="M65 92 L576 450 L1088 92" fill="none" stroke="#F5D79A" stroke-opacity=".2" stroke-width="2"/>
+<!-- Upper brand signature -->
+<g transform="translate(493 151) scale(.43)"><use href="#ribbonR"/></g>
+<text x="575" y="384" text-anchor="middle" fill="url(#gold)" font-family="Georgia,'Times New Roman',serif" font-size="58" letter-spacing="5">REWARIO</text>
+<text x="575" y="414" text-anchor="middle" fill="#F1D28A" font-family="Arial,sans-serif" font-size="18" letter-spacing=".6">Thoughtfully given. Freely chosen.</text>
+<!-- Satin ribbon bands -->
+<path d="M48 367 H1105 V441 H48Z" fill="url(#gold)" stroke="#A87932" stroke-width="2"/>
+<path d="M48 378 H1105 V391 H48Z" fill="#FFF3C8" opacity=".34"/>
+<path d="M48 426 H1105 V435 H48Z" fill="#80511F" opacity=".22"/>
+<path d="M811 72 H887 V779 H811Z" fill="url(#gold)" stroke="#A87932" stroke-width="2"/>
+<path d="M821 75 H839 V776 H821Z" fill="#FFF4D0" opacity=".32"/>
+<path d="M866 75 H878 V776 H866Z" fill="#81521F" opacity=".16"/>
+<!-- Bow cast shadow -->
+<g transform="translate(850 404)" filter="url(#bowShadow)" opacity=".38" fill="#1A0610"><path d="M-10 -12 C-112 -153 -205 -82 -156 -12 C-117 36 -53 26 -8 9Z"/><path d="M10 -12 C112 -153 205 -82 156 -12 C117 36 53 26 8 9Z"/><path d="M-12 7 L-190 165 L-91 140 L5 22Z"/><path d="M12 7 L190 165 L91 140 L-5 22Z"/></g>
+<!-- Sculpted satin bow -->
+<g transform="translate(850 404)" stroke="#A87932" stroke-width="3" stroke-linejoin="round">
+ <path d="M-12 -12 C-112 -153 -205 -82 -156 -12 C-117 36 -53 26 -8 9Z" fill="url(#gold)"/>
+ <path d="M12 -12 C112 -153 205 -82 156 -12 C117 36 53 26 8 9Z" fill="url(#gold)"/>
+ <path d="M-14 5 L-190 165 L-91 140 L4 20Z" fill="url(#gold)"/>
+ <path d="M14 5 L190 165 L91 140 L-4 20Z" fill="url(#gold)"/>
+ <path d="M-166 -27 Q-112 -78 -48 -28 M166 -27 Q112 -78 48 -28" fill="none" stroke="#FFF2C7" stroke-width="5" opacity=".58"/>
+ <path d="M-15 16 L-12 90 L-3 26 M15 16 L12 90 L3 26" fill="none" stroke="#8B5A28" stroke-opacity=".5" stroke-width="3"/>
+ <path d="M-24 -4 Q0 -27 24 -4 L22 24 Q0 48 -22 24Z" fill="url(#goldEdge)" stroke="#A87932" stroke-width="3"/>
+ <ellipse cx="0" cy="8" rx="18" ry="23" fill="url(#gold)" stroke="#F8E3A8" stroke-width="2"/>
 </g>
-<!-- Signature ribbon: satin vertical and horizontal bands -->
-<path d="M457 151 H543 V550 H457Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
-<path d="M470 155 H489 V548 H470Z" fill="#FFF3C8" opacity=".34"/>
-<path d="M145 330 Q500 313 855 330 V399 Q500 382 145 399Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
-<path d="M145 345 Q500 328 855 345 V361 Q500 345 145 361Z" fill="#FFF4D0" opacity=".3"/>
-<path d="M457 330 H543 V399 H457Z" fill="url(#green)" stroke="#D4AF68" stroke-width="3"/>
-<path d="M470 337 H483 V393 H470Z" fill="#A9E4BD" opacity=".2"/>
-<!-- Refined ribbon knot -->
-<g transform="translate(500 365)" stroke="#A87932" stroke-width="3" stroke-linejoin="round">
-  <path d="M-12 -9 C-104 -104 -159 -47 -118 -8 C-88 19 -43 13 -9 4Z" fill="url(#gold)"/>
-  <path d="M12 -9 C104 -104 159 -47 118 -8 C88 19 43 13 9 4Z" fill="url(#gold)"/>
-  <path d="M-20 2 L-72 116 L-19 88 L0 19Z" fill="url(#gold)"/>
-  <path d="M20 2 L72 116 L19 88 L0 19Z" fill="url(#green)" stroke="#D4AF68"/>
-  <path d="M-95 -38 Q-60 -64 -28 -24 M95 -38 Q60 -64 28 -24" fill="none" stroke="#FFF1C1" stroke-width="3" opacity=".55"/>
-  <circle r="24" fill="url(#gold)" stroke="#F6D98B" stroke-width="3"/>
-  <circle r="9" fill="#8B5B2A" stroke="#FFF0B5" stroke-width="2"/>
-</g>
-<!-- Signature wax seal bearing the exact official integrated ribbon-R logo symbol -->
-<circle cx="500" cy="454" r="66" fill="#1C0710" opacity=".28" filter="url(#soft)"/>
-<circle cx="500" cy="448" r="61" fill="url(#wax)" stroke="url(#gold)" stroke-width="5"/>
-<circle cx="500" cy="448" r="49" fill="none" stroke="#F6D98B" stroke-opacity=".7" stroke-width="2"/>
-<circle cx="500" cy="448" r="41" fill="none" stroke="#350914" stroke-opacity=".6" stroke-width="2"/>
-<!-- Exact ribbon-R path geometry shared with the official Rewario logo. -->
-<g transform="translate(459.3 412.6) scale(.15)" stroke-linejoin="round">
- <path d="M247 94 C211 52 146 38 119 65 C91 94 135 145 233 157 C251 148 260 122 247 94Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
- <path d="M253 94 C289 52 354 38 381 65 C409 94 365 145 267 157 C249 148 240 122 253 94Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
- <path d="M236 119 Q250 108 264 119 L267 151 Q250 164 233 151Z" fill="url(#gold)" stroke="#A87932" stroke-width="2"/>
- <path d="M86 165 Q250 145 414 165 L405 219 Q390 239 365 246 C326 260 286 268 250 279 L124 304 Q91 309 79 286 L91 238 Q102 255 133 250 L350 207 Q375 202 383 186 Q250 175 99 190Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
- <path d="M125 226 Q157 232 190 223 L190 403 Q190 425 169 427 L112 427 Q126 407 126 385Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
- <path d="M181 222 C250 208 335 192 381 220 C426 250 398 305 344 324 C307 338 272 342 238 350 L208 302 C254 296 318 286 338 267 C351 254 335 246 310 250 L185 276Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
- <path d="M171 315 C230 318 269 351 314 370 C360 389 410 376 457 350 C425 398 380 430 325 422 C272 414 222 372 173 365 L105 429 Q91 434 95 418 L142 346Z" fill="url(#gold)" stroke="#A87932" stroke-width="3"/>
- <path d="M156 326 C217 326 260 365 310 383 C359 401 405 385 445 359 C413 400 371 414 327 407 C272 397 226 357 175 352 L121 411 L151 352Z" fill="url(#green)" stroke="#D4AF68" stroke-width="5"/>
- <path d="M174 333 C228 339 270 374 316 390 C359 405 397 392 426 375" fill="none" stroke="#F6D98B" stroke-width="3" stroke-linecap="round"/>
-</g>
-<!-- Wordmark at the lower edge -->
-<text x="500" y="603" text-anchor="middle" fill="url(#gold)" font-family="Georgia,'Times New Roman',serif" font-size="22" letter-spacing="7">REWARIO</text>
-<path d="M400 619 H600" stroke="url(#gold)" stroke-width="1.5" opacity=".65"/>
+<!-- Wax seal, placed below the crossing ribbon -->
+<circle cx="576" cy="589" r="113" fill="#19050D" opacity=".28" filter="url(#bowShadow)"/>
+<path d="M576 477 C602 481 620 470 642 486 C663 501 661 522 680 539 C698 557 689 582 691 605 C693 631 672 641 657 659 C641 679 616 672 594 688 C574 702 552 685 530 684 C505 683 496 663 478 647 C458 630 468 606 461 584 C454 559 474 543 486 524 C499 503 522 506 541 489 C553 478 563 477 576 477Z" fill="url(#wax)" stroke="#4A0B1C" stroke-width="8"/>
+<path d="M576 489 C600 493 616 486 634 500 C650 513 650 532 667 548 C680 561 675 582 678 604 C680 624 661 635 648 651 C633 669 611 662 591 676 C574 687 555 674 535 673 C514 672 505 654 490 639 C474 624 484 604 477 584 C471 565 488 550 500 533 C512 516 531 519 548 504 C558 494 566 490 576 489Z" fill="none" stroke="#D66A79" stroke-opacity=".42" stroke-width="4"/>
+<circle cx="576" cy="582" r="82" fill="none" stroke="url(#gold)" stroke-width="5"/>
+<circle cx="576" cy="582" r="70" fill="none" stroke="#F6D98B" stroke-opacity=".48" stroke-width="2"/>
+<g transform="translate(434.5 482.8) scale(.62)"><use href="#ribbonR"/></g>
+<path d="M512 693 Q576 709 640 693" fill="none" stroke="#D96A7B" stroke-opacity=".3" stroke-width="3"/>
 </svg>
