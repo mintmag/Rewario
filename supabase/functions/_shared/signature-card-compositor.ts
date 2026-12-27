@@ -12,6 +12,7 @@ export interface SignatureCardDesign {
   palette: "champagne" | "burgundy" | "emerald" | "blush" | "ivory" | "midnight" | "crimson" | "lavender" | "ocean" | "onyx" | "sage";
   elements: Array<"rose" | "tulip" | "sunflower" | "lily" | "heart" | "ribbon" | "petals" | "stars" | "confetti" | "leaves">;
   heartPlacement: "balanced" | "upper-left" | "upper-right" | "center";
+  flowerPlacement?: "balanced" | "top" | "bottom" | "upper-left" | "upper-right" | "lower-left" | "lower-right";
   heartCount: number;
   roseCount: number;
   roseScale: number;
@@ -63,6 +64,7 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
       !Array.isArray(design.elements) || design.elements.length > 10 ||
       design.elements.some((item) => !["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves"].includes(item)) ||
       !["balanced","upper-left","upper-right","center"].includes(design.heartPlacement) ||
+      !["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(design.flowerPlacement ?? "balanced") ||
       !Number.isInteger(design.heartCount) || design.heartCount < 0 || design.heartCount > 8 ||
       !Number.isInteger(design.roseCount) || design.roseCount < 0 || design.roseCount > 8 ||
       !Number.isFinite(design.roseScale) || design.roseScale < .65 || design.roseScale > 1.8) {
@@ -81,12 +83,13 @@ function composeDesignOrnaments(design: SignatureCardDesign | null | undefined, 
   if (design.elements.includes("heart")) {
     for (let i=0;i<design.heartCount;i++){const [x,y,s]=heartSpots[i];nodes.push(`<path d="M ${x} ${y+s*.35} C ${x-s*1.5} ${y-s*.8}, ${x-s*2.2} ${y+s*.8}, ${x} ${y+s*1.7} C ${x+s*2.2} ${y+s*.8}, ${x+s*1.5} ${y-s*.8}, ${x} ${y+s*.35} Z" fill="${i%2?p.accent:p.rose}" opacity=".82"/>`);}
   }
+  const flowerSpots: Array<[number,number,number]> = ({"balanced":[[95,130,1],[505,700,.82],[90,710,.72],[510,130,.72],[300,105,.68],[300,735,.68],[88,420,.65],[512,420,.65]],"top":[[95,115,1],[230,125,.9],[370,125,.9],[505,115,1],[145,205,.8],[455,205,.8],[250,220,.72],[350,220,.72]],"bottom":[[95,725,1],[230,715,.9],[370,715,.9],[505,725,1],[145,635,.8],[455,635,.8],[250,620,.72],[350,620,.72]],"upper-left":[[95,115,1],[175,150,.9],[110,235,.8],[220,245,.72],[300,110,.68],[80,320,.65],[180,340,.65],[270,205,.65]],"upper-right":[[505,115,1],[425,150,.9],[490,235,.8],[380,245,.72],[300,110,.68],[520,320,.65],[420,340,.65],[330,205,.65]],"lower-left":[[95,725,1],[175,690,.9],[110,605,.8],[220,595,.72],[300,730,.68],[80,520,.65],[180,500,.65],[270,635,.65]],"lower-right":[[505,725,1],[425,690,.9],[490,605,.8],[380,595,.72],[300,730,.68],[520,520,.65],[420,500,.65],[330,635,.65]]} as const)[design.flowerPlacement ?? "balanced"];
   if (design.elements.includes("rose")) {
-    const spots: Array<[number,number,number]> = [[95,130,1],[505,700,.82],[90,710,.72],[510,130,.72],[300,105,.68],[300,735,.68],[88,420,.65],[512,420,.65]];
+    const spots = flowerSpots;
     for(let i=0;i<design.roseCount;i++){const [x,y,k]=spots[i],s=12*design.roseScale*k;nodes.push(`<g transform="translate(${x} ${y})"><circle r="${s}" fill="${p.rose}" opacity=".86"/><path d="M 0 -${s*.85} C ${s*.8} -${s*.4} ${s*.7} ${s*.5} 0 ${s*.45} C -${s*.7} ${s*.5} -${s*.8} -${s*.4} 0 -${s*.85}" fill="${p.soft}" opacity=".9"/><circle r="${s*.22}" fill="${p.accent}"/></g>`);}
   }
   if (design.elements.includes("tulip") || design.elements.includes("sunflower") || design.elements.includes("lily")) {
-    const spots: Array<[number,number,number]> = [[95,145,1],[505,700,.85],[90,700,.75],[510,145,.75],[300,105,.7],[300,735,.7],[88,420,.65],[512,420,.65]];
+    const spots = flowerSpots;
     for (let i=0;i<design.roseCount;i++) {
       const [x,y,k] = spots[i], scale = design.roseScale*k;
       if (design.elements.includes("tulip")) nodes.push(`<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 12Q-12 45 -3 68M0 12Q14 42 5 68" fill="none" stroke="#397A58" stroke-width="5"/><path d="M-24 8Q-35 -20 -16 -29Q-6 -38 0 -18Q7 -39 19 -27Q35 -14 23 8Z" fill="${p.rose}" stroke="${p.accent}" stroke-width="2"/></g>`);
