@@ -37,7 +37,7 @@ export function parseDesignInstruction(instruction,previous=null){
   ["paper-cut",/\b(paper[- ]cut|cut paper|layered paper)\b/,"blush",["geometric","petals"]]
  ];
  for(const [,pattern,palette,motifs] of styles)if(pattern.test(text)){design.palette=palette;for(const motif of motifs)if(!design.elements.includes(motif)&&design.elements.length<10)design.elements.push(motif);break;}
- const palettes=[["champagne",/\b(champagne|gold|golden)\b/],["burgundy",/\b(burgundy|wine red|maroon)\b/],["crimson",/\b(crimson|scarlet|ruby|red background|red theme)\b/],["emerald",/\b(emerald|forest green)\b/],["sage",/\b(sage|olive|moss green)\b/],["blush",/\b(blush|pink|rose pink)\b/],["lavender",/\b(lavender|purple|lilac|violet)\b/],["ocean",/\b(ocean|blue|teal|turquoise)\b/],["onyx",/\b(onyx|black|charcoal|black tie)\b/],["ivory",/\b(ivory|cream|white)\b/],["midnight",/\b(midnight|navy|dark blue)\b/]];
+ const palettes=[["champagne",/\b(champagne|gold(?!\s+foil)|golden)\b/],["burgundy",/\b(burgundy|wine red|maroon)\b/],["crimson",/\b(crimson|scarlet|ruby|red background|red theme)\b/],["emerald",/\b(emerald|forest green)\b/],["sage",/\b(sage|olive|moss green)\b/],["blush",/\b(blush|pink|rose pink)\b/],["lavender",/\b(lavender|purple|lilac|violet)\b/],["ocean",/\b(ocean|blue|teal|turquoise)\b/],["onyx",/\b(onyx|black|charcoal|black tie)\b/],["ivory",/\b(ivory|cream|white)\b/],["midnight",/\b(midnight|navy|dark blue)\b/]];
  for(const [name,pattern] of palettes)if(pattern.test(text)){design.palette=name;break;}
 
  design.background=CARD_PALETTES[design.palette].background;
