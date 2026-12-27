@@ -48,7 +48,7 @@ export function parseDesignInstruction(instruction,previous=null){
  else if(/\b(upper left|top left|left corner)\b/.test(text))design.heartPlacement="upper-left";
  else if(/\b(center|middle)\b/.test(text))design.heartPlacement="center";
  if(/\b(make|bigger|larger|increase|enlarge)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.min(1.8,design.roseScale+.2);
- if(/\b(smaller|reduce|shrink)\b/.test(text)&&/\b(rose|roses|flower|flowers)\b/.test(text))design.roseScale=Math.max(.65,design.roseScale-.2);
+ if(/\b(smaller|reduce|shrink)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.max(.65,design.roseScale-.2);
  if(/\b(minimal|minimalist|less decoration|simpler)\b/.test(text))design.elements=design.elements.filter(item=>["rose","ribbon"].includes(item));
  design.elements=[...new Set(design.elements)].filter(item=>ELEMENTS.has(item));
  return Object.freeze({...design,elements:Object.freeze(design.elements)});
