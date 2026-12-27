@@ -247,6 +247,8 @@ on:
       - "supabase/functions/verify-payment/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/flutterwave-webhook/**"
+      - "supabase/functions/reconcile-recipient-redemption-top-up-payments/**"
+      - "tests/architecture/recipient-top-up-reconciliation.test.ts"
       - "supabase/functions/send-notification/**"
       - "supabase/functions/recipient-notification-preferences/**"
       - "supabase/functions/send-recipient-notification/**"
