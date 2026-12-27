@@ -266,6 +266,21 @@ const handler = createEdgeHandler(async (request, context) => {
       });
     }
 
+    if (String(verified.id) !== webhookEvent.providerTransactionId) {
+      await markEventFailed(service, eventId, claimToken);
+      await recordSecuritySignal(service, request, context.requestId, {
+        eventType: "fraud_signal",
+        severity: "critical",
+        riskScore: 98,
+        provider: "flutterwave",
+        reason: "provider_transaction_id_mismatch",
+        providerTransactionId: webhookEvent.providerTransactionId,
+        reference: webhookEvent.reference,
+        affectedUserId: payment.user_id,
+      });
+      return response(context.requestId, 200, "Webhook details did not match the server-verified transaction identity. No value was issued.", { processed: false });
+    }
+
     const isTopUp = payment.payment_purpose === "redemption_top_up";
     const verifiedStatus = verified.status.toLowerCase();
     if (isTopUp && ["failed","abandoned","cancelled"].includes(verifiedStatus)) {
