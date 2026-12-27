@@ -102,7 +102,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("id,user_id,provider_id,amount_minor,currency_code,currency_exponent,status,merchant_reference,provider_reference,payment_purpose,related_entity_type,related_entity_id,customer_email")
     .eq("provider_reference", reference)
     .eq("merchant_reference", reference)
-    .in("status", ["pending", "processing", "succeeded"])
+    .in("status", ["pending", "processing", "succeeded", "failed"])
     .maybeSingle();
 
   if (paymentResult.error) {
