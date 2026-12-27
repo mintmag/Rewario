@@ -51,19 +51,14 @@ async function reconcileOne(service:ReturnType<typeof createSupabaseServiceRoleC
      payment.currency_code.trim()!=="NGN"||payment.currency_exponent!==2||
      !payment.customer_email)return "held_invalid_identity";
 
-  const checkout=await service.rpc("is_payment_checkout_initialized",{
-    p_payment_id:payment.id,
-    p_provider_code:"paystack", // Rechecked with the actual provider below; a mismatch is held.
-    p_provider_reference:payment.provider_reference
-  });
   const providerResult=await service.from("payment_providers").select("provider_code").eq("id",payment.provider_id).maybeSingle();
   if(providerResult.error||!providerResult.data)return "held_provider_unavailable";
   const provider=(providerResult.data as Provider).provider_code;
-  const checkoutState=provider==="paystack"?checkout:await service.rpc("is_payment_checkout_initialized",{
+  if(!["paystack","flutterwave"].includes(provider))return "held_unsupported_provider";
+  const checkoutState=await service.rpc("is_payment_checkout_initialized",{
     p_payment_id:payment.id,p_provider_code:provider,p_provider_reference:payment.provider_reference
   });
   if(checkoutState.error||checkoutState.data!==true)return "held_checkout_not_initialized";
-  if(!["paystack","flutterwave"].includes(provider))return "held_unsupported_provider";
 
   let status:string,amountMinor:bigint,currency:string,email:string|null,providerTransactionId:string;
   try{
