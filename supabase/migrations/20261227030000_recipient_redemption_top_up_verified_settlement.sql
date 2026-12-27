@@ -516,6 +516,14 @@ IF NOT EXISTS (
     OR has_function_privilege('anon','public.confirm_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text)','EXECUTE')
     OR has_function_privilege('authenticated','public.confirm_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text)','EXECUTE')
   THEN RAISE EXCEPTION 'flutterwave top-up settlement RPC permissions or security configuration are unsafe.'; END IF;
+  IF NOT has_function_privilege('service_role','public.fail_paystack_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.fail_paystack_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.fail_paystack_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)','EXECUTE')
+  THEN RAISE EXCEPTION 'paystack failed-payment reconciliation RPC permissions are unsafe.'; END IF;
+  IF NOT has_function_privilege('service_role','public.fail_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.fail_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.fail_flutterwave_redemption_top_up_payment(uuid,text,bigint,text,text,text,text)','EXECUTE')
+  THEN RAISE EXCEPTION 'flutterwave failed-payment reconciliation RPC permissions are unsafe.'; END IF;
 END;
 $verify$;
 COMMIT;
