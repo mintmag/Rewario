@@ -32,6 +32,7 @@ export function composeGiftCardSvg(input={}){
  if(e.includes("geometric"))a.push('<g fill="none" stroke="'+p.accent+'" stroke-width="4"><circle cx="300" cy="420" r="90"/><path d="M300 320l100 100-100 100-100-100zM200 420h200M300 320v200"/></g>');
  if(e.includes("clouds"))a.push('<g fill="'+p.soft+'" stroke="'+p.accent+'" stroke-width="3"><path d="M75 580q-25-35 10-52q20-42 55-8q38-22 55 20q35 5 18 40z"/></g>');
  if(e.includes("moon"))a.push('<path d="M390 205a85 85 0 1 1-100 110a68 68 0 0 0 100-110z" fill="'+p.accent+'" stroke="'+p.rose+'" stroke-width="3"/>');
+ if(e.includes("mountains"))a.push('<path d="M35 660L190 430L270 535L365 380L565 660Z" fill="'+p.soft+'" stroke="'+p.accent+'" stroke-width="5"/><path d="M190 430l-35 52 42-13 25 24 48 42m95-155l-35 58 38-12 28 28 52 57" fill="none" stroke="'+p.rose+'" stroke-width="4"/>');
  if(input.artworkOnly){a.push(`<image href="${esc(input.brandLogoHref || "/assets/images/brand/logo.svg")}" x="215" y="390" width="170" height="60" preserveAspectRatio="xMidYMid meet"/>`);a.push("</svg>");return a.join("");}
  a.push(`<image href="${esc(input.brandLogoHref || "/assets/images/brand/logo.svg")}" x="215" y="270" width="170" height="54" preserveAspectRatio="xMidYMid meet"/>`);
  a.push(`<text x="300" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="17" letter-spacing="3" fill="${p.ink}">${theme.toUpperCase()}</text>`);
