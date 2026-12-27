@@ -211,7 +211,7 @@ BEGIN
      OR v_quote.recipient_user_id IS DISTINCT FROM v_payment.user_id
      OR v_quote.recipient_approved_user_id IS DISTINCT FROM v_payment.user_id
      OR v_quote.status NOT IN ('checkout_pending','paid')
-     OR v_quote.expires_at <= v_now
+     OR (v_quote.expires_at <= v_now AND v_payment.created_at > v_quote.expires_at)
      OR v_quote.shortfall_minor IS DISTINCT FROM v_payment.amount_minor
      OR v_quote.currency_code IS DISTINCT FROM v_payment.currency_code
      OR v_quote.approval_terms_snapshot IS NULL
