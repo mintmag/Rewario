@@ -124,7 +124,7 @@ async function beginRecording() {
   announce("Requesting permission to use your " + (kind.value === "video" ? "camera and microphone" : "microphone") + "…");
   try {
     const video = kind.value === "video"
-      ? { facingMode: { ideal: cameraSelect?.value || "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      ? { facingMode: { exact: cameraSelect?.value || "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
       : false;
     stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
     if (kind.value === "video" && videoPreview) {
@@ -147,6 +147,11 @@ async function beginRecording() {
     recorder.addEventListener("stop", finishRecording, { once: true });
     recorder.addEventListener("error", () => {
       stopTracks();
+      if (videoPreview?.srcObject) {
+        videoPreview.pause();
+        videoPreview.srcObject = null;
+        videoPreview.hidden = true;
+      }
       recorder = null;
       chunks = [];
       startButton.disabled = false;
@@ -199,6 +204,7 @@ function chooseDeviceFile() {
   try {
     const validation = validateGiftMediaRecording(file);
     kind.value = validation.mediaType;
+    syncMediaKind();
     showPreview(file, validation.mediaType);
   } catch (error) {
     clearPreview();
