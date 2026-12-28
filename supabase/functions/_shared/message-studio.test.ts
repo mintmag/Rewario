@@ -197,3 +197,63 @@ Deno.test("built-in composer recognises every customer-facing occasion label", (
     assert(message.toLowerCase().includes(expected.toLowerCase()), "Occasion was not composed correctly: " + occasion);
   }
 });
+
+
+Deno.test("built-in composer keeps business greetings neutral and preserves explicit team phrasing", () => {
+  const client = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Corporate appreciation",
+    relationship: "client",
+    tone: "corporate",
+    length: "medium",
+  }));
+  assert(client.startsWith("A thoughtful note for you."), "Business roles must not become awkward possessive greetings.");
+  assert(!client.toLowerCase().includes("my client"), "The composer must not invent a possessive relationship.");
+
+  const team = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Corporate appreciation",
+    relationship: "our team",
+    tone: "corporate",
+    length: "medium",
+  }));
+  assert(team.startsWith("A thoughtful note for you."), "Corporate occasions should use a polished neutral opening.");
+});
+
+Deno.test("short built-in messages still reflect the selected occasion", () => {
+  const birthday = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Birthday",
+    relationship: "Sister",
+    tone: "warm",
+    length: "short",
+    key_points: "Thank you for your support.",
+  }));
+  assert(birthday.includes("year ahead"), "Short messages must retain the occasion-specific sentiment.");
+  assert(birthday.includes("Thank you for your support."), "Short messages must retain sender notes.");
+
+  const appreciation = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Appreciation",
+    relationship: "colleague",
+    tone: "grateful",
+    length: "short",
+  }));
+  assert(appreciation.split("Your kindness and effort have not gone unnoticed.").length - 1 === 1,
+    "Matching tone and occasion should not repeat the same appreciation sentiment.");
+});
+
+Deno.test("occasion-specific tone openers remain coherent", () => {
+  const romantic = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Romantic gesture",
+    relationship: "partner",
+    tone: "romantic",
+    length: "medium",
+  }));
+  assert(romantic.includes("mark this moment with care"), "Romantic gesture should use its contextual opener.");
+  assert(!romantic.includes("I hope this thoughtful gesture brings a smile"), "A second generic romantic-gesture line should not repeat the opener.");
+
+  const corporate = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Corporate appreciation",
+    relationship: "our team",
+    tone: "corporate",
+    length: "medium",
+  }));
+  assert(corporate.includes("recognise the value of your contribution"), "Corporate appreciation should use professional wording.");
+});
