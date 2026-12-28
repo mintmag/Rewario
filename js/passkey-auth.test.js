@@ -28,3 +28,20 @@ Deno.test("Rewario does not handle biometric templates or fingerprint images", (
     throw new Error("Application code must never collect or store biometric data.");
   }
 });
+
+const signup = await Deno.readTextFile("auth/signup.html");
+const authErrors = await Deno.readTextFile("js/auth-errors.js");
+
+Deno.test("login and signup provide independent Google OAuth entry points", () => {
+  if (!login.includes('data-google-auth')) throw new Error("Google login control is missing.");
+  if (!signup.includes('data-google-auth')) throw new Error("Google signup control is missing.");
+  if (!login.includes('type="submit">Sign in</button>')) throw new Error("Independent password login button is missing.");
+  if (!signup.includes('type="submit">Create account</button>')) throw new Error("Independent email signup button is missing.");
+  if (!auth.includes('provider: "google"') || !auth.includes("signInWithOAuth")) throw new Error("Google OAuth provider method is missing.");
+  if (!authUi.includes('googleButton.addEventListener("click"')) throw new Error("Google button is not wired.");
+});
+
+Deno.test("authentication errors explain when passkeys or Google are not enabled", () => {
+  if (!authErrors.includes("passkey_disabled")) throw new Error("Passkey setup error is not explained.");
+  if (!authErrors.includes("provider_disabled")) throw new Error("Google provider setup error is not explained.");
+});
