@@ -156,3 +156,24 @@ Deno.test("built-in message openings acknowledge the supplied relationship natur
   }));
   assert(noRelationship.startsWith("A thoughtful note for you."), "Missing relationship details should use a neutral opening.");
 });
+
+
+Deno.test("built-in message lengths preserve sender notes and provide distinct structures", () => {
+  const base = {
+    occasion: "Birthday",
+    relationship: "Sister",
+    tone: "warm",
+    key_points: "Thank you for always supporting me; I appreciate your kindness.",
+  };
+  const short = buildInternalMessage(parseMessageStudioRequest({ ...base, length: "short" }));
+  const medium = buildInternalMessage(parseMessageStudioRequest({ ...base, length: "medium" }));
+  const long = buildInternalMessage(parseMessageStudioRequest({ ...base, length: "long" }));
+
+  assert(short.includes("Thank you for always supporting me."), "Short messages must retain the first sender note.");
+  assert(short.includes("I appreciate your kindness."), "Short messages must retain the second sender note.");
+  assert(medium.includes("Thank you for always supporting me."), "Medium messages must retain sender notes.");
+  assert(long.includes("I appreciate your kindness."), "Long messages must retain all supplied notes.");
+  assert(long.length > medium.length, "Long messages should be meaningfully longer than medium messages.");
+  assert(long.includes("\\n\\n"), "Long messages should separate the sign-off into its own paragraph.");
+  assert(!medium.includes("I especially want you to remember:"), "Sender notes should not be wrapped in an awkward template phrase.");
+});
