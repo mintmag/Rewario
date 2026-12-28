@@ -75,7 +75,15 @@ BEGIN
       ('support_ticket_sla'),
       ('support_ticket_sla_pauses'),
       ('support_sla_policy_requests'),
-      ('support_sla_monitor_runs')
+      ('support_sla_monitor_runs'),
+      ('surprise_delivery_providers'),
+      ('surprise_delivery_agents'),
+      ('surprise_delivery_jobs'),
+      ('surprise_delivery_job_events'),
+      ('surprise_delivery_otp_challenges'),
+      ('surprise_delivery_otp_notifications'),
+      ('surprise_thank_you_access'),
+      ('surprise_thank_you_responses')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 
