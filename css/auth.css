@@ -24,3 +24,5 @@
 .google-g{display:inline-grid;place-items:center;width:1.2rem;height:1.2rem;border-radius:50%;font-family:Arial,sans-serif;font-size:1.05rem;font-weight:800;color:#4285f4;background:#fff}
 .auth-card [data-passkey-signin][hidden]{display:none}
 .auth-card button:focus-visible{outline:3px solid rgba(212,175,104,.55);outline-offset:2px}
+
+.auth-switch-button{display:flex;align-items:center;justify-content:center;margin-top:1rem;text-decoration:none}
