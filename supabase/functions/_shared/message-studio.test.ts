@@ -174,7 +174,7 @@ Deno.test("built-in message lengths preserve sender notes and provide distinct s
   assert(medium.includes("Thank you for always supporting me."), "Medium messages must retain sender notes.");
   assert(long.includes("I appreciate your kindness."), "Long messages must retain all supplied notes.");
   assert(long.length > medium.length, "Long messages should be meaningfully longer than medium messages.");
-  assert(long.includes("\\n\\n"), "Long messages should separate the sign-off into its own paragraph.");
+  assert(long.includes("\n\n"), "Long messages should separate the sign-off into its own paragraph.");
   assert(!medium.includes("I especially want you to remember:"), "Sender notes should not be wrapped in an awkward template phrase.");
 });
 
