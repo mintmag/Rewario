@@ -81,7 +81,7 @@ export function parseConciergeInput(value: unknown): ConciergeInput {
   const requestText = boundedText(body.request_text, "Your description", 500);
   const intentText = requestText.toLowerCase();
   const inferredPriority = body.priority === undefined || body.priority === "not_sure"
-    ? (/\b(flexible|let them choose|their choice|open choice)\b/.test(intentText) ? "flexibility"
+    ? (/\b(flexible|let (?:them|him|her|the recipient) choose|their choice|open choice)\b/.test(intentText) ? "flexibility"
       : /\b(beautiful|presentation|luxury|elegant|impressive)\b/.test(intentText) ? "presentation"
       : /\b(personal|meaningful|heartfelt|thoughtful|custom)\b/.test(intentText) ? "personalisation"
       : /\b(quick|easy|convenient|simple|urgent)\b/.test(intentText) ? "convenience" : "not_sure")
