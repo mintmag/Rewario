@@ -201,7 +201,7 @@ REVOKE ALL ON public.surprise_thank_you_responses FROM PUBLIC, anon, authenticat
 
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_providers TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_agents TO service_role;
-GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_jobs TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.surprise_delivery_jobs TO service_role;
 GRANT SELECT, INSERT ON public.surprise_delivery_job_events TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_challenges TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_notifications TO service_role;\nGRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_access TO service_role;
