@@ -251,11 +251,11 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   const occasionLine = occasionLines[key] ??
     "I hope this moment brings you happiness and reminds you that you are valued.";
   const notes = input.keyPoints
-    ? input.keyPoints.split(/\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
+    ? input.keyPoints.split(/\\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
     : [];
-  const noteLine = notes.length
-    ? "I especially want you to remember: " + notes.join("; ").replace(/[.!?]+$/, "") + "."
-    : "";
+  // Keep the sender's own details visible at every length. Do not turn notes
+  // into invented memories or claims; preserve each supplied point verbatim.
+  const noteLines = notes.map((note) => /[.!?]$/.test(note) ? note : note + ".");
   const closing: Record<MessageStudioInput["tone"], string> = {
     heartfelt: "With warm thoughts and appreciation.",
     romantic: "With all my love.",
@@ -267,19 +267,32 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     formal: "With sincere regards and best wishes.",
     corporate: "With appreciation, The Rewario team.",
   };
-  const sentences = [
-    greeting,
-    toneOpeners[input.tone],
-    occasionLine,
-    noteLine,
-    closing[input.tone],
-  ].filter(Boolean);
-  const length = input.length;
-  let selected = length === "short"
-    ? [sentences[0], sentences[1], sentences[2], sentences[sentences.length - 1]]
-    : length === "long"
-      ? sentences
-      : [sentences[0], sentences[1], sentences[2], noteLine, sentences[sentences.length - 1]].filter(Boolean);
-  let result = selected.join(" ");
+  const longExtensions: Record<MessageStudioInput["tone"], string> = {
+    heartfelt: "I hope you feel genuinely valued today and in the days ahead.",
+    romantic: "I hope the moments ahead give you many reasons to feel cherished.",
+    warm: "I hope the days ahead bring you comfort, good moments and fresh reasons to smile.",
+    grateful: "Please know that your kindness and contribution are sincerely appreciated.",
+    celebratory: "Take time to enjoy what this moment represents and the possibilities ahead.",
+    inspirational: "May you find the courage to take each next step with confidence.",
+    playful: "Make room for a little fun and enjoy the good moments coming your way.",
+    formal: "Please accept my continued good wishes for the opportunities ahead.",
+    corporate: "We look forward to the positive contributions and opportunities still ahead.",
+  };
+  const opening = [greeting, toneOpeners[input.tone], occasionLine];
+  let result: string;
+  if (input.length === "short") {
+    result = [...opening.slice(0, 2), ...noteLines.slice(0, 2), closing[input.tone]]
+      .filter(Boolean).join(" ");
+  } else if (input.length === "long") {
+    result = [...opening, ...noteLines, longExtensions[input.tone], closing[input.tone]]
+      .filter(Boolean).join(" ");
+  } else {
+    result = [...opening, ...noteLines, closing[input.tone]]
+      .filter(Boolean).join(" ");
+  }
+  if (input.length === "long") {
+    const closingText = closing[input.tone];
+    result = result.replace(" " + closingText, "\\n\\n" + closingText);
+  }
   return result.slice(0, 4800).trim();
 }
