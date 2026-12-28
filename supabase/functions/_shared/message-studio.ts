@@ -207,22 +207,49 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   }
 
   const relationship = input.relationship.trim();
+  const key = input.occasion.toLowerCase().trim()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const occasionAliases: Record<string, string> = {
+    "romantic": "romantic_gesture",
+    "thank_you": "appreciation",
+    "corporate": "corporate_appreciation",
+    "corporate_gift": "corporate_appreciation",
+  };
+  const occasionKey = occasionAliases[key] || key;
+  // Do not turn business roles into awkward possessive greetings such as
+  // "my client". Explicit sender phrasing such as "our team" is preserved.
+  const formalRoles = /\b(client|customer|employee|staff|manager|supervisor|vendor|supplier|partner|colleague|team member)\b/i;
   const relationshipGreeting = relationship
-    ? "To " + (/^(my|our|the)\s/i.test(relationship) ? relationship.toLowerCase() : "my " + relationship.toLowerCase()) + ","
+    ? /^(my|our|the)\s/i.test(relationship)
+      ? "To " + relationship.toLowerCase() + ","
+      : formalRoles.test(relationship)
+        ? ""
+        : "To my " + relationship.toLowerCase() + ","
     : "";
-  const greeting = input.occasion.toLowerCase().includes("corporate")
-    ? "A special note for you."
+  const isCorporate = /corporate/.test(occasionKey) || formalRoles.test(relationship);
+  const greeting = isCorporate
+    ? "A thoughtful note for you."
     : relationshipGreeting || "A thoughtful note for you.";
   const toneOpeners: Record<MessageStudioInput["tone"], string> = {
     heartfelt: "I want you to know how much you are appreciated.",
     romantic: "You hold a special place in my heart, and I am grateful for you.",
     warm: "I am sending this with warmth and sincere good wishes.",
-    grateful: "I am truly grateful for you and the difference you make.",
-    celebratory: "Today is a wonderful reason to celebrate you.",
+    grateful: "Your kindness and effort have not gone unnoticed.",
+    celebratory: "It is a pleasure to celebrate this special moment with you.",
     inspirational: "May this moment remind you of the strength and possibility within you.",
     playful: "A little something to bring an extra smile to your day.",
     formal: "Please accept this thoughtful gift with my sincere best wishes.",
-    corporate: "With appreciation, we are pleased to recognise this moment and celebrate you.",
+    corporate: "We are pleased to recognise the value of your contribution.",
+  };
+  const occasionToneOpeners: Record<string, Partial<Record<MessageStudioInput["tone"], string>>> = {
+    birthday: { celebratory: "It is a pleasure to celebrate you today." },
+    anniversary: { romantic: "May the love and commitment you celebrate continue to deepen." },
+    wedding: { romantic: "May the life you begin together be rich in care and shared joy." },
+    romantic_gesture: { romantic: "You mean a great deal to me, and I wanted to mark this moment with care." },
+    appreciation: { grateful: "Your kindness and effort have not gone unnoticed." },
+    corporate_appreciation: { corporate: "We are pleased to recognise the value of your contribution." },
   };
   const occasionLines: Record<string, string> = {
     birthday: "May the year ahead bring you renewed joy, meaningful progress and beautiful moments.",
@@ -250,17 +277,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     just_because: "No special occasion is needed to remind someone that they are valued.",
     corporate: "Thank you for your contribution; your effort and commitment are valued.",
   };
-  const key = input.occasion.toLowerCase().trim()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  const occasionAliases: Record<string, string> = {
-    "romantic": "romantic_gesture",
-    "thank_you": "appreciation",
-    "corporate": "corporate_appreciation",
-    "corporate_gift": "corporate_appreciation",
-  };
-  const occasionLine = occasionLines[occasionAliases[key] || key] ??
+  const occasionLine = occasionLines[occasionKey] ??
     "I hope this moment brings you happiness and reminds you that you are valued.";
   const notes = input.keyPoints
     ? input.keyPoints.split(/\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
@@ -290,10 +307,15 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     formal: "Please accept my continued good wishes for the opportunities ahead.",
     corporate: "We look forward to the positive contributions and opportunities still ahead.",
   };
-  const opening = [greeting, toneOpeners[input.tone], occasionLine];
+  const contextualOpener = occasionToneOpeners[occasionKey]?.[input.tone] || toneOpeners[input.tone];
+  const redundantOccasionLine =
+    (occasionKey === "appreciation" && input.tone === "grateful") ||
+    (occasionKey === "corporate_appreciation" && input.tone === "corporate") ||
+    (occasionKey === "romantic_gesture" && input.tone === "romantic");
+  const opening = [greeting, contextualOpener, redundantOccasionLine ? "" : occasionLine];
   let result: string;
   if (input.length === "short") {
-    result = [...opening.slice(0, 2), ...noteLines.slice(0, 2), closing[input.tone]]
+    result = [...opening, ...noteLines.slice(0, 2), closing[input.tone]]
       .filter(Boolean).join(" ");
   } else if (input.length === "long") {
     result = [...opening, ...noteLines, longExtensions[input.tone], closing[input.tone]]
