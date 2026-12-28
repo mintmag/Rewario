@@ -1,0 +1,76 @@
+-- REWARIO STAGE 9.5.209 — verified Surprise delivery / Thank You smoke test
+BEGIN;
+
+DO $test$
+DECLARE
+  v_table TEXT;
+  v_tables TEXT[] := ARRAY[
+    'surprise_delivery_providers',
+    'surprise_delivery_agents',
+    'surprise_delivery_jobs',
+    'surprise_delivery_job_events',
+    'surprise_delivery_otp_challenges',
+    'surprise_delivery_otp_notifications',
+    'surprise_thank_you_access',
+    'surprise_thank_you_responses'
+  ];
+BEGIN
+  FOREACH v_table IN ARRAY v_tables LOOP
+    IF pg_catalog.to_regclass('public.' || v_table) IS NULL THEN
+      RAISE EXCEPTION 'Required delivery/Thank You table is missing: %', v_table;
+    END IF;
+    IF pg_catalog.has_table_privilege('anon', 'public.' || v_table, 'SELECT') THEN
+      RAISE EXCEPTION 'Anonymous users must not directly read %', v_table;
+    END IF;
+    IF pg_catalog.has_table_privilege('authenticated', 'public.' || v_table, 'SELECT') THEN
+      RAISE EXCEPTION 'Authenticated users must not directly read %', v_table;
+    END IF;
+    IF NOT pg_catalog.has_table_privilege('service_role', 'public.' || v_table, 'SELECT') THEN
+      RAISE EXCEPTION 'Service role must be able to read %', v_table;
+    END IF;
+  END LOOP;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conrelid = 'public.surprise_delivery_jobs'::regclass
+      AND conname = 'surprise_delivery_jobs_parcel_id_key'
+  ) THEN
+    RAISE EXCEPTION 'A parcel must not receive multiple active delivery jobs';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_indexes
+    WHERE schemaname = 'public'
+      AND tablename = 'surprise_delivery_otp_challenges'
+      AND indexname = 'surprise_delivery_one_live_otp_per_job'
+  ) THEN
+    RAISE EXCEPTION 'One-live-OTP-per-job uniqueness guard is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_indexes
+    WHERE schemaname = 'public'
+      AND tablename = 'surprise_thank_you_responses'
+      AND indexdef ILIKE '%UNIQUE%'
+  ) THEN
+    RAISE EXCEPTION 'Thank You response uniqueness guard is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.permissions
+    WHERE permission_key = 'perform_delivery_job'
+  ) THEN
+    RAISE EXCEPTION 'Delivery-agent permission was not registered';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.role_permissions
+    WHERE role_key = 'delivery_agent'
+      AND permission_key = 'perform_delivery_job'
+  ) THEN
+    RAISE EXCEPTION 'Delivery-agent role does not have its scoped job permission';
+  END IF;
+END;
+$test$;
+
+ROLLBACK;
