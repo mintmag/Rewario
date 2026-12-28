@@ -3,6 +3,7 @@ import {
   getIntelligenceTaskPolicy,
   IntelligencePolicyError,
   REWARIO_INTELLIGENCE_TASKS,
+  isCustomerIntelligenceActor,
 } from "./intelligence-core.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -15,6 +16,14 @@ function assertThrows(operation: () => unknown, message: string): void {
   }
   assert(thrown, message);
 }
+
+Deno.test("customer Concierge actor resolution trusts only verified app metadata role", () => {
+  assert(isCustomerIntelligenceActor({}), "An ordinary authenticated account defaults to customer.");
+  assert(isCustomerIntelligenceActor({ role: "customer" }), "Explicit customer role is allowed.");
+  assert(!isCustomerIntelligenceActor({ role: "admin" }), "Admin role must not enter customer Concierge.");
+  assert(!isCustomerIntelligenceActor({ role: "support_staff" }), "Support staff role must not enter customer Concierge.");
+  assert(!isCustomerIntelligenceActor({ role: 42 }), "Malformed explicit roles must fail closed.");
+});
 
 Deno.test("Rewario Intelligence routes customer tasks only after server verification", () => {
   const task = authorizeIntelligenceTask({
