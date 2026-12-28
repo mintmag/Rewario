@@ -56,7 +56,7 @@ BEGIN
     RAISE EXCEPTION 'Thank You response uniqueness guard is missing';
   END IF;
 
-  IF pg_catalog.to_regprocedure('private.advance_surprise_delivery_job(uuid,uuid,uuid,text,text)') IS NULL THEN
+  IF pg_catalog.to_regprocedure('public.advance_surprise_delivery_job(uuid,uuid,uuid,text,text)') IS NULL THEN
     RAISE EXCEPTION 'Atomic delivery transition function is missing';
   END IF;
 
