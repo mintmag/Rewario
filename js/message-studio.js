@@ -14,6 +14,23 @@ export function bindMessageStudio({
     return Object.freeze({ destroy() {} });
   }
 
+  let refinementInstructions = null;
+  if (notes?.parentElement) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "message-studio-refinement";
+    const label = document.createElement("label");
+    label.textContent = "How should Rewario refine your message? (optional)";
+    const field = document.createElement("textarea");
+    field.id = (notes.id || "message-studio") + "-refinement-instructions";
+    field.rows = 2;
+    field.maxLength = 500;
+    field.placeholder = "For example: Make it more sincere but not too romantic, shorten it, and keep the wording natural.";
+    label.htmlFor = field.id;
+    wrapper.append(label, field);
+    notes.insertAdjacentElement("afterend", wrapper);
+    refinementInstructions = field;
+  }
+
   function announce(message, kind = "info") {
     status.textContent = message;
     status.dataset.kind = kind;
@@ -31,7 +48,8 @@ export function bindMessageStudio({
       tone: tone?.value || "heartfelt",
       relationship: relationship?.value.trim() || "",
       length: length?.value || "medium",
-      key_points: notes?.value.trim() || ""
+      key_points: notes?.value.trim() || "",
+      refinement_instructions: mode === "refine" ? refinementInstructions?.value.trim() || "" : ""
     };
     if (mode === "refine") payload.draft = draft;
     if (generate) generate.disabled = true;
