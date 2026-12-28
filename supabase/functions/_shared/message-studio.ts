@@ -206,11 +206,13 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     return applySafeRefinements(input.draft, input).slice(0, 4800).trim();
   }
 
+  const relationship = input.relationship.trim();
+  const relationshipGreeting = relationship
+    ? "To " + (/^(my|our|the)\\s/i.test(relationship) ? relationship.toLowerCase() : "my " + relationship.toLowerCase()) + ","
+    : "";
   const greeting = input.occasion.toLowerCase().includes("corporate")
-    ? "A special note for you"
-    : input.relationship
-      ? "To someone who means so much"
-      : "A thoughtful note for you";
+    ? "A special note for you."
+    : relationshipGreeting || "A thoughtful note for you.";
   const toneOpeners: Record<MessageStudioInput["tone"], string> = {
     heartfelt: "I want you to know how much you are appreciated.",
     romantic: "You hold a special place in my heart, and I am grateful for you.",
@@ -266,7 +268,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     corporate: "With appreciation, The Rewario team.",
   };
   const sentences = [
-    greeting + ".",
+    greeting,
     toneOpeners[input.tone],
     occasionLine,
     noteLine,
