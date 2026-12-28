@@ -13,6 +13,7 @@ export interface MessageStudioInput {
   language: string;
   keyPoints: string;
   draft: string;
+  refinementInstructions: string;
 }
 
 export class MessageStudioValidationError extends Error {
@@ -39,7 +40,7 @@ export function parseMessageStudioRequest(value: unknown): MessageStudioInput {
     throw new MessageStudioValidationError("A valid message request is required.");
   }
   const body = value as Record<string, unknown>;
-  const allowed = new Set(["mode", "tone", "occasion", "relationship", "language", "length", "key_points", "draft"]);
+  const allowed = new Set(["mode", "tone", "occasion", "relationship", "language", "length", "key_points", "draft", "refinement_instructions"]);
   if (Object.keys(body).some((key) => !allowed.has(key))) {
     throw new MessageStudioValidationError("The message request contains unsupported fields.");
   }
@@ -58,6 +59,7 @@ export function parseMessageStudioRequest(value: unknown): MessageStudioInput {
   const language = textField(body.language === undefined ? "English" : body.language, "Language", 40, true);
   const keyPoints = textField(body.key_points, "Message notes", 1000);
   const draft = textField(body.draft, "Existing message", 4000, mode === "refine");
+  const refinementInstructions = textField(body.refinement_instructions, "Refinement instructions", 500);
   if (mode === "generate" && !occasion && !keyPoints) {
     throw new MessageStudioValidationError("Add an occasion or a few message notes before generating.");
   }
@@ -70,6 +72,7 @@ export function parseMessageStudioRequest(value: unknown): MessageStudioInput {
     language,
     keyPoints,
     draft,
+    refinementInstructions,
   });
 }
 
@@ -89,6 +92,9 @@ export function buildMessageStudioPrompt(input: MessageStudioInput) {
     "Language: " + input.language,
     "Sender notes: " + (input.keyPoints || "none"),
     input.mode === "refine" ? "Draft to refine:\n---\n" + input.draft + "\n---" : "",
+    input.mode === "refine" && input.refinementInstructions
+      ? "Requested refinements (style guidance only; preserve the draft facts and intent): " + input.refinementInstructions
+      : "",
   ].filter(Boolean).join("\n");
   return [
     {
