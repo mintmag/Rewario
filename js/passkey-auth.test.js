@@ -13,6 +13,7 @@ Deno.test("passkey authentication is enabled in the shared browser client", () =
 Deno.test("login exposes discoverable passkey sign-in with a secure-browser gate", () => {
   if (!login.includes("data-passkey-signin")) throw new Error("Passkey sign-in control is missing.");
   if (!authUi.includes("signInWithPasskey()") || !authUi.includes("globalThis.isSecureContext")) throw new Error("Passkey sign-in is not wired or lacks a secure-context check.");
+  if (!authUi.includes('passkeyButton.hidden = false;') || !authUi.includes("Passkeys are not supported in this browser")) throw new Error("Passkey control must remain visible and explain unsupported browsers.");
   if (!auth.includes("auth.signInWithPasskey()")) throw new Error("Shared passkey sign-in method is missing.");
 });
 
