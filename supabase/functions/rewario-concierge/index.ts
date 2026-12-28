@@ -8,7 +8,8 @@ import { createSupabaseUserClient, createSupabaseServiceRoleClient } from "../_s
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getUserRateLimitIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { parseJsonRequest } from "../_shared/validation.ts";
-import { badRequestResponse, serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
+import { badRequestResponse, forbiddenResponse, serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
+import { authorizeIntelligenceTask, isCustomerIntelligenceActor, IntelligencePolicyError } from "../_shared/intelligence-core.ts";
 import { buildConciergeAdvice, ConciergeValidationError, parseConciergeInput, type ConciergeInventory } from "../_shared/concierge.ts";
 
 const POLICY: RateLimitPolicy = { name: "rewario-concierge", limit: 20, windowSeconds: 900 };
@@ -16,6 +17,29 @@ const POLICY: RateLimitPolicy = { name: "rewario-concierge", limit: 20, windowSe
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
+  // The user object comes from Supabase Auth getUser(), not browser claims.
+  // Customer Concierge is intentionally unavailable to explicitly privileged
+  // app roles; user_metadata is not used because users can edit it themselves.
+  if (!isCustomerIntelligenceActor(user.app_metadata)) {
+    return forbiddenResponse("This Concierge is available through the customer experience only.", {
+      requestId: context.requestId, cacheControl: "no-store",
+    });
+  }
+  try {
+    authorizeIntelligenceTask({
+      taskKey: "gift_guidance",
+      actorType: "customer",
+      authorizationVerified: true,
+      // This task uses only public catalogue counts and no customer records.
+      scopeVerified: true,
+    });
+  } catch (error) {
+    if (error instanceof IntelligencePolicyError) {
+      return forbiddenResponse(error.message, { requestId: context.requestId, cacheControl: "no-store" });
+    }
+    throw error;
+  }
+
   const service = createSupabaseServiceRoleClient();
   await requireRateLimit({
     policy: POLICY,
