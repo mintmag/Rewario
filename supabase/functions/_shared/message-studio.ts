@@ -229,6 +229,13 @@ export function buildInternalMessage(input: MessageStudioInput): string {
         : "To my " + relationship.toLowerCase() + ","
     : "";
   const isCorporate = /corporate/.test(occasionKey) || formalRoles.test(relationship);
+  // Keep romantic or playful phrasing from leaking into formal business
+  // contexts. The sender's selected tone remains intact for personal gifts.
+  const compositionTone: MessageStudioInput["tone"] = isCorporate && input.tone === "romantic"
+    ? "formal"
+    : isCorporate && input.tone === "playful"
+      ? "warm"
+      : input.tone;
   const greeting = isCorporate
     ? "A thoughtful note for you."
     : relationshipGreeting || "A thoughtful note for you.";
@@ -307,25 +314,25 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     formal: "Please accept my continued good wishes for the opportunities ahead.",
     corporate: "We look forward to the positive contributions and opportunities still ahead.",
   };
-  const contextualOpener = occasionToneOpeners[occasionKey]?.[input.tone] || toneOpeners[input.tone];
+  const contextualOpener = occasionToneOpeners[occasionKey]?.[compositionTone] || toneOpeners[compositionTone];
   const redundantOccasionLine =
-    (occasionKey === "appreciation" && input.tone === "grateful") ||
-    (occasionKey === "corporate_appreciation" && input.tone === "corporate") ||
-    (occasionKey === "romantic_gesture" && input.tone === "romantic");
+    (occasionKey === "appreciation" && compositionTone === "grateful") ||
+    (occasionKey === "corporate_appreciation" && compositionTone === "corporate") ||
+    (occasionKey === "romantic_gesture" && compositionTone === "romantic");
   const opening = [greeting, contextualOpener, redundantOccasionLine ? "" : occasionLine];
   let result: string;
   if (input.length === "short") {
-    result = [...opening, ...noteLines.slice(0, 2), closing[input.tone]]
+    result = [...opening, ...noteLines.slice(0, 2), closing[compositionTone]]
       .filter(Boolean).join(" ");
   } else if (input.length === "long") {
-    result = [...opening, ...noteLines, longExtensions[input.tone], closing[input.tone]]
+    result = [...opening, ...noteLines, longExtensions[compositionTone], closing[compositionTone]]
       .filter(Boolean).join(" ");
   } else {
-    result = [...opening, ...noteLines, closing[input.tone]]
+    result = [...opening, ...noteLines, closing[compositionTone]]
       .filter(Boolean).join(" ");
   }
   if (input.length === "long") {
-    const closingText = closing[input.tone];
+    const closingText = closing[compositionTone];
     result = result.replace(" " + closingText, "\n\n" + closingText);
   }
   return result.slice(0, 4800).trim();
