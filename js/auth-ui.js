@@ -63,8 +63,11 @@ if (passkeyButton) {
   const supported = globalThis.isSecureContext &&
     !!globalThis.PublicKeyCredential &&
     !!globalThis.navigator?.credentials?.get;
-  passkeyButton.hidden = !supported;
-  if (supported) {
+  passkeyButton.hidden = false;
+  if (!supported) {
+    passkeyButton.disabled = true;
+    passkeyButton.textContent = "Passkeys are not supported in this browser";
+  } else {
     passkeyButton.addEventListener("click", async () => {
       passkeyButton.disabled = true;
       announce("Follow the passkey prompt on your device…");
