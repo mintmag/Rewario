@@ -418,7 +418,10 @@ jobs:
         run: deno check supabase/functions/create-surprise-product-order/index.ts supabase/functions/_shared/surprise-product-order.ts
 
       - name: Type-check Rewario Concierge endpoint
-        run: deno check supabase/functions/rewario-concierge/index.ts\n\n      - name: Type-check staff Support Intelligence endpoint\n        run: deno check supabase/functions/support-intelligence/index.ts
+        run: deno check supabase/functions/rewario-concierge/index.ts
+
+      - name: Type-check staff Support Intelligence endpoint
+        run: deno check supabase/functions/support-intelligence/index.ts
 
       - name: Type-check public service launch status endpoint
         run: deno check supabase/functions/get-service-launch-status/index.ts
