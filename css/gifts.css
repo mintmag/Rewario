@@ -166,3 +166,60 @@
 .gift-envelope-brand-promise strong,.gift-envelope-brand-promise small{display:block}
 .gift-envelope-brand-promise strong{color:#5b182a;font-size:.9rem}
 .gift-envelope-brand-promise small{margin-top:.25rem;color:#86787a;font-size:.78rem;line-height:1.45}
+
+
+/* Keep the Signature envelope preview proportionate inside the gift form. */
+.gift-envelope-brand-promise{
+  width:100%;
+  max-width:460px;
+  margin-inline:auto;
+}
+.gift-envelope-signature-art{
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  max-height:345px;
+  aspect-ratio:4/3;
+  object-fit:contain;
+}
+
+/* Consent controls stay compact, with their full copy beside the checkbox. */
+.gift-form-card .consent-row{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:flex-start;
+  gap:.7rem;
+  width:100%;
+  min-width:0;
+}
+.gift-form-card .consent-row > input[type="checkbox"]{
+  appearance:auto;
+  display:block;
+  box-sizing:border-box;
+  flex:0 0 18px;
+  width:18px!important;
+  min-width:18px;
+  max-width:18px;
+  height:18px!important;
+  min-height:18px;
+  margin:.16rem 0 0;
+  padding:0;
+  accent-color:#720d25;
+}
+.gift-form-card .consent-row > span{
+  display:block;
+  flex:1 1 auto;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.5;
+}
+@media(max-width:520px){
+  .gift-envelope-brand-promise{max-width:100%}
+  .gift-envelope-signature-art{max-height:260px}
+  .gift-form-card .consent-row{padding:.72rem}
+}
