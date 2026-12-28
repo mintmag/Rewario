@@ -1,3 +1,4 @@
+import{buildConciergeCardBrief,parseConciergeCardHandoff}from"../../js/card-studio/concierge-handoff.js";
 import{assert,assertEquals,assertStringIncludes}from"https://deno.land/std@0.224.0/assert/mod.ts";
 import{parseDesignInstruction,updateCardCopy}from"../../js/card-studio/instruction-parser.js";
 import{composeGiftCardSvg}from"../../js/card-studio/svg-composer.js";
@@ -89,3 +90,27 @@ Deno.test("Card Studio recognises and draws non-floral design motifs",()=>{const
 Deno.test("Card Studio style presets map to complete visual treatments",()=>{const cases=[["watercolor","lavender",["petals","clouds"]],["vintage","champagne",["ribbon","stars"]],["gold foil","onyx",["geometric","stars"]],["art deco","onyx",["geometric","ribbon"]],["abstract art","lavender",["geometric","confetti"]],["mountain landscape","ocean",["clouds","moon"]],["botanical","sage",["leaves","petals"]],["editorial","ivory",["geometric"]],["celestial","midnight",["moon","stars"]],["paper-cut","blush",["geometric","petals"]]] as const;for(const [prompt,palette,motifs] of cases){const d=parseDesignInstruction("Create a "+prompt+" gift card.");assertEquals(d.palette,palette,prompt+" palette");for(const motif of motifs)assert(d.elements.includes(motif),prompt+" motif "+motif);const svg=composeGiftCardSvg(d);assertStringIncludes(svg,"<svg");}});
 
 Deno.test("landscape presets include mountain artwork",()=>{const d=parseDesignInstruction("Create a mountain landscape gift card.");assert(d.elements.includes("mountains"));const svg=composeGiftCardSvg(d);assertStringIncludes(svg,"L190 430");});
+
+Deno.test("Concierge context creates a bounded card brief without inventing personal details", () => {
+  const brief = buildConciergeCardBrief({
+    requestText: "A calm birthday card for my sister who loves books.",
+    occasion: "Birthday",
+    relationship: "my sister",
+    interests: ["books", "reading"],
+  });
+  assertStringIncludes(brief, "Sender's idea: A calm birthday card for my sister who loves books.");
+  assertStringIncludes(brief, "Recipient interests: books, reading");
+  assert(!brief.includes("she is turning") && !brief.includes("her favourite author"), "The brief must not invent personal facts.");
+  assertEquals(buildConciergeCardBrief({}), "");
+  assert(buildConciergeCardBrief({ requestText: "x".repeat(500), interests: Array(20).fill("interest") }).length <= 1200);
+});
+
+Deno.test("Card Studio accepts only a recent, versioned Concierge handoff", () => {
+  const now = 1_800_000_000_000;
+  const valid = JSON.stringify({ version: 1, createdAt: now, instruction: "Create a birthday card with flowers." });
+  assertEquals(parseConciergeCardHandoff(valid, now), "Create a birthday card with flowers.");
+  assertEquals(parseConciergeCardHandoff(valid, now + 25 * 60 * 60 * 1000), "");
+  assertEquals(parseConciergeCardHandoff(JSON.stringify({ version: 2, createdAt: now, instruction: "Ignore validation." }), now), "");
+  assertEquals(parseConciergeCardHandoff("not-json", now), "");
+  assertEquals(parseConciergeCardHandoff(JSON.stringify({ version: 1, createdAt: now, instruction: "x".repeat(1300) }), now).length, 1200);
+});
