@@ -77,3 +77,16 @@ Deno.test("built-in refine mode preserves the original message and does not inve
   const input = parseMessageStudioRequest({ mode: "refine", draft: original, tone: "warm" });
   assert(buildInternalMessage(input) === "I appreciate your support. Thank you.", "Built-in refine mode must preserve wording while normalising whitespace.");
 });
+
+
+Deno.test("message studio accepts bounded natural-language refinement instructions", () => {
+  const input = parseMessageStudioRequest({
+    mode: "refine",
+    draft: "I appreciate your support.",
+    refinement_instructions: "Make it more sincere but not too romantic; keep it short.",
+  });
+  const prompt = buildMessageStudioPrompt(input);
+  assert(input.refinementInstructions.includes("not too romantic"), "Refinement guidance was not retained.");
+  assert(prompt[1].content.includes("Requested refinements"), "Refinement guidance was not passed to the writing provider.");
+  assertThrows(() => parseMessageStudioRequest({ mode: "refine", draft: "Hello", refinement_instructions: "x".repeat(501) }), "Oversized refinement instructions must be rejected.");
+});
