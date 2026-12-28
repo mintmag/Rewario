@@ -37,6 +37,7 @@ Deno.test("login and signup provide independent Google OAuth entry points", () =
   if (!login.includes('data-google-auth')) throw new Error("Google login control is missing.");
   if (!signup.includes('data-google-auth')) throw new Error("Google signup control is missing.");
   if (!login.includes('type="submit">Sign in</button>')) throw new Error("Independent password login button is missing.");
+  if (!signup.includes('class="button button-secondary button-full auth-switch-button" href="/auth/login.html"')) throw new Error("Standalone login button is missing from signup.");
   if (!signup.includes('type="submit">Create account</button>')) throw new Error("Independent email signup button is missing.");
   if (!auth.includes('provider: "google"') || !auth.includes("signInWithOAuth")) throw new Error("Google OAuth provider method is missing.");
   if (!authUi.includes('googleButton.addEventListener("click"')) throw new Error("Google button is not wired.");
