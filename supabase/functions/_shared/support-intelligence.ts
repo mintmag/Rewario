@@ -55,7 +55,7 @@ export function buildSupportIntelligence(
   const searchable = [subject, ...publicMessages.map((message) => message.body)].join(" ");
   const matchedCategory = CATEGORY_SIGNALS.find(([, pattern]) => pattern.test(searchable))?.[0];
   const recommendedCategory = category === "other" && matchedCategory ? matchedCategory : category;
-  const riskSignal = /account takeover|unauthori[sz]ed access|fraud|stolen card|security breach|someone else accessed/i.test(searchable);
+  const riskSignal = /account takeover|unauthori[sz]ed access|did not authori[sz]e (?:this )?(?:login|access)|fraud|stolen card|security breach|someone else accessed/i.test(searchable);
   const currentPriority = clean(ticket.priority, 30) || "normal";
   const recommendedPriority = riskSignal && !["urgent", "critical"].includes(currentPriority)
     ? "urgent"
