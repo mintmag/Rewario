@@ -171,6 +171,39 @@ function renderDetail(ticket){
  });
  if(!ticket.messages?.length)thread.append(node("p","support-empty-state","No conversation messages are available."));
  wrap.append(thread);
+ const intelligence=node("section","support-intelligence");
+ intelligence.append(node("h4","","Rewario Intelligence assistance"));
+ intelligence.append(node("p","support-subtitle","Prepare a case summary, routing suggestion and editable reply draft. Nothing is sent or changed automatically."));
+ const assistButton=node("button","admin-button admin-button--secondary","Prepare case assistance");assistButton.type="button";
+ const assistStatus=node("p","support-subtitle","Assistance is available only for cases in your authorised queue.");
+ intelligence.append(assistButton,assistStatus);
+ assistButton.addEventListener("click",async()=>{
+  assistButton.disabled=true;assistStatus.textContent="Reviewing the authorised case…";
+  const previous=intelligence.querySelector(".support-intelligence__result");if(previous)previous.remove();
+  try{
+   const response=await fetch(new URL("/functions/v1/support-intelligence",config.supabaseUrl).href,{
+    method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+    body:JSON.stringify({ticketId:ticket.id}),cache:"no-store",credentials:"omit",redirect:"error"
+   });
+   let payload;try{payload=await response.json()}catch{throw new Error("The support assistance service returned an unreadable response.");}
+   if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"Support assistance is unavailable.");error.status=response.status;throw error;}
+   const data=payload.data||{},result=node("div","support-intelligence__result");
+   result.append(node("h5","","Case summary"));
+   const summary=node("pre","support-intelligence__summary",String(data.summary||"No summary available."));result.append(summary);
+   result.append(node("h5","","Suggested routing · staff decision required"));
+   result.append(node("p","", "Category: "+statusLabel(data.routing?.recommendedCategory||ticket.ticket_category)+" · Priority: "+statusLabel(data.routing?.recommendedPriority||ticket.priority)));
+   result.append(node("p","support-subtitle",String(data.routing?.reason||"Review the case before changing its routing.")));
+   result.append(node("h5","","Suggested customer reply · draft only"));
+   const draft=document.createElement("textarea");draft.className="support-intelligence__draft";draft.rows=7;draft.maxLength=1600;draft.value=String(data.replyDraft||"");draft.setAttribute("aria-label","Editable suggested customer reply");
+   result.append(draft);
+   const copy=node("button","admin-button admin-button--secondary","Copy draft");copy.type="button";
+   copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(draft.value);assistStatus.textContent="Draft copied. Review it before using the existing reply action.";}catch{draft.focus();draft.select();assistStatus.textContent="Select and copy the draft manually, then review it before replying.";}});
+   result.append(copy,node("p","support-subtitle","This is an editable suggestion, not a sent reply. Internal notes were excluded. Case records remain unchanged."));
+   intelligence.append(result);assistStatus.textContent="Assistance prepared. Staff review is required.";
+  }catch(error){assistStatus.textContent=error.message||"Support assistance could not be prepared.";}
+  finally{assistButton.disabled=false;}
+ });
+ wrap.append(intelligence);
  if(canManage&&ticket.ticket_status!=="cancelled"){
   const actions=node("section","support-actions");actions.append(node("h4","","Case actions"));
   addAssignmentForm(actions,ticket);
