@@ -9,6 +9,7 @@ export async function getConciergeAdvice(input = {}) {
     priority: input.priority || "not_sure",
     occasion: String(input.occasion || "").trim().slice(0, 80),
     relationship: String(input.relationship || "").trim().slice(0, 80),
+    request_text: String(input.request_text || "").trim().slice(0, 500),
     recipient_interests: Array.isArray(input.recipient_interests)
       ? input.recipient_interests.slice(0, 8).map(value => String(value).trim().slice(0, 60)).filter(Boolean)
       : [],
