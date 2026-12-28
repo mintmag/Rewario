@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/**"
+      - "supabase/functions/whatsapp-inbound-webhook/**"
+      - "supabase/migrations/20261228230000_unified_communications_inbox.sql"
+      - "tests/architecture/communications-inbox-regression.test.ts"
       - "supabase/functions/admin-actions/**"
       - "supabase/functions/gift-circle/**"
       - "supabase/functions/gift-this/**"
@@ -429,7 +432,7 @@ jobs:
       - name: Type-check Surprises product add-on eligibility endpoint
         run: deno check supabase/functions/list-surprise-product-addons/index.ts
 
-      - name: Type-check customer Rewario Credit read endpoints
+      - name: Type-check signed WhatsApp inbound webhook\n        run: deno check supabase/functions/whatsapp-inbound-webhook/index.ts\n\n      - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts
 
       - name: Type-check customer Rewario Rewards read endpoints
