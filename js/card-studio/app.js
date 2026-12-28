@@ -1,7 +1,19 @@
+import{parseConciergeCardHandoff}from"./concierge-handoff.js";
 import{parseDesignInstruction,updateCardCopy}from"./instruction-parser.js";import{composeGiftCardSvg}from"./svg-composer.js";
 const instruction=document.querySelector("#card-instruction"),createButton=document.querySelector("#card-create"),updateButton=document.querySelector("#card-update-copy"),downloadButton=document.querySelector("#card-download"),useButton=document.querySelector("#card-use-for-gift"),preview=document.querySelector("#card-preview"),empty=document.querySelector("#card-preview-empty"),status=document.querySelector("#card-studio-status"),themeLabel=document.querySelector("#card-theme-label");
 let design=null,currentSvg="",previewUrl=null;
 const CARD_DESIGN_KEY="rewario.card-design.v1";
+const CONCIERGE_HANDOFF_KEY="rewario.card-studio.concierge.v1";
+try {
+  const handoff = parseConciergeCardHandoff(localStorage.getItem(CONCIERGE_HANDOFF_KEY));
+  localStorage.removeItem(CONCIERGE_HANDOFF_KEY);
+  if (handoff) {
+    instruction.value = handoff;
+    announce("Your Rewario Concierge brief is ready. Review it, then create or refine your card.");
+  }
+} catch {
+  // Card Studio remains usable if browser storage is unavailable.
+}
 function announce(message,kind="info"){status.textContent=message;status.dataset.kind=kind;}
 function fields(){return{recipient:document.querySelector("#card-recipient").value,sender:document.querySelector("#card-sender").value,message:document.querySelector("#card-message").value};}
 function saveDesign(){if(!design)return;localStorage.setItem(CARD_DESIGN_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),design:{theme:design.theme,palette:design.palette,elements:[...design.elements],heartPlacement:design.heartPlacement,flowerPlacement:design.flowerPlacement,heartCount:design.heartCount,roseCount:design.roseCount,roseScale:design.roseScale}}));}
