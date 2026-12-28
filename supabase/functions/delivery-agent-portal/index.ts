@@ -87,7 +87,6 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     return badRequestResponse("The delivery action is invalid.", {requestId:context.requestId});
   }
-  const transition = ACTIONS[action as keyof typeof ACTIONS];
   const idempotencyKey = crypto.randomUUID();
   const advanced = await service.rpc("advance_surprise_delivery_job", {
     p_job_id: jobId,
