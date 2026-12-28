@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/admin/admin.css">
   <link rel="stylesheet" href="/admin/delivery/delivery.css">
   <script type="module" src="/admin/delivery/delivery.js"></script>
+  <script type="module" src="/admin/delivery/dispatch.js"></script>
 </head>
 <body class="admin-shell">
   <a class="skip-link" href="#delivery-main">Skip to delivery operations</a>
@@ -32,6 +33,17 @@
         <p id="delivery-count" class="delivery-count" aria-live="polite">Loading fulfilments…</p>
         <div id="delivery-list" class="delivery-list"><p class="admin-empty">Loading delivery operations…</p></div>
         <div class="delivery-pagination"><span id="delivery-page">Page 1</span><div><button id="delivery-prev" class="admin-button admin-button--secondary" type="button" disabled>Previous</button><button id="delivery-next" class="admin-button admin-button--secondary" type="button" disabled>Next</button></div></div>
+      </section>
+      <section class="admin-panel dispatch-panel">
+        <div class="dispatch-heading"><div><p class="admin-eyebrow">CONTROLLED DISPATCH</p><h2>Assign a Surprise delivery</h2><p>Only packed parcels and approved, dispatch-enabled providers and agents can be assigned.</p></div></div>
+        <div id="dispatch-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+        <form id="dispatch-form" class="dispatch-form">
+          <label class="admin-field">Ready parcel<select id="dispatch-parcel" required><option value="">Loading eligible parcels…</option></select></label>
+          <label class="admin-field">Approved delivery provider<select id="dispatch-provider" required><option value="">Select provider</option></select></label>
+          <label class="admin-field">Approved delivery agent<select id="dispatch-agent" required><option value="">Select agent</option></select></label>
+          <div class="dispatch-actions"><p id="dispatch-agent-note" class="admin-form-note">Agents are filtered to the selected provider.</p><button id="dispatch-submit" class="admin-button admin-button--primary" type="submit">Assign delivery</button></div>
+        </form>
+        <p class="dispatch-footnote">Assignment does not mean the recipient has received the gift. The agent must accept custody, complete the journey and use Rewario's recipient-verification process before fulfilment can be confirmed.</p>
       </section>
       <p class="delivery-note">This view is for progress monitoring. Changes to fulfilment, carrier assignments and delivery events will be introduced through separately controlled operational actions.</p>
     </main>
