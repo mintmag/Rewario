@@ -88,53 +88,22 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("The delivery action is invalid.", {requestId:context.requestId});
   }
   const transition = ACTIONS[action as keyof typeof ACTIONS];
-  const current = await service.from("surprise_delivery_jobs")
-    .select("id,job_reference,job_status,parcel_id")
-    .eq("id", jobId).eq("agent_id", agent.id).maybeSingle();
-  if (current.error || !current.data) {
-    return new Response(JSON.stringify({success:false,message:"This delivery is not assigned to your account."}), {
-      status:404,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
-    });
-  }
-  if (current.data.job_status !== transition.from) {
-    return new Response(JSON.stringify({success:false,message:"This delivery has changed status. Refresh your queue before trying again."}), {
-      status:409,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
-    });
-  }
-  const now = new Date().toISOString();
-  const patch: Record<string, unknown> = { job_status:transition.to, updated_at:now };
-  if (action === "accept") patch.accepted_at = now;
-  if (action === "pickup") patch.custody_received_at = now;
-  if (action === "out_for_delivery") patch.out_for_delivery_at = now;
-
-  const update = await service.from("surprise_delivery_jobs").update(patch)
-    .eq("id", jobId).eq("agent_id", agent.id).eq("job_status", transition.from).select("id").maybeSingle();
-  if (update.error || !update.data) {
-    return new Response(JSON.stringify({success:false,message:"The delivery status could not be safely updated. Refresh and try again."}), {
-      status:409,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
-    });
-  }
-
-  const event = await service.from("surprise_delivery_job_events").insert({
-    job_id:jobId,event_code:transition.event,previous_status:transition.from,new_status:transition.to,
-    actor_user_id:user.id,actor_type:"delivery_agent",idempotency_key:crypto.randomUUID(),
-    event_metadata:{agent_reference:agent.agent_reference}
+  const idempotencyKey = crypto.randomUUID();
+  const advanced = await service.rpc("advance_surprise_delivery_job", {
+    p_job_id: jobId,
+    p_agent_id: agent.id,
+    p_actor_user_id: user.id,
+    p_action: action,
+    p_idempotency_key: idempotencyKey,
   });
-  if (event.error) {
-    // Do not silently claim an audited transition when the audit write failed.
-    await service.from("surprise_delivery_jobs").update({job_status:transition.from,updated_at:new Date().toISOString()})
-      .eq("id",jobId).eq("agent_id",agent.id).eq("job_status",transition.to);
-    throw new Error("The delivery action could not be recorded. Please refresh and try again.");
+  if (advanced.error || typeof advanced.data !== "string") {
+    return new Response(JSON.stringify({success:false,message:
+      advanced.error?.code === "40001"
+        ? "This delivery has changed status. Refresh your queue before trying again."
+        : "The delivery action could not be safely recorded. Refresh and try again."
+    }), {status:409,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
   }
-
-  if (action === "pickup" || action === "in_transit" || action === "out_for_delivery") {
-    const parcelStatus = action === "pickup" ? "collected" : action === "in_transit" ? "in_transit" : "out_for_delivery";
-    const parcelUpdate = await service.from("surprise_delivery_parcels")
-      .update({parcel_status:parcelStatus,updated_at:now}).eq("id",current.data.parcel_id);
-    if (parcelUpdate.error) throw new Error("The job was recorded, but its parcel status could not be synchronized. Operations has been alerted.");
-  }
-
-  return successResponse({job_id:jobId,job_status:transition.to,message:
+  return successResponse({job_id:jobId,job_status:advanced.data,message:
     action === "pickup" ? "Parcel custody recorded. This is not recipient delivery confirmation." :
     action === "accept" ? "Delivery assignment accepted." :
     action === "in_transit" ? "Transit started." : "Delivery marked out for delivery."},
