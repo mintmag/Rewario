@@ -241,7 +241,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     : isCorporate && input.tone === "playful"
       ? "warm"
       : input.tone;
-  const greeting = isCorporate
+  const greeting = isCorporate && !isTeamRelationship
     ? "A thoughtful note for you."
     : relationshipGreeting || "A thoughtful note for you.";
   const toneOpeners: Record<MessageStudioInput["tone"], string> = {
