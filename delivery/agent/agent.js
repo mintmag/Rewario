@@ -24,6 +24,21 @@ function localDate(value) {
     ? new Intl.DateTimeFormat("en-NG", {dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"}).format(date)
     : "Not recorded";
 }
+async function verifyRecipientOtp(jobId,otp) {
+  const {data,error} = await getSupabaseClient().auth.getSession();
+  const token = data?.session?.access_token;
+  if (error || !token) throw new Error("Your secure session has expired. Sign in again.");
+  const config = getRuntimeConfig();
+  const response = await fetch(config.supabaseUrl.replace(/\/$/,"") + "/functions/v1/verify-surprise-delivery-otp",{
+    method:"POST",
+    headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},
+    body:JSON.stringify({job_id:jobId,otp}),
+    cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  const payload=await response.json();
+  if(!response.ok||payload?.success!==true) throw new Error(payload?.message||"Recipient verification failed.");
+  return payload.data;
+}
 async function request(path, method = "GET", body) {
   const {data,error} = await getSupabaseClient().auth.getSession();
   const token = data?.session?.access_token;
@@ -50,7 +65,7 @@ function actionButton(label, action, jobId, disabled = false) {
     }
     button.disabled = true;
     try {
-      const result = await request("", "POST", {job_id:jobId,action,...(otp?{otp:otp.trim()}: {})});
+      const result = action === "confirm_delivery" ? await verifyRecipientOtp(jobId,otp.trim()) : await request("", "POST", {job_id:jobId,action});
       announce(result.message || "Delivery job updated.");
       await load();
     } catch(error) {
@@ -82,10 +97,10 @@ function render(rows) {
     if(job.job_status==="accepted") actions.append(actionButton("Confirm parcel collected","pickup",job.id));
     if(job.job_status==="picked_up") actions.append(actionButton("Start transit","in_transit",job.id));
     if(job.job_status==="in_transit") actions.append(actionButton("Out for delivery","out_for_delivery",job.id));
-    if(job.job_status==="out_for_delivery") actions.append(el("span","agent-job__note","Recipient handover verification is being connected. Do not mark this delivery fulfilled or ask for an OTP until Rewario enables the verified handover step."));
+    if(job.job_status==="out_for_delivery") actions.append(actionButton("Verify recipient handover","confirm_delivery",job.id));
     if(!actions.childElementCount) actions.append(el("span","agent-job__note","No action is available for this delivery status."));
     card.append(actions);
-    card.append(el("p","agent-job__note","Recipient OTP is never displayed here. Request the code only at physical handover; never collect it in advance."));
+    card.append(el("p","agent-job__note",job.job_status==="out_for_delivery"?"Enter the recipient code only after the gift is physically handed to the rightful recipient. Never ask them to share it in advance.":"Recipient OTP is never displayed here. Request the code only at physical handover; never collect it in advance."));
     jobsRoot.append(card);
   }
 }
