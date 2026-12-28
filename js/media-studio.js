@@ -121,6 +121,7 @@ async function beginRecording() {
   startButton.disabled = true;
   stopButton.disabled = true;
   kind.disabled = true;
+  if (cameraSelect) cameraSelect.disabled = true;
   announce("Requesting permission to use your " + (kind.value === "video" ? "camera and microphone" : "microphone") + "…");
   try {
     const video = kind.value === "video"
@@ -157,6 +158,7 @@ async function beginRecording() {
       startButton.disabled = false;
       stopButton.disabled = true;
       kind.disabled = false;
+      if (cameraSelect) cameraSelect.disabled = false;
       announce("We couldn't finish your recording. Please try again.", "error");
     }, { once: true });
     recorder.start(1000);
@@ -176,6 +178,7 @@ async function beginRecording() {
     startButton.disabled = false;
     stopButton.disabled = true;
     kind.disabled = false;
+    if (cameraSelect) cameraSelect.disabled = false;
     const denied = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError";
     announce(denied
       ? "Camera or microphone permission was not granted. You can choose a recording from your device instead."
