@@ -241,7 +241,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     : isCorporate && input.tone === "playful"
       ? "warm"
       : input.tone;
-  const hasExplicitRelationshipPhrase = /^(my|our|the)\\s/i.test(relationship);
+  const hasExplicitRelationshipPhrase = /^(my|our|the)\s/i.test(relationship);
   const greeting = isCorporate && occasionKey === "corporate_appreciation"
     ? "A thoughtful note for you."
     : isCorporate && !isTeamRelationship && !hasExplicitRelationshipPhrase
