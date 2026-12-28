@@ -227,6 +227,9 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   const occasionLines: Record<string, string> = {
     birthday: "May the year ahead bring you renewed joy, meaningful progress and beautiful moments.",
     anniversary: "May the journey you are celebrating continue to be filled with care, understanding and shared joy.",
+    romantic_gesture: "I hope this thoughtful gesture brings a smile and reminds you how much you mean to me.",
+    appreciation: "Please accept this as a sincere expression of gratitude for the care, effort and value you bring.",
+    corporate_appreciation: "Thank you for the contribution you make; your professionalism and commitment are valued.",
     wedding: "Wishing you a lifetime of partnership, patience, laughter and lasting happiness.",
     engagement: "May this exciting new chapter bring you closer and fill your days with joyful anticipation.",
     graduation: "May this achievement open doors to opportunities that match your hard work and ambition.",
@@ -247,8 +250,17 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     just_because: "No special occasion is needed to remind someone that they are valued.",
     corporate: "Thank you for your contribution; your effort and commitment are valued.",
   };
-  const key = input.occasion.toLowerCase().replace(/[^a-z0-9_ ]/g, "").replace(/\s+/g, "_");
-  const occasionLine = occasionLines[key] ??
+  const key = input.occasion.toLowerCase().trim()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const occasionAliases: Record<string, string> = {
+    "romantic": "romantic_gesture",
+    "thank_you": "appreciation",
+    "corporate": "corporate_appreciation",
+    "corporate_gift": "corporate_appreciation",
+  };
+  const occasionLine = occasionLines[occasionAliases[key] || key] ??
     "I hope this moment brings you happiness and reminds you that you are valued.";
   const notes = input.keyPoints
     ? input.keyPoints.split(/\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
