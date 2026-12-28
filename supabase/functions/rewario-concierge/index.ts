@@ -25,21 +25,6 @@ const handler = createEdgeHandler(async (request, context) => {
       requestId: context.requestId, cacheControl: "no-store",
     });
   }
-  try {
-    authorizeIntelligenceTask({
-      taskKey: "gift_guidance",
-      actorType: "customer",
-      authorizationVerified: true,
-      // This task uses only public catalogue counts and no customer records.
-      scopeVerified: true,
-    });
-  } catch (error) {
-    if (error instanceof IntelligencePolicyError) {
-      return forbiddenResponse(error.message, { requestId: context.requestId, cacheControl: "no-store" });
-    }
-    throw error;
-  }
-
   const service = createSupabaseServiceRoleClient();
   await requireRateLimit({
     policy: POLICY,
@@ -53,6 +38,21 @@ const handler = createEdgeHandler(async (request, context) => {
   } catch (error) {
     if (error instanceof ConciergeValidationError) {
       return badRequestResponse(error.message, { requestId: context.requestId });
+    }
+    throw error;
+  }
+
+  try {
+    authorizeIntelligenceTask({
+      taskKey: input.mode === "digital_gift" ? "gift_guidance" : "surprise_guidance",
+      actorType: "customer",
+      authorizationVerified: true,
+      // This endpoint reads public catalogue counts only, never customer records.
+      scopeVerified: true,
+    });
+  } catch (error) {
+    if (error instanceof IntelligencePolicyError) {
+      return forbiddenResponse(error.message, { requestId: context.requestId, cacheControl: "no-store" });
     }
     throw error;
   }
