@@ -59,6 +59,21 @@ Deno.test("physical Concierge only mentions catalogued products and options", ()
   assert(interestAdvice.recommendations.some((item) => JSON.stringify(item).includes("not verified individual product matches")), "The Concierge must disclose that individual product matches are not verified.");
 });
 
+Deno.test("Concierge interprets plain-language gifting descriptions conservatively", () => {
+  const input = parseConciergeInput({
+    mode: "digital_gift",
+    request_text: "I want a heartfelt birthday gift for my sister who loves books and music. Let her choose.",
+  });
+  assert(input.occasion === "Birthday", "Birthday intent should be recognised.");
+  assert(input.relationship === "my sister", "Relationship wording should be recognised.");
+  assert(input.priority === "flexibility", "Recipient-choice intent should be recognised.");
+  assert(input.recipientInterests.includes("books") && input.recipientInterests.includes("music"), "Known interests should be extracted.");
+  const advice = buildConciergeAdvice(input, emptyInventory);
+  assert(advice.summary.includes("heartfelt birthday gift"), "The response should acknowledge the original description.");
+  assert(advice.advisoryOnly === true, "Natural-language interpretation must remain advisory.");
+  assertThrows(() => parseConciergeInput({ mode: "digital_gift", request_text: "x".repeat(501) }), "Long descriptions must be rejected.");
+});
+
 Deno.test("Concierge rejects unknown fields, unsupported modes and out-of-range budgets", () => {
   assertThrows(() => parseConciergeInput({ mode: "digital_gift", product_id: "invented" }), "Unknown fields must be rejected.");
   assertThrows(() => parseConciergeInput({ mode: "travel" }), "Unsupported modes must be rejected.");
