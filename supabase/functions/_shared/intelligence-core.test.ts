@@ -34,6 +34,9 @@ Deno.test("Rewario Intelligence routes customer tasks only after server verifica
   });
   assert(task.domain === "gifting" && task.autonomy === "advisory",
     "Customer gift guidance must remain advisory.");
+  const surpriseTask = authorizeIntelligenceTask({ taskKey: "surprise_guidance", actorType: "customer", authorizationVerified: true, scopeVerified: true });
+  assert(surpriseTask.autonomy === "advisory" && surpriseTask.execution === "no_execution",
+    "Physical Surprises guidance must remain separate and advisory.");
   assertThrows(() => authorizeIntelligenceTask({
     taskKey: "gift_guidance",
     actorType: "customer",
