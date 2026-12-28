@@ -11,8 +11,8 @@ Deno.test("consumer sender sees the permanent Rewario Signature envelope identit
   const landing = await Deno.readTextFile(new URL("../../index.html", import.meta.url));
   const seal = await Deno.readTextFile(new URL("../../assets/images/brand/envelope-seal.svg", import.meta.url));
   const catalogueApi = await Deno.readTextFile(new URL("../../supabase/functions/list-digital-envelope-catalogue/index.ts", import.meta.url));
-  assertIncludes(html, "Every Rewario Gift arrives in the unmistakable Rewario envelope", "Rewario brand promise");
-  assertIncludes(html, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal in gift composer");
+  assertIncludes(html, "Every Rewario Gift is presented in the official Rewario Signature envelope", "Rewario brand promise");
+  assertIncludes(html, "/assets/images/brand/signature-envelope-closed.svg", "official Signature envelope artwork in gift composer");
   assertIncludes(landing, "/assets/images/brand/envelope-seal.svg", "exact integrated ribbon-R seal on landing envelope");
   assertIncludes(seal, "official integrated Rewario ribbon-R symbol", "canonical Rewario wax seal artwork");
   assertIncludes(catalogueApi, "authorization.isSuperAdmin", "alternate envelope catalogue preview restricted to Super Admin");
