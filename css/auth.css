@@ -17,3 +17,10 @@
 .auth-legal{margin:1rem 0 0;color:var(--rw-muted);font-size:.76rem;line-height:1.6}
 
 .auth-passkey-divider{display:flex;align-items:center;gap:.8rem;margin:.35rem 0;color:var(--rw-muted);font-size:.68rem;font-weight:800;letter-spacing:.12em}.auth-passkey-divider:before,.auth-passkey-divider:after{content:"";height:1px;flex:1;background:#e9e1d9}.auth-card [data-passkey-signin]{display:flex;align-items:center;justify-content:center;gap:.55rem}.auth-card [data-passkey-signin][hidden]{display:none}
+
+.auth-google-button{gap:.65rem;border-color:#d8d2ca;background:#fff;color:#292524}
+.auth-google-button:hover{border-color:#b8aa9a;background:#fffdf9}
+.auth-google-button:disabled{opacity:.65;cursor:wait}
+.google-g{display:inline-grid;place-items:center;width:1.2rem;height:1.2rem;border-radius:50%;font-family:Arial,sans-serif;font-size:1.05rem;font-weight:800;color:#4285f4;background:#fff}
+.auth-card [data-passkey-signin][hidden]{display:none}
+.auth-card button:focus-visible{outline:3px solid rgba(212,175,104,.55);outline-offset:2px}
