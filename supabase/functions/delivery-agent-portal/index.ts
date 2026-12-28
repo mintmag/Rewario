@@ -11,6 +11,67 @@ import { createSupabaseUserClient, createSupabaseServiceRoleClient } from "../_s
 import { badRequestResponse, successResponse } from "../_shared/response.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const OTP_TTL_SECONDS = 10 * 60;
+function requiredSecret(name: string): string {
+  const value = Deno.env.get(name)?.trim() ?? "";
+  if (!value) throw new Error("Recipient delivery verification is not configured.");
+  return value;
+}
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+async function prepareDeliveryOtp(service: ReturnType<typeof createSupabaseServiceRoleClient>, jobId: string) {
+  const job = await service.from("surprise_delivery_jobs").select("id,parcel_id,job_status").eq("id",jobId).maybeSingle();
+  if (job.error || !job.data || job.data.job_status !== "picked_up") throw new Error("The parcel is not in the custody state required for recipient verification.");
+  const parcel = await service.from("surprise_delivery_parcels").select("id,fulfilment_id").eq("id",job.data.parcel_id).maybeSingle();
+  if (parcel.error || !parcel.data) throw new Error("The parcel record could not be verified.");
+  const fulfilment = await service.from("surprise_fulfilments").select("id,surprise_order_id").eq("id",parcel.data.fulfilment_id).maybeSingle();
+  if (fulfilment.error || !fulfilment.data) throw new Error("The Surprise order could not be verified.");
+  const order = await service.from("surprise_orders").select("id,order_reference,recipient_phone,recipient_whatsapp,recipient_email,payment_status,order_type").eq("id",fulfilment.data.surprise_order_id).maybeSingle();
+  if (order.error || !order.data || order.data.payment_status !== "paid" || !["card_only","product_plus_card"].includes(order.data.order_type)) {
+    throw new Error("The recipient delivery details are not eligible for verification.");
+  }
+  const phone = String(order.data.recipient_phone ?? "").replace(/[^0-9]/g,"");
+  const normalisedPhone = phone.startsWith("0") ? "234" + phone.slice(1) : phone;
+  if (!/^234[0-9]{10}$/.test(normalisedPhone)) throw new Error("The recipient phone number is invalid.");
+  const whatsappRaw = String(order.data.recipient_whatsapp ?? order.data.recipient_phone ?? "").replace(/[^0-9]/g,"");
+  const whatsappDigits = whatsappRaw.startsWith("0") ? "234" + whatsappRaw.slice(1) : whatsappRaw;
+  if (!/^234[0-9]{10}$/.test(whatsappDigits)) throw new Error("The recipient WhatsApp number is invalid.");
+  const pepper = requiredSecret("SURPRISE_DELIVERY_OTP_PEPPER");
+  if (new TextEncoder().encode(pepper).length < 32) throw new Error("Recipient delivery verification is not configured.");
+  const keyText = requiredSecret("SURPRISE_DELIVERY_OTP_ENCRYPTION_KEY");
+  const keyBytes = Uint8Array.from(atob(keyText), character => character.charCodeAt(0));
+  if (keyBytes.length !== 32) throw new Error("Recipient delivery verification is not configured.");
+  const random = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  const otp = String(random).padStart(6,"0");
+  const challengeId = crypto.randomUUID();
+  const hashBuffer = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pepper+":"+challengeId+":"+otp));
+  const otpHash = Array.from(new Uint8Array(hashBuffer)).map(x=>x.toString(16).padStart(2,"0")).join("");
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cryptoKey = await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["encrypt"]);
+  const encrypted = await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,new TextEncoder().encode(otp));
+  const ciphertext = bytesToBase64(new Uint8Array([...iv,...new Uint8Array(encrypted)]));
+  const now = new Date().toISOString();
+  const invalidated = await service.from("surprise_delivery_otp_challenges").update({invalidated_at:now}).eq("job_id",jobId).is("consumed_at",null).is("invalidated_at",null);
+  if (invalidated.error) throw new Error("An earlier recipient verification code could not be closed.");
+  const inserted = await service.from("surprise_delivery_otp_challenges").insert({
+    id:challengeId,job_id:jobId,recipient_phone_e164:"+"+normalisedPhone,
+    recipient_email:order.data.recipient_email || null,otp_hash:otpHash,otp_ciphertext:ciphertext,
+    encryption_key_version:"v1",expires_at:new Date(Date.now()+OTP_TTL_SECONDS*1000).toISOString()
+  });
+  if (inserted.error) throw new Error("The recipient verification code could not be prepared.");
+  const notifications = [
+    {channel:"sms",recipient_contact:"+"+normalisedPhone,idempotency_key:crypto.randomUUID()},
+    {channel:"whatsapp",recipient_contact:"+"+whatsappDigits,idempotency_key:crypto.randomUUID()},
+    ...(order.data.recipient_email ? [{channel:"email",recipient_contact:String(order.data.recipient_email),idempotency_key:crypto.randomUUID()}] : [])
+  ];
+  const queued = await service.from("surprise_delivery_otp_notifications").insert(notifications.map(item=>({...item,challenge_id:challengeId})));
+  if (queued.error) throw new Error("The recipient verification notifications could not be queued.");
+  return {challenge_id:challengeId,order_reference:order.data.order_reference,channels:notifications.map(x=>x.channel)};
+}
 const ACTIONS = {
   accept: { from: "assigned", to: "accepted", event: "accepted" },
   pickup: { from: "accepted", to: "picked_up", event: "custody_received" },
@@ -102,10 +163,22 @@ const handler = createEdgeHandler(async (request, context) => {
         : "The delivery action could not be safely recorded. Refresh and try again."
     }), {status:409,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
   }
-  return successResponse({job_id:jobId,job_status:advanced.data,message:
-    action === "pickup" ? "Parcel custody recorded. This is not recipient delivery confirmation." :
-    action === "accept" ? "Delivery assignment accepted." :
-    action === "in_transit" ? "Transit started." : "Delivery marked out for delivery."},
+  let otpQueue: {challenge_id:string;order_reference:string;channels:string[]} | null = null;
+  let otpQueueError = false;
+  if (action === "pickup") {
+    try { otpQueue = await prepareDeliveryOtp(service,jobId); }
+    catch { otpQueueError = true; }
+  }
+  return successResponse({job_id:jobId,job_status:advanced.data,
+    ...(otpQueue ? {recipient_verification:{status:"queued",order_reference:otpQueue.order_reference,channels:otpQueue.channels}} : {}),
+    message:
+    action === "pickup"
+      ? otpQueue
+        ? "Parcel custody recorded. Recipient verification messages have been queued. The OTP is private to the recipient; do not ask them to share it before handover."
+        : "Parcel custody recorded, but recipient verification could not be queued. Do not complete delivery; contact Rewario operations."
+      : action === "accept" ? "Delivery assignment accepted." :
+      action === "in_transit" ? "Transit started." : "Delivery marked out for delivery.",
+    ...(otpQueueError ? {recipient_verification_attention:true} : {})},
     "Delivery job updated.", {requestId:context.requestId,cacheControl:"no-store"});
 }, {functionName:"delivery-agent-portal",allowedMethods:["GET","POST"]});
 
