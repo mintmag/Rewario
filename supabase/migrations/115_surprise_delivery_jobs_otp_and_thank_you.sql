@@ -114,6 +114,26 @@ CREATE UNIQUE INDEX surprise_delivery_one_live_otp_per_job
   ON public.surprise_delivery_otp_challenges(job_id)
   WHERE consumed_at IS NULL AND invalidated_at IS NULL;
 
+CREATE TABLE public.surprise_delivery_otp_notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_id UUID NOT NULL REFERENCES public.surprise_delivery_otp_challenges(id) ON DELETE RESTRICT,
+  channel TEXT NOT NULL CHECK (channel IN ('sms','whatsapp','email')),
+  recipient_contact TEXT NOT NULL,
+  delivery_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (delivery_status IN ('pending','processing','sent','failed','suppressed')),
+  attempt_count SMALLINT NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 8),
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp(),
+  provider_reference TEXT,
+  last_error_code TEXT,
+  sent_at TIMESTAMPTZ,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp(),
+  UNIQUE (challenge_id, channel)
+);
+CREATE INDEX surprise_delivery_otp_notifications_due_idx
+  ON public.surprise_delivery_otp_notifications(next_attempt_at, created_at)
+  WHERE delivery_status IN ('pending','failed');
+
 CREATE TABLE public.surprise_thank_you_access (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   surprise_order_id UUID NOT NULL UNIQUE
@@ -168,7 +188,7 @@ ALTER TABLE public.surprise_delivery_agents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_delivery_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_delivery_job_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_delivery_otp_challenges ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.surprise_thank_you_access ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.surprise_delivery_otp_notifications ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.surprise_thank_you_access ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_thank_you_responses ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.surprise_delivery_providers FROM PUBLIC, anon, authenticated;
@@ -176,7 +196,7 @@ REVOKE ALL ON public.surprise_delivery_agents FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_delivery_jobs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_delivery_job_events FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_delivery_otp_challenges FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON public.surprise_thank_you_access FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.surprise_delivery_otp_notifications FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON public.surprise_thank_you_access FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_thank_you_responses FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_providers TO service_role;
@@ -184,7 +204,7 @@ GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_agents TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_jobs TO service_role;
 GRANT SELECT, INSERT ON public.surprise_delivery_job_events TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_challenges TO service_role;
-GRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_access TO service_role;
+GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_notifications TO service_role;\nGRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_access TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_responses TO service_role;
 
 CREATE OR REPLACE FUNCTION private.reject_surprise_delivery_event_mutation()
