@@ -257,3 +257,29 @@ Deno.test("occasion-specific tone openers remain coherent", () => {
   }));
   assert(corporate.includes("recognise the value of your contribution"), "Corporate appreciation should use professional wording.");
 });
+
+
+Deno.test("built-in composer keeps romantic wording out of corporate gifts", () => {
+  const corporate = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Corporate appreciation",
+    relationship: "client",
+    tone: "romantic",
+    length: "medium",
+    key_points: "Thank you for your continued partnership.",
+  }));
+  assert(corporate.includes("sincere regards"), "Corporate context should use a professional sign-off.");
+  assert(!corporate.toLowerCase().includes("my love"), "Corporate messages must not use romantic sign-offs.");
+  assert(!corporate.toLowerCase().includes("special place in my heart"), "Corporate messages must not use romantic openers.");
+  assert(corporate.includes("Thank you for your continued partnership."), "Tone adjustment must preserve sender-provided details.");
+});
+
+Deno.test("built-in composer keeps playful language measured in business relationships", () => {
+  const corporate = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Birthday",
+    relationship: "my colleague",
+    tone: "playful",
+    length: "medium",
+  }));
+  assert(corporate.includes("With best wishes and warmth."), "Business relationship should use a measured sign-off.");
+  assert(!corporate.includes("Enjoy your little surprise!"), "Playful sign-off should not be used for a business relationship.");
+});
