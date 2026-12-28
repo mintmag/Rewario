@@ -60,6 +60,10 @@ BEGIN
     RAISE EXCEPTION 'Atomic delivery transition function is missing';
   END IF;
 
+  IF pg_catalog.to_regprocedure('public.confirm_surprise_delivery_with_otp(uuid,uuid,uuid,text,text)') IS NULL THEN
+    RAISE EXCEPTION 'Recipient OTP delivery confirmation function is missing';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.permissions
     WHERE permission_key = 'perform_delivery_job'
