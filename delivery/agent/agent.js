@@ -82,7 +82,7 @@ function render(rows) {
     if(job.job_status==="accepted") actions.append(actionButton("Confirm parcel collected","pickup",job.id));
     if(job.job_status==="picked_up") actions.append(actionButton("Start transit","in_transit",job.id));
     if(job.job_status==="in_transit") actions.append(actionButton("Out for delivery","out_for_delivery",job.id));
-    if(job.job_status==="out_for_delivery") actions.append(actionButton("Confirm recipient delivery","confirm_delivery",job.id));
+    if(job.job_status==="out_for_delivery") actions.append(el("span","agent-job__note","Recipient handover verification is being connected. Do not mark this delivery fulfilled or ask for an OTP until Rewario enables the verified handover step."));
     if(!actions.childElementCount) actions.append(el("span","agent-job__note","No action is available for this delivery status."));
     card.append(actions);
     card.append(el("p","agent-job__note","Recipient OTP is never displayed here. Request the code only at physical handover; never collect it in advance."));
