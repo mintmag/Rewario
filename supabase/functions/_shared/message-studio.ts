@@ -136,67 +136,63 @@ export function extractMessageStudioText(payload: unknown): string {
  * model. It creates a usable first draft from bounded, user-supplied facts
  * and remains available when no external AI provider is configured.
  */
-function sentenceParts(value: string): string[] {
-  return value.match(/[^.!?]+[.!?]+(?:["')\\]]*)|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
-}
-
 function applySafeRefinements(draft: string, input: MessageStudioInput): string {
-  let result = draft.replace(/\\s+/g, " ").trim();
+  let result = draft.replace(/\s+/g, " ").trim();
   const guidance = input.refinementInstructions.toLowerCase();
-  const wantsShorter = /\\b(shorter|shorten|more concise|less wordy|brief|cut down)\\b/.test(guidance) || input.length === "short";
-  const wantsFormal = /\\b(formal|professional|polished|businesslike)\\b/.test(guidance) || input.tone === "formal" || input.tone === "corporate";
-  const wantsCasual = /\\b(casual|relaxed|conversational|friendly)\\b/.test(guidance) || input.tone === "playful";
-  const lessRomantic = /\\b(not too romantic|less romantic|not romantic|tone down the romance|less intimate)\\b/.test(guidance);
-  const lessDramatic = /\\b(less dramatic|not over the top|tone down|less exaggerated|more understated)\\b/.test(guidance);
-  const removeCliches = /\\b(remove clichés|less clich[eé]d|avoid clichés|more natural|less generic)\\b/.test(guidance);
+  const wantsShorter = /\b(shorter|shorten|more concise|less wordy|brief|cut down)\b/.test(guidance) || input.length === "short";
+  const wantsFormal = /\b(formal|professional|polished|businesslike)\b/.test(guidance) || input.tone === "formal" || input.tone === "corporate";
+  const wantsCasual = /\b(casual|relaxed|conversational|friendly)\b/.test(guidance) || input.tone === "playful";
+  const lessRomantic = /\b(not too romantic|less romantic|not romantic|tone down the romance|less intimate)\b/.test(guidance);
+  const lessDramatic = /\b(less dramatic|not over the top|tone down|less exaggerated|more understated)\b/.test(guidance);
+  const removeCliches = /\b(remove clichés|less clich[eé]d|avoid clichés|more natural|less generic)\b/.test(guidance);
 
   if (wantsShorter) {
     result = result
-      .replace(/\\bI just wanted to take a moment to say that?\\s*/gi, "")
-      .replace(/\\bI would like to take this opportunity to\\s*/gi, "")
-      .replace(/\\bI am writing this message to\\s*/gi, "")
-      .replace(/\\bIt is my sincere hope that\\s*/gi, "I hope ")
-      .replace(/\\bPlease know that\\s*/gi, "");
+      .replace(/\bI just wanted to take a moment to say that?\s*/gi, "")
+      .replace(/\bI would like to take this opportunity to\s*/gi, "")
+      .replace(/\bI am writing this message to\s*/gi, "")
+      .replace(/\bIt is my sincere hope that\s*/gi, "I hope ")
+      .replace(/\bPlease know that\s*/gi, "");
   }
   if (wantsFormal) {
     result = result
-      .replace(/\\bcan't\\b/gi, "cannot")
-      .replace(/\\bwon't\\b/gi, "will not")
-      .replace(/\\bdon't\\b/gi, "do not")
-      .replace(/\\bI'm\\b/g, "I am")
-      .replace(/\\bwe're\\b/gi, "we are")
-      .replace(/\\byou're\\b/gi, "you are");
+      .replace(/\bcan't\b/gi, "cannot")
+      .replace(/\bwon't\b/gi, "will not")
+      .replace(/\bdon't\b/gi, "do not")
+      .replace(/\bI'm\b/g, "I am")
+      .replace(/\bwe're\b/gi, "we are")
+      .replace(/\byou're\b/gi, "you are");
   }
   if (wantsCasual) {
     result = result
-      .replace(/\\bI am truly grateful for you\\b/gi, "I really appreciate you")
-      .replace(/\\bPlease accept this\\b/gi, "I hope you enjoy this")
-      .replace(/\\bwith my sincere best wishes\\b/gi, "with my best wishes");
+      .replace(/\bI am truly grateful for you\b/gi, "I really appreciate you")
+      .replace(/\bPlease accept this\b/gi, "I hope you enjoy this")
+      .replace(/\bwith my sincere best wishes\b/gi, "with my best wishes");
   }
   if (lessRomantic) {
     result = result
-      .replace(/\\bWith all my love\\b/gi, "With warm wishes")
-      .replace(/\\bYou hold a special place in my heart\\b/gi, "You are someone I truly value")
-      .replace(/\\bmy love\\b/gi, "you")
-      .replace(/\\bforever and always\\b/gi, "for a long time");
+      .replace(/\bWith all my love\b/gi, "With warm wishes")
+      .replace(/\bYou hold a special place in my heart\b/gi, "You are someone I truly value")
+      .replace(/\bmy love\b/gi, "you")
+      .replace(/\bforever and always\b/gi, "for a long time");
   }
   if (lessDramatic) {
     result = result
-      .replace(/\\bmore than words can ever express\\b/gi, "very much")
-      .replace(/\\bthe most amazing person in the entire world\\b/gi, "an amazing person")
-      .replace(/\\bI cannot begin to describe\\b/gi, "I want to say")
-      .replace(/\\bwithout you I would be nothing\\b/gi, "your support means a lot to me");
+      .replace(/\bmore than words can ever express\b/gi, "very much")
+      .replace(/\bthe most amazing person in the entire world\b/gi, "an amazing person")
+      .replace(/\bI cannot begin to describe\b/gi, "I want to say")
+      .replace(/\bwithout you I would be nothing\b/gi, "your support means a lot to me");
   }
   if (removeCliches) {
     result = result
-      .replace(/\\bMay all your dreams come true\\b/gi, "I wish you progress toward the things that matter to you")
-      .replace(/\\bYou deserve the world\\b/gi, "You deserve kindness and appreciation")
-      .replace(/\\bHave a day as special as you are\\b/gi, "I hope you have a lovely day");
+      .replace(/\bMay all your dreams come true\b/gi, "I wish you progress toward the things that matter to you")
+      .replace(/\bYou deserve the world\b/gi, "You deserve kindness and appreciation")
+      .replace(/\bHave a day as special as you are\b/gi, "I hope you have a lovely day");
   }
 
   // Keep punctuation and every factual sentence. Only remove empty fragments
   // created by phrase-level cleanup; never discard a sentence to hit a length.
-  result = result.replace(/\\s+([,.;!?])/g, "$1").replace(/([.!?])(?=[A-Za-z])/g, "$1 ");
+  result = result.replace(/\s+([,.;!?])/g, "$1").replace(/([.!?])(?=[A-Za-z])/g, "$1 ");
   return result.trim();
 }
 
