@@ -218,17 +218,22 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     "corporate_gift": "corporate_appreciation",
   };
   const occasionKey = occasionAliases[key] || key;
-  // Do not turn business roles into awkward possessive greetings such as
-  // "my client". Explicit sender phrasing such as "our team" is preserved.
-  const formalRoles = /\b(client|customer|employee|staff|manager|supervisor|vendor|supplier|partner|colleague|team member)\b/i;
+  // Distinguish personal partners from business relationships. A sender
+  // addressing a romantic partner should not be forced into corporate wording.
+  const businessRoles = /\b(client|customer|employee|staff|manager|supervisor|vendor|supplier|colleague|colleagues|team member|team members|team|business partner|trading partner)\b/i;
+  const isTeamRelationship = /^(?:(?:my|our|the)\s+)?team$/i.test(relationship);
+  // Keep business greetings neutral; use "our team" for a team recipient
+  // rather than the grammatically awkward "my team".
   const relationshipGreeting = relationship
-    ? /^(my|our|the)\s/i.test(relationship)
-      ? "To " + relationship.toLowerCase() + ","
-      : formalRoles.test(relationship)
-        ? ""
-        : "To my " + relationship.toLowerCase() + ","
+    ? isTeamRelationship
+      ? "To our team,"
+      : /^(my|our|the)\s/i.test(relationship)
+        ? "To " + relationship.toLowerCase() + ","
+        : businessRoles.test(relationship)
+          ? ""
+          : "To my " + relationship.toLowerCase() + ","
     : "";
-  const isCorporate = /corporate/.test(occasionKey) || formalRoles.test(relationship);
+  const isCorporate = /corporate/.test(occasionKey) || businessRoles.test(relationship);
   // Keep romantic or playful phrasing from leaking into formal business
   // contexts. The sender's selected tone remains intact for personal gifts.
   const compositionTone: MessageStudioInput["tone"] = isCorporate && input.tone === "romantic"
