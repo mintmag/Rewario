@@ -294,9 +294,22 @@ BEGIN
       updated_at = v_now
   WHERE id = p_job_id;
 
+  IF p_action = 'pickup' THEN
+    UPDATE public.surprise_fulfilments f
+    SET fulfilment_status = 'dispatched', dispatched_at = v_now, updated_at = v_now
+    FROM public.surprise_delivery_parcels p
+    WHERE p.id = v_job.parcel_id
+      AND f.id = p.fulfilment_id
+      AND f.fulfilment_status = 'ready_for_dispatch';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Fulfilment is not ready to be dispatched' USING ERRCODE = '40001';
+    END IF;
+  END IF;
+
   IF v_parcel_status IS NOT NULL THEN
     UPDATE public.surprise_delivery_parcels
-    SET parcel_status = v_parcel_status, updated_at = v_now
+    SET parcel_status = v_parcel_status, updated_at = v_now,
+        dispatched_at = CASE WHEN p_action = 'pickup' THEN v_now ELSE dispatched_at END
     WHERE id = v_job.parcel_id;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Delivery parcel no longer exists' USING ERRCODE = '23503';
