@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "/js/supabase.js";
 import { getPublicErrorMessage } from "/js/error-handler.js";
+import { getRuntimeConfig } from "/js/config.js";
 
 const $=(selector)=>document.querySelector(selector);
 const form=$("#dispatch-form"), status=$("#dispatch-status"), parcelSelect=$("#dispatch-parcel");
@@ -10,8 +11,8 @@ function option(value,label){const item=document.createElement("option");item.va
 async function call(method="GET",body){
  const {data,error}=await getSupabaseClient().auth.getSession(),token=data?.session?.access_token;
  if(error||!token)throw new Error("Your administrator session has expired.");
- const config=globalThis.__REWARIO_CONFIG__||{};
- const url=config.supabaseUrl||config.SUPABASE_URL;
+ const config=getRuntimeConfig();
+ const url=config.supabaseUrl;
  if(!url)throw new Error("Rewario service configuration is unavailable.");
  const response=await fetch(url.replace(/\/$/,"")+"/functions/v1/admin-surprise-delivery-dispatch",{
   method,headers:{Authorization:"Bearer "+token,Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},
