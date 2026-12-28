@@ -283,3 +283,49 @@ Deno.test("built-in composer keeps playful language measured in business relatio
   assert(corporate.includes("With best wishes and warmth."), "Business relationship should use a measured sign-off.");
   assert(!corporate.includes("Enjoy your little surprise!"), "Playful sign-off should not be used for a business relationship.");
 });
+
+
+Deno.test("personal partners retain personal tone while business partners stay professional", () => {
+  const personalPartner = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Anniversary",
+    relationship: "partner",
+    tone: "romantic",
+    length: "medium",
+  }));
+  assert(personalPartner.includes("You hold a special place in my heart"),
+    "A personal partner should retain the selected romantic opener.");
+  assert(personalPartner.includes("With all my love."),
+    "A personal partner should retain the romantic sign-off.");
+
+  const businessPartner = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Corporate appreciation",
+    relationship: "business partner",
+    tone: "romantic",
+    length: "medium",
+  }));
+  assert(businessPartner.includes("With sincere regards and best wishes."),
+    "A business partner should receive a professional sign-off.");
+  assert(!businessPartner.toLowerCase().includes("my love"),
+    "Business partner wording must not become romantic.");
+});
+
+Deno.test("team relationships use a natural plural greeting", () => {
+  for (const relationship of ["team", "our team", "my team"]) {
+    const message = buildInternalMessage(parseMessageStudioRequest({
+      occasion: "Birthday",
+      relationship,
+      tone: "warm",
+      length: "medium",
+    }));
+    assert(message.startsWith("To our team,"),
+      "Team recipients should receive a natural collective greeting: " + relationship);
+  }
+  const colleagues = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Appreciation",
+    relationship: "colleagues",
+    tone: "grateful",
+    length: "medium",
+  }));
+  assert(colleagues.startsWith("A thoughtful note for you."),
+    "Plural business roles should keep a neutral professional greeting.");
+});
