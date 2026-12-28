@@ -251,7 +251,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   const occasionLine = occasionLines[key] ??
     "I hope this moment brings you happiness and reminds you that you are valued.";
   const notes = input.keyPoints
-    ? input.keyPoints.split(/\\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
+    ? input.keyPoints.split(/\n|[;•]/).map((part) => part.trim()).filter(Boolean).slice(0, 5)
     : [];
   // Keep the sender's own details visible at every length. Do not turn notes
   // into invented memories or claims; preserve each supplied point verbatim.
@@ -292,7 +292,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   }
   if (input.length === "long") {
     const closingText = closing[input.tone];
-    result = result.replace(" " + closingText, "\\n\\n" + closingText);
+    result = result.replace(" " + closingText, "\n\n" + closingText);
   }
   return result.slice(0, 4800).trim();
 }
