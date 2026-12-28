@@ -100,6 +100,19 @@ export const REWARIO_INTELLIGENCE_TASKS: readonly IntelligenceTaskPolicy[] = Obj
     "Prepare a proposed routine workflow change for explicit authorised review and confirmation."),
 ]);
 
+/**
+ * Resolve the Concierge's customer-facing actor from Supabase Auth's
+ * server-verified app_metadata. An absent role is the normal customer
+ * account default; any explicitly assigned non-customer role is denied.
+ * Never use user_metadata or request-body role claims for this decision.
+ */
+export function isCustomerIntelligenceActor(appMetadata: unknown): boolean {
+  if (!appMetadata || typeof appMetadata !== "object" || Array.isArray(appMetadata)) return true;
+  const role = (appMetadata as Record<string, unknown>).role;
+  if (role === undefined || role === null || role === "") return true;
+  return typeof role === "string" && role.trim().toLowerCase() === "customer";
+}
+
 export class IntelligencePolicyError extends Error {
   readonly code = "INTELLIGENCE_TASK_NOT_ALLOWED";
 
