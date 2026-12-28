@@ -53,6 +53,20 @@ export async function signInWithPassword({ email, password }) {
   return result;
 }
 
+export async function signInWithGoogle({ returnTo } = {}) {
+  const callback = new URL("/auth/callback.html", globalThis.location.origin);
+  if (returnTo === "/merchant/" || returnTo === "/supplier/") {
+    callback.searchParams.set("returnTo", returnTo);
+  }
+  return getSupabaseClient().auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: callback.href,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+}
+
 export async function signInWithPasskey() {
   const client = getSupabaseClient();
   const result = await client.auth.signInWithPasskey();
