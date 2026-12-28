@@ -16,9 +16,11 @@ export async function generateGiftMessage(options = {}) {
   if (!["generate", "refine"].includes(payload.mode) || !TONES.has(payload.tone) || !LENGTHS.has(payload.length)) {
     throw new TypeError("Choose a supported message mode, tone and length.");
   }
-  for (const key of ["occasion", "relationship", "key_points", "draft"]) {
+  for (const key of ["occasion", "relationship", "key_points", "draft", "refinement_instructions"]) {
     if (options[key] !== undefined) {
       if (typeof options[key] !== "string") throw new TypeError("Message context must be text.");
+      const maximum = key === "refinement_instructions" ? 500 : key === "key_points" ? 1000 : key === "draft" ? 4000 : 80;
+      if (options[key].length > maximum) throw new TypeError("Message context is too long.");
       payload[key] = options[key].trim();
     }
   }
