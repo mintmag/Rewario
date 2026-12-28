@@ -25,3 +25,6 @@
 .concierge-result__next{margin:0;color:#315e49;font-weight:650;line-height:1.55}
 .concierge-result__footnote{margin:0;color:#85796f;font-size:.78rem;line-height:1.5}
 @media(max-width:620px){.rewario-concierge{padding:1rem}.rewario-concierge__fields{grid-template-columns:1fr}.rewario-concierge__fields .rewario-concierge__wide{grid-column:auto}}
+
+.concierge-result__actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.concierge-result__actions .button{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
