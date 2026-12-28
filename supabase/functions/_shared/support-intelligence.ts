@@ -18,7 +18,7 @@ export interface SupportIntelligenceMessage {
 }
 const SECRET_PATTERNS = [
   /\b(?:password|passcode|one[- ]time password|otp|cvv|cvc|security code|gift reveal pin|redemption secret)\s*[:=]\s*[^\s,;]+/gi,
-  /\b(?:\d[ -]*?){13,19}\b/g,
+  /\b(?:card number|credit card|debit card)\s*[:=]\s*(?:\d[ -]?){13,19}/gi,
 ];
 export function redactSupportSecrets(value: string): string {
   let result = value;
