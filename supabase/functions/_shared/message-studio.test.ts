@@ -177,3 +177,23 @@ Deno.test("built-in message lengths preserve sender notes and provide distinct s
   assert(long.includes("\\n\\n"), "Long messages should separate the sign-off into its own paragraph.");
   assert(!medium.includes("I especially want you to remember:"), "Sender notes should not be wrapped in an awkward template phrase.");
 });
+
+
+Deno.test("built-in composer recognises every customer-facing occasion label", () => {
+  const cases = [
+    ["Romantic gesture", "thoughtful gesture"],
+    ["Appreciation", "sincere expression of gratitude"],
+    ["Corporate appreciation", "professionalism and commitment"],
+    ["Just because", "No special occasion"],
+    ["Birthday", "year ahead"],
+  ];
+  for (const [occasion, expected] of cases) {
+    const message = buildInternalMessage(parseMessageStudioRequest({
+      occasion,
+      relationship: "Friend",
+      tone: "warm",
+      length: "medium",
+    }));
+    assert(message.toLowerCase().includes(expected.toLowerCase()), "Occasion was not composed correctly: " + occasion);
+  }
+});
