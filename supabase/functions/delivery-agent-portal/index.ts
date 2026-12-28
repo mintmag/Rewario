@@ -7,7 +7,7 @@
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { requirePermission } from "../_shared/permissions.ts";
-import { createSupabaseUserClient, createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
+import { createSupabaseUserClient, createSupabaseServiceRoleClient, getSupabaseEnvironment } from "../_shared/supabase.ts";
 import { badRequestResponse, successResponse } from "../_shared/response.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -70,7 +70,27 @@ async function prepareDeliveryOtp(service: ReturnType<typeof createSupabaseServi
   ];
   const queued = await service.from("surprise_delivery_otp_notifications").insert(notifications.map(item=>({...item,challenge_id:challengeId})));
   if (queued.error) throw new Error("The recipient verification notifications could not be queued.");
-  return {challenge_id:challengeId,order_reference:order.data.order_reference,channels:notifications.map(x=>x.channel)};
+  let dispatchInvoked = false;
+  try {
+    const environment = getSupabaseEnvironment();
+    const workerSecret = requiredSecret("SURPRISE_DELIVERY_OTP_WORKER_SECRET");
+    const response = await fetch(environment.url + "/functions/v1/process-surprise-delivery-otp-notifications", {
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer "+environment.serviceRoleKey,
+        "apikey":environment.serviceRoleKey,
+        "x-rewario-worker-secret":workerSecret,
+        "Content-Type":"application/json"
+      },
+      body:"{}",
+      cache:"no-store",
+      signal:AbortSignal.timeout(45_000)
+    });
+    dispatchInvoked = response.ok;
+  } catch {
+    // The durable outbox remains queued if immediate dispatch is unavailable.
+  }
+  return {challenge_id:challengeId,order_reference:order.data.order_reference,channels:notifications.map(x=>x.channel),dispatch_invoked:dispatchInvoked};
 }
 const ACTIONS = {
   accept: { from: "assigned", to: "accepted", event: "accepted" },
