@@ -18,7 +18,7 @@ Deno.test("support intelligence summarises only customer-visible case messages",
 Deno.test("support routing suggestions remain recommendations and do not mutate ticket values", () => {
   const result = buildSupportIntelligence(
     { ticket_category: "other", subject: "Someone accessed my account without permission", priority: "normal", ticket_status: "open" },
-    [{ sender_type: "customer", message_body: "I did not authorise this login." }],
+    [{ sender_type: "customer", message_body: "I did not authorise this login and I did not make the access request." }],
   );
   assert(result.routing.recommendedCategory === "account", "Account access concerns should be suggested as account cases.");
   assert(result.routing.recommendedPriority === "urgent", "Possible account compromise should be flagged for urgent staff review.");
