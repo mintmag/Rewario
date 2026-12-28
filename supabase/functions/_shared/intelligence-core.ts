@@ -1,0 +1,136 @@
+/**
+ * Rewario Intelligence Core — task registry and safety boundary.
+ *
+ * This module does not call an LLM, access customer data, or execute actions.
+ * It gives future domain agents one shared, testable policy registry. Every
+ * data read or mutation must still go through the existing authenticated
+ * service/API that owns that domain.
+ */
+
+export type IntelligenceActor =
+  | "customer"
+  | "support_staff"
+  | "merchant"
+  | "supplier"
+  | "admin";
+
+export type IntelligenceAutonomy =
+  | "read_only"
+  | "advisory"
+  | "draft_only"
+  | "recommendation_only"
+  | "approval_required";
+
+export type IntelligenceDomain =
+  | "gifting"
+  | "creative"
+  | "customer_service"
+  | "value_services"
+  | "merchant_operations"
+  | "supplier_operations"
+  | "administration"
+  | "security";
+
+export interface IntelligenceTaskPolicy {
+  key: string;
+  domain: IntelligenceDomain;
+  actors: readonly IntelligenceActor[];
+  autonomy: IntelligenceAutonomy;
+  dataAccess: "none" | "own_records" | "assigned_cases" | "permission_scoped_aggregate";
+  execution: "no_execution" | "existing_authorized_api_only";
+  description: string;
+}
+
+const policy = (
+  key: string,
+  domain: IntelligenceDomain,
+  actors: IntelligenceActor[],
+  autonomy: IntelligenceAutonomy,
+  dataAccess: IntelligenceTaskPolicy["dataAccess"],
+  execution: IntelligenceTaskPolicy["execution"],
+  description: string,
+): IntelligenceTaskPolicy => Object.freeze({
+  key, domain, actors: Object.freeze(actors), autonomy, dataAccess, execution, description,
+});
+
+/**
+ * Start with bounded assistance tasks that map to existing Rewario domains.
+ * This registry deliberately contains no money movement, balance changes,
+ * permission changes, provider configuration, order approval or fulfilment
+ * execution task.
+ */
+export const REWARIO_INTELLIGENCE_TASKS: readonly IntelligenceTaskPolicy[] = Object.freeze([
+  policy("gift_guidance", "gifting", ["customer"], "advisory", "none", "no_execution",
+    "Explain the Digital Gift model and guide the sender through eligible choices."),
+  policy("gift_status_explanation", "gifting", ["customer"], "read_only", "own_records", "existing_authorized_api_only",
+    "Explain gift status using the authenticated customer's own gift records."),
+  policy("message_draft", "creative", ["customer"], "draft_only", "none", "no_execution",
+    "Prepare editable gift-message wording from sender-supplied details."),
+  policy("card_design_brief", "creative", ["customer"], "draft_only", "none", "no_execution",
+    "Translate a bounded design brief into supported Card Studio instructions."),
+  policy("service_status_explanation", "value_services", ["customer"], "read_only", "own_records", "existing_authorized_api_only",
+    "Explain an authenticated customer's own airtime, data or bill-service status."),
+  policy("support_case_guidance", "customer_service", ["customer"], "advisory", "own_records", "existing_authorized_api_only",
+    "Help a customer prepare a support case without exposing private staff notes."),
+  policy("support_case_summary", "customer_service", ["support_staff"], "read_only", "assigned_cases", "existing_authorized_api_only",
+    "Summarise a case only after the support API confirms assignment and scope."),
+  policy("support_reply_draft", "customer_service", ["support_staff"], "draft_only", "assigned_cases", "no_execution",
+    "Draft a customer-facing reply for staff review; never send it autonomously."),
+  policy("support_routing_recommendation", "customer_service", ["support_staff", "admin"], "recommendation_only", "assigned_cases", "no_execution",
+    "Recommend a support category, priority or team for an authorised staff member to review."),
+  policy("merchant_submission_guidance", "merchant_operations", ["merchant"], "advisory", "own_records", "existing_authorized_api_only",
+    "Explain merchant onboarding, evidence and listing requirements from approved policy."),
+  policy("merchant_listing_feedback", "merchant_operations", ["merchant", "admin"], "recommendation_only", "own_records", "existing_authorized_api_only",
+    "Explain listing validation findings; approval remains with the authorised workflow."),
+  policy("supplier_submission_guidance", "supplier_operations", ["supplier"], "advisory", "own_records", "existing_authorized_api_only",
+    "Explain supplier onboarding, verification and agreement requirements."),
+  policy("supplier_procurement_status", "supplier_operations", ["supplier"], "read_only", "own_records", "existing_authorized_api_only",
+    "Explain only the supplier's authorised procurement and order status."),
+  policy("operations_summary", "administration", ["admin"], "read_only", "permission_scoped_aggregate", "existing_authorized_api_only",
+    "Summarise operational metrics within the administrator's verified geographic and permission scope."),
+  policy("support_sla_review", "administration", ["admin"], "recommendation_only", "permission_scoped_aggregate", "existing_authorized_api_only",
+    "Identify support backlog and SLA risks and recommend follow-up; do not alter cases."),
+  policy("merchant_governance_review", "merchant_operations", ["admin"], "recommendation_only", "permission_scoped_aggregate", "existing_authorized_api_only",
+    "Summarise merchant onboarding and listing exceptions for an authorised reviewer."),
+  policy("supplier_governance_review", "supplier_operations", ["admin"], "recommendation_only", "permission_scoped_aggregate", "existing_authorized_api_only",
+    "Summarise supplier verification and procurement exceptions for an authorised reviewer."),
+  policy("security_event_triage", "security", ["admin"], "recommendation_only", "permission_scoped_aggregate", "existing_authorized_api_only",
+    "Prioritise security events for investigation; never close or suppress an alert automatically."),
+  policy("workflow_recommendation", "administration", ["admin"], "approval_required", "permission_scoped_aggregate", "existing_authorized_api_only",
+    "Prepare a proposed routine workflow change for explicit authorised review and confirmation."),
+]);
+
+export class IntelligencePolicyError extends Error {
+  readonly code = "INTELLIGENCE_TASK_NOT_ALLOWED";
+
+  constructor(message = "This Rewario Intelligence task is not available to this role.") {
+    super(message);
+    this.name = "IntelligencePolicyError";
+  }
+}
+
+export function getIntelligenceTaskPolicy(taskKey: string): IntelligenceTaskPolicy | null {
+  if (typeof taskKey !== "string") return null;
+  return REWARIO_INTELLIGENCE_TASKS.find((item) => item.key === taskKey) ?? null;
+}
+
+/**
+ * Resolve a task only after the caller has derived actorType from a verified
+ * server-side session and, where relevant, checked the actor's live role,
+ * permissions and geographic scope. Never pass browser-supplied role claims.
+ */
+export function authorizeIntelligenceTask(input: {
+  taskKey: string;
+  actorType: IntelligenceActor;
+  authorizationVerified: boolean;
+  scopeVerified: boolean;
+}): IntelligenceTaskPolicy {
+  if (input.authorizationVerified !== true || input.scopeVerified !== true) {
+    throw new IntelligencePolicyError("Verify the actor's identity, permissions and scope before routing this task.");
+  }
+  const task = getIntelligenceTaskPolicy(input.taskKey);
+  if (!task || !task.actors.includes(input.actorType)) {
+    throw new IntelligencePolicyError();
+  }
+  return task;
+}
