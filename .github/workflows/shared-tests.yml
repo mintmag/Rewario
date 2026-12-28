@@ -136,7 +136,7 @@ on:
       - "tests/admin/support-escalation-regression.test.ts"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
-      - "tests/admin/support-actions-regression.test.ts"
+      - "tests/admin/support-actions-regression.test.ts tests/admin/support-intelligence-regression.test.ts"
       - "tests/admin/support-assignment-regression.test.ts"
       - "tests/admin/support-escalation-regression.test.ts"
       - "admin/support/**"
