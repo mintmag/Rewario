@@ -62,6 +62,8 @@ const policy = (
 export const REWARIO_INTELLIGENCE_TASKS: readonly IntelligenceTaskPolicy[] = Object.freeze([
   policy("gift_guidance", "gifting", ["customer"], "advisory", "none", "no_execution",
     "Explain the Digital Gift model and guide the sender through eligible choices."),
+  policy("surprise_guidance", "gifting", ["customer"], "advisory", "none", "no_execution",
+    "Guide a customer through Rewario Surprises as a separate physical delivery service."),
   policy("gift_status_explanation", "gifting", ["customer"], "read_only", "own_records", "existing_authorized_api_only",
     "Explain gift status using the authenticated customer's own gift records."),
   policy("message_draft", "creative", ["customer"], "draft_only", "none", "no_execution",
