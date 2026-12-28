@@ -208,7 +208,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
 
   const relationship = input.relationship.trim();
   const relationshipGreeting = relationship
-    ? "To " + (/^(my|our|the)\\s/i.test(relationship) ? relationship.toLowerCase() : "my " + relationship.toLowerCase()) + ","
+    ? "To " + (/^(my|our|the)\s/i.test(relationship) ? relationship.toLowerCase() : "my " + relationship.toLowerCase()) + ","
     : "";
   const greeting = input.occasion.toLowerCase().includes("corporate")
     ? "A special note for you."
