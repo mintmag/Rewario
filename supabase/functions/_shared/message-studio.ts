@@ -241,9 +241,12 @@ export function buildInternalMessage(input: MessageStudioInput): string {
     : isCorporate && input.tone === "playful"
       ? "warm"
       : input.tone;
-  const greeting = isCorporate && !isTeamRelationship
+  const hasExplicitRelationshipPhrase = /^(my|our|the)\\s/i.test(relationship);
+  const greeting = isCorporate && occasionKey === "corporate_appreciation"
     ? "A thoughtful note for you."
-    : relationshipGreeting || "A thoughtful note for you.";
+    : isCorporate && !isTeamRelationship && !hasExplicitRelationshipPhrase
+      ? "A thoughtful note for you."
+      : relationshipGreeting || "A thoughtful note for you.";
   const toneOpeners: Record<MessageStudioInput["tone"], string> = {
     heartfelt: "I want you to know how much you are appreciated.",
     romantic: "You hold a special place in my heart, and I am grateful for you.",
@@ -257,7 +260,7 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   };
   const occasionToneOpeners: Record<string, Partial<Record<MessageStudioInput["tone"], string>>> = {
     birthday: { celebratory: "It is a pleasure to celebrate you today." },
-    anniversary: { romantic: "May the love and commitment you celebrate continue to deepen." },
+    anniversary: { romantic: "You hold a special place in my heart, and may the love and commitment you celebrate continue to deepen." },
     wedding: { romantic: "May the life you begin together be rich in care and shared joy." },
     romantic_gesture: { romantic: "You mean a great deal to me, and I wanted to mark this moment with care." },
     appreciation: { grateful: "Your kindness and effort have not gone unnoticed." },
@@ -338,7 +341,9 @@ export function buildInternalMessage(input: MessageStudioInput): string {
   }
   if (input.length === "long") {
     const closingText = closing[compositionTone];
-    result = result.replace(" " + closingText, "\n\n" + closingText);
+    const body = [...opening, ...noteLines, longExtensions[compositionTone]]
+      .filter(Boolean).join(" ");
+    result = body + "\n\n" + closingText;
   }
   return result.slice(0, 4800).trim();
 }
