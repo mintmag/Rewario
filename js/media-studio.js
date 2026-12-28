@@ -9,6 +9,8 @@ const status = document.querySelector("#gift-media-status");
 const audioPreview = document.querySelector("#gift-media-audio-preview");
 const videoPreview = document.querySelector("#gift-media-video-preview");
 const consentInput = document.querySelector("#gift-media-sharing-consent");
+const cameraControls = document.querySelector("#gift-media-camera-controls");
+const cameraSelect = document.querySelector("#gift-media-camera");
 
 let recorder = null;
 let stream = null;
@@ -33,9 +35,16 @@ function clearPreview() {
   recordingUrl = null;
   recordingBlob = null;
   audioPreview?.removeAttribute("src");
-  videoPreview?.removeAttribute("src");
+  if (videoPreview) {
+    videoPreview.pause();
+    videoPreview.srcObject = null;
+    videoPreview.removeAttribute("src");
+    videoPreview.hidden = true;
+    videoPreview.controls = true;
+    videoPreview.muted = true;
+    videoPreview.load();
+  }
   if (audioPreview) { audioPreview.hidden = true; audioPreview.load(); }
-  if (videoPreview) { videoPreview.hidden = true; videoPreview.load(); }
   if (discardButton) discardButton.disabled = true;
 }
 function showPreview(blob, mediaKind) {
@@ -46,6 +55,10 @@ function showPreview(blob, mediaKind) {
   if (preview) {
     preview.src = recordingUrl;
     preview.hidden = false;
+    if (mediaKind === "video") {
+      preview.controls = true;
+      preview.muted = false;
+    }
     preview.load();
   }
   if (discardButton) discardButton.disabled = false;
@@ -56,6 +69,10 @@ function finishRecording() {
   if (recordingTimer) globalThis.clearTimeout(recordingTimer);
   recordingTimer = null;
   stopTracks();
+  if (videoPreview?.srcObject) {
+    videoPreview.pause();
+    videoPreview.srcObject = null;
+  }
   if (discardAfterStop) {
     discardAfterStop = false;
     chunks = [];
@@ -82,6 +99,18 @@ function finishRecording() {
   stopButton.disabled = true;
   kind.disabled = false;
 }
+function syncMediaKind() {
+  if (cameraControls) cameraControls.hidden = kind?.value !== "video";
+  if (kind?.value !== "video" && videoPreview?.srcObject) {
+    videoPreview.pause();
+    videoPreview.srcObject = null;
+    videoPreview.hidden = true;
+    stopTracks();
+  }
+}
+kind?.addEventListener("change", syncMediaKind);
+syncMediaKind();
+
 async function beginRecording() {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
     announce("This browser does not support recording. Choose a voice or video file from your device instead.", "error");
@@ -92,12 +121,22 @@ async function beginRecording() {
   startButton.disabled = true;
   stopButton.disabled = true;
   kind.disabled = true;
+  if (cameraSelect) cameraSelect.disabled = true;
   announce("Requesting permission to use your " + (kind.value === "video" ? "camera and microphone" : "microphone") + "…");
   try {
     const video = kind.value === "video"
-      ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }
+      ? { facingMode: { exact: cameraSelect?.value || "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
       : false;
     stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+    if (kind.value === "video" && videoPreview) {
+      videoPreview.pause();
+      videoPreview.removeAttribute("src");
+      videoPreview.srcObject = stream;
+      videoPreview.controls = false;
+      videoPreview.muted = true;
+      videoPreview.hidden = false;
+      await videoPreview.play();
+    }
     const candidates = kind.value === "video"
       ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
       : ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
@@ -109,11 +148,17 @@ async function beginRecording() {
     recorder.addEventListener("stop", finishRecording, { once: true });
     recorder.addEventListener("error", () => {
       stopTracks();
+      if (videoPreview?.srcObject) {
+        videoPreview.pause();
+        videoPreview.srcObject = null;
+        videoPreview.hidden = true;
+      }
       recorder = null;
       chunks = [];
       startButton.disabled = false;
       stopButton.disabled = true;
       kind.disabled = false;
+      if (cameraSelect) cameraSelect.disabled = false;
       announce("We couldn't finish your recording. Please try again.", "error");
     }, { once: true });
     recorder.start(1000);
@@ -124,10 +169,16 @@ async function beginRecording() {
     }, 60000);
   } catch (error) {
     stopTracks();
+    if (videoPreview?.srcObject) {
+      videoPreview.pause();
+      videoPreview.srcObject = null;
+      videoPreview.hidden = true;
+    }
     recorder = null;
     startButton.disabled = false;
     stopButton.disabled = true;
     kind.disabled = false;
+    if (cameraSelect) cameraSelect.disabled = false;
     const denied = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError";
     announce(denied
       ? "Camera or microphone permission was not granted. You can choose a recording from your device instead."
@@ -156,6 +207,7 @@ function chooseDeviceFile() {
   try {
     const validation = validateGiftMediaRecording(file);
     kind.value = validation.mediaType;
+    syncMediaKind();
     showPreview(file, validation.mediaType);
   } catch (error) {
     clearPreview();

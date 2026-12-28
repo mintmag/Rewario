@@ -92,6 +92,14 @@
             <p class="field-note">Add a personal voice note or video after writing your message. Recording is optional; you can record now or select a file, then preview it before saving.</p>
             <label for="gift-media-kind">Choose what to record</label>
             <select id="gift-media-kind"><option value="audio">Voice message</option><option value="video">Video message</option></select>
+            <div id="gift-media-camera-controls" class="media-camera-controls" hidden>
+              <label for="gift-media-camera">Choose camera</label>
+              <select id="gift-media-camera" aria-describedby="gift-media-camera-help">
+                <option value="user">Front camera</option>
+                <option value="environment" selected>Rear camera</option>
+              </select>
+              <p id="gift-media-camera-help" class="field-note">Choose the camera that gives you the view you want before recording.</p>
+            </div>
             <div class="media-recording-actions">
               <button class="button button-secondary" id="gift-media-start" type="button">Record a message</button>
               <button class="button button-secondary" id="gift-media-stop" type="button" disabled>Stop recording</button>
@@ -101,9 +109,14 @@
             <input id="gift-media-file" type="file" accept="audio/webm,audio/ogg,audio/mp4,audio/mpeg,video/webm,video/mp4,video/quicktime">
             <p id="gift-media-status" class="field-note" role="status" aria-live="polite">No recording selected.</p>
             <audio id="gift-media-audio-preview" controls hidden></audio>
-            <video id="gift-media-video-preview" controls playsinline hidden></video>
-            <label class="consent-row"><input id="gift-media-sharing-consent" type="checkbox"><span>I have permission to share every person's voice or image included in this recording. <strong>Required only if you attach a recording.</strong></span></label>
-            <p class="media-privacy-note">Your voice or video message will be saved with your gift. Please only share recordings you have permission to use.</p>
+            <video id="gift-media-video-preview" controls playsinline muted hidden></video>
+            <label class="consent-row media-recording-consent">
+              <input id="gift-media-sharing-consent" type="checkbox">
+              <span>
+                <strong>I have permission to share every person's voice or image included in this recording.</strong>
+                <small>Required only if you attach a recording. Your voice or video message will be saved with your gift. Please only share recordings you have permission to use.</small>
+              </span>
+            </label>
           </section>
         </div>
         <section class="form-section recipient-portrait-section" aria-labelledby="gift-portrait-title">
