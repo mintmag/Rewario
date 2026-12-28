@@ -188,7 +188,8 @@ ALTER TABLE public.surprise_delivery_agents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_delivery_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_delivery_job_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_delivery_otp_challenges ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.surprise_delivery_otp_notifications ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.surprise_thank_you_access ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.surprise_delivery_otp_notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.surprise_thank_you_access ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.surprise_thank_you_responses ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.surprise_delivery_providers FROM PUBLIC, anon, authenticated;
@@ -196,7 +197,8 @@ REVOKE ALL ON public.surprise_delivery_agents FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_delivery_jobs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_delivery_job_events FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_delivery_otp_challenges FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON public.surprise_delivery_otp_notifications FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON public.surprise_thank_you_access FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.surprise_delivery_otp_notifications FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.surprise_thank_you_access FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.surprise_thank_you_responses FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_providers TO service_role;
@@ -204,7 +206,8 @@ GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_agents TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.surprise_delivery_jobs TO service_role;
 GRANT SELECT, INSERT ON public.surprise_delivery_job_events TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_challenges TO service_role;
-GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_notifications TO service_role;\nGRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_access TO service_role;
+GRANT SELECT, INSERT, UPDATE ON public.surprise_delivery_otp_notifications TO service_role;
+GRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_access TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.surprise_thank_you_responses TO service_role;
 
 CREATE OR REPLACE FUNCTION private.reject_surprise_delivery_event_mutation()
@@ -230,7 +233,7 @@ COMMENT ON TABLE public.surprise_thank_you_responses IS
 
 
 -- Atomic state transition: job, parcel and immutable audit event commit together.
-CREATE OR REPLACE FUNCTION private.advance_surprise_delivery_job(
+CREATE OR REPLACE FUNCTION public.advance_surprise_delivery_job(
   p_job_id UUID,
   p_agent_id UUID,
   p_actor_user_id UUID,
@@ -327,8 +330,8 @@ BEGIN
   RETURN v_to;
 END;
 $function$;
-REVOKE ALL ON FUNCTION private.advance_surprise_delivery_job(UUID,UUID,UUID,TEXT,TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.advance_surprise_delivery_job(UUID,UUID,UUID,TEXT,TEXT) TO service_role;
+REVOKE ALL ON FUNCTION public.advance_surprise_delivery_job(UUID,UUID,UUID,TEXT,TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.advance_surprise_delivery_job(UUID,UUID,UUID,TEXT,TEXT) TO service_role;
 
 
 COMMIT;
