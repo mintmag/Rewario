@@ -228,4 +228,94 @@ COMMENT ON TABLE public.surprise_thank_you_access IS
 COMMENT ON TABLE public.surprise_thank_you_responses IS
 'One consolidated private response per physical Surprise, allowing text, voice and video together. Media references point to private storage objects, not public URLs.';
 
+
+-- Atomic state transition: job, parcel and immutable audit event commit together.
+CREATE OR REPLACE FUNCTION private.advance_surprise_delivery_job(
+  p_job_id UUID,
+  p_agent_id UUID,
+  p_actor_user_id UUID,
+  p_action TEXT,
+  p_idempotency_key TEXT
+)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_job public.surprise_delivery_jobs%ROWTYPE;
+  v_agent public.surprise_delivery_agents%ROWTYPE;
+  v_from TEXT;
+  v_to TEXT;
+  v_event TEXT;
+  v_parcel_status TEXT;
+  v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
+BEGIN
+  IF p_action NOT IN ('accept','pickup','in_transit','out_for_delivery') THEN
+    RAISE EXCEPTION 'Unsupported delivery transition' USING ERRCODE = '22023';
+  END IF;
+  IF p_idempotency_key IS NULL OR pg_catalog.length(p_idempotency_key) < 16 THEN
+    RAISE EXCEPTION 'A valid idempotency key is required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_agent
+  FROM public.surprise_delivery_agents
+  WHERE id = p_agent_id AND user_id = p_actor_user_id
+    AND approval_status = 'approved'
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Approved delivery agent not found' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_job
+  FROM public.surprise_delivery_jobs
+  WHERE id = p_job_id AND agent_id = p_agent_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Delivery job is not assigned to this agent' USING ERRCODE = '42501';
+  END IF;
+
+  CASE p_action
+    WHEN 'accept' THEN v_from := 'assigned'; v_to := 'accepted'; v_event := 'accepted'; v_parcel_status := NULL;
+    WHEN 'pickup' THEN v_from := 'accepted'; v_to := 'picked_up'; v_event := 'custody_received'; v_parcel_status := 'collected';
+    WHEN 'in_transit' THEN v_from := 'picked_up'; v_to := 'in_transit'; v_event := 'in_transit'; v_parcel_status := 'in_transit';
+    WHEN 'out_for_delivery' THEN v_from := 'in_transit'; v_to := 'out_for_delivery'; v_event := 'out_for_delivery'; v_parcel_status := 'out_for_delivery';
+  END CASE;
+
+  IF v_job.job_status <> v_from THEN
+    RAISE EXCEPTION 'Delivery job state has changed' USING ERRCODE = '40001';
+  END IF;
+
+  UPDATE public.surprise_delivery_jobs
+  SET job_status = v_to,
+      accepted_at = CASE WHEN p_action = 'accept' THEN v_now ELSE accepted_at END,
+      custody_received_at = CASE WHEN p_action = 'pickup' THEN v_now ELSE custody_received_at END,
+      out_for_delivery_at = CASE WHEN p_action = 'out_for_delivery' THEN v_now ELSE out_for_delivery_at END,
+      updated_at = v_now
+  WHERE id = p_job_id;
+
+  IF v_parcel_status IS NOT NULL THEN
+    UPDATE public.surprise_delivery_parcels
+    SET parcel_status = v_parcel_status, updated_at = v_now
+    WHERE id = v_job.parcel_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Delivery parcel no longer exists' USING ERRCODE = '23503';
+    END IF;
+  END IF;
+
+  INSERT INTO public.surprise_delivery_job_events(
+    job_id,event_code,previous_status,new_status,actor_user_id,actor_type,
+    idempotency_key,event_metadata,occurred_at
+  ) VALUES (
+    p_job_id,v_event,v_from,v_to,p_actor_user_id,'delivery_agent',
+    p_idempotency_key,jsonb_build_object('agent_reference',v_agent.agent_reference),v_now
+  );
+
+  RETURN v_to;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.advance_surprise_delivery_job(UUID,UUID,UUID,TEXT,TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.advance_surprise_delivery_job(UUID,UUID,UUID,TEXT,TEXT) TO service_role;
+
+
 COMMIT;
