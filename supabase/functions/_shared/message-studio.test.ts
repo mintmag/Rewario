@@ -90,3 +90,43 @@ Deno.test("message studio accepts bounded natural-language refinement instructio
   assert(prompt[1].content.includes("Requested refinements"), "Refinement guidance was not passed to the writing provider.");
   assertThrows(() => parseMessageStudioRequest({ mode: "refine", draft: "Hello", refinement_instructions: "x".repeat(501) }), "Oversized refinement instructions must be rejected.");
 });
+
+
+Deno.test("built-in refinement applies conservative phrase-level style changes", () => {
+  const shortened = parseMessageStudioRequest({
+    mode: "refine",
+    draft: "I just wanted to take a moment to say that I appreciate your support. Thank you.",
+    refinement_instructions: "Make it shorter and more natural.",
+  });
+  const shortMessage = buildInternalMessage(shortened);
+  assert(shortMessage === "I appreciate your support. Thank you.", "Redundant lead-in should be removed without dropping the user's facts.");
+
+  const lessRomantic = parseMessageStudioRequest({
+    mode: "refine",
+    draft: "You hold a special place in my heart. With all my love.",
+    refinement_instructions: "Make it less romantic.",
+  });
+  const neutralMessage = buildInternalMessage(lessRomantic);
+  assert(neutralMessage.includes("You are someone I truly value"), "Romantic wording should be softened when explicitly requested.");
+  assert(neutralMessage.includes("With warm wishes"), "Romantic sign-off should be softened when explicitly requested.");
+
+  const formal = parseMessageStudioRequest({
+    mode: "refine",
+    draft: "I'm glad you're here, and I don't take your support for granted.",
+    refinement_instructions: "Make this more formal.",
+  });
+  assert(buildInternalMessage(formal) === "I am glad you are here, and I do not take your support for granted.", "Formal refinement should expand common contractions.");
+});
+
+Deno.test("built-in refinement does not invent details or discard factual sentences", () => {
+  const original = "Thank you for helping me move last week. I appreciate the time you gave me.";
+  const input = parseMessageStudioRequest({
+    mode: "refine",
+    draft: original,
+    refinement_instructions: "Make it sound more sincere and mention our childhood memories.",
+  });
+  const refined = buildInternalMessage(input);
+  assert(refined.includes("helping me move last week"), "A supplied personal fact must remain.");
+  assert(refined.includes("the time you gave me"), "A second factual sentence must remain.");
+  assert(!refined.toLowerCase().includes("childhood"), "The composer must not invent an unsupported memory.");
+});
