@@ -10,6 +10,8 @@ on:
       - "supabase/functions/gift-this/**"
       - "supabase/functions/partner-webhooks/**"
       - "supabase/functions/process-delivery/**"
+      - "supabase/functions/process-surprise-delivery-otp-notifications/**"
+      - "supabase/functions/delivery-agent-portal/**"
       - "supabase/functions/process-notification-response/**"
       - "supabase/functions/send-voice-call/**"
       - "supabase/functions/customer-wallet-overview/**"
@@ -424,6 +426,9 @@ jobs:
 
       - name: Type-check gated Surprises product order endpoint
         run: deno check supabase/functions/create-surprise-product-order/index.ts supabase/functions/_shared/surprise-product-order.ts
+
+      - name: Type-check Surprise delivery OTP notification worker and agent portal
+        run: deno check supabase/functions/process-surprise-delivery-otp-notifications/index.ts supabase/functions/delivery-agent-portal/index.ts
 
       - name: Type-check Rewario Concierge endpoint
         run: deno check supabase/functions/rewario-concierge/index.ts
