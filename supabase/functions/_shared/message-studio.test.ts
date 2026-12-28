@@ -130,3 +130,29 @@ Deno.test("built-in refinement does not invent details or discard factual senten
   assert(refined.includes("the time you gave me"), "A second factual sentence must remain.");
   assert(!refined.toLowerCase().includes("childhood"), "The composer must not invent an unsupported memory.");
 });
+
+
+Deno.test("built-in message openings acknowledge the supplied relationship naturally", () => {
+  const sister = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Birthday",
+    relationship: "Sister",
+    tone: "warm",
+    length: "medium",
+  }));
+  assert(sister.startsWith("To my sister,"), "A supplied relationship should be reflected in the opening.");
+
+  const colleague = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Promotion",
+    relationship: "my colleague",
+    tone: "formal",
+    length: "medium",
+  }));
+  assert(colleague.startsWith("To my colleague,"), "Existing relationship phrasing should not receive a duplicate possessive.");
+
+  const noRelationship = buildInternalMessage(parseMessageStudioRequest({
+    occasion: "Birthday",
+    tone: "heartfelt",
+    length: "medium",
+  }));
+  assert(noRelationship.startsWith("A thoughtful note for you."), "Missing relationship details should use a neutral opening.");
+});
