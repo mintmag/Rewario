@@ -120,3 +120,29 @@ Deno.test("all registered tasks declare a bounded autonomy and execution boundar
       "Unbounded execution mode for " + task.key);
   }
 });
+
+
+Deno.test("email and WhatsApp intelligence tasks enforce human approval and channel boundaries", () => {
+  for (const key of ["email_reply_draft", "whatsapp_reply_draft"]) {
+    const draft = authorizeIntelligenceTask({
+      taskKey: key, actorType: "support_staff", authorizationVerified: true, scopeVerified: true,
+    });
+    assert(draft.autonomy === "draft_only" && draft.execution === "no_execution",
+      key + " must prepare drafts only.");
+  }
+  for (const key of ["email_send_approved", "whatsapp_send_approved_template"]) {
+    const send = authorizeIntelligenceTask({
+      taskKey: key, actorType: "support_staff", authorizationVerified: true, scopeVerified: true,
+    });
+    assert(send.autonomy === "approval_required" && send.execution === "existing_authorized_api_only",
+      key + " must require explicit approval and the provider's authorised API.");
+  }
+  const whatsapp = getIntelligenceTaskPolicy("whatsapp_send_approved_template");
+  assert(whatsapp?.description.includes("consent"), "WhatsApp sending must check consent.");
+  assertThrows(() => authorizeIntelligenceTask({
+    taskKey: "email_send_approved", actorType: "customer", authorizationVerified: true, scopeVerified: true,
+  }), "Customers must not send staff mailbox communications.");
+  assertThrows(() => authorizeIntelligenceTask({
+    taskKey: "whatsapp_send_approved_template", actorType: "merchant", authorizationVerified: true, scopeVerified: true,
+  }), "Merchant portal actors must not use support WhatsApp sending.");
+});
