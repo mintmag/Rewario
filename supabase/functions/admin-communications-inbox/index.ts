@@ -103,7 +103,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let query = service.from("communication_conversations")
-    .select("id,channel,provider_code,contact_display_name,contact_email,contact_phone,support_ticket_id,conversation_status,last_message_at,created_at")
+    .select("id,channel,provider_code,contact_display_name,contact_email,contact_phone,linked_user_id,identity_verified_at,identity_verification_method,support_ticket_id,conversation_status,last_message_at,created_at")
     .order("last_message_at",{ascending:false}).limit(limit);
   if (channel !== "all") query = query.eq("channel",channel);
   if (conversationIds) query = query.in("id",conversationIds);
