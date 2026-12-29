@@ -41,9 +41,10 @@ const handler = createEdgeHandler(async (request, context) => {
   if (accessResult.error || !accessResult.data || !accessResult.data.activated_at || accessResult.data.revoked_at) {
     return notFoundResponse("This Thank You link is not active yet. It becomes available after the recipient's delivery is verified.", { requestId: context.requestId });
   }
+  const accessId = accessResult.data.id;
 
   if (action === "open") {
-    const opened = await service.rpc("open_surprise_thank_you", { p_access_id: accessResult.data.id });
+    const opened = await service.rpc("open_surprise_thank_you", { p_access_id: accessId });
     if (opened.error) throw new Error("Your Thank You page could not be opened securely.");
     const row = Array.isArray(opened.data) ? opened.data[0] : opened.data;
     if (!row) return notFoundResponse("This Thank You link is no longer available.", { requestId: context.requestId });
@@ -67,17 +68,17 @@ const handler = createEdgeHandler(async (request, context) => {
   const videoDuration = body.video_duration_seconds === undefined || body.video_duration_seconds === null ? null : Number(body.video_duration_seconds);
   if ((!message && !voiceReference && !videoReference) || message.length > 500 ||
       (voiceReference && (voiceDuration === null || !Number.isFinite(voiceDuration) || voiceDuration <= 0 || voiceDuration > 30 ||
-        !/^([0-9a-f-]{36})\.(webm|mp4)$/i.test(voiceReference.slice((accessResult.data.id + "/voice/").length)) || !voiceReference.startsWith(accessResult.data.id + "/voice/"))) ||
+        !/^([0-9a-f-]{36})\.(webm|mp4)$/i.test(voiceReference.slice((accessId + "/voice/").length)) || !voiceReference.startsWith(accessId + "/voice/"))) ||
       (!voiceReference && voiceDuration !== null) ||
       (videoReference && (videoDuration === null || !Number.isFinite(videoDuration) || videoDuration <= 0 || videoDuration > 30 ||
-        !/^([0-9a-f-]{36})\.(webm|mp4)$/i.test(videoReference.slice((accessResult.data.id + "/video/").length)) || !videoReference.startsWith(accessResult.data.id + "/video/"))) ||
+        !/^([0-9a-f-]{36})\.(webm|mp4)$/i.test(videoReference.slice((accessId + "/video/").length)) || !videoReference.startsWith(accessId + "/video/"))) ||
       (!videoReference && videoDuration !== null)) {
     throw new ValidationError("Add a text, voice or video Thank You. Text is limited to 500 characters and recordings to 30 seconds.", [
       { path: "message", message: "Check your text and recording details." },
     ]);
   }
   const verifyObject = async (reference: string, kind: "voice" | "video") => {
-    const prefix = accessResult.data.id + "/" + kind;
+    const prefix = accessId + "/" + kind;
     const name = reference.slice(prefix.length + 1);
     const listed = await service.storage.from(MEDIA_BUCKET).list(prefix, { limit: 100 });
     if (listed.error || !listed.data.some((item) => item.name === name)) {
@@ -89,7 +90,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if (voiceReference) await verifyObject(voiceReference, "voice");
   if (videoReference) await verifyObject(videoReference, "video");
   const submitted = await service.rpc("submit_surprise_thank_you", {
-    p_access_id: accessResult.data.id,
+    p_access_id: accessId,
     p_message_text: message || null,
     p_voice_object_reference: voiceReference,
     p_voice_duration_seconds: voiceDuration,
