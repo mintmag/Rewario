@@ -30,6 +30,31 @@
       <div><p class="eyebrow">ACCOUNT SECURITY</p><h2 id="profile-security-title">Sign in with your device</h2><p>Set up a passkey to sign in using your fingerprint, face recognition or device screen lock when your device supports it.</p></div>
       <button class="button button-secondary" type="button" data-passkey-register>Set up a passkey</button>
     </section>
+    <section class="profile-security transaction-pin-panel" aria-labelledby="transaction-pin-title">
+      <div class="transaction-pin-heading">
+        <p class="eyebrow">PAYMENT PROTECTION</p>
+        <h2 id="transaction-pin-title">Transaction PIN</h2>
+        <p>Protect gift checkout and purchases with a separate six-digit PIN. Browsing the marketplace and adding items to a gift do not require it.</p>
+        <p class="transaction-pin-status" data-transaction-pin-status role="status" aria-live="polite">Checking your transaction PIN…</p>
+      </div>
+      <form class="transaction-pin-form" data-transaction-pin-form hidden novalidate>
+        <div class="form-field" data-current-pin-field hidden>
+          <label for="transaction-current-pin">Current transaction PIN</label>
+          <input id="transaction-current-pin" name="current_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off">
+        </div>
+        <div class="form-field">
+          <label for="transaction-new-pin">New transaction PIN</label>
+          <input id="transaction-new-pin" name="new_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" required>
+          <small>Use six digits that are not repeated or sequential.</small>
+        </div>
+        <div class="form-field">
+          <label for="transaction-confirm-pin">Confirm transaction PIN</label>
+          <input id="transaction-confirm-pin" name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" required>
+        </div>
+        <button class="button button-primary" type="submit" data-transaction-pin-submit>Create transaction PIN</button>
+        <button class="button button-secondary" type="button" data-transaction-pin-reauth hidden>Sign in again</button>
+      </form>
+    </section>
     <form class="profile-form" data-profile-form hidden>
       <div class="profile-grid">
         <div class="form-field"><label for="first_name">First name</label><input id="first_name" name="first_name" type="text" maxlength="80" autocomplete="given-name"></div>
