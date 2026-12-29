@@ -68,7 +68,14 @@ async function verifyExistingPin(
   });
   if (finished.error) throw new Error("Transaction PIN verification is temporarily unavailable.");
   const outcome = finished.data as Record<string, unknown>;
-  if (!matches) return { ok: false, locked: outcome?.locked === true };
+  if (!matches) {
+    await service.from("transaction_pin_security_events").insert({
+      user_id: userId,
+      event_type: "pin_verification_failed",
+      metadata: {},
+    });
+    return { ok: false, locked: outcome?.locked === true };
+  }
   return { ok: outcome?.success === true, locked: false };
 }
 
