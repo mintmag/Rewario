@@ -115,7 +115,8 @@ export function normalizeResendInboundEmail(eventValue: unknown, receivedValue: 
   const data = object(event.data);
   const received = object(receivedValue);
   const emailId = clean(data.email_id, 100);
-  const account = Array.isArray(data.to) ? clean(data.to[0], 320)?.toLowerCase() : null;
+  const routedRecipients = Array.isArray(received.received_for) ? received.received_for : Array.isArray(data.to) ? data.to : [];
+  const account = clean(routedRecipients[0], 320)?.toLowerCase() ?? null;
   const sender = emailAddress(data.from);
   if (!emailId || !account || !sender) return null;
   const text = clean(received.text, 10000);
