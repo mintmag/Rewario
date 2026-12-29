@@ -41,15 +41,18 @@ const handler=createEdgeHandler(async(request,context)=>{
   const assignment=await service.from("communication_conversation_assignments").select("assigned_team_id,assigned_user_id").eq("conversation_id",conversationId).eq("assignment_status","active").maybeSingle();
   if(assignment.error)throw new Error("Conversation assignment could not be verified.");
   const memberships=membership.data??[];
-  const teamMatch=assignment.data&&memberships.some((m:{team_id:string;member_role:string})=>m.team_id===assignment.data.assigned_team_id&&(
-   assignment.data.assigned_user_id===null||assignment.data.assigned_user_id===user.id||m.member_role==="team_lead"));
-  if(!assignment.data||!(assignment.data.assigned_user_id===user.id||teamMatch))return new Response(JSON.stringify({success:false,message:"This conversation is outside your active assignment."}),{status:403,headers:{"content-type":"application/json","cache-control":"no-store"}});
+  const assigned=assignment.data;
+  if(!assigned)return new Response(JSON.stringify({success:false,message:"This conversation is outside your active assignment."}),{status:403,headers:{"content-type":"application/json","cache-control":"no-store"}});
+  const teamMatch=memberships.some((m:{team_id:string;member_role:string})=>m.team_id===assigned.assigned_team_id&&(
+   assigned.assigned_user_id===null||assigned.assigned_user_id===user.id||m.member_role==="team_lead"));
+  if(!(assigned.assigned_user_id===user.id||teamMatch))return new Response(JSON.stringify({success:false,message:"This conversation is outside your active assignment."}),{status:403,headers:{"content-type":"application/json","cache-control":"no-store"}});
  }
  const attachment=await service.from("communication_message_attachments").select("id,message_id,provider_attachment_id,filename,content_type,byte_size,attachment_status,quarantine_path").eq("id",attachmentId).maybeSingle();
  if(attachment.error||!attachment.data)return new Response(JSON.stringify({success:false,message:"Attachment not found."}),{status:404,headers:{"content-type":"application/json","cache-control":"no-store"}});
- if(attachment.data.attachment_status==="quarantined")return successResponse({status:"quarantined",scanStatus:"pending"},"Attachment is already stored in private quarantine.",{requestId:context.requestId,cacheControl:"no-store"});
- if(attachment.data.attachment_status!=="metadata_only")return badRequestResponse("This attachment is not eligible for quarantine.",{requestId:context.requestId});
- const message=await service.from("communication_messages").select("provider_message_id,conversation_id").eq("id",attachment.data.message_id).maybeSingle();
+ const attachmentRow=attachment.data;
+ if(attachmentRow.attachment_status==="quarantined")return successResponse({status:"quarantined",scanStatus:"pending"},"Attachment is already stored in private quarantine.",{requestId:context.requestId,cacheControl:"no-store"});
+ if(attachmentRow.attachment_status!=="metadata_only")return badRequestResponse("This attachment is not eligible for quarantine.",{requestId:context.requestId});
+ const message=await service.from("communication_messages").select("provider_message_id,conversation_id").eq("id",attachmentRow.message_id).maybeSingle();
  if(message.error||!message.data||message.data.conversation_id!==conversationId)return new Response(JSON.stringify({success:false,message:"Attachment conversation does not match."}),{status:404,headers:{"content-type":"application/json","cache-control":"no-store"}});
  const emailId=String(message.data.provider_message_id);
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(emailId))return badRequestResponse("The provider email reference is invalid.",{requestId:context.requestId});
@@ -60,7 +63,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(!listResponse.ok)return new Response(JSON.stringify({success:false,message:"Resend attachment metadata is temporarily unavailable."}),{status:503,headers:{"content-type":"application/json","cache-control":"no-store"}});
  const listPayload=await listResponse.json();
  const rows=Array.isArray(listPayload?.data)?listPayload.data:[];
- const remote=rows.find((item:Record<string,unknown>)=>item.id===attachment.data.provider_attachment_id);
+ const remote=rows.find((item:Record<string,unknown>)=>item.id===attachmentRow.provider_attachment_id);
  if(!remote||typeof remote.download_url!=="string"||typeof remote.expires_at!=="string")return badRequestResponse("The provider attachment could not be verified.",{requestId:context.requestId});
  let downloadUrl:URL;
  try{downloadUrl=new URL(remote.download_url);}catch{return badRequestResponse("The provider attachment URL is invalid.",{requestId:context.requestId});}
@@ -76,7 +79,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  }
  if(total!==expectedSize)return badRequestResponse("The downloaded attachment size does not match provider metadata.",{requestId:context.requestId});
  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
- const safe=await inspectQuarantineAttachment(bytes,String(remote.content_type??attachment.data.content_type??""),String(remote.filename??attachment.data.filename??""));
+ const safe=await inspectQuarantineAttachment(bytes,String(remote.content_type??attachmentRow.content_type??""),String(remote.filename??attachmentRow.filename??""));
  if(!safe)return badRequestResponse("This file type or content signature is not accepted for quarantine.",{requestId:context.requestId});
  const path="email/"+conversationId+"/"+attachmentId;
  const stored=await service.storage.from("communication-quarantine").upload(path,safe.bytes,{contentType:safe.mimeType,upsert:false});
