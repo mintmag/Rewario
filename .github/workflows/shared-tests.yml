@@ -8,6 +8,9 @@ on:
       - "supabase/functions/whatsapp-inbound-webhook/**"
       - "supabase/functions/admin-communications-inbox/**"
       - "supabase/functions/admin-communications-assignment/**"
+      - "supabase/functions/admin-communications-identity-match/**"
+      - "supabase/migrations/20261229020000_verified_communications_customer_matching.sql"
+      - "tests/sql/20261229_verified_communications_identity_smoke.sql"
       - "supabase/migrations/20261228230000_unified_communications_inbox.sql"
       - "supabase/migrations/20261229010000_communications_conversation_assignment.sql"
       - "tests/sql/20261229_communications_assignment_smoke.sql"
@@ -441,6 +444,9 @@ jobs:
 
       - name: Type-check staff communications assignment endpoint
         run: deno check supabase/functions/admin-communications-assignment/index.ts supabase/functions/admin-communications-inbox/index.ts
+
+      - name: Type-check verified communications identity endpoint
+        run: deno check supabase/functions/admin-communications-identity-match/index.ts
 
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts
