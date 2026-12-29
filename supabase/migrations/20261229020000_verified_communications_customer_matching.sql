@@ -61,7 +61,9 @@ DECLARE
 BEGIN
   IF p_actor_user_id IS NULL OR p_conversation_id IS NULL
     OR (p_request_id IS NOT NULL AND length(p_request_id)>100)
-    OR p_verified_contact_hash !~ '^[a-f0-9]{64}
+    OR p_verified_contact_hash IS NULL
+    OR length(p_verified_contact_hash) <> 64
+    OR p_verified_contact_hash !~ '^[a-f0-9]+$' THEN
     RAISE EXCEPTION 'Invalid identity verification request.' USING ERRCODE='22023';
   END IF;
 
@@ -144,7 +146,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.admin_match_communication_customer_atomic(uuid,uuid,text,text)
   FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_match_communication_customer_atomic(uuid,uuid,text)
+GRANT EXECUTE ON FUNCTION public.admin_match_communication_customer_atomic(uuid,uuid,text,text)
   TO service_role;
 
 COMMENT ON COLUMN public.communication_conversations.identity_verified_at IS
