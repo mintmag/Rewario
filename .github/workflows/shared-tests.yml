@@ -434,6 +434,9 @@ jobs:
       - name: Type-check transaction PIN management endpoint
         run: deno check supabase/functions/manage-transaction-pin/index.ts supabase/functions/_shared/transaction-pin.ts
 
+      - name: Type-check transaction spend authorization and protected VTU debit
+        run: deno check supabase/functions/authorize-transaction/index.ts supabase/functions/vtu-purchase/index.ts supabase/functions/_shared/transaction-spend.ts
+
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts
 
