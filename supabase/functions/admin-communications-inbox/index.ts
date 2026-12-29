@@ -51,31 +51,61 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   }
 
-  let ticketIds: string[] | null = null;
+  let conversationIds: string[] | null = null;
+  let teamIds: string[] = [];
+  let assignableTeams: {id:string;team_name:string;team_type:string}[] = [];
   if (!globalAdmin) {
-    const memberships = await service.from("regional_support_team_members").select("team_id")
+    const memberships = await service.from("regional_support_team_members").select("team_id,member_role")
       .eq("user_id", user.id).eq("member_status", "active");
     if (memberships.error) throw new Error("Your support team scope could not be verified.");
-    const teamIds = [...new Set((memberships.data ?? []).map((m: {team_id:string}) => m.team_id))];
-    let assignments = service.from("support_ticket_assignments").select("ticket_id")
-      .eq("assignment_status", "active")
-      .or("assigned_user_id.eq." + user.id + (teamIds.length ? ",assigned_team_id.in.(" + teamIds.join(",") + ")" : ""));
-    const assigned = await assignments.limit(500);
+    teamIds = [...new Set((memberships.data ?? []).map((m: {team_id:string}) => m.team_id))];
+    const scopeFilters = ["assigned_user_id.eq." + user.id];
+    if (teamIds.length) scopeFilters.push("assigned_team_id.in.(" + teamIds.join(",") + ")");
+    const assigned = await service.from("communication_conversation_assignments")
+      .select("conversation_id").eq("assignment_status","active")
+      .or(scopeFilters.join(",")).limit(500);
     if (assigned.error) throw new Error("Your assigned conversations could not be loaded.");
-    ticketIds = [...new Set((assigned.data ?? []).map((a: {ticket_id:string}) => a.ticket_id))];
-    if (!ticketIds.length) return successResponse({conversations:[],permissions:{global:false}}, "No assigned communications are available.", {
+    conversationIds = [...new Set((assigned.data ?? []).map((a:{conversation_id:string})=>a.conversation_id))];
+    if (!conversationIds.length) return successResponse({conversations:[],permissions:{global:false,read_only:true},assignableTeams:[]}, "No conversations are assigned to you or your team.", {
       requestId:context.requestId,cacheControl:"no-store",
     });
+    const leadTeamIds=[...new Set((memberships.data??[]).filter((m:{member_role:string})=>m.member_role==="team_lead").map((m:{team_id:string})=>m.team_id))];
+    if(leadTeamIds.length){
+      const teams=await service.from("regional_support_teams").select("id,team_name,team_type")
+        .in("id",leadTeamIds).eq("team_status","active").order("team_name").limit(100);
+      if(teams.error)throw new Error("Your support teams could not be loaded.");
+      assignableTeams=teams.data??[];
+    }
+  } else {
+    const teams=await service.from("regional_support_teams").select("id,team_name,team_type")
+      .eq("team_status","active").order("team_name").limit(100);
+    if(teams.error)throw new Error("Support teams could not be loaded.");
+    assignableTeams=teams.data??[];
   }
 
   let query = service.from("communication_conversations")
     .select("id,channel,provider_code,contact_display_name,contact_email,contact_phone,support_ticket_id,conversation_status,last_message_at,created_at")
     .order("last_message_at",{ascending:false}).limit(limit);
   if (channel !== "all") query = query.eq("channel",channel);
-  if (ticketIds) query = query.in("support_ticket_id",ticketIds);
+  if (conversationIds) query = query.in("id",conversationIds);
   const result = await query;
   if (result.error) throw new Error("Communications inbox could not be loaded.");
   const conversations = result.data ?? [];
+  const conversationIdsForAssignments=conversations.map((c:{id:string})=>c.id);
+  let assignmentsByConversation=new Map<string,Record<string,unknown>>();
+  if(conversationIdsForAssignments.length){
+    const assignmentResult=await service.from("communication_conversation_assignments")
+      .select("conversation_id,assigned_team_id,assigned_user_id,assignment_note,assigned_at")
+      .eq("assignment_status","active").in("conversation_id",conversationIdsForAssignments);
+    if(assignmentResult.error)throw new Error("Conversation routing details could not be loaded.");
+    const teamIdsForAssignments=[...new Set((assignmentResult.data??[]).map((a:{assigned_team_id:string})=>a.assigned_team_id))];
+    const teamNames=teamIdsForAssignments.length?await service.from("regional_support_teams").select("id,team_name,team_type").in("id",teamIdsForAssignments):{data:[],error:null};
+    if(teamNames.error)throw new Error("Conversation team details could not be loaded.");
+    const teamsById=new Map((teamNames.data??[]).map((t:{id:string;team_name:string;team_type:string})=>[t.id,t]));
+    assignmentsByConversation=new Map((assignmentResult.data??[]).map((a:Record<string,unknown>)=>[
+      String(a.conversation_id),{...a,team:teamsById.get(String(a.assigned_team_id))??null},
+    ]));
+  }
   const ids = conversations.map((c: {id:string}) => c.id);
   let messages: Record<string,unknown>[] = [];
   if (ids.length) {
@@ -91,8 +121,9 @@ const handler = createEdgeHandler(async (request, context) => {
     list.push(message);byConversation.set(id,list);
   }
   return successResponse({
-    conversations:conversations.map((conversation: {id:string})=>({...conversation,messages:byConversation.get(conversation.id)??[]})),
+    conversations:conversations.map((conversation: {id:string})=>({...conversation,assignment:assignmentsByConversation.get(conversation.id)??null,messages:byConversation.get(conversation.id)??[]})),
     permissions:{global:globalAdmin,read_only:true},
+    assignableTeams,
   },"Authorised communications loaded.",{requestId:context.requestId,cacheControl:"no-store"});
 },{functionName:"admin-communications-inbox",allowedMethods:["GET"]});
 Deno.serve(handler);
