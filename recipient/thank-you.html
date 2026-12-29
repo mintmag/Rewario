@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#48121F">
+  <link rel="icon" type="image/svg+xml" href="/assets/images/icons/app-icon.svg?v=20261227">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <title>A Thank You for Your Rewario Surprise</title>
+  <style>
+    .thankyou-shell{min-height:100vh;background:linear-gradient(145deg,#fbf7ef,#f1e5d5);padding:42px 16px 64px}
+    .thankyou-card{max-width:620px;margin:36px auto;background:#fffdf8;border:1px solid #dfc99e;border-radius:20px;padding:clamp(24px,5vw,48px);box-shadow:0 22px 70px #4a1b2814}
+    .thankyou-brand{display:block;text-align:center;color:#781a34;font-family:Georgia,serif;font-size:22px;letter-spacing:.16em;text-decoration:none}
+    .thankyou-eyebrow{text-align:center;color:#9a753b;font-size:11px;letter-spacing:.2em;font-weight:700;margin:28px 0 12px}
+    .thankyou-card h1{text-align:center;color:#4a1021;font-family:Georgia,serif;font-weight:500;font-size:clamp(30px,6vw,42px);line-height:1.15;margin:0 0 14px}
+    .thankyou-intro{text-align:center;color:#6b5c51;line-height:1.7;margin:0 auto 28px;max-width:450px}
+    .thankyou-status{padding:13px 15px;border-radius:10px;background:#f6efe4;color:#5d3b27;margin:18px 0;line-height:1.5}
+    .thankyou-status[data-kind="error"]{background:#fff0ef;color:#8d2530}
+    .thankyou-status[data-kind="success"]{background:#edf7ef;color:#23613a}
+    .thankyou-field{display:block;margin:18px 0 8px;color:#4d3d31;font-weight:600}
+    .thankyou-card textarea{width:100%;min-height:150px;resize:vertical;border:1px solid #d9cbb7;border-radius:12px;background:#fffefa;padding:14px;color:#342b25;font:inherit;line-height:1.6}
+    .thankyou-card textarea:focus{outline:2px solid #c99b4c;outline-offset:2px}
+    .thankyou-count{text-align:right;color:#86776b;font-size:12px;margin-top:6px}
+    .thankyou-submit{width:100%;margin-top:18px;border:0;border-radius:999px;padding:15px 22px;background:#751a35;color:white;font-weight:700;font:inherit;cursor:pointer}
+    .thankyou-submit:disabled{opacity:.55;cursor:not-allowed}
+    .thankyou-foot{text-align:center;color:#81746a;font-size:12px;line-height:1.6;margin:28px auto 0;max-width:460px}
+    .thankyou-expiry{text-align:center;color:#8b6a39;font-size:13px;margin:16px 0}
+    [hidden]{display:none!important}
+  </style>
+  <script type="module" src="/recipient/thank-you.js"></script>
+</head>
+<body>
+  <main class="thankyou-shell">
+    <a class="thankyou-brand" href="/" aria-label="Rewario home">REWARIO</a>
+    <section class="thankyou-card" aria-labelledby="thankyou-title">
+      <p class="thankyou-eyebrow">A MOMENT WORTH SHARING</p>
+      <h1 id="thankyou-title">A little thank-you goes a long way.</h1>
+      <p class="thankyou-intro">Your Rewario Surprise has been delivered. If you wish, leave a private note for the person who sent it. Your message is optional and will only be shared with the sender.</p>
+      <p id="thankyou-status" class="thankyou-status" role="status" aria-live="polite" hidden></p>
+      <section id="thankyou-compose" hidden>
+        <p id="thankyou-expiry" class="thankyou-expiry"></p>
+        <form id="thankyou-form">
+          <label class="thankyou-field" for="thankyou-message">Your message</label>
+          <textarea id="thankyou-message" name="message_text" maxlength="500" placeholder="Share a few words of appreciation…" required></textarea>
+          <p class="thankyou-count"><span id="thankyou-count">0</span> / 500</p>
+          <button id="thankyou-submit" class="thankyou-submit" type="submit">Send my Thank You</button>
+        </form>
+      </section>
+      <p id="thankyou-closed" class="thankyou-intro" hidden></p>
+    </section>
+    <p class="thankyou-foot">This private link is your access to the Thank You feature for this Surprise. It does not change your gift, reveal your contact details or require you to create an account. Rewario Support can help if the link is not working.</p>
+  </main>
+</body>
+</html>
