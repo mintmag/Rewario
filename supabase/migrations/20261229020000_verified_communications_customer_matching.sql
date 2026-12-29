@@ -100,6 +100,7 @@ BEGIN
 
   SELECT u.id INTO v_customer_id
   FROM auth.users u
+  JOIN public.profiles p ON p.id=u.id
   WHERE u.phone_confirmed_at IS NOT NULL
     AND pg_catalog.regexp_replace(COALESCE(u.phone,''),'[^0-9]','','g') = v_conversation.external_contact_id
   LIMIT 2;
