@@ -21,7 +21,9 @@ const MAX_BODY = 18 * 1024;
 const MAX_PROOF_BYTES = 8 * 1024 * 1024;
 
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", copy.buffer);
   return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
 }
 async function thankYouToken(orderId: string, accessReference: string, version: number): Promise<string> {
