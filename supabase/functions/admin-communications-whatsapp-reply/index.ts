@@ -6,6 +6,7 @@ import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit } from "../_shared/rate-limit.ts";
 import { badRequestResponse, successResponse } from "../_shared/response.ts";
 import { createMetaWhatsAppAdapter } from "../_shared/notification-providers/meta-whatsapp.ts";
+import { evaluateCommunicationDelivery } from "../_shared/communication-channel-consent.ts";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
 const POLICY={name:"admin-communications-whatsapp-reply",limit:8,windowSeconds:900};
@@ -57,12 +58,12 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(c.channel!=="whatsapp"||c.provider_code!=="meta_whatsapp"||typeof c.external_contact_id!=="string"||!/^[0-9]{7,20}$/.test(c.external_contact_id)||c.provider_account_id!==env("META_WHATSAPP_PHONE_NUMBER_ID")){
   return badRequestResponse("Only verified Meta WhatsApp conversations can receive WhatsApp replies.",{requestId:context.requestId});
  }
- const preference=await service.from("communication_channel_preferences")
-  .select("preference_status,effective_at").eq("channel","whatsapp").eq("provider_code","meta_whatsapp")
-  .eq("provider_account_id",c.provider_account_id).eq("external_contact_id",c.external_contact_id)
-  .eq("purpose","support").maybeSingle();
- if(preference.error)throw new Error("The customer's WhatsApp messaging preference could not be verified.");
- if(preference.data?.preference_status==="opted_out")return json(409,"This customer has opted out of WhatsApp support messages. No WhatsApp reply can be sent unless the customer explicitly sends START or UNSTOP.");
+ const consent=await evaluateCommunicationDelivery(service,{channel:"whatsapp",purpose:"support",providerCode:"meta_whatsapp",
+  providerAccountId:c.provider_account_id,externalContactId:c.external_contact_id});
+ if(!consent.allowed){
+  if(consent.reason==="lookup_failed")throw new Error("The customer's WhatsApp messaging preference could not be verified.");
+  return json(409,consent.reason==="opted_out"?"This customer has opted out of WhatsApp support messages. No WhatsApp reply can be sent unless the customer explicitly sends START or UNSTOP.":"The customer's WhatsApp support preference is not valid for delivery.");
+ }
  if(!globalAdmin){
   const [memberships,assignment]=await Promise.all([
    service.from("regional_support_team_members").select("team_id,member_role").eq("user_id",user.id).eq("member_status","active"),
