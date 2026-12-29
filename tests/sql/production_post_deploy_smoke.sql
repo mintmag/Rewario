@@ -171,4 +171,15 @@ SELECT
     AND NOT has_function_privilege('authenticated','public.begin_transaction_pin_verification(uuid)','EXECUTE')
     AND NOT has_function_privilege('authenticated','public.finish_transaction_pin_verification(uuid,boolean)','EXECUTE')
     AND NOT has_function_privilege('authenticated','public.save_transaction_pin(uuid,text,text,integer,integer)','EXECUTE')
-    AS transaction_pin_rpc_private_ok;
+    AS transaction_pin_rpc_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.transaction_spend_authorizations'::regclass)
+    AS transaction_spend_authorizations_rls_ok,
+  NOT has_table_privilege('anon','public.transaction_spend_authorizations','SELECT')
+    AND NOT has_table_privilege('authenticated','public.transaction_spend_authorizations','SELECT')
+    AND NOT has_table_privilege('anon','public.transaction_spend_authorizations','INSERT')
+    AND NOT has_table_privilege('authenticated','public.transaction_spend_authorizations','INSERT')
+    AND has_function_privilege('service_role','public.issue_transaction_spend_authorization(uuid,text,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.reserve_authorized_vtu_purchase(uuid,text,text,text,text,text,bigint,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.issue_transaction_spend_authorization(uuid,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.reserve_authorized_vtu_purchase(uuid,text,text,text,text,text,bigint,text,text,text)','EXECUTE')
+    AS transaction_spend_authorization_private_ok;
