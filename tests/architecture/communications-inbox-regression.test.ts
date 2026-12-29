@@ -43,7 +43,7 @@ Deno.test("communications routing is private, unique, audited and server-authori
       !inbox.includes('query.in("id",conversationIds)')) {
     throw new Error("Staff inbox visibility must be limited to explicit conversation assignments.");
   }
-  if (inbox.includes('from("communication_conversations")').includes("contact_phone")) {
+  if (inbox.includes("linked_user_id") || inbox.includes(".update(")) {
     throw new Error("Unverified phone metadata must not be treated as verified account identity.");
   }
 });
