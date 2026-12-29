@@ -1,10 +1,10 @@
 import { classifyEmailAuthentication, inspectQuarantineAttachment, safeAttachmentFilename } from "./communications-attachment.ts";
 Deno.test("Email authentication is only asserted for aligned DMARC pass", () => {
-  const headers={"Authentication-Results":"mx.resend.com; spf=pass; dkim=pass; dmarc=pass header.from=example.com"};
-  if(classifyEmailAuthentication(headers,"person@example.com")!=="authenticated")throw new Error("Aligned DMARC pass should be authenticated.");
-  if(classifyEmailAuthentication(headers,"person@other.example")!=="unknown")throw new Error("Misaligned sender must not be marked authenticated.");
-  if(classifyEmailAuthentication({"Authentication-Results":"mx.resend.com; dmarc=fail"},"person@example.com")!=="failed")throw new Error("DMARC failure should be recorded.");
-  if(classifyEmailAuthentication({},"person@example.com")!=="unknown")throw new Error("Missing authentication results must remain unknown.");
+  const trustedResults={spf:"pass",dkim:"pass",dmarc:"pass"};
+  if(classifyEmailAuthentication(trustedResults)!=="authenticated")throw new Error("Resend-computed DMARC pass should be authenticated.");
+  if(classifyEmailAuthentication({spf:"pass",dkim:"pass",dmarc:"fail"})!=="failed")throw new Error("Resend-computed DMARC failure should be recorded.");
+  if(classifyEmailAuthentication({spf:"pass",dkim:"pass",dmarc:"gray"})!=="unknown")throw new Error("DMARC gray must remain unknown.");
+  if(classifyEmailAuthentication(null)!=="unknown")throw new Error("Missing provider authentication results must remain unknown.");
 });
 Deno.test("Quarantine inspector accepts only supported, signature-matching file types", async () => {
   const pdf=new TextEncoder().encode("%PDF-1.7\nRewario attachment");

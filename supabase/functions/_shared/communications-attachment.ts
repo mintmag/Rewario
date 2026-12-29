@@ -1,16 +1,12 @@
 /** Bounded validation for inbound email authentication and quarantined attachments. */
 export type EmailAuthenticationStatus = "unknown" | "authenticated" | "failed";
-export function classifyEmailAuthentication(headers: unknown, senderEmail: string): EmailAuthenticationStatus {
-  const source = headers && typeof headers === "object" && !Array.isArray(headers)
-    ? headers as Record<string, unknown> : {};
-  const key = Object.keys(source).find((name) => name.toLowerCase() === "authentication-results");
-  const value = key && typeof source[key] === "string" ? (source[key] as string).slice(0, 4000) : "";
-  if (!value) return "unknown";
-  if (/\bdmarc=fail\b/i.test(value)) return "failed";
-  if (!/\bdmarc=pass\b/i.test(value)) return "unknown";
-  const from = value.match(/\bheader\.from=([a-z0-9.-]+)/i)?.[1]?.toLowerCase();
-  const senderDomain = senderEmail.split("@")[1]?.toLowerCase();
-  return from && senderDomain && from === senderDomain ? "authenticated" : "unknown";
+export function classifyEmailAuthentication(authentication: unknown): EmailAuthenticationStatus {
+  const result = authentication && typeof authentication === "object" && !Array.isArray(authentication)
+    ? authentication as Record<string, unknown> : {};
+  const dmarc = typeof result.dmarc === "string" ? result.dmarc.toLowerCase() : "";
+  if (dmarc === "pass") return "authenticated";
+  if (dmarc === "fail") return "failed";
+  return "unknown";
 }
 export interface SafeAttachment {
   mimeType: "application/pdf" | "image/jpeg" | "image/png" | "text/plain";

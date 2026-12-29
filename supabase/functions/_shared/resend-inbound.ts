@@ -147,7 +147,7 @@ export function normalizeResendInboundEmail(eventValue: unknown, receivedValue: 
     externalContactId: sender.address, contactDisplayName: sender.name, contactEmail: sender.address,
     providerMessageId: emailId, emailMessageId: normalizedMessageId, inReplyTo,
     references, threadKey, subject: clean(data.subject, 500), messageText: body, providerTimestamp: timestamp,
-    emailAuthenticationStatus: classifyEmailAuthentication(receivedHeaders, sender.address),
+    emailAuthenticationStatus: classifyEmailAuthentication(received.authentication),
     attachments: attachments.filter((attachment) => attachment.id.length > 0),
   };
 }
