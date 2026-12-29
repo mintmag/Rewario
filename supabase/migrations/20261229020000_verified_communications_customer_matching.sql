@@ -110,7 +110,7 @@ BEGIN
   END IF;
 
   v_contact_hash := pg_catalog.encode(
-    extensions.digest(v_conversation.external_contact_id,'sha256'),'hex'
+    pg_catalog.sha256(pg_catalog.convert_to(v_conversation.external_contact_id,'UTF8')),'hex'
   );
 
   IF v_conversation.linked_user_id IS NULL THEN
