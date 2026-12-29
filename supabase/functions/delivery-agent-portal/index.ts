@@ -160,13 +160,25 @@ const handler = createEdgeHandler(async (request, context) => {
   const jobId = body.job_id;
   const action = body.action;
   if (typeof jobId !== "string" || !UUID.test(jobId) ||
-      typeof action !== "string" || !Object.hasOwn(ACTIONS, action)) {
+      typeof action !== "string" || (action !== "resend_otp" && !Object.hasOwn(ACTIONS, action))) {
     if (action === "confirm_delivery") {
       return new Response(JSON.stringify({success:false,message:"Recipient delivery OTP verification is not enabled yet. The gift cannot be marked fulfilled until that verification service is connected."}), {
         status:409,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
     return badRequestResponse("The delivery action is invalid.", {requestId:context.requestId});
+  }
+  if (action === "resend_otp") {
+    const current = await service.from("surprise_delivery_jobs").select("id,job_status").eq("id",jobId).eq("agent_id",agent.id).maybeSingle();
+    if (current.error || !current.data || current.data.job_status !== "out_for_delivery") {
+      return new Response(JSON.stringify({success:false,message:"Recipient verification is not available for this delivery status."}), {status:409,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    try {
+      const queued = await prepareDeliveryOtp(service,jobId);
+      return successResponse({job_id:jobId,recipient_verification:{status:"queued",order_reference:queued.order_reference,channels:queued.channels},message:"A fresh recipient verification code has been sent. The previous code is no longer valid."},"Recipient verification code reissued.",{requestId:context.requestId,cacheControl:"no-store"});
+    } catch {
+      return new Response(JSON.stringify({success:false,message:"A new recipient verification code could not be sent. Contact Rewario operations before completing delivery."}), {status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
   }
   const idempotencyKey = crypto.randomUUID();
   const advanced = await service.rpc("advance_surprise_delivery_job", {
