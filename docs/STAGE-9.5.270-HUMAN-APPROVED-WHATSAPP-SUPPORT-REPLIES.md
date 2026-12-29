@@ -13,7 +13,9 @@
 - META_WHATSAPP_PHONE_NUMBER_ID
 - META_WHATSAPP_GRAPH_API_VERSION
 - META_WHATSAPP_SUPPORT_TEMPLATES — JSON object keyed by Rewario template alias. Each entry has `name`, `languageCode`, and `parameterCount`; template names must already be approved in Meta.
-- META_APP_SECRET and META_WEBHOOK_VERIFY_TOKEN for the existing Meta callback endpoint.
+- META_APP_SECRET for raw-body signature verification.
+- META_WHATSAPP_VERIFY_TOKEN for the inbound communications webhook subscription handshake.
+- META_WEBHOOK_VERIFY_TOKEN for the recipient-notification delivery-status callback subscription handshake.
 - SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 
 ## Boundaries
