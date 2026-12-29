@@ -85,3 +85,15 @@ Deno.test("signature compositor embeds bounded SVG artwork for self-contained ou
     if (!rejected) throw new Error("An unsafe embedded artwork source was accepted.");
   }
 });
+
+Deno.test("signature card back includes the private Surprise Thank You access link", () => {
+  const url = "https://rewario.vercel.app/recipient/thank-you.html?ref=RWTH0123456789ABCDEF&token=abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
+  const svg = composeSignatureCardSvg({ side: "back", thankYouUrl: url });
+  if (!svg.includes("A little thank-you? Visit:") || !svg.includes(url)) {
+    throw new Error("The physical card back is missing its guest Thank You access link.");
+  }
+  const escaped = composeSignatureCardSvg({ side: "back", thankYouUrl: "https://rewario.example/?a=1&b=2" });
+  if (!escaped.includes("&amp;") || escaped.includes('a=1&b=2')) {
+    throw new Error("The Thank You URL was not safely escaped in SVG artwork.");
+  }
+});
