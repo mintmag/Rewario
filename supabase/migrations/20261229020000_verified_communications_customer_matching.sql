@@ -6,15 +6,15 @@ BEGIN;
 
 ALTER TABLE public.communication_conversations
   ADD COLUMN IF NOT EXISTS identity_verified_at timestamptz,
-  ADD COLUMN IF NOT EXISTS identity_verified_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  ADD COLUMN IF NOT EXISTS identity_verified_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS identity_verification_method text
     CHECK (identity_verification_method IS NULL OR identity_verification_method IN ('whatsapp_provider_sender_matches_confirmed_auth_phone'));
 
 CREATE TABLE IF NOT EXISTS public.communication_identity_link_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id uuid NOT NULL REFERENCES public.communication_conversations(id) ON DELETE RESTRICT,
-  customer_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
-  actor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  customer_user_id uuid NOT NULL,
+  actor_user_id uuid NOT NULL,
   verification_method text NOT NULL CHECK (verification_method='whatsapp_provider_sender_matches_confirmed_auth_phone'),
   verified_contact_hash text NOT NULL CHECK (verified_contact_hash ~ '^[a-f0-9]{64}$'),
   request_id text,
