@@ -55,6 +55,8 @@ CREATE OR REPLACE FUNCTION public.record_communication_channel_preference(
 ) RETURNS boolean LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 DECLARE v_id uuid;
 BEGIN
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_event_key,0));
+ IF EXISTS(SELECT 1 FROM public.communication_channel_preference_events WHERE event_key=p_event_key) THEN RETURN false; END IF;
  IF p_channel IS NULL OR p_provider_code IS NULL OR p_purpose IS NULL OR p_event_type IS NULL OR p_event_source IS NULL OR p_event_key IS NULL OR p_event_at IS NULL
  OR p_channel NOT IN ('email','sms','whatsapp')
  OR (p_channel='email' AND p_provider_code<>'resend')

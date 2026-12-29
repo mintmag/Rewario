@@ -135,7 +135,7 @@ Deno.serve(async (request) => {
         p_channel: "whatsapp", p_provider_code: "meta_whatsapp",
         p_provider_account_id: message.providerAccountId, p_external_contact_id: message.externalContactId,
         p_purpose: "support", p_event_type: preference, p_event_source: "customer_message",
-        p_event_key: "meta_whatsapp:" + message.providerMessageId + ":" + preference,
+        p_event_key: "meta_whatsapp:" + message.providerMessageId,
         p_event_at: message.providerTimestamp, p_evidence_reference: message.providerMessageId,
         p_actor_user_id: null,
       });

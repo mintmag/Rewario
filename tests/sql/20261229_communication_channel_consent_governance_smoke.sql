@@ -15,6 +15,7 @@ BEGIN
 END $$;
 SET LOCAL ROLE service_role;
 SELECT public.record_communication_channel_preference('email','resend','support@rewario.com','customer@example.com','support','opted_out','provider_webhook','smoke-email-stop-001',now(),'provider-event-001',NULL);
+SELECT public.record_communication_channel_preference('email','resend','support@rewario.com','customer@example.com','support','opted_in','provider_webhook','smoke-email-stop-001',now()+interval '1 day','replayed-conflicting-payload',NULL);
 SELECT public.record_communication_channel_preference('email','resend','support@rewario.com','customer@example.com','marketing','opted_in','customer_portal','smoke-email-marketing-001',now(),'consent-receipt-001',NULL);
 SELECT public.record_communication_channel_preference('whatsapp','meta_whatsapp','12345678901','2348012345678','support','opted_out','customer_message','smoke-wa-stop-001',now(),'wamid.smoke-stop',NULL);
 RESET ROLE;
