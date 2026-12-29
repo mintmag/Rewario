@@ -407,3 +407,7 @@ verify_jwt = true
 # Internal worker sends encrypted recipient delivery OTP notifications via approved production routes.
 [functions.process-surprise-delivery-otp-notifications]
 verify_jwt = false
+
+# Account-free guest Thank You access is authorized by a high-entropy physical-card token.
+[functions.surprise-thank-you]
+verify_jwt = false
