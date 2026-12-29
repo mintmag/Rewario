@@ -325,10 +325,67 @@ async function loadCommunications(){
     item.append(node("div","communications-message__head",String(message.direction||"").toUpperCase()+" · "+new Date(message.provider_timestamp).toLocaleString()));
     if(message.subject)item.append(node("strong","","Subject: "+message.subject));
     item.append(node("p","",message.message_text||"["+String(message.message_type||"message")+" message; media preview unavailable]"));
-    const attachmentMeta=message.media_metadata&&typeof message.media_metadata==="object"?message.media_metadata:{};
-    const attachmentList=Array.isArray(attachmentMeta.attachments)?attachmentMeta.attachments:[];
-    if(attachmentList.length){const files=node("ul","communications-message__attachments");for(const attachment of attachmentList){const name=typeof attachment?.filename==="string"?attachment.filename:"Attachment";files.append(node("li","",name));}item.append(files);}
+    if(message.direction==="inbound"&&message.channel==="email"){
+     const auth=message.email_authentication_status||"unknown";
+     item.append(node("small","communications-auth-status","Sender domain authentication: "+(auth==="authenticated"?"DMARC authenticated":auth==="failed"?"Authentication failed":"Not verified")));
+    }
+    const attachmentList=Array.isArray(message.attachments)?message.attachments:[];
+    if(attachmentList.length){
+     const files=node("ul","communications-message__attachments");
+     for(const attachment of attachmentList){
+      const file=node("li","communications-message__attachment");
+      const size=Number.isFinite(Number(attachment.byte_size))?Math.round(Number(attachment.byte_size)/1024)+" KB":"size unavailable";
+      file.append(node("span","",String(attachment.filename||"Email attachment")+" · "+String(attachment.content_type||"unknown type")+" · "+size));
+      if(attachment.attachment_status==="quarantined")file.append(node("small","communications-attachment-status","Stored privately · awaiting malware scan · not downloadable"));
+      else if(attachment.attachment_status==="rejected")file.append(node("small","communications-attachment-status","Rejected by file safety checks"));
+      else if(attachment.id&&conversation.channel==="email"){
+       const quarantine=node("button","admin-button admin-button--secondary","Quarantine for security review");quarantine.type="button";
+       quarantine.addEventListener("click",async()=>{
+        if(!window.confirm("Retrieve this attachment into Rewario's private quarantine? It will remain unavailable until malware scanning is integrated."))return;
+        quarantine.disabled=true;
+        try{
+         const response=await fetch(new URL("/functions/v1/admin-communications-attachment-quarantine",config.supabaseUrl).href,{
+          method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+          body:JSON.stringify({conversationId:conversation.id,attachmentId:attachment.id}),cache:"no-store",credentials:"omit",redirect:"error"
+         });
+         const result=await response.json();
+         if(!response.ok||result?.success!==true)throw new Error(result?.message||"Attachment quarantine failed.");
+         announce(result.message||"Attachment stored privately.","success");await loadCommunications();
+        }catch(error){announce(error.message||"Attachment quarantine failed.","error");quarantine.disabled=false;}
+       });
+       file.append(quarantine);
+      }
+      files.append(file);
+     }
+     item.append(files);
+    }
     thread.append(item);
+   }
+   if(conversation.channel==="email"&&payload.data?.permissions?.can_send_email_reply===true){
+    const form=node("form","communications-reply-form");
+    form.append(node("strong","","Reply to "+String(conversation.contact_email||"email contact")));
+    const guidance=node("p","support-subtitle","Plain-text email reply. It will be sent only after you confirm the action.");
+    const draft=document.createElement("textarea");draft.rows=4;draft.maxLength=5000;draft.required=true;draft.placeholder="Write your reply…";draft.setAttribute("aria-label","Email reply");
+    const send=node("button","admin-button admin-button--primary","Approve & send reply");send.type="submit";
+    const replyStatus=node("small","communications-reply-status","");
+    form.append(guidance,draft,send,replyStatus);
+    form.addEventListener("submit",async(event)=>{
+     event.preventDefault();const text=draft.value.trim();if(!text){announce("Write a reply before sending.","error");return;}
+     if(!window.confirm("Send this email reply now to "+String(conversation.contact_email||"the sender")+"? This sends a real email."))return;
+     const idempotencyKey=form.dataset.idempotencyKey||(crypto.randomUUID?crypto.randomUUID():null);
+     if(!idempotencyKey){announce("This browser cannot create a secure send reference. Refresh and try again.","error");return;}
+     form.dataset.idempotencyKey=idempotencyKey;send.disabled=true;replyStatus.textContent="Submitting approved reply…";
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-communications-email-reply",config.supabaseUrl).href,{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+       body:JSON.stringify({conversationId:conversation.id,messageText:text,idempotencyKey}),cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const result=await response.json();
+      if(!response.ok||result?.success!==true)throw new Error(result?.message||"Email reply could not be sent.");
+      delete form.dataset.idempotencyKey;draft.value="";replyStatus.textContent="Reply sent.";announce(result.message||"Email reply sent.","success");await loadCommunications();
+     }catch(error){replyStatus.textContent=error.message||"Reply send could not be confirmed. Retry this same approval.";announce(replyStatus.textContent,"error");send.disabled=false;}
+    });
+    card.append(form);
    }
    card.append(thread);list.append(card);
   }

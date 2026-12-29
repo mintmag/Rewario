@@ -31,3 +31,9 @@
 .communications-assignment-form label{color:#65575b;font-size:.72rem;font-weight:700}
 .communications-assignment-form select,.communications-assignment-form input{width:100%;min-height:40px;border:1px solid #ded4ce;border-radius:8px;padding:.55rem .65rem;background:#fff;color:#392d31;font:inherit;font-size:.8rem}
 .communications-assignment-form button{justify-self:start}
+
+.communications-auth-status,.communications-attachment-status,.communications-reply-status{display:block;margin:.35rem 0;color:#75666a;font-size:.72rem}
+.communications-message__attachment{display:grid;gap:.35rem;margin:.45rem 0;padding:.55rem;border:1px solid #eadfce;border-radius:8px;background:#fffcf7}
+.communications-reply-form{display:grid;gap:.65rem;margin-top:1rem;padding:1rem;border:1px solid #e5d8c9;border-radius:12px;background:#fffdf9}
+.communications-reply-form textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #d8c9c0;border-radius:8px;padding:.75rem;font:inherit;color:#352b2e;background:#fff}
+.communications-reply-form strong{color:#4d0818;font-size:.9rem}
