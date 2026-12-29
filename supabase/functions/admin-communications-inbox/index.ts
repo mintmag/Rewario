@@ -106,7 +106,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let query = service.from("communication_conversations")
-    .select("id,channel,provider_code,contact_display_name,contact_email,contact_phone,linked_user_id,identity_verified_at,identity_verification_method,support_ticket_id,conversation_status,last_message_at,created_at")
+    .select("id,channel,provider_code,provider_account_id,external_contact_id,contact_display_name,contact_email,contact_phone,linked_user_id,identity_verified_at,identity_verification_method,support_ticket_id,conversation_status,last_message_at,created_at")
     .order("last_message_at",{ascending:false}).limit(limit);
   if (channel !== "all") query = query.eq("channel",channel);
   if (conversationIds) query = query.in("id",conversationIds);
@@ -185,7 +185,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
   return successResponse({
     conversations:conversations.map((conversation: {id:string;channel:string;provider_account_id:string;external_contact_id:string;linked_user_id:string|null;identity_verified_at:string|null;identity_verification_method:string|null})=>{
-      const {linked_user_id,...safeConversation}=conversation;
+      const {linked_user_id,provider_account_id,external_contact_id,...safeConversation}=conversation;
       return {...safeConversation,identity_linked:Boolean(linked_user_id),
         assignment:assignmentsByConversation.get(conversation.id)??null,
         messages:byConversation.get(conversation.id)??[],whatsappReplyStatuses:whatsappStatusesByConversation.get(conversation.id)??[],
