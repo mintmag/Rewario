@@ -545,6 +545,23 @@ BEGIN
   INSERT INTO public.surprise_thank_you_notification_outbox(access_id)
   VALUES (p_access_id)
   ON CONFLICT (access_id) DO NOTHING;
+
+  -- In-app sender notification is committed with the response. The outbox
+  -- remains available for separately configured email/push delivery.
+  INSERT INTO public.notification_inbox(
+    user_id,title,message,category,action_url,related_entity_type,related_entity_id
+  )
+  SELECT p.id,
+         'A Thank You from your Rewario Surprise recipient',
+         'The recipient has shared a private Thank You with you.',
+         'surprise',
+         '/customer/surprises/thank-you.html?order=' || v_access.surprise_order_id::TEXT,
+         'surprise_order',
+         v_access.surprise_order_id
+  FROM public.surprise_orders o
+  JOIN public.profiles p ON p.id=o.sender_user_id
+  WHERE o.id=v_access.surprise_order_id;
+
   RETURN TRUE;
 EXCEPTION WHEN unique_violation THEN
   RETURN FALSE;
