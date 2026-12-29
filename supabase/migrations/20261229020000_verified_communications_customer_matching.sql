@@ -115,6 +115,9 @@ BEGIN
     AND v_conversation.linked_user_id <> v_customer_id THEN
     RAISE EXCEPTION 'Conversation is already linked to a different customer account.' USING ERRCODE='23505';
   END IF;
+  IF v_conversation.linked_user_id IS NULL AND v_conversation.identity_verified_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Conversation has historical identity evidence and requires manual review before relinking.' USING ERRCODE='55000';
+  END IF;
 
   v_contact_hash := p_verified_contact_hash;
 
