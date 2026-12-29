@@ -90,9 +90,9 @@ BEGIN
     RAISE EXCEPTION 'Thank You voice/video response columns are incomplete';
   END IF;
 
-  IF pg_catalog.position('notification_inbox' IN pg_catalog.pg_get_functiondef(
+  IF pg_catalog.strpos(pg_catalog.pg_get_functiondef(
     'public.submit_surprise_thank_you(uuid,text,text,numeric,text,numeric)'::regprocedure
-  )) = 0 THEN
+  ), 'notification_inbox') = 0 THEN
     RAISE EXCEPTION 'Sender in-app notification is not part of the atomic Thank You submission';
   END IF;
 
