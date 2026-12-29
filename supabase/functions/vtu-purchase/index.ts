@@ -124,8 +124,8 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const reserved = reservation.data as {
-    transaction_id?: string; request_id?: string; status: string;
-    amount_minor?: number | string; replayed: boolean; insufficient_balance?: boolean;
+    transaction_id: string; request_id: string; status: string;
+    amount_minor: number | string; replayed: boolean; insufficient_balance?: boolean;
   };
   if (reserved.insufficient_balance === true) {
     return conflictResponse(
@@ -133,10 +133,6 @@ const handler = createEdgeHandler(async (request, context) => {
       { requestId: context.requestId },
     );
   }
-  const reserved = reservation.data as {
-    transaction_id: string; request_id: string; status: string;
-    amount_minor: number | string; replayed: boolean;
-  };
   if (reserved.replayed && ["succeeded","refunded"].includes(reserved.status)) {
     return jsonResponse({
       success: true,
