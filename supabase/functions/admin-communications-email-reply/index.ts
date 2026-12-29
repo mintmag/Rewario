@@ -51,11 +51,11 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(latest.error||!latest.data||typeof latest.data.email_message_id!=="string")return badRequestResponse("The original email thread headers are unavailable, so a threaded reply cannot be sent.",{requestId:context.requestId});
  const inReplyTo=latest.data.email_message_id;
  const references=[...new Set([...(Array.isArray(latest.data.email_references)?latest.data.email_references:[]),inReplyTo])].filter((x):x is string=>typeof x==="string"&&/^<[^<>\s]{1,500}>$/.test(x)).slice(-20);
- const subjectRaw=typeof latest.data.subject==="string"?latest.data.subject.trim():"";
+ const subjectRaw=typeof latest.data.subject==="string"?latest.data.subject.replace(/[\\r\\n]+/g," ").trim().slice(0,500):"";
  const subject=/^re\s*:/i.test(subjectRaw)?subjectRaw:"Re: "+(subjectRaw||"Rewario Support");
  const fromEmail=env("RESEND_SUPPORT_FROM_EMAIL").toLowerCase();
  if(fromEmail!==String(c.provider_account_id).toLowerCase())return json(503,"The verified Rewario support sender does not match this inbox address.");
- const apiKey=env("RESEND_API_KEY");
+ const apiKey=env("RESEND_SENDING_API_KEY");
  const fingerprintBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({conversationId,to:c.external_contact_id,from:fromEmail,subject,messageText,inReplyTo,references})));
  const fingerprint=Array.from(new Uint8Array(fingerprintBytes)).map(x=>x.toString(16).padStart(2,"0")).join("");
  const existing=await service.from("communication_outbound_replies").select("*").eq("idempotency_key",idempotencyKey).maybeSingle();
@@ -64,7 +64,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(existing.data){
   const old=existing.data;
   reply=old;
-  if(old.conversation_id!==conversationId||old.payload_fingerprint!==fingerprint)return json(409,"This approval key was already used for a different reply.");
+  if(old.conversation_id!==conversationId||old.message_text!==messageText||old.recipient_email!==c.external_contact_id||old.from_email!==fromEmail)return json(409,"This approval key was already used for a different reply.");
   if(old.reply_status==="sent"){
    const msg=await service.from("communication_messages").upsert({conversation_id:conversationId,channel:"email",provider_code:"resend",provider_message_id:old.provider_message_id,direction:"outbound",message_type:"text",subject:old.subject,message_text:old.message_text,provider_timestamp:old.sent_at,email_in_reply_to:old.in_reply_to,email_references:old.references_header},{onConflict:"provider_code,provider_message_id",ignoreDuplicates:true});
    if(msg.error)throw new Error("The sent reply record could not be reconciled.");
@@ -87,7 +87,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(sendingUpdate.error)throw new Error("The approved reply could not be claimed for sending.");
  const startAudit=await service.from("communication_outbound_reply_events").insert({reply_id:reply.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_started",request_id:context.requestId,event_metadata:{}});
  if(startAudit.error)throw new Error("The send audit could not be recorded; no email was sent.");
- const fromName=(Deno.env.get("RESEND_SUPPORT_FROM_NAME")||"Rewario Support").trim().slice(0,80);
+ const fromName=(Deno.env.get("RESEND_SUPPORT_FROM_NAME")||"Rewario Support").replace(/[\\r\\n\\u0000-\\u001f]/g," ").trim().slice(0,80);
  const payload={from:fromName+" <"+fromEmail+">",to:[c.external_contact_id],subject:reply.subject,text:reply.message_text,headers:{"In-Reply-To":reply.in_reply_to,"References":reply.references_header.join(" ")}};
  let response:Response;
  try{response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","Accept":"application/json","Idempotency-Key":"rewario-support-reply/"+idempotencyKey,"User-Agent":"Rewario-Support/1.0"},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000),redirect:"error"});}

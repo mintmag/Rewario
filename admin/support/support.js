@@ -338,7 +338,7 @@ async function loadCommunications(){
       file.append(node("span","",String(attachment.filename||"Email attachment")+" · "+String(attachment.content_type||"unknown type")+" · "+size));
       if(attachment.attachment_status==="quarantined")file.append(node("small","communications-attachment-status","Stored privately · awaiting malware scan · not downloadable"));
       else if(attachment.attachment_status==="rejected")file.append(node("small","communications-attachment-status","Rejected by file safety checks"));
-      else if(attachment.id&&conversation.channel==="email"){
+      else if(attachment.id&&conversation.channel==="email"&&payload.data?.permissions?.can_send_email_reply===true){
        const quarantine=node("button","admin-button admin-button--secondary","Quarantine for security review");quarantine.type="button";
        quarantine.addEventListener("click",async()=>{
         if(!window.confirm("Retrieve this attachment into Rewario's private quarantine? It will remain unavailable until malware scanning is integrated."))return;
