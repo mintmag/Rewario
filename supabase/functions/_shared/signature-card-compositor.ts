@@ -116,8 +116,12 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     if (remaining) nodes.push(textNode("Available value: " + remaining, 300, 590, 18));
     nodes.push(textNode("Thoughtfully given. Freely chosen.", 300, 635, 15));
     if (thankYouUrl) {
-      nodes.push(textNode("A little thank-you? Visit:", 300, 700, 14, "600"));
-      nodes.push(`<text x="300" y="728" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#4A3928">${escapeXml(thankYouUrl)}</text>`);
+      nodes.push(textNode("A little thank-you? Visit:", 300, 690, 14, "600"));
+      const linkLines = wrapMessage(thankYouUrl, 46);
+      if (linkLines.length > 4) throw new Error("The Thank You access link is too long for the card back.");
+      linkLines.forEach((line, index) => {
+        nodes.push(`<text x="300" y="${714 + index * 16}" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#4A3928">${escapeXml(line)}</text>`);
+      });
     }
   }
 
