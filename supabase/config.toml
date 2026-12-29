@@ -402,3 +402,20 @@ verify_jwt = false
 # Security Command Centre is authenticated and global Super Admin-only.
 [functions.admin-security-command-centre]
 verify_jwt = true
+
+
+# Internal worker sends encrypted recipient delivery OTP notifications via approved production routes.
+[functions.process-surprise-delivery-otp-notifications]
+verify_jwt = false
+
+# Account-free guest Thank You access is authorized by a high-entropy physical-card token.
+[functions.surprise-thank-you]
+verify_jwt = false
+
+# Guest voice/video Thank You uploads require the same private card token and use a private Storage bucket.
+[functions.surprise-thank-you-media]
+verify_jwt = false
+
+# Sender-owned Thank You retrieval requires an authenticated Rewario account.
+[functions.sender-surprise-thank-you]
+verify_jwt = true

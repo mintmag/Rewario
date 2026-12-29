@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#4D0818">
+  <link rel="icon" type="image/svg+xml" href="/assets/images/icons/app-icon.svg?v=20261227">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/delivery/agent/agent.css">
+  <title>Delivery Agent | Rewario</title>
+  <script type="module" src="/delivery/agent/agent.js"></script>
+</head>
+<body class="agent-shell">
+  <header class="agent-header">
+    <a href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario"></a>
+    <div><span class="agent-live-dot"></span><span id="agent-identity">Secure agent workspace</span><button id="agent-sign-out" type="button" class="admin-button admin-button--quiet">Sign out</button></div>
+  </header>
+  <main class="agent-main">
+    <section class="agent-welcome">
+      <p class="admin-eyebrow">REWARIO SURPRISES · DELIVERY NETWORK</p>
+      <h1>Your assigned deliveries</h1>
+      <p>Manage only the deliveries assigned to your approved agent account. A collection scan or pickup is not proof that a recipient has received a gift.</p>
+    </section>
+    <div id="agent-alert" class="admin-alert" role="status" aria-live="polite" hidden></div>
+    <section class="agent-summary" aria-label="Delivery summary">
+      <article><span>Assigned to you</span><strong id="agent-total">—</strong></article>
+      <article><span>In your custody</span><strong id="agent-custody">—</strong></article>
+      <article><span>Out for delivery</span><strong id="agent-out">—</strong></article>
+    </section>
+    <div class="agent-toolbar"><div><h2>Delivery queue</h2><p>Refresh to retrieve your latest assignments.</p></div><button id="agent-refresh" class="admin-button admin-button--secondary" type="button">Refresh queue</button></div>
+    <section id="agent-jobs" class="agent-jobs" aria-live="polite"><p class="agent-empty">Checking your assignments…</p></section>
+    <p class="agent-security-note">Never ask a recipient to send an OTP over a call or message. Only enter a recipient's code after the gift is physically handed to them. Never mark a delivery complete on the recipient's behalf.</p>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

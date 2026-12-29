@@ -21,8 +21,19 @@ const MAX_BODY = 18 * 1024;
 const MAX_PROOF_BYTES = 8 * 1024 * 1024;
 
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", copy.buffer);
   return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+}
+async function thankYouToken(orderId: string, accessReference: string, version: number): Promise<string> {
+  const secret = Deno.env.get("SURPRISE_THANK_YOU_TOKEN_SECRET")?.trim() ?? "";
+  if (new TextEncoder().encode(secret).length < 32) throw new Error("Physical-card recipient access is not configured.");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(orderId + ":" + accessReference + ":" + version)));
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function escapeXml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -62,7 +73,11 @@ function proofSheet(cardSvgs: string[], geometry: ReturnType<typeof buildPhysica
 async function ensurePrivateBucket(service: ReturnType<typeof createSupabaseServiceRoleClient>) {
   const listed = await service.storage.listBuckets();
   if (listed.error) throw new Error("Private proof storage could not be checked.");
-  if (listed.data.some((bucket) => bucket.name === BUCKET)) return;
+  const existing = listed.data.find((bucket) => bucket.name === BUCKET);
+  if (existing) {
+    if (existing.public === true) throw new Error("Physical-card proof storage must remain private.");
+    return;
+  }
   const created = await service.storage.createBucket(BUCKET, { public: false, fileSizeLimit: MAX_PROOF_BYTES, allowedMimeTypes: ["image/svg+xml"] });
   if (created.error && !/already exists|duplicate/i.test(created.error.message)) throw new Error("Private proof storage is not available.");
 }
@@ -127,6 +142,46 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new ValidationError("The optional portrait reference is invalid.", [{ path: "portrait_media_id", message: "Provide a valid approved portrait reference." }]);
   }
 
+  const fulfilmentResult = await service.from("surprise_fulfilments")
+    .select("id,surprise_order_id")
+    .eq("surprise_order_id", job.order_id)
+    .maybeSingle();
+  if (fulfilmentResult.error || !fulfilmentResult.data) throw new Error("The Surprise fulfilment record is not ready for recipient access.");
+  let access = await service.from("surprise_thank_you_access")
+    .select("id,access_reference,token_version,access_token_hash,revoked_at")
+    .eq("surprise_order_id", job.order_id)
+    .maybeSingle();
+  if (access.error) throw new Error("Recipient card access could not be checked.");
+  if (!access.data) {
+    const accessReference = "RWTH" + crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
+    const version = 1;
+    const token = await thankYouToken(job.order_id, accessReference, version);
+    const tokenHash = await sha256(new TextEncoder().encode(token));
+    const insertedAccess = await service.from("surprise_thank_you_access").insert({
+      surprise_order_id: job.order_id,
+      fulfilment_id: fulfilmentResult.data.id,
+      access_reference: accessReference,
+      access_token_hash: tokenHash,
+      token_version: version,
+    }).select("id,access_reference,token_version,access_token_hash,revoked_at").single();
+    if (insertedAccess.error || !insertedAccess.data) {
+      access = await service.from("surprise_thank_you_access")
+        .select("id,access_reference,token_version,access_token_hash,revoked_at")
+        .eq("surprise_order_id", job.order_id).maybeSingle();
+      if (access.error || !access.data) throw new Error("Recipient card access could not be created.");
+    } else {
+      access = { data: insertedAccess.data, error: null } as typeof access;
+    }
+  }
+  if (!access.data || access.data.revoked_at) throw new Error("Recipient card access has been revoked and cannot be printed.");
+  const thankYouAccessToken = await thankYouToken(job.order_id, access.data.access_reference, access.data.token_version);
+  const expectedTokenHash = await sha256(new TextEncoder().encode(thankYouAccessToken));
+  if (expectedTokenHash !== access.data.access_token_hash) throw new Error("Recipient card access integrity could not be verified.");
+  const thankYouUrl = new URL("/recipient/thank-you.html", origin.origin);
+  thankYouUrl.searchParams.set("ref", access.data.access_reference);
+  // Keep the bearer secret in the URL fragment so it is not sent in HTTP requests or referrers.
+  thankYouUrl.hash = new URLSearchParams({ token: thankYouAccessToken }).toString();
+
   const renderSecret = rendererSecret;
   const renderSide = async (side: "front" | "inside" | "back") => {
     const renderBody: Record<string, unknown> = {
@@ -134,6 +189,7 @@ const handler = createEdgeHandler(async (request, context) => {
       sender_display_name: textField("sender_display_name", 120),
       recipient_display_name: textField("recipient_display_name", 120),
     };
+    if (side === "back") renderBody.thank_you_url = thankYouUrl.toString();
     if (side === "inside" && portraitMediaId) {
       renderBody.media_id = portraitMediaId;
       renderBody.context_type = "physical_surprise";
