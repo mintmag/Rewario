@@ -85,7 +85,9 @@ BEGIN
     LEFT JOIN public.regional_support_team_members m
       ON m.team_id=a.assigned_team_id AND m.user_id=p_actor_user_id AND m.member_status='active'
     WHERE a.conversation_id=p_conversation_id AND a.assignment_status='active'
-      AND (a.assigned_user_id=p_actor_user_id OR m.user_id IS NOT NULL)
+      AND (a.assigned_user_id=p_actor_user_id
+        OR (a.assigned_user_id IS NULL AND m.user_id IS NOT NULL)
+        OR (m.member_role='team_lead' AND m.user_id IS NOT NULL))
   ) INTO v_has_assignment;
 
   IF NOT v_is_global_admin AND NOT v_has_assignment THEN
