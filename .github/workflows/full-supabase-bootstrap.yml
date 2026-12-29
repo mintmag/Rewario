@@ -342,6 +342,9 @@ jobs:
       - name: Verify confirmed-contact communications identity matching boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/20261229_verified_communications_identity_smoke.sql
 
+      - name: Verify private Resend inbound email thread schema
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/20261229_resend_inbound_email_threads_smoke.sql
+
       - name: Verify rule-driven support escalation and audit boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/082_rule_driven_support_escalation_smoke.sql
 

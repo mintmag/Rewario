@@ -325,6 +325,9 @@ async function loadCommunications(){
     item.append(node("div","communications-message__head",String(message.direction||"").toUpperCase()+" · "+new Date(message.provider_timestamp).toLocaleString()));
     if(message.subject)item.append(node("strong","","Subject: "+message.subject));
     item.append(node("p","",message.message_text||"["+String(message.message_type||"message")+" message; media preview unavailable]"));
+    const attachmentMeta=message.media_metadata&&typeof message.media_metadata==="object"?message.media_metadata:{};
+    const attachmentList=Array.isArray(attachmentMeta.attachments)?attachmentMeta.attachments:[];
+    if(attachmentList.length){const files=node("ul","communications-message__attachments");for(const attachment of attachmentList){const name=typeof attachment?.filename==="string"?attachment.filename:"Attachment";files.append(node("li","",name));}item.append(files);}
     thread.append(item);
    }
    card.append(thread);list.append(card);

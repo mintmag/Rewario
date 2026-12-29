@@ -402,3 +402,7 @@ verify_jwt = false
 # Security Command Centre is authenticated and global Super Admin-only.
 [functions.admin-security-command-centre]
 verify_jwt = true
+
+# Resend inbound support email webhook verifies Svix signatures internally.
+[functions.resend-inbound-webhook]
+verify_jwt = false
