@@ -119,7 +119,7 @@ Deno.serve(async (request) => {
   }
 
   const inserted = await service.from("communication_messages").upsert({
-    conversation_id: conversation.data.id,
+    conversation_id: conversationId,
     channel: "email",
     provider_code: "resend",
     provider_message_id: message.providerMessageId,
