@@ -94,8 +94,8 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND
-    OR v_authorization.expires_at <= now()
-    OR v_authorization.intent_hash <> p_intent_hash THEN
+    OR v_authorization.intent_hash <> p_intent_hash
+    OR (v_authorization.consumed_at IS NULL AND v_authorization.expires_at <= now()) THEN
     RAISE EXCEPTION 'Transaction authorisation is invalid, expired or does not match this purchase.';
   END IF;
 
