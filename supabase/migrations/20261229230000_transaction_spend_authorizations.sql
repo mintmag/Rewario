@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.transaction_spend_authorizations (
   intent_hash TEXT NOT NULL CHECK (intent_hash ~ '^[a-f0-9]{64}$'),
   expires_at TIMESTAMPTZ NOT NULL,
   consumed_at TIMESTAMPTZ,
+  consumed_idempotency_key TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (expires_at > created_at),
   CHECK (consumed_at IS NULL OR consumed_at >= created_at)
@@ -93,14 +94,37 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND
-    OR v_authorization.consumed_at IS NOT NULL
     OR v_authorization.expires_at <= now()
     OR v_authorization.intent_hash <> p_intent_hash THEN
-    RAISE EXCEPTION 'Transaction authorisation is invalid, expired, already used or does not match this purchase.';
+    RAISE EXCEPTION 'Transaction authorisation is invalid, expired or does not match this purchase.';
+  END IF;
+
+  -- A lost HTTP response may cause a retry. Permit only the exact same
+  -- idempotency key and matching already-created VTU transaction.
+  IF v_authorization.consumed_at IS NOT NULL THEN
+    IF v_authorization.consumed_idempotency_key IS DISTINCT FROM p_idempotency_key THEN
+      RAISE EXCEPTION 'Transaction authorisation has already been used.';
+    END IF;
+    SELECT jsonb_build_object(
+      'transaction_id',t.id,'request_id',t.provider_request_id,
+      'status',t.status,'amount_minor',t.amount_minor,'replayed',true
+    ) INTO v_result
+    FROM public.vtu_transactions AS t
+    WHERE t.user_id = p_user_id
+      AND t.idempotency_key = p_idempotency_key
+      AND t.service_type = p_service_type
+      AND t.network_code = p_network_code
+      AND t.recipient_phone = p_recipient_phone
+      AND t.amount_minor = p_amount_minor
+      AND t.product_code IS NOT DISTINCT FROM p_product_code;
+    IF v_result IS NULL THEN
+      RAISE EXCEPTION 'The original authorised purchase could not be reconciled.';
+    END IF;
+    RETURN v_result;
   END IF;
 
   UPDATE public.transaction_spend_authorizations
-  SET consumed_at = now()
+  SET consumed_at = now(), consumed_idempotency_key = p_idempotency_key
   WHERE id = v_authorization.id
     AND consumed_at IS NULL;
 
