@@ -66,10 +66,10 @@ const handler = createEdgeHandler(async (request, context) => {
   const voiceDuration = body.voice_duration_seconds === undefined || body.voice_duration_seconds === null ? null : Number(body.voice_duration_seconds);
   const videoDuration = body.video_duration_seconds === undefined || body.video_duration_seconds === null ? null : Number(body.video_duration_seconds);
   if ((!message && !voiceReference && !videoReference) || message.length > 500 ||
-      (voiceReference && (!Number.isFinite(voiceDuration) || voiceDuration <= 0 || voiceDuration > 30 ||
+      (voiceReference && (voiceDuration === null || !Number.isFinite(voiceDuration) || voiceDuration <= 0 || voiceDuration > 30 ||
         !/^([0-9a-f-]{36})\.(webm|mp4)$/i.test(voiceReference.slice((accessResult.data.id + "/voice/").length)) || !voiceReference.startsWith(accessResult.data.id + "/voice/"))) ||
       (!voiceReference && voiceDuration !== null) ||
-      (videoReference && (!Number.isFinite(videoDuration) || videoDuration <= 0 || videoDuration > 30 ||
+      (videoReference && (videoDuration === null || !Number.isFinite(videoDuration) || videoDuration <= 0 || videoDuration > 30 ||
         !/^([0-9a-f-]{36})\.(webm|mp4)$/i.test(videoReference.slice((accessResult.data.id + "/video/").length)) || !videoReference.startsWith(accessResult.data.id + "/video/"))) ||
       (!videoReference && videoDuration !== null)) {
     throw new ValidationError("Add a text, voice or video Thank You. Text is limited to 500 characters and recordings to 30 seconds.", [
