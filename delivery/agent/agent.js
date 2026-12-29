@@ -103,7 +103,7 @@ function render(rows) {
     }
     if(!actions.childElementCount) actions.append(el("span","agent-job__note","No action is available for this delivery status."));
     card.append(actions);
-    card.append(el("p","agent-job__note",job.job_status==="out_for_delivery"?"Enter the recipient code only after the gift is physically handed to the rightful recipient. Never ask them to share it in advance.":"Recipient OTP is never displayed here. Request the code only at physical handover; never collect it in advance."));
+    card.append(el("p","agent-job__note",job.job_status==="out_for_delivery"?"Send or resend the code when delivery is approaching handover. Enter it only after the gift is physically handed to the rightful recipient. Never ask them to share it in advance.":"Recipient OTP is never displayed here. The code is issued when the delivery is out for delivery, not at parcel pickup."));
     jobsRoot.append(card);
   }
 }
