@@ -59,8 +59,13 @@ const handler = createEdgeHandler(async (request, context) => {
       status:404,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},
     });
   }
-  const fingerprint = new Uint8Array(await crypto.subtle.digest(
-    "SHA-256",new TextEncoder().encode(contact.data.external_contact_id),
+  const auditKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
+  if (!auditKey) throw new Error("Identity audit configuration is unavailable.");
+  const hmacKey = await crypto.subtle.importKey(
+    "raw",new TextEncoder().encode(auditKey),{name:"HMAC",hash:"SHA-256"},false,["sign"],
+  );
+  const fingerprint = new Uint8Array(await crypto.subtle.sign(
+    "HMAC",hmacKey,new TextEncoder().encode(contact.data.external_contact_id),
   ));
   const contactHash = [...fingerprint].map(byte=>byte.toString(16).padStart(2,"0")).join("");
   const result = await service.rpc("admin_match_communication_customer_atomic", {
