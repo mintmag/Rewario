@@ -12,9 +12,9 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 4. Agent starts transit and marks the parcel out for delivery. At that point, Rewario issues a ten-minute recipient OTP challenge and queues SMS and WhatsApp notifications; email is queued when an email address exists. A fresh code can be reissued while the job remains out for delivery, invalidating the previous code.
 5. Only after the recipient physically receives the parcel does the agent request/enter the OTP.
 6. A server-side verification action validates the assigned agent, current job state, challenge expiry, attempt limit and OTP hash. A successful verification creates proof of delivery, advances the parcel and fulfilment, and activates the associated Thank You access.
-7. Recipient scans the unique QR/access token printed inside the physical card's Thank You insert. Guest access is allowed.
-8. The seven-day Thank You response window begins on the recipient's first successful access. One consolidated response may contain text (500 characters maximum), voice (30 seconds maximum) and video (30 seconds maximum) together.
-9. Sender notification and private media access are separate authenticated actions; recipient contact details are never disclosed to the sender through this feature.
+7. The card proof now carries a private guest Thank You URL on the reverse. The access reference is unique to the Surprise and its HMAC-derived bearer token is stored only as a hash. The link remains inactive until OTP-verified delivery. A scannable QR graphic and the final card insert layout remain outstanding.
+8. The guest page opens without account creation. The first successful open starts a seven-day response window; the first implementation accepts one text response of up to 500 characters. Voice/video capture and private media upload are still outstanding.
+9. A private notification outbox record is created atomically with the response. Sender delivery/notification processing and the private sender view are still outstanding; recipient contact details are never disclosed to the sender through this feature.
 
 ## Security invariants
 
@@ -26,7 +26,7 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 - OTP attempts are bounded and challenges expire; a new challenge invalidates the old one.
 - Delivery state and proof are changed only by trusted Edge Functions after server verification.
 - Job events are append-only; duplicate requests require idempotency keys.
-- Guest Thank You tokens are random bearer secrets stored only as hashes.
+- Guest Thank You access uses a stable HMAC-derived bearer token; only its SHA-256 hash is stored. The signing secret must remain server-side as `SURPRISE_THANK_YOU_TOKEN_SECRET`.
 - Thank You media object references remain private; no public bucket URLs.
 - A single unique response row prevents multiple Thank You submissions for one Surprise.
 - Failed, cancelled, returned or disputed delivery must not activate Thank You access.
@@ -42,7 +42,7 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 
 ## Remaining application work
 
-The migration is only the data foundation. The QR print-artifact integration, guest Thank You page, sender notification/media access, provider/agent approval administration, scheduled notification retries and end-to-end tests must be implemented and tested before this stage is considered complete. Do not apply this migration to production until application files, clean-bootstrap tests, authorization tests, notification-provider configuration and migration review pass.
+The migration and first guest text-response path are implemented on the feature branch. The QR graphic/card insert design, voice/video capture and private upload, sender notification worker and sender response view, provider/agent approval administration, scheduled notification retries and end-to-end tests remain release gates. Configure `SURPRISE_THANK_YOU_TOKEN_SECRET` (at least 32 bytes) in Supabase Edge Function secrets before generating physical-card proofs. Keep the migration and functions off production until clean-bootstrap and all feature tests pass. Do not apply this migration to production until application files, clean-bootstrap tests, authorization tests, notification-provider configuration and migration review pass.
 
 ## Operational launch gate
 
