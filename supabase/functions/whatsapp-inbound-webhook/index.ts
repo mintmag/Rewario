@@ -99,10 +99,11 @@ Deno.serve(async (request) => {
       external_contact_id: message.externalContactId,
       contact_display_name: message.contactDisplayName,
       contact_phone: message.contactPhone,
+      email_thread_key: "default",
       last_message_at: message.providerTimestamp,
       updated_at: new Date().toISOString(),
     }, {
-      onConflict: "channel,provider_account_id,external_contact_id",
+      onConflict: "channel,provider_account_id,external_contact_id,email_thread_key",
     }).select("id").single();
 
     if (conversation.error || !conversation.data?.id) {
