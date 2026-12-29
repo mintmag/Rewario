@@ -52,7 +52,7 @@ Deno.serve(async (request) => {
   try {
     receivedResponse = await fetch("https://api.resend.com/emails/receiving/" + encodeURIComponent(emailId), {
       method: "GET",
-      headers: { "Authorization": "Bearer " + env("RESEND_API_KEY"), "Accept": "application/json" },
+      headers: { "Authorization": "Bearer " + env("RESEND_RECEIVING_API_KEY"), "Accept": "application/json" },
       signal: AbortSignal.timeout(12000),
     });
   } catch {

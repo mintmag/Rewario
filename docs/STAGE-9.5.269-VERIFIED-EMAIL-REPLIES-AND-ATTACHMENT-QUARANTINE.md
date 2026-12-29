@@ -24,7 +24,7 @@
 - No automated, scheduled, AI-triggered or background replies are enabled.
 
 ## Activation requirements
-- `RESEND_API_KEY` with receiving-email read access and sending access for the verified support domain.
+- `RESEND_RECEIVING_API_KEY` with receiving-email read access, plus `RESEND_SENDING_API_KEY` restricted to the verified support domain.
 - `RESEND_SUPPORT_FROM_EMAIL` exactly matching the inbound support inbox address.
 - Optional `RESEND_SUPPORT_FROM_NAME`.
 - Existing `RESEND_WEBHOOK_SECRET`, Supabase URL and service-role key for inbound webhooks.

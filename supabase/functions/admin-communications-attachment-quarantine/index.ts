@@ -54,7 +54,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  const emailId=String(message.data.provider_message_id);
  if(!/^re_[A-Za-z0-9_-]{1,100}$/.test(emailId))return badRequestResponse("The provider email reference is invalid.",{requestId:context.requestId});
  const listResponse=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(emailId)+"/attachments?limit=50",{
-  headers:{Authorization:"Bearer "+env("RESEND_API_KEY"),Accept:"application/json","User-Agent":"Rewario-Support/1.0"},
+  headers:{Authorization:"Bearer "+env("RESEND_RECEIVING_API_KEY"),Accept:"application/json","User-Agent":"Rewario-Support/1.0"},
   signal:AbortSignal.timeout(12000),redirect:"error",
  });
  if(!listResponse.ok)return new Response(JSON.stringify({success:false,message:"Resend attachment metadata is temporarily unavailable."}),{status:503,headers:{"content-type":"application/json","cache-control":"no-store"}});
