@@ -10,7 +10,10 @@ let service;
 let state;
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"\']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;", "\'": "&#39;" })[character]);
+  return String(value).replace(/[&<>"']/g, character => {
+    const escaped = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return escaped[character];
+  });
 }
 function preferenceLabel(value) {
   if (value === "opted_in") return "Allowed";
