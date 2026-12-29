@@ -1,8 +1,8 @@
 /**
  * Rewario delivery-agent workspace.
  * Agents can read only their own assignments and advance custody/transit
- * states. Recipient delivery confirmation is intentionally unavailable
- * until the OTP notification and verification worker is enabled.
+ * states. A recipient OTP is issued when a parcel is out for delivery and
+ * is consumed only after physical handover.
  */
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
