@@ -143,7 +143,12 @@ const handler = createEdgeHandler(async (request, context) => {
     list.push(message);byConversation.set(id,list);
   }
   return successResponse({
-    conversations:conversations.map((conversation: {id:string})=>({...conversation,assignment:assignmentsByConversation.get(conversation.id)??null,messages:byConversation.get(conversation.id)??[]})),
+    conversations:conversations.map((conversation: {id:string;linked_user_id:string|null;identity_verified_at:string|null;identity_verification_method:string|null})=>{
+      const {linked_user_id,...safeConversation}=conversation;
+      return {...safeConversation,identity_linked:Boolean(linked_user_id),
+        assignment:assignmentsByConversation.get(conversation.id)??null,
+        messages:byConversation.get(conversation.id)??[]};
+    }),
     permissions:{global:globalAdmin,read_only:true},
     assignableTeams,
     assignableMembers,
