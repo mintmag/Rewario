@@ -9,8 +9,8 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 1. Operations creates a delivery job for a packed parcel and assigns an approved provider and approved agent.
 2. Agent accepts the assignment.
 3. At physical handover of the parcel to the agent, custody is recorded. This is not customer delivery.
-4. Rewario issues a recipient OTP challenge and queues SMS and WhatsApp notifications; email is queued when an email address exists.
-5. Agent travels to the recipient. Only after the recipient physically receives the parcel does the agent request/enter the OTP.
+4. Agent starts transit and marks the parcel out for delivery. At that point, Rewario issues a ten-minute recipient OTP challenge and queues SMS and WhatsApp notifications; email is queued when an email address exists. A fresh code can be reissued while the job remains out for delivery, invalidating the previous code.
+5. Only after the recipient physically receives the parcel does the agent request/enter the OTP.
 6. A server-side verification action validates the assigned agent, current job state, challenge expiry, attempt limit and OTP hash. A successful verification creates proof of delivery, advances the parcel and fulfilment, and activates the associated Thank You access.
 7. Recipient scans the unique QR/access token printed inside the physical card's Thank You insert. Guest access is allowed.
 8. The seven-day Thank You response window begins on the recipient's first successful access. One consolidated response may contain text (500 characters maximum), voice (30 seconds maximum) and video (30 seconds maximum) together.
@@ -42,7 +42,7 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 
 ## Remaining application work
 
-The migration is only the data foundation. The delivery-agent PWA, operations assignment controls, job action Edge Functions, OTP encryption/provider worker, QR print-artifact integration, guest Thank You page and sender notification/media access must be implemented and tested before this stage is considered complete. Do not apply this migration to production until application files, clean-bootstrap tests, authorization tests, notification-provider configuration and migration review pass.
+The migration is only the data foundation. The QR print-artifact integration, guest Thank You page, sender notification/media access, provider/agent approval administration, scheduled notification retries and end-to-end tests must be implemented and tested before this stage is considered complete. Do not apply this migration to production until application files, clean-bootstrap tests, authorization tests, notification-provider configuration and migration review pass.
 
 ## Operational launch gate
 
