@@ -23,5 +23,8 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_communication_conversation_active_assignment') THEN
     RAISE EXCEPTION 'A conversation must have at most one active team assignment.';
   END IF;
+  IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='communication_assignment_events_append_only' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'Communication assignment audit events must be append-only.';
+  END IF;
 END $$;
 ROLLBACK;
