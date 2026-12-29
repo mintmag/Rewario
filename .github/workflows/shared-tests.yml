@@ -7,7 +7,10 @@ on:
       - "supabase/functions/_shared/**"
       - "supabase/functions/whatsapp-inbound-webhook/**"
       - "supabase/functions/admin-communications-inbox/**"
+      - "supabase/functions/admin-communications-assignment/**"
       - "supabase/migrations/20261228230000_unified_communications_inbox.sql"
+      - "supabase/migrations/20261229010000_communications_conversation_assignment.sql"
+      - "tests/sql/20261229_communications_assignment_smoke.sql"
       - "tests/architecture/communications-inbox-regression.test.ts"
       - "supabase/functions/admin-actions/**"
       - "supabase/functions/gift-circle/**"
@@ -435,6 +438,9 @@ jobs:
 
       - name: Type-check signed WhatsApp inbound webhook
         run: deno check supabase/functions/whatsapp-inbound-webhook/index.ts
+
+      - name: Type-check staff communications assignment endpoint
+        run: deno check supabase/functions/admin-communications-assignment/index.ts supabase/functions/admin-communications-inbox/index.ts
 
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts
