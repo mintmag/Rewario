@@ -22,6 +22,7 @@ Deno.test("communications routing is private, unique, audited and server-authori
   const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20261229010000_communications_conversation_assignment.sql", import.meta.url));
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-assignment/index.ts", import.meta.url));
   const inbox = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-inbox/index.ts", import.meta.url));
+  const supportUi = await Deno.readTextFile(new URL("../../admin/support/support.js", import.meta.url));
   if (!migration.includes("ENABLE ROW LEVEL SECURITY") ||
       !migration.includes("REVOKE ALL ON public.communication_conversation_assignments FROM PUBLIC,anon,authenticated") ||
       !migration.includes("GRANT EXECUTE ON FUNCTION public.admin_communication_conversation_assign_atomic")) {
@@ -42,6 +43,9 @@ Deno.test("communications routing is private, unique, audited and server-authori
   if (!inbox.includes("communication_conversation_assignments") ||
       !inbox.includes('query.in("id",conversationIds)')) {
     throw new Error("Staff inbox visibility must be limited to explicit conversation assignments.");
+  }
+  if (!inbox.includes("assignableMembers") || !supportUi.includes("assignedUserId:selectedUser")) {
+    throw new Error("Staff assignment must be limited to active members of authorised teams.");
   }
   if (inbox.includes("linked_user_id") || inbox.includes(".update(")) {
     throw new Error("Unverified phone metadata must not be treated as verified account identity.");
