@@ -69,7 +69,7 @@ BEGIN
     RAISE EXCEPTION 'Guest Thank You access activation function is missing';
   END IF;
 
-  IF pg_catalog.to_regprocedure('public.submit_surprise_thank_you(uuid,text)') IS NULL THEN
+  IF pg_catalog.to_regprocedure('public.submit_surprise_thank_you(uuid,text,text,numeric,text,numeric)') IS NULL THEN
     RAISE EXCEPTION 'Atomic one-response Thank You submission function is missing';
   END IF;
 
