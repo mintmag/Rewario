@@ -226,11 +226,49 @@ async function load(keepId=selectedId){
  catch(e){announce(e.message,"error");if(e.status===401||e.status===403)queuePanel.hidden=true;}
  finally{refresh.disabled=false;}
 }
-async function start(){
- try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadSlaPolicies();}
+
+async function loadCommunications(){
+ const panel=document.getElementById("communications-inbox");
+ const status=document.getElementById("communications-status");
+ const list=document.getElementById("communications-list");
+ const button=document.getElementById("communications-refresh");
+ button.disabled=true;status.textContent="Loading authorised conversations…";list.replaceChildren();
+ try{
+  const url=new URL("/functions/v1/admin-communications-inbox",config.supabaseUrl);
+  url.searchParams.set("channel",document.getElementById("communications-channel").value);
+  url.searchParams.set("limit","50");
+  const response=await fetch(url.href,{headers:{Authorization:"Bearer "+await token(),Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
+  const payload=await response.json();
+  if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"Communications inbox unavailable.");error.status=response.status;throw error;}
+  const conversations=payload.data?.conversations||[];
+  for(const conversation of conversations){
+   const card=node("article","communications-card");
+   const heading=node("div","communications-card__heading");
+   heading.append(node("strong","",conversation.contact_display_name||conversation.contact_email||conversation.contact_phone||"Unverified contact"));
+   heading.append(node("span","support-pill",String(conversation.channel||"").toUpperCase()));
+   card.append(heading);
+   card.append(node("p","support-subtitle",(conversation.contact_email||conversation.contact_phone||"Contact details unavailable")+" · "+statusLabel(conversation.conversation_status)+" · "+new Date(conversation.last_message_at).toLocaleString()));
+   if(conversation.support_ticket_id)card.append(node("p","support-subtitle","Linked support case: "+conversation.support_ticket_id));
+   const thread=node("div","communications-card__thread");
+   for(const message of (conversation.messages||[])){
+    const item=node("article","communications-message");
+    item.append(node("div","communications-message__head",String(message.direction||"").toUpperCase()+" · "+new Date(message.provider_timestamp).toLocaleString()));
+    if(message.subject)item.append(node("strong","","Subject: "+message.subject));
+    item.append(node("p","",message.message_text||"["+String(message.message_type||"message")+" message; media preview unavailable]"));
+    thread.append(item);
+   }
+   card.append(thread);list.append(card);
+  }
+  status.textContent=conversations.length+" conversation(s) loaded. Contact metadata is unverified and does not establish account ownership.";
+  panel.hidden=false;
+ }catch(error){status.textContent=error.message||"Communications inbox unavailable.";panel.hidden=error.status===403;}
+ finally{button.disabled=false;}
+}
+\nasync function start(){
+ try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadCommunications();await loadSlaPolicies();}
  catch(e){announce(e.message||"The support workspace could not start.","error");}
 }
-filter.addEventListener("change",()=>load(null));refresh.addEventListener("click",()=>load());
+filter.addEventListener("change",()=>load(null));refresh.addEventListener("click",()=>load());\ndocument.getElementById("communications-refresh").addEventListener("click",loadCommunications);\ndocument.getElementById("communications-channel").addEventListener("change",loadCommunications);
 signOut.addEventListener("click",async()=>{signOut.disabled=true;try{await client.auth.signOut();globalThis.location.assign("/auth/login.html");}catch{announce("Sign out could not be confirmed.","error");signOut.disabled=false;}});
 start();
 
