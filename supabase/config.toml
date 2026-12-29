@@ -411,3 +411,7 @@ verify_jwt = false
 # Account-free guest Thank You access is authorized by a high-entropy physical-card token.
 [functions.surprise-thank-you]
 verify_jwt = false
+
+# Guest voice/video Thank You uploads require the same private card token and use a private Storage bucket.
+[functions.surprise-thank-you-media]
+verify_jwt = false
