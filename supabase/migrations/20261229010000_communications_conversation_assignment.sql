@@ -42,11 +42,11 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=''
-AS $
+AS $trigger$
 BEGIN
   RAISE EXCEPTION 'Communications assignment events are append-only.' USING ERRCODE='42501';
 END;
-$;
+$trigger$;
 REVOKE ALL ON FUNCTION private.prevent_communication_assignment_event_mutation() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER communication_assignment_events_append_only
   BEFORE UPDATE OR DELETE ON public.communication_conversation_assignment_events
