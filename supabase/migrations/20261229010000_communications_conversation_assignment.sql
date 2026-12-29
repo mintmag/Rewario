@@ -37,6 +37,21 @@ CREATE TABLE IF NOT EXISTS public.communication_conversation_assignment_events (
 CREATE INDEX IF NOT EXISTS idx_communication_assignment_events_conversation
   ON public.communication_conversation_assignment_events(conversation_id,occurred_at DESC);
 
+CREATE OR REPLACE FUNCTION private.prevent_communication_assignment_event_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=''
+AS $
+BEGIN
+  RAISE EXCEPTION 'Communications assignment events are append-only.' USING ERRCODE='42501';
+END;
+$;
+REVOKE ALL ON FUNCTION private.prevent_communication_assignment_event_mutation() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER communication_assignment_events_append_only
+  BEFORE UPDATE OR DELETE ON public.communication_conversation_assignment_events
+  FOR EACH ROW EXECUTE FUNCTION private.prevent_communication_assignment_event_mutation();
+
 ALTER TABLE public.communication_conversation_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.communication_conversation_assignment_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.communication_conversation_assignments FROM PUBLIC,anon,authenticated;
@@ -75,6 +90,7 @@ BEGIN
   SELECT * INTO v_conversation FROM public.communication_conversations
     WHERE id=p_conversation_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Conversation not found.' USING ERRCODE='P0002'; END IF;
+  IF v_conversation.conversation_status IN ('resolved','archived') THEN RAISE EXCEPTION 'Resolved or archived conversations cannot be routed.' USING ERRCODE='55000'; END IF;
   SELECT * INTO v_old FROM public.communication_conversation_assignments
     WHERE conversation_id=p_conversation_id AND assignment_status='active' FOR UPDATE;
   v_has_assignment := FOUND;
