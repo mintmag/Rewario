@@ -3,7 +3,7 @@ Deno.test("human-approved support reply endpoints use shared purpose-scoped cons
   const whatsapp = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-whatsapp-reply/index.ts", import.meta.url));
   for (const [name, source] of [["email", email], ["WhatsApp", whatsapp]] as const) {
     if (!source.includes("evaluateCommunicationDelivery")) throw new Error(name + " reply endpoint must call the shared consent evaluator.");
-    if (!source.includes('purpose: "support"')) throw new Error(name + " reply endpoint must use support purpose only.");
+    if (!source.includes('purpose:"support"')) throw new Error(name + " reply endpoint must use support purpose only.");
     if (!source.includes('reason==="lookup_failed"')) throw new Error(name + " reply endpoint must fail closed on preference lookup errors.");
   }
 });
