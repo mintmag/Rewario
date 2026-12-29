@@ -406,3 +406,8 @@ verify_jwt = true
 # Transaction PIN lifecycle requires a verified user JWT; PIN hashes and peppers remain server-side.
 [functions.manage-transaction-pin]
 verify_jwt = true
+
+# Every protected spend requires a short-lived, transaction-specific approval.
+# The endpoint verifies the transaction PIN and issues a one-use authorization.
+[functions.authorize-transaction]
+verify_jwt = true

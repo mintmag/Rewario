@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 116 THEN
+  IF v_migration_count <> 117 THEN
     RAISE EXCEPTION
-      'Expected all 116 ordered migrations to be recorded; found %.',
+      'Expected all 117 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -75,7 +75,8 @@ BEGIN
       ('support_ticket_sla'),
       ('support_ticket_sla_pauses'),
       ('support_sla_policy_requests'),
-      ('support_sla_monitor_runs')
+      ('support_sla_monitor_runs'),
+      ('transaction_spend_authorizations')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 

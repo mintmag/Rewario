@@ -23,7 +23,7 @@ on:
       - "supabase/functions/customer-rewards-activity/**"
       - "supabase/functions/customer-rewards-catalogue/**"
       - "tests/architecture/**"
-      - "tests/admin/physical-card-preprint-release-gate-regression.test.ts tests/customer/gift-create-page-regression.test.ts"
+      - "tests/admin/physical-card-preprint-release-gate-regression.test.ts supabase/functions/_shared/transaction-spend.test.ts tests/customer/gift-create-page-regression.test.ts"
       - "tests/customer/**"
       - "supabase/functions/_shared/value-services.ts"
       - "supabase/functions/_shared/value-services.test.ts"
@@ -433,6 +433,9 @@ jobs:
 
       - name: Type-check transaction PIN management endpoint
         run: deno check supabase/functions/manage-transaction-pin/index.ts supabase/functions/_shared/transaction-pin.ts
+
+      - name: Type-check transaction spend authorization and protected VTU debit
+        run: deno check supabase/functions/authorize-transaction/index.ts supabase/functions/vtu-purchase/index.ts supabase/functions/_shared/transaction-spend.ts
 
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts

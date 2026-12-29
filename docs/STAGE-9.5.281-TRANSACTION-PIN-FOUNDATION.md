@@ -4,7 +4,7 @@
 
 This stage establishes a private transaction PIN credential, secure setup/change endpoint, recent-authentication requirement, persistent failed-attempt tracking and security audit events.
 
-It does **not** yet authorise or debit gifts, airtime, data or utility transactions. No purchase path should be enabled by this stage alone.
+It now includes a second-stage, transaction-bound authorisation path for the existing server-side VTU reservation. It does **not** enable the customer purchase UI, gift checkout from Rewario Credit, utility payments or live VTU fulfilment. No purchase service should be enabled by these changes alone.
 
 ## Security model
 
@@ -71,16 +71,28 @@ Requires recent authentication and the current PIN:
 
 Do not include PINs in URLs, analytics, logs, crash reports or client-side persistent storage. The browser UI must clear PIN inputs after every response.
 
+## Stage 2: transaction-bound VTU approval
+
+- `POST /functions/v1/authorize-transaction` requires a verified Rewario JWT and the customer's transaction PIN.
+- The endpoint normalises the Nigerian recipient number, validates the airtime/data request, and rechecks a data bundle against the current provider catalogue.
+- It creates a canonical SHA-256 fingerprint bound to the authenticated user, service type, network, recipient, exact amount, product code and NGN currency.
+- It issues a cryptographically random 256-bit bearer token. Only its SHA-256 hash is stored in the private `transaction_spend_authorizations` table.
+- The approval expires after five minutes and is one-use. It is consumed inside `reserve_authorized_vtu_purchase`, in the same PostgreSQL transaction as the existing Rewario Credit debit/reservation.
+- A retry using the same idempotency key and exact same purchase can recover the already-created transaction after a lost HTTP response. It cannot authorise a different purchase.
+- PIN failure uses the existing persistent five-attempt / 15-minute lockout controls.
+- `vtu-purchase` now rejects requests without a valid authorisation token and calls the atomic authorised reservation RPC.
+
+The VTU browser page remains in preview mode and does not yet call these purchase endpoints. This is a server-side enforcement layer, not a declaration that airtime/data purchases are live.
+
 ## Remaining work before customer use
 
-1. Add transaction-bound, one-time spend authorisations tied to exact transaction details.
-2. Consume authorisation atomically with wallet debits/reservations.
-3. Integrate the shared spend gate into final gift checkout, VTU and future bills.
-4. Implement transaction-bound WebAuthn passkey authorisation; ordinary passkey login alone is not transaction approval.
-5. Implement and test insufficient-balance draft preservation, verified deposit return and fresh approval.
-6. Implement the approved Rewario Credit top-up flow; the current wallet is read-only and top-up is disabled.
-7. Complete marketplace product-to-gift attachment, pricing and reservation; the current product-specific gifting endpoint is deliberately unavailable.
-8. Run concurrency, replay, rate-limit, lockout, cross-user and full financial regression tests.
+1. Add the PIN prompt and secure in-memory token handoff to the eventual airtime/data checkout UI, only when service launch is approved.
+2. Extend the same transaction authorisation to Rewario Credit-funded gift checkout and final marketplace item-plus-gift reservation; current product-specific gifting is deliberately unavailable and gift funding currently uses external payment gateways.
+3. Add the equivalent shared server-side gate to bill payments when their debit/reservation path is implemented.
+4. Implement transaction-bound WebAuthn passkey approval. Ordinary Supabase passkey sign-in is not transaction approval and must not be treated as such.
+5. Implement approved Rewario Credit top-up, insufficient-balance routing, preserved checkout drafts and a fresh authorisation after returning from deposit. Current wallet top-up remains disabled.
+6. Implement marketplace product-to-gift attachment, trusted pricing, partner inventory reservation and atomic final checkout.
+7. Run concurrency, replay, rate-limit, lockout, cross-user, expired-token and provider-uncertainty tests.
 
 The customer Account Profile screen now exposes PIN setup/change/status. The UI depends on this Edge Function and migration being deployed together and on the server-only pepper being configured. It is not yet live on production.
 
