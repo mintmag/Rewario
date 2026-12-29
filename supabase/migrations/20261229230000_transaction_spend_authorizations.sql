@@ -41,7 +41,7 @@ DECLARE
   v_id UUID;
   v_expires TIMESTAMPTZ;
 BEGIN
-  IF p_user_id IS NULL
+  IF p_user_id IS NULL OR p_token_hash IS NULL OR p_intent_hash IS NULL OR p_intent_type IS NULL
     OR p_token_hash !~ '^[a-f0-9]{64}$'
     OR p_intent_hash !~ '^[a-f0-9]{64}$'
     OR p_intent_type <> 'vtu_purchase' THEN
@@ -80,7 +80,7 @@ DECLARE
   v_authorization public.transaction_spend_authorizations%ROWTYPE;
   v_result JSONB;
 BEGIN
-  IF p_user_id IS NULL
+  IF p_user_id IS NULL OR p_authorization_token_hash IS NULL OR p_intent_hash IS NULL
     OR p_authorization_token_hash !~ '^[a-f0-9]{64}$'
     OR p_intent_hash !~ '^[a-f0-9]{64}$' THEN
     RAISE EXCEPTION 'A valid transaction authorisation is required.';
