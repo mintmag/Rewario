@@ -13,9 +13,9 @@ BEGIN
     OR has_table_privilege('authenticated','public.communication_identity_link_events','INSERT') THEN
     RAISE EXCEPTION 'Browser roles must not access identity-link audit records.';
   END IF;
-  IF has_function_privilege('anon','public.admin_match_communication_customer_atomic(uuid,uuid,text)','EXECUTE')
-    OR has_function_privilege('authenticated','public.admin_match_communication_customer_atomic(uuid,uuid,text)','EXECUTE')
-    OR NOT has_function_privilege('service_role','public.admin_match_communication_customer_atomic(uuid,uuid,text)','EXECUTE') THEN
+  IF has_function_privilege('anon','public.admin_match_communication_customer_atomic(uuid,uuid,text,text)','EXECUTE')
+    OR has_function_privilege('authenticated','public.admin_match_communication_customer_atomic(uuid,uuid,text,text)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.admin_match_communication_customer_atomic(uuid,uuid,text,text)','EXECUTE') THEN
     RAISE EXCEPTION 'Identity matching RPC must be service-role-only.';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='communication_identity_link_events_append_only' AND NOT tgisinternal) THEN
