@@ -26,6 +26,14 @@
     .thankyou-count{text-align:right;color:#86776b;font-size:12px;margin-top:6px}
     .thankyou-submit{width:100%;margin-top:18px;border:0;border-radius:999px;padding:15px 22px;background:#751a35;color:white;font-weight:700;font:inherit;cursor:pointer}
     .thankyou-submit:disabled{opacity:.55;cursor:not-allowed}
+    .thankyou-recordings{border-top:1px solid #eadfce;margin-top:22px;padding-top:18px}
+    .thankyou-recordings h2{font-family:Georgia,serif;font-size:21px;font-weight:500;color:#4a1021}
+    .thankyou-record-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .thankyou-record-actions button,.thankyou-camera{border:1px solid #cdbb9f;border-radius:999px;background:#fffaf2;color:#5b3d2b;padding:10px 14px;font:inherit;cursor:pointer}
+    .thankyou-record-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .thankyou-recording-status{font-size:13px;color:#806b55;line-height:1.5}
+    .thankyou-record-preview{display:block;width:100%;max-height:260px;margin-top:12px;border-radius:12px;background:#251b1d}
+    .thankyou-camera{margin:8px 0 12px;max-width:100%}
     .thankyou-foot{text-align:center;color:#81746a;font-size:12px;line-height:1.6;margin:28px auto 0;max-width:460px}
     .thankyou-expiry{text-align:center;color:#8b6a39;font-size:13px;margin:16px 0}
     [hidden]{display:none!important}
@@ -44,8 +52,25 @@
         <p id="thankyou-expiry" class="thankyou-expiry"></p>
         <form id="thankyou-form">
           <label class="thankyou-field" for="thankyou-message">Your message</label>
-          <textarea id="thankyou-message" name="message_text" maxlength="500" placeholder="Share a few words of appreciation…" required></textarea>
+          <textarea id="thankyou-message" name="message_text" maxlength="500" placeholder="Share a few words of appreciation…"></textarea>
           <p class="thankyou-count"><span id="thankyou-count">0</span> / 500</p>
+          <section class="thankyou-recordings" aria-label="Optional voice and video thank-you">
+            <h2>Or add your voice or a video</h2>
+            <p class="thankyou-recording-status">You can send text, a voice note and a video together. Each recording can be up to 30 seconds.</p>
+            <label class="thankyou-field" for="thankyou-camera">Video camera</label>
+            <select id="thankyou-camera" class="thankyou-camera">
+              <option value="environment">Rear camera</option>
+              <option value="user">Front camera</option>
+            </select>
+            <div class="thankyou-record-actions">
+              <button id="thankyou-record-voice" type="button">Record voice</button>
+              <button id="thankyou-record-video" type="button">Record video</button>
+              <button id="thankyou-stop-recording" type="button" disabled>Stop recording</button>
+            </div>
+            <p id="thankyou-recording-status" class="thankyou-recording-status" role="status" aria-live="polite">Recordings are private and attached only to this Thank You.</p>
+            <audio id="thankyou-audio-preview" class="thankyou-record-preview" controls hidden></audio>
+            <video id="thankyou-video-preview" class="thankyou-record-preview" controls playsinline hidden></video>
+          </section>
           <button id="thankyou-submit" class="thankyou-submit" type="submit">Send my Thank You</button>
         </form>
       </section>
