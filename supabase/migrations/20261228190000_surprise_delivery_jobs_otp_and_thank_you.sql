@@ -495,17 +495,38 @@ GRANT EXECUTE ON FUNCTION public.open_surprise_thank_you(UUID) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.submit_surprise_thank_you(
   p_access_id UUID,
-  p_message_text TEXT
+  p_message_text TEXT,
+  p_voice_object_reference TEXT,
+  p_voice_duration_seconds NUMERIC,
+  p_video_object_reference TEXT,
+  p_video_duration_seconds NUMERIC
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
   v_access public.surprise_thank_you_access%ROWTYPE;
+  v_has_text BOOLEAN := p_message_text IS NOT NULL AND pg_catalog.char_length(pg_catalog.btrim(p_message_text)) > 0;
+  v_has_voice BOOLEAN := p_voice_object_reference IS NOT NULL;
+  v_has_video BOOLEAN := p_video_object_reference IS NOT NULL;
 BEGIN
-  IF p_message_text IS NULL OR pg_catalog.char_length(p_message_text) < 1 OR pg_catalog.char_length(p_message_text) > 500 THEN
-    RAISE EXCEPTION 'Thank You message must contain between 1 and 500 characters' USING ERRCODE='22023';
+  IF NOT (v_has_text OR v_has_voice OR v_has_video) THEN
+    RAISE EXCEPTION 'A text, voice or video Thank You is required' USING ERRCODE='22023';
   END IF;
+  IF p_message_text IS NOT NULL AND (pg_catalog.char_length(p_message_text) > 500 OR pg_catalog.char_length(pg_catalog.btrim(p_message_text)) = 0) THEN
+    RAISE EXCEPTION 'Thank You text must contain between 1 and 500 characters' USING ERRCODE='22023';
+  END IF;
+  IF (v_has_voice AND (p_voice_duration_seconds IS NULL OR p_voice_duration_seconds <= 0 OR p_voice_duration_seconds > 30
+        OR p_voice_object_reference NOT LIKE p_access_id::TEXT || '/voice/%'))
+     OR (NOT v_has_voice AND p_voice_duration_seconds IS NOT NULL) THEN
+    RAISE EXCEPTION 'Voice Thank You media reference or duration is invalid' USING ERRCODE='22023';
+  END IF;
+  IF (v_has_video AND (p_video_duration_seconds IS NULL OR p_video_duration_seconds <= 0 OR p_video_duration_seconds > 30
+        OR p_video_object_reference NOT LIKE p_access_id::TEXT || '/video/%'))
+     OR (NOT v_has_video AND p_video_duration_seconds IS NOT NULL) THEN
+    RAISE EXCEPTION 'Video Thank You media reference or duration is invalid' USING ERRCODE='22023';
+  END IF;
+
   SELECT * INTO v_access
   FROM public.surprise_thank_you_access
   WHERE id=p_access_id AND activated_at IS NOT NULL AND revoked_at IS NULL
@@ -513,8 +534,14 @@ BEGIN
   IF NOT FOUND OR v_access.first_access_at IS NULL OR v_access.response_expires_at <= pg_catalog.clock_timestamp() THEN
     RETURN FALSE;
   END IF;
-  INSERT INTO public.surprise_thank_you_responses(access_id,message_text)
-  VALUES (p_access_id,p_message_text);
+  INSERT INTO public.surprise_thank_you_responses(
+    access_id,message_text,voice_object_reference,voice_duration_seconds,
+    video_object_reference,video_duration_seconds
+  ) VALUES (
+    p_access_id,NULLIF(pg_catalog.btrim(p_message_text),''),
+    p_voice_object_reference,p_voice_duration_seconds,
+    p_video_object_reference,p_video_duration_seconds
+  );
   INSERT INTO public.surprise_thank_you_notification_outbox(access_id)
   VALUES (p_access_id)
   ON CONFLICT (access_id) DO NOTHING;
@@ -523,8 +550,8 @@ EXCEPTION WHEN unique_violation THEN
   RETURN FALSE;
 END;
 $function$;
-REVOKE ALL ON FUNCTION public.submit_surprise_thank_you(UUID,TEXT) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.submit_surprise_thank_you(UUID,TEXT) TO service_role;
+REVOKE ALL ON FUNCTION public.submit_surprise_thank_you(UUID,TEXT,TEXT,NUMERIC,TEXT,NUMERIC) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_surprise_thank_you(UUID,TEXT,TEXT,NUMERIC,TEXT,NUMERIC) TO service_role;
 
 
 COMMIT;
