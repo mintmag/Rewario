@@ -75,7 +75,8 @@ BEGIN
       ('support_ticket_sla'),
       ('support_ticket_sla_pauses'),
       ('support_sla_policy_requests'),
-      ('support_sla_monitor_runs')
+      ('support_sla_monitor_runs'),
+      ('transaction_spend_authorizations')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 
