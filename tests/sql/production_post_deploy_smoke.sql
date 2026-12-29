@@ -156,4 +156,19 @@ SELECT
     AND NOT has_table_privilege('anon','public.reward_catalogue_items','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_catalogue_items','SELECT')
     AND has_table_privilege('service_role','public.reward_catalogue_items','SELECT')
-    AS reward_catalogue_private_ok;
+    AS reward_catalogue_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.transaction_pin_credentials'::regclass)
+    AS transaction_pin_credentials_rls_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.transaction_pin_security_events'::regclass)
+    AS transaction_pin_security_events_rls_ok,
+  NOT has_table_privilege('anon','public.transaction_pin_credentials','SELECT')
+    AND NOT has_table_privilege('authenticated','public.transaction_pin_credentials','SELECT')
+    AND NOT has_table_privilege('anon','public.transaction_pin_security_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.transaction_pin_security_events','SELECT')
+    AND has_function_privilege('service_role','public.begin_transaction_pin_verification(uuid)','EXECUTE')
+    AND has_function_privilege('service_role','public.finish_transaction_pin_verification(uuid,boolean)','EXECUTE')
+    AND has_function_privilege('service_role','public.save_transaction_pin(uuid,text,text,integer,integer)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.begin_transaction_pin_verification(uuid)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.finish_transaction_pin_verification(uuid,boolean)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.save_transaction_pin(uuid,text,text,integer,integer)','EXECUTE')
+    AS transaction_pin_rpc_private_ok;
