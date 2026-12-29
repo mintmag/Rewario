@@ -136,7 +136,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .in("conversation_id",ids).order("provider_timestamp",{ascending:true}).limit(1000);
     if (messageResult.error) throw new Error("Communication history could not be loaded.");
     messages = messageResult.data ?? [];
-    const messageIds = messages.map((message: {id:string}) => message.id);
+    const messageIds = messages.map((message) => String(message.id)).filter(Boolean);
     if (messageIds.length) {
       const attachmentResult = await service.from("communication_message_attachments")
         .select("id,message_id,filename,content_type,byte_size,attachment_status,scan_status")
