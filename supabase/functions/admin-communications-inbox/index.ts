@@ -151,6 +151,21 @@ const handler = createEdgeHandler(async (request, context) => {
     }
   }
   let whatsappReplyStatuses:Record<string,unknown>[]=[];
+  let whatsappPreferences:Record<string,unknown>[]=[];
+  if(ids.length){
+    const whatsappConversations=conversations.filter((item:Record<string,unknown>)=>item.channel==="whatsapp"&&item.provider_code==="meta_whatsapp");
+    const contactIds=[...new Set(whatsappConversations.map((item:Record<string,unknown>)=>String(item.external_contact_id)).filter(Boolean))];
+    const accountIds=[...new Set(whatsappConversations.map((item:Record<string,unknown>)=>String(item.provider_account_id)).filter(Boolean))];
+    if(contactIds.length&&accountIds.length){
+      const preferenceResult=await service.from("communication_whatsapp_preferences")
+        .select("provider_account_id,external_contact_id,preference_status,effective_at,preference_source")
+        .eq("purpose","support").in("provider_account_id",accountIds).in("external_contact_id",contactIds);
+      if(preferenceResult.error)throw new Error("WhatsApp customer preferences could not be loaded.");
+      whatsappPreferences=preferenceResult.data??[];
+    }
+  }
+  const whatsappPreferenceByContact=new Map<string,Record<string,unknown>>();
+  for(const preference of whatsappPreferences)whatsappPreferenceByContact.set(String(preference.provider_account_id)+":"+String(preference.external_contact_id),preference);
   if(ids.length){
     const statusResult=await service.from("communication_outbound_whatsapp_replies")
       .select("conversation_id,template_key,reply_status,created_at,last_status_at")
@@ -173,7 +188,8 @@ const handler = createEdgeHandler(async (request, context) => {
       const {linked_user_id,...safeConversation}=conversation;
       return {...safeConversation,identity_linked:Boolean(linked_user_id),
         assignment:assignmentsByConversation.get(conversation.id)??null,
-        messages:byConversation.get(conversation.id)??[],whatsappReplyStatuses:whatsappStatusesByConversation.get(conversation.id)??[]};
+        messages:byConversation.get(conversation.id)??[],whatsappReplyStatuses:whatsappStatusesByConversation.get(conversation.id)??[],
+        whatsappPreference:conversation.channel==="whatsapp"?whatsappPreferenceByContact.get(String(conversation.provider_account_id)+":"+String(conversation.external_contact_id))??null:null};
     }),
     permissions:{global:globalAdmin,read_only:true,can_send_email_reply:globalAdmin||keys.has("manage_support_tickets"),can_send_whatsapp_reply:globalAdmin||keys.has("manage_support_tickets")},
     whatsapp_support_templates:(()=>{try{const raw=Deno.env.get("META_WHATSAPP_SUPPORT_TEMPLATES");if(!raw)return [];const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return [];return Object.entries(parsed).filter(([key,value])=>/^[a-z0-9_]{2,64}$/.test(key)&&value&&typeof value==="object"&&Number.isInteger((value as Record<string,unknown>).parameterCount)).map(([key,value])=>({key,label:key.replace(/_/g," ").replace(/\b\w/g,(m)=>m.toUpperCase()),parameterCount:(value as Record<string,unknown>).parameterCount}));}catch{return [];}})(),

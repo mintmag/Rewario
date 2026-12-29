@@ -398,7 +398,18 @@ async function loadCommunications(){
     });
     card.append(statusPanel);
    }
-   if(conversation.channel==="whatsapp"&&payload.data?.permissions?.can_send_whatsapp_reply===true){
+   const whatsappPreference=conversation.whatsappPreference||null;
+   if(conversation.channel==="whatsapp"&&whatsappPreference){
+    const preferencePanel=node("div","communications-whatsapp-statuses");
+    const optedOut=whatsappPreference.preference_status==="opted_out";
+    preferencePanel.append(node("strong","",optedOut?"WhatsApp replies suppressed":"WhatsApp customer preference"));
+    preferencePanel.append(node("p","",optedOut
+      ?"This customer asked Rewario to stop WhatsApp messages. Replies are blocked until the customer explicitly sends START or UNSTOP."
+      :"The customer has explicitly opted back in to WhatsApp support messages."));
+    if(whatsappPreference.effective_at)preferencePanel.append(node("small","", "Updated "+new Date(whatsappPreference.effective_at).toLocaleString()));
+    card.append(preferencePanel);
+   }
+   if(conversation.channel==="whatsapp"&&payload.data?.permissions?.can_send_whatsapp_reply===true&&whatsappPreference?.preference_status!=="opted_out"){
     const templates=Array.isArray(payload.data?.whatsapp_support_templates)?payload.data.whatsapp_support_templates:[];
     if(templates.length){
      const form=node("form","communications-reply-form");

@@ -57,6 +57,11 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(c.channel!=="whatsapp"||c.provider_code!=="meta_whatsapp"||typeof c.external_contact_id!=="string"||!/^[0-9]{7,20}$/.test(c.external_contact_id)||c.provider_account_id!==env("META_WHATSAPP_PHONE_NUMBER_ID")){
   return badRequestResponse("Only verified Meta WhatsApp conversations can receive WhatsApp replies.",{requestId:context.requestId});
  }
+ const preference=await service.from("communication_whatsapp_preferences")
+  .select("preference_status,effective_at").eq("channel","whatsapp").eq("provider_account_id",c.provider_account_id)
+  .eq("external_contact_id",c.external_contact_id).eq("purpose","support").maybeSingle();
+ if(preference.error)throw new Error("The customer's WhatsApp messaging preference could not be verified.");
+ if(preference.data?.preference_status==="opted_out")return json(409,"This customer has opted out of WhatsApp support messages. No WhatsApp reply can be sent unless the customer explicitly sends START or UNSTOP.");
  if(!globalAdmin){
   const [memberships,assignment]=await Promise.all([
    service.from("regional_support_team_members").select("team_id,member_role").eq("user_id",user.id).eq("member_status","active"),

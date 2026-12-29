@@ -86,3 +86,19 @@ export function normalizeMetaWhatsAppInbound(body: unknown): NormalizedInboundMe
   }
   return result;
 }
+
+/** Only clear, customer-authored commands change the support-channel preference. */
+export function classifyWhatsAppSupportPreferenceCommand(value: string): "opted_out" | "opted_in" | null {
+  const command = value.normalize("NFKC").trim().toUpperCase()
+    .replace(/[.!?,;:]+$/g, "").replace(/\\s+/g, " ");
+  const stop = new Set([
+    "STOP", "STOP ALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REMOVE",
+    "DO NOT MESSAGE ME", "DON'T MESSAGE ME", "DO NOT CONTACT ME",
+    "STOP MESSAGING ME", "PLEASE STOP", "PLEASE STOP MESSAGING ME",
+    "NO MORE MESSAGES", "NO MORE WHATSAPP MESSAGES",
+  ]);
+  const start = new Set(["START", "UNSTOP", "SUBSCRIBE", "RESUME"]);
+  if (stop.has(command)) return "opted_out";
+  if (start.has(command)) return "opted_in";
+  return null;
+}

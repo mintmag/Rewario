@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { normalizeMetaWhatsAppInbound } from "../_shared/communications-inbound.ts";
+import { normalizeMetaWhatsAppInbound, classifyWhatsAppSupportPreferenceCommand } from "../_shared/communications-inbound.ts";
 
 const MAX_BODY_BYTES = 256 * 1024;
 const encoder = new TextEncoder();
@@ -126,6 +126,20 @@ Deno.serve(async (request) => {
 
     if (inserted.error) return json(503, { success: false, error: "Message could not be recorded." });
     if ((inserted.data ?? []).length > 0) accepted++;
+    // Retry preference persistence even when the message row was already
+    // deduplicated: a prior delivery may have stored the message but failed
+    // before the preference RPC completed.
+    const preference = classifyWhatsAppSupportPreferenceCommand(message.messageText);
+    if (preference) {
+      const recorded = await service.rpc("record_communication_whatsapp_support_preference", {
+        p_provider_account_id: message.providerAccountId,
+        p_external_contact_id: message.externalContactId,
+        p_provider_message_id: message.providerMessageId,
+        p_event_type: preference,
+        p_event_at: message.providerTimestamp,
+      });
+      if (recorded.error) return json(503, { success: false, error: "Customer messaging preference could not be recorded." });
+    }
   }
 
   return json(200, { success: true, accepted });

@@ -1,5 +1,6 @@
 import {
   normalizeMetaWhatsAppInbound,
+  classifyWhatsAppSupportPreferenceCommand,
   type NormalizedInboundMessage,
 } from "./communications-inbound.ts";
 
@@ -75,4 +76,16 @@ Deno.test("Meta webhook normalizer bounds untrusted provider text and identifier
     }],
   });
   assert(result.length === 0, "Oversized text must be rejected.");
+});
+
+Deno.test("WhatsApp support opt-out and opt-in commands are exact and conservative", () => {
+  for (const value of ["STOP", "stop.", "UNSUBSCRIBE", "Cancel!", "DO NOT MESSAGE ME", "Please stop messaging me"]) {
+    assert(classifyWhatsAppSupportPreferenceCommand(value) === "opted_out", "Expected opt-out command: " + value);
+  }
+  for (const value of ["START", "unstop", "SUBSCRIBE", "resume."]) {
+    assert(classifyWhatsAppSupportPreferenceCommand(value) === "opted_in", "Expected opt-in command: " + value);
+  }
+  for (const value of ["Please stop the delivery", "I cannot start the app", "STOP by tomorrow", "Thanks"]) {
+    assert(classifyWhatsAppSupportPreferenceCommand(value) === null, "Ordinary conversation must not change preference: " + value);
+  }
 });

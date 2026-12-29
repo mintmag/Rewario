@@ -72,6 +72,7 @@ on:
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
       - "tests/sql/20261229_communications_assignment_smoke.sql"
+      - "tests/sql/20261229_communications_whatsapp_preferences_smoke.sql"
       - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
       - "tests/admin/support-sla-breach-notifications-regression.test.ts"
       - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
@@ -350,6 +351,9 @@ jobs:
 
       - name: Verify private human-approved WhatsApp support replies
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/20261229_communications_whatsapp_outbound_smoke.sql
+
+      - name: Verify private WhatsApp customer opt-out and suppression controls
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/20261229_communications_whatsapp_preferences_smoke.sql
 
       - name: Verify rule-driven support escalation and audit boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/082_rule_driven_support_escalation_smoke.sql
