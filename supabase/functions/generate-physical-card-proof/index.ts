@@ -71,7 +71,11 @@ function proofSheet(cardSvgs: string[], geometry: ReturnType<typeof buildPhysica
 async function ensurePrivateBucket(service: ReturnType<typeof createSupabaseServiceRoleClient>) {
   const listed = await service.storage.listBuckets();
   if (listed.error) throw new Error("Private proof storage could not be checked.");
-  if (listed.data.some((bucket) => bucket.name === BUCKET)) return;
+  const existing = listed.data.find((bucket) => bucket.name === BUCKET);
+  if (existing) {
+    if (existing.public === true) throw new Error("Physical-card proof storage must remain private.");
+    return;
+  }
   const created = await service.storage.createBucket(BUCKET, { public: false, fileSizeLimit: MAX_PROOF_BYTES, allowedMimeTypes: ["image/svg+xml"] });
   if (created.error && !/already exists|duplicate/i.test(created.error.message)) throw new Error("Private proof storage is not available.");
 }
