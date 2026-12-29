@@ -446,4 +446,85 @@ REVOKE ALL ON FUNCTION public.confirm_surprise_delivery_with_otp(UUID,UUID,UUID,
 GRANT EXECUTE ON FUNCTION public.confirm_surprise_delivery_with_otp(UUID,UUID,UUID,TEXT,TEXT) TO service_role;
 
 
+-- Private sender-notification outbox for the single guest Thank You response.
+CREATE TABLE public.surprise_thank_you_notification_outbox (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  access_id UUID NOT NULL UNIQUE REFERENCES public.surprise_thank_you_access(id) ON DELETE RESTRICT,
+  notification_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (notification_status IN ('pending','processing','sent','failed','suppressed')),
+  attempt_count SMALLINT NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 8),
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp(),
+  last_error_code TEXT,
+  sent_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp()
+);
+CREATE INDEX surprise_thank_you_notification_due_idx
+  ON public.surprise_thank_you_notification_outbox(next_attempt_at,created_at)
+  WHERE notification_status IN ('pending','failed');
+ALTER TABLE public.surprise_thank_you_notification_outbox ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.surprise_thank_you_notification_outbox FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.surprise_thank_you_notification_outbox TO service_role;
+
+CREATE OR REPLACE FUNCTION public.open_surprise_thank_you(p_access_id UUID)
+RETURNS TABLE(response_expires_at TIMESTAMPTZ, has_response BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_access public.surprise_thank_you_access%ROWTYPE;
+  v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
+BEGIN
+  SELECT * INTO v_access
+  FROM public.surprise_thank_you_access
+  WHERE id = p_access_id AND activated_at IS NOT NULL AND revoked_at IS NULL
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+
+  UPDATE public.surprise_thank_you_access
+  SET first_access_at = COALESCE(first_access_at,v_now),
+      response_expires_at = COALESCE(response_expires_at,COALESCE(first_access_at,v_now) + INTERVAL '7 days')
+  WHERE id = p_access_id;
+
+  RETURN QUERY
+  SELECT a.response_expires_at,
+         EXISTS(SELECT 1 FROM public.surprise_thank_you_responses r WHERE r.access_id=a.id)
+  FROM public.surprise_thank_you_access a WHERE a.id=p_access_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.open_surprise_thank_you(UUID) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.open_surprise_thank_you(UUID) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.submit_surprise_thank_you(
+  p_access_id UUID,
+  p_message_text TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_access public.surprise_thank_you_access%ROWTYPE;
+BEGIN
+  IF p_message_text IS NULL OR pg_catalog.char_length(p_message_text) < 1 OR pg_catalog.char_length(p_message_text) > 500 THEN
+    RAISE EXCEPTION 'Thank You message must contain between 1 and 500 characters' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_access
+  FROM public.surprise_thank_you_access
+  WHERE id=p_access_id AND activated_at IS NOT NULL AND revoked_at IS NULL
+  FOR UPDATE;
+  IF NOT FOUND OR v_access.first_access_at IS NULL OR v_access.response_expires_at <= pg_catalog.clock_timestamp() THEN
+    RETURN FALSE;
+  END IF;
+  INSERT INTO public.surprise_thank_you_responses(access_id,message_text)
+  VALUES (p_access_id,p_message_text);
+  INSERT INTO public.surprise_thank_you_notification_outbox(access_id)
+  VALUES (p_access_id)
+  ON CONFLICT (access_id) DO NOTHING;
+  RETURN TRUE;
+EXCEPTION WHEN unique_violation THEN
+  RETURN FALSE;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.submit_surprise_thank_you(UUID,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_surprise_thank_you(UUID,TEXT) TO service_role;
+
+
 COMMIT;
