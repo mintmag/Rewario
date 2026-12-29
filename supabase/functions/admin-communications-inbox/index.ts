@@ -157,9 +157,9 @@ const handler = createEdgeHandler(async (request, context) => {
     const contactIds=[...new Set(whatsappConversations.map((item:Record<string,unknown>)=>String(item.external_contact_id)).filter(Boolean))];
     const accountIds=[...new Set(whatsappConversations.map((item:Record<string,unknown>)=>String(item.provider_account_id)).filter(Boolean))];
     if(contactIds.length&&accountIds.length){
-      const preferenceResult=await service.from("communication_whatsapp_preferences")
+      const preferenceResult=await service.from("communication_channel_preferences")
         .select("provider_account_id,external_contact_id,preference_status,effective_at,preference_source")
-        .eq("purpose","support").in("provider_account_id",accountIds).in("external_contact_id",contactIds);
+        .eq("channel","whatsapp").eq("provider_code","meta_whatsapp").eq("purpose","support").in("provider_account_id",accountIds).in("external_contact_id",contactIds);
       if(preferenceResult.error)throw new Error("WhatsApp customer preferences could not be loaded.");
       whatsappPreferences=preferenceResult.data??[];
     }

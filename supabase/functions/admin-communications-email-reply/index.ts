@@ -49,6 +49,12 @@ const handler=createEdgeHandler(async(request,context)=>{
   const allowed=!!a&&(a.assigned_user_id===user.id||ms.some((m:{team_id:string;member_role:string})=>m.team_id===a.assigned_team_id&&(a.assigned_user_id===null||m.member_role==="team_lead")));
   if(!allowed)return json(403,"This conversation is outside your active support assignment.");
  }
+ const preference=await service.from("communication_channel_preferences")
+  .select("preference_status,effective_at").eq("channel","email").eq("provider_code","resend")
+  .eq("provider_account_id",String(c.provider_account_id).toLowerCase())
+  .eq("external_contact_id",String(c.external_contact_id).toLowerCase()).eq("purpose","support").maybeSingle();
+ if(preference.error)throw new Error("The customer's email messaging preference could not be verified.");
+ if(preference.data?.preference_status==="opted_out")return json(409,"This customer has opted out of email support replies. No email reply can be sent.");
  const latest=await service.from("communication_messages").select("subject,email_message_id,email_references").eq("conversation_id",conversationId).not("email_message_id","is",null).order("provider_timestamp",{ascending:false}).limit(1).maybeSingle();
  if(latest.error||!latest.data||typeof latest.data.email_message_id!=="string")return badRequestResponse("The original email thread headers are unavailable, so a threaded reply cannot be sent.",{requestId:context.requestId});
  const inReplyTo=latest.data.email_message_id;

@@ -12,7 +12,7 @@ Deno.test("WhatsApp customer opt-out is recorded from signed inbound text and bl
  if(!endpoint.includes("communication_whatsapp_preferences")||!endpoint.includes("preference_status")||!endpoint.includes("opted_out"))throw new Error("Outbound WhatsApp reply does not fail closed for opt-out.");
  if(endpoint.indexOf('preference.data?.preference_status==="opted_out"')>endpoint.indexOf("adapter.sendTemplate"))throw new Error("Suppression must be checked before any provider send attempt.");
  if(!webhook.includes("Retry preference persistence even when the message row was already"))throw new Error("Webhook retries must recover a preference write after a prior partial failure.");
- if(!inbox.includes("whatsappPreference")||!inbox.includes("communication_whatsapp_preferences"))throw new Error("Support inbox does not load customer preference state.");
+ if(!inbox.includes("whatsappPreference")||!inbox.includes("communication_channel_preferences"))throw new Error("Support inbox does not load customer preference state.");
  if(!ui.includes("WhatsApp replies suppressed")||!ui.includes("START or UNSTOP"))throw new Error("Support Desk does not explain the suppression state.");
  for(const token of ["communication_whatsapp_preferences","communication_whatsapp_preference_events","append_only","REVOKE ALL","record_communication_whatsapp_support_preference"])if(!migration.includes(token))throw new Error("WhatsApp preference migration is missing: "+token);
 });
