@@ -10,11 +10,13 @@ import { sha256Hex } from "../_shared/security.ts";
 import { successResponse, notFoundResponse, conflictResponse } from "../_shared/response.ts";
 
 const POLICY: RateLimitPolicy = { name: "surprise-guest-thank-you-media", limit: 8, windowSeconds: 900 };
+const TOKEN_POLICY: RateLimitPolicy = { name: "surprise-guest-thank-you-media-token", limit: 6, windowSeconds: 900 };
 const BUCKET = "rewario-surprise-thank-you-private";
 const REFERENCE = /^RWTH[A-F0-9]{16}$/;
 const TOKEN = /^[A-Za-z0-9_-]{40,64}$/;
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 24 * 1024 * 1024;
+const MAX_REQUEST_BYTES = MAX_VIDEO_BYTES + 256 * 1024;
 
 function mimeBase(value: string): string { return value.toLowerCase().split(";")[0].trim(); }
 function validSignature(bytes: Uint8Array, mime: string): boolean {
@@ -38,6 +40,12 @@ async function ensureBucket(service: ReturnType<typeof createSupabaseServiceRole
 }
 
 const handler = createEdgeHandler(async (request, context) => {
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (declaredLength > MAX_REQUEST_BYTES) {
+    return new Response(JSON.stringify({ success: false, message: "This recording exceeds the upload size limit." }), {
+      status: 413, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
   const form = await request.formData();
   const reference = String(form.get("reference") ?? "").trim().toUpperCase();
   const token = String(form.get("token") ?? "").trim();
@@ -65,6 +73,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const limiter = createSupabaseRateLimitStore(service);
   await requireRateLimit({ policy: POLICY, identifier: getRequestIpIdentifier(request) + ":thank-you-media", store: limiter });
   const tokenHash = await sha256Hex(token);
+  await requireRateLimit({ policy: TOKEN_POLICY, identifier: tokenHash, store: limiter });
   const access = await service.from("surprise_thank_you_access")
     .select("id,activated_at,revoked_at")
     .eq("access_reference", reference).eq("access_token_hash", tokenHash).maybeSingle();
