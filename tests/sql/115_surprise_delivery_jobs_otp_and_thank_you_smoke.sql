@@ -73,6 +73,15 @@ BEGIN
     RAISE EXCEPTION 'Atomic one-response Thank You submission function is missing';
   END IF;
 
+  IF pg_catalog.has_function_privilege('anon','public.open_surprise_thank_you(uuid)','EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated','public.open_surprise_thank_you(uuid)','EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role','public.open_surprise_thank_you(uuid)','EXECUTE')
+     OR pg_catalog.has_function_privilege('anon','public.submit_surprise_thank_you(uuid,text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated','public.submit_surprise_thank_you(uuid,text)','EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role','public.submit_surprise_thank_you(uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Guest Thank You RPCs must be service-role-only; browser access must go through the token-checking Edge Function';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.permissions
     WHERE permission_key = 'perform_delivery_job'
