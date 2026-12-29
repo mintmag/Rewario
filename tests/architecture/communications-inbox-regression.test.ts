@@ -17,3 +17,33 @@ Deno.test("communications inbox tables are private and webhook validates signatu
     throw new Error("Provider message IDs must suppress duplicate webhook deliveries.");
   }
 });
+
+Deno.test("communications routing is private, unique, audited and server-authorised", async () => {
+  const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20261229010000_communications_conversation_assignment.sql", import.meta.url));
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-assignment/index.ts", import.meta.url));
+  const inbox = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-inbox/index.ts", import.meta.url));
+  if (!migration.includes("ENABLE ROW LEVEL SECURITY") ||
+      !migration.includes("REVOKE ALL ON public.communication_conversation_assignments FROM PUBLIC,anon,authenticated") ||
+      !migration.includes("GRANT EXECUTE ON FUNCTION public.admin_communication_conversation_assign_atomic")) {
+    throw new Error("Communications routing records and RPC must remain private to trusted services.");
+  }
+  if (!migration.includes("uq_communication_conversation_active_assignment") ||
+      !migration.includes("communication_conversation_assignment_events")) {
+    throw new Error("Conversation assignment must be unique and leave an audit event.");
+  }
+  if (!migration.includes("v_is_super_admin") || !migration.includes("v_is_team_lead") ||
+      !migration.includes("member_role='team_lead'")) {
+    throw new Error("Only global Super Admin or the assigned team lead may route a conversation.");
+  }
+  if (!endpoint.includes("requireAuthenticatedUser") ||
+      !endpoint.includes("admin_communication_conversation_assign_atomic")) {
+    throw new Error("Assignment endpoint must authenticate and delegate to the atomic database boundary.");
+  }
+  if (!inbox.includes("communication_conversation_assignments") ||
+      !inbox.includes('query.in("id",conversationIds)')) {
+    throw new Error("Staff inbox visibility must be limited to explicit conversation assignments.");
+  }
+  if (inbox.includes('from("communication_conversations")').includes("contact_phone")) {
+    throw new Error("Unverified phone metadata must not be treated as verified account identity.");
+  }
+});
