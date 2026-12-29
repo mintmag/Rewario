@@ -406,3 +406,9 @@ verify_jwt = true
 # Resend inbound support email webhook verifies Svix signatures internally.
 [functions.resend-inbound-webhook]
 verify_jwt = false
+
+[functions.admin-communications-attachment-quarantine]
+verify_jwt = true
+
+[functions.admin-communications-email-reply]
+verify_jwt = true
