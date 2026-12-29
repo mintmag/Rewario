@@ -213,9 +213,9 @@ async function initialise() {
     showStatus("This card link is incomplete. Please use the full access link printed on your Rewario card.", "error");
     return;
   }
+  hideSensitiveUrl();
   try {
     const result = await invoke("open");
-    hideSensitiveUrl();
     if (result.has_response) {
       closed.textContent = "Your Thank You has already been sent. Thank you for taking a moment to share your appreciation.";
       closed.hidden = false;
