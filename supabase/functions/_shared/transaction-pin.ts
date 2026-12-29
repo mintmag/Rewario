@@ -49,6 +49,7 @@ export async function deriveTransactionPinHash(pin: string, saltHex: string, pep
   if (!Number.isSafeInteger(iterations) || iterations < 200000 || iterations > 600000) throw new Error("Invalid PIN hashing parameters.");
   const salt = fromHex(saltHex);
   if (salt.length !== 16) throw new Error("Invalid PIN salt.");
+  const saltBuffer = new Uint8Array(salt).buffer;
   const material = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(`${pepper}:${pin}`),
@@ -57,7 +58,7 @@ export async function deriveTransactionPinHash(pin: string, saltHex: string, pep
     ["deriveBits"],
   );
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    { name: "PBKDF2", hash: "SHA-256", salt: saltBuffer, iterations },
     material,
     256,
   );
