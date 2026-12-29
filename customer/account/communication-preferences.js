@@ -15,6 +15,12 @@ function escapeHtml(value) {
     return escaped[character];
   });
 }
+function preferenceReceipt(value) {
+  if (!value?.updatedAt) return "No choice recorded yet";
+  const date = new Date(value.updatedAt);
+  if (!Number.isFinite(date.getTime())) return "Preference recorded";
+  return "Recorded " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
 function preferenceLabel(value) {
   if (value === "opted_in") return "Allowed";
   if (value === "opted_out") return "Stopped";
@@ -32,7 +38,7 @@ function renderChannel(channel, label, description, data) {
     ${available ? purposes.map(item => {
       const current = data.preferences?.[item.key]?.status || "not_set";
       return `<div class="preference-row" data-preference-row="${channel}-${item.key}">
-        <div class="preference-copy"><h3>${item.title}</h3><p>${item.detail}</p><span class="preference-current" data-preference-status="${channel}-${item.key}">${preferenceLabel(current)}</span></div>
+        <div class="preference-copy"><h3>${item.title}</h3><p>${item.detail}</p><span class="preference-current" data-preference-status="${channel}-${item.key}">${preferenceLabel(current)} · ${preferenceReceipt(data.preferences?.[item.key])}</span></div>
         <div class="preference-actions">
           <button type="button" class="button button-secondary" data-preference-action="opted_in" data-channel="${channel}" data-purpose="${item.key}" aria-pressed="${current === "opted_in"}">Allow</button>
           <button type="button" class="button button-secondary" data-preference-action="opted_out" data-channel="${channel}" data-purpose="${item.key}" aria-pressed="${current === "opted_out"}">Stop</button>
