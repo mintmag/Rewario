@@ -87,7 +87,7 @@ Deno.serve(async (request) => {
   let conversationId: string | null = null;
   if (relatedIds.length) {
     const relatedMessage = await service.from("communication_messages").select("conversation_id")
-      .eq("channel", "email").in("email_message_id", relatedIds).limit(1).maybeSingle();
+      .eq("channel", "email").eq("provider_code", "resend").in("email_message_id", relatedIds).limit(1).maybeSingle();
     if (relatedMessage.error) return json(503, { success: false, error: "Email thread references could not be checked." });
     if (relatedMessage.data?.conversation_id) {
       const relatedConversation = await service.from("communication_conversations").select("id")

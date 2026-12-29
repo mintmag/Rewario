@@ -15,7 +15,9 @@ const handler=createEdgeHandler(async(request,context)=>{
  const service=createSupabaseServiceRoleClient();
  await requireRateLimit({policy:POLICY,identifier:user.id+":"+getRequestIpIdentifier(request),store:createSupabaseRateLimitStore(service)});
  let body:Record<string,unknown>;
- try{const value=await request.json();if(!value||typeof value!=="object"||Array.isArray(value))throw new Error();body=value as Record<string,unknown>;}
+ const declaredBodyLength=Number(request.headers.get("content-length")??"0");
+ if(declaredBodyLength>32768)return badRequestResponse("Email reply request is too large.",{requestId:context.requestId});
+ try{const rawBody=await request.text();if(new TextEncoder().encode(rawBody).byteLength>32768)throw new Error();const value=JSON.parse(rawBody);if(!value||typeof value!=="object"||Array.isArray(value))throw new Error();body=value as Record<string,unknown>;}
  catch{return badRequestResponse("Enter a valid email reply.",{requestId:context.requestId});}
  const conversationId=typeof body.conversationId==="string"?body.conversationId:"";
  const messageText=typeof body.messageText==="string"?body.messageText.trim():"";
