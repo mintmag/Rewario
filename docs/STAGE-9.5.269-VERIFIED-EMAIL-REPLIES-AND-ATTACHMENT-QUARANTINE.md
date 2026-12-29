@@ -1,7 +1,7 @@
 # Stage 9.5.269 — verified email replies and attachment quarantine
 
 ## Sender authentication
-- Each inbound message records a minimal sender-authentication status derived from the provider-returned Authentication-Results header.
+- Each inbound message records a minimal sender-authentication status derived from the Resend's trusted receiving authentication object (computed by its receiving mail server, not copied from sender-controlled headers).
 - A sender is marked authenticated only when DMARC passes and the reported header.from domain exactly aligns with the sender address domain.
 - Missing or ambiguous evidence remains unknown; DMARC failure is recorded as failed.
 - This is message-domain authentication, not proof of an individual Rewario account. Email account linking remains disabled.
