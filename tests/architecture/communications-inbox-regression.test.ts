@@ -85,3 +85,18 @@ Deno.test("communications customer matching requires a confirmed WhatsApp accoun
     throw new Error("Staff must explicitly confirm a verified identity check.");
   }
 });
+
+Deno.test("communications inbox hides another agent's individual assignment", async () => {
+  const inbox = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-inbox/index.ts", import.meta.url));
+  const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20261229020000_verified_communications_customer_matching.sql", import.meta.url));
+  if (!inbox.includes("assigned_user_id.eq.") ||
+      !inbox.includes("assigned_user_id.is.null") ||
+      !inbox.includes('member_role === "team_lead"')) {
+    throw new Error("Only the assigned agent, team queue members, and team leads may see a conversation.");
+  }
+  if (!migration.includes("a.assigned_user_id=p_actor_user_id") ||
+      !migration.includes("a.assigned_user_id IS NULL AND m.user_id IS NOT NULL") ||
+      !migration.includes("m.member_role='team_lead'")) {
+    throw new Error("Identity verification must apply the same individual-assignment boundary as the inbox.");
+  }
+});
