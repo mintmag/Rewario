@@ -77,8 +77,9 @@ Deno.test("communications customer matching requires a confirmed WhatsApp accoun
     throw new Error("Identity matching must authenticate, rate-limit and use the atomic server-side verifier.");
   }
   if (!inbox.includes("identity_verified_at") || !inbox.includes("linked_user_id") ||
-      !inbox.includes("const {linked_user_id,...safeConversation}")) {
-    throw new Error("The staff inbox must show whether identity is already verified.");
+      !inbox.includes("identity_linked:Boolean(linked_user_id)") ||
+      !inbox.includes("provider_account_id,external_contact_id,...safeConversation")) {
+    throw new Error("The staff inbox must show verified identity while withholding raw provider routing IDs.");
   }
   if (!supportUi.includes("admin-communications-identity-match") ||
       !supportUi.includes("window.confirm") ||
