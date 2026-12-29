@@ -15,7 +15,9 @@ const handler=createEdgeHandler(async(request,context)=>{
  const service=createSupabaseServiceRoleClient();
  await requireRateLimit({policy:POLICY,identifier:user.id+":"+getRequestIpIdentifier(request),store:createSupabaseRateLimitStore(service)});
  let body:Record<string,unknown>;
- try{const value=await request.json();if(!value||typeof value!=="object"||Array.isArray(value))throw new Error();body=value as Record<string,unknown>;}
+ const declaredBodyLength=Number(request.headers.get("content-length")??"0");
+ if(declaredBodyLength>4096)return badRequestResponse("Attachment review request is too large.",{requestId:context.requestId});
+ try{const rawBody=await request.text();if(new TextEncoder().encode(rawBody).byteLength>4096)throw new Error();const value=JSON.parse(rawBody);if(!value||typeof value!=="object"||Array.isArray(value))throw new Error();body=value as Record<string,unknown>;}
  catch{return badRequestResponse("Enter valid attachment review details.",{requestId:context.requestId});}
  const conversationId=typeof body.conversationId==="string"?body.conversationId:"";
  const attachmentId=typeof body.attachmentId==="string"?body.attachmentId:"";
@@ -56,7 +58,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(message.error||!message.data||message.data.conversation_id!==conversationId)return new Response(JSON.stringify({success:false,message:"Attachment conversation does not match."}),{status:404,headers:{"content-type":"application/json","cache-control":"no-store"}});
  const emailId=String(message.data.provider_message_id);
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(emailId))return badRequestResponse("The provider email reference is invalid.",{requestId:context.requestId});
- const listResponse=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(emailId)+"/attachments?limit=50",{
+ const listResponse=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(emailId)+"/attachments",{
   headers:{Authorization:"Bearer "+env("RESEND_RECEIVING_API_KEY"),Accept:"application/json","User-Agent":"Rewario-Support/1.0"},
   signal:AbortSignal.timeout(12000),redirect:"error",
  });
