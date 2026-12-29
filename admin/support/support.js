@@ -269,7 +269,9 @@ async function start(){
  try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadCommunications();await loadSlaPolicies();}
  catch(e){announce(e.message||"The support workspace could not start.","error");}
 }
-filter.addEventListener("change",()=>load(null));refresh.addEventListener("click",()=>load());\ndocument.getElementById("communications-refresh").addEventListener("click",loadCommunications);\ndocument.getElementById("communications-channel").addEventListener("change",loadCommunications);
+filter.addEventListener("change",()=>load(null));refresh.addEventListener("click",()=>load());
+document.getElementById("communications-refresh").addEventListener("click",loadCommunications);
+document.getElementById("communications-channel").addEventListener("change",loadCommunications);
 signOut.addEventListener("click",async()=>{signOut.disabled=true;try{await client.auth.signOut();globalThis.location.assign("/auth/login.html");}catch{announce("Sign out could not be confirmed.","error");signOut.disabled=false;}});
 start();
 
