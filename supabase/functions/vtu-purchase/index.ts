@@ -6,6 +6,8 @@ import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { assertObject, parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { createVtpassAdapter, createVtpassRequestId, VTPASS_SANDBOX_BASE_URL } from "../_shared/vtu-providers/vtpass.ts";
+import { sha256Hex } from "../_shared/security.ts";
+import { createVtuPurchaseIntentHash } from "../_shared/transaction-spend.ts";
 
 const RATE_LIMIT: RateLimitPolicy = { name: "vtu-purchase", limit: 5, windowSeconds: 300 };
 
@@ -21,7 +23,7 @@ function requiredIdempotencyKey(request: Request): string {
 }
 function parsePurchase(body: unknown) {
   assertObject(body);
-  const allowed = ["service_type","network","recipient","amount_minor","product_code"];
+  const allowed = ["service_type","network","recipient","amount_minor","product_code","authorization_token"];
   if (Object.keys(body).some((key) => !allowed.includes(key))) {
     throw new ValidationError("The purchase details contain unsupported fields.");
   }
@@ -38,6 +40,7 @@ function parsePurchase(body: unknown) {
   if (service === "airtime" && body.product_code !== undefined && body.product_code !== null) {
     throw new ValidationError("Airtime purchases do not use a data bundle.");
   }
+  if (typeof body.authorization_token !== "string" || !/^[a-f0-9]{64}$/.test(body.authorization_token)) throw new ValidationError("Confirm this purchase with your transaction PIN before continuing.");
   if (typeof body.recipient !== "string") throw new ValidationError("Enter a valid Nigerian mobile number.");
   const compact = body.recipient.trim().replace(/[\s().-]/g, "");
   let digits = compact.replace(/^\+/, "");
@@ -50,6 +53,7 @@ function parsePurchase(body: unknown) {
     recipientLocal: digits,
     amountMinor: Number(body.amount_minor),
     productCode: service === "data" ? (body.product_code as string).trim() : undefined,
+    authorizationToken: body.authorization_token as string,
   };
 }
 function providerConfigReady(serviceType: "airtime" | "data"): void {
@@ -97,8 +101,12 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const requestId = createVtpassRequestId();
-  const reservation = await service.rpc("reserve_vtu_purchase", {
+  const intentHash = await createVtuPurchaseIntentHash(user.id, input);
+  const authorizationTokenHash = await sha256Hex(input.authorizationToken);
+  const reservation = await service.rpc("reserve_authorized_vtu_purchase", {
     p_user_id: user.id,
+    p_authorization_token_hash: authorizationTokenHash,
+    p_intent_hash: intentHash,
     p_service_type: input.serviceType,
     p_network_code: input.network,
     p_recipient_phone: input.recipient,
