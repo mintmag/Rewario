@@ -47,7 +47,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   const allowed=!!a&&(a.assigned_user_id===user.id||ms.some((m:{team_id:string;member_role:string})=>m.team_id===a.assigned_team_id&&(a.assigned_user_id===null||m.member_role==="team_lead")));
   if(!allowed)return json(403,"This conversation is outside your active support assignment.");
  }
- const latest=await service.from("communication_messages").select("subject,email_message_id,email_references").eq("conversation_id",conversationId).eq("direction","inbound").order("provider_timestamp",{ascending:false}).limit(1).maybeSingle();
+ const latest=await service.from("communication_messages").select("subject,email_message_id,email_references").eq("conversation_id",conversationId).not("email_message_id","is",null).order("provider_timestamp",{ascending:false}).limit(1).maybeSingle();
  if(latest.error||!latest.data||typeof latest.data.email_message_id!=="string")return badRequestResponse("The original email thread headers are unavailable, so a threaded reply cannot be sent.",{requestId:context.requestId});
  const inReplyTo=latest.data.email_message_id;
  const references=[...new Set([...(Array.isArray(latest.data.email_references)?latest.data.email_references:[]),inReplyTo])].filter((x):x is string=>typeof x==="string"&&/^<[^<>\s]{1,500}>$/.test(x)).slice(-20);
@@ -66,7 +66,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   reply=old;
   if(old.conversation_id!==conversationId||old.message_text!==messageText||old.recipient_email!==c.external_contact_id||old.from_email!==fromEmail)return json(409,"This approval key was already used for a different reply.");
   if(old.reply_status==="sent"){
-   const msg=await service.from("communication_messages").upsert({conversation_id:conversationId,channel:"email",provider_code:"resend",provider_message_id:old.provider_message_id,direction:"outbound",message_type:"text",subject:old.subject,message_text:old.message_text,provider_timestamp:old.sent_at,email_in_reply_to:old.in_reply_to,email_references:old.references_header},{onConflict:"provider_code,provider_message_id",ignoreDuplicates:true});
+   const msg=await service.from("communication_messages").upsert({conversation_id:conversationId,channel:"email",provider_code:"resend",provider_message_id:old.provider_message_id,direction:"outbound",message_type:"text",subject:old.subject,message_text:old.message_text,provider_timestamp:old.sent_at,email_message_id:old.email_message_id,email_in_reply_to:old.in_reply_to,email_references:old.references_header},{onConflict:"provider_code,provider_message_id",ignoreDuplicates:true});
    if(msg.error)throw new Error("The sent reply record could not be reconciled.");
    await service.from("communication_outbound_reply_events").insert({reply_id:old.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_succeeded",request_id:context.requestId,event_metadata:{provider_message_id:old.provider_message_id,reconciled:true}});
    return successResponse({status:"sent",providerMessageId:old.provider_message_id},"This approved reply was already sent.",{requestId:context.requestId,cacheControl:"no-store"});
@@ -104,13 +104,21 @@ const handler=createEdgeHandler(async(request,context)=>{
  }
  const providerMessageId=typeof responseBody.id==="string"?responseBody.id:typeof responseBody.data==="object"&&responseBody.data&&typeof (responseBody.data as Record<string,unknown>).id==="string"?(responseBody.data as Record<string,unknown>).id as string:null;
  if(!providerMessageId)return json(502,"The provider response did not include a message identifier. Retry this same approved reply.");
+ let sentEmailMessageId=typeof responseBody.message_id==="string"&&/^<[^<>\\s]{1,500}>$/.test(responseBody.message_id)?responseBody.message_id:null;
+ const receivingKey=Deno.env.get("RESEND_RECEIVING_API_KEY")?.trim();
+ if(!sentEmailMessageId&&receivingKey){
+  try{
+   const metadata=await fetch("https://api.resend.com/emails/"+encodeURIComponent(providerMessageId),{headers:{Authorization:"Bearer "+receivingKey,Accept:"application/json","User-Agent":"Rewario-Support/1.0"},signal:AbortSignal.timeout(10000),redirect:"error"});
+   if(metadata.ok){const value=await metadata.json();if(typeof value.message_id==="string"&&/^<[^<>\\s]{1,500}>$/.test(value.message_id))sentEmailMessageId=value.message_id;}
+  }catch{/* The send is still successful; the next inbound message can restore thread linkage. */}
+ }
  const sentAt=new Date().toISOString();
- const saved=await service.from("communication_outbound_replies").update({reply_status:"sent",provider_message_id:providerMessageId,sent_at:sentAt,updated_at:sentAt,provider_error_code:null}).eq("id",reply.id);
+ const saved=await service.from("communication_outbound_replies").update({reply_status:"sent",provider_message_id:providerMessageId,email_message_id:sentEmailMessageId,sent_at:sentAt,updated_at:sentAt,provider_error_code:null}).eq("id",reply.id);
  if(saved.error)throw new Error("The provider accepted the email but its delivery record could not be updated. Retry the same approval to reconcile.");
  const messageInsert=await service.from("communication_messages").upsert({
   conversation_id:conversationId,channel:"email",provider_code:"resend",provider_message_id:providerMessageId,
   direction:"outbound",message_type:"text",subject:reply.subject,message_text:reply.message_text,
-  provider_timestamp:sentAt,email_in_reply_to:reply.in_reply_to,email_references:reply.references_header,
+  provider_timestamp:sentAt,email_message_id:sentEmailMessageId,email_in_reply_to:reply.in_reply_to,email_references:reply.references_header,
  },{onConflict:"provider_code,provider_message_id",ignoreDuplicates:true});
  if(messageInsert.error)throw new Error("The email was sent but its inbox history could not be updated. Retry the same approval to reconcile.");
  await service.from("communication_outbound_reply_events").insert({reply_id:reply.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_succeeded",request_id:context.requestId,event_metadata:{provider_message_id:providerMessageId}});

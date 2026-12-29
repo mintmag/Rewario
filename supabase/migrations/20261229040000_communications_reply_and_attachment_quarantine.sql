@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS public.communication_outbound_replies (
   reply_status text NOT NULL DEFAULT 'approved'
     CHECK (reply_status IN ('approved','sending','sent','failed')),
   provider_message_id text,
+  email_message_id text,
   provider_error_code text,
   approved_at timestamptz NOT NULL DEFAULT now(),
   sent_at timestamptz,

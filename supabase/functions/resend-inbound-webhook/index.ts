@@ -80,23 +80,42 @@ Deno.serve(async (request) => {
   }, { onConflict: "provider_code,provider_event_id", ignoreDuplicates: true });
   if (eventInsert.error) return json(503, { success: false, error: "Provider event could not be recorded." });
 
-  const conversation = await service.from("communication_conversations").upsert({
-    channel: "email",
-    provider_code: "resend",
-    provider_account_id: message.providerAccountId,
-    external_contact_id: message.externalContactId,
-    contact_display_name: message.contactDisplayName,
-    contact_email: message.contactEmail,
-    email_thread_key: message.threadKey,
-    last_message_at: message.providerTimestamp,
-    updated_at: new Date().toISOString(),
-  }, {
-    onConflict: "channel,provider_account_id,external_contact_id,email_thread_key",
-  }).select("id").single();
-  if (conversation.error || !conversation.data?.id) {
-    await service.from("communication_provider_events").update({ processing_status: "failed" })
-      .eq("provider_code", "resend").eq("provider_event_id", providerEventId);
-    return json(503, { success: false, error: "Email conversation could not be recorded." });
+  const relatedIds = [...new Set([
+    ...message.references,
+    ...(message.inReplyTo?.match(/<[^<>\\s]{1,500}>/g) ?? []),
+  ])].slice(-20);
+  let conversationId: string | null = null;
+  if (relatedIds.length) {
+    const relatedMessage = await service.from("communication_messages").select("conversation_id")
+      .eq("channel", "email").in("email_message_id", relatedIds).limit(1).maybeSingle();
+    if (relatedMessage.error) return json(503, { success: false, error: "Email thread references could not be checked." });
+    if (relatedMessage.data?.conversation_id) {
+      const relatedConversation = await service.from("communication_conversations").select("id")
+        .eq("id", relatedMessage.data.conversation_id).eq("channel", "email")
+        .eq("provider_account_id", message.providerAccountId)
+        .eq("external_contact_id", message.externalContactId).maybeSingle();
+      if (relatedConversation.error) return json(503, { success: false, error: "Email thread ownership could not be checked." });
+      conversationId = relatedConversation.data?.id ?? null;
+    }
+  }
+  if (conversationId) {
+    const updateConversation = await service.from("communication_conversations").update({
+      last_message_at: message.providerTimestamp, updated_at: new Date().toISOString(),
+    }).eq("id", conversationId);
+    if (updateConversation.error) return json(503, { success: false, error: "Email conversation could not be updated." });
+  } else {
+    const conversation = await service.from("communication_conversations").upsert({
+      channel: "email", provider_code: "resend", provider_account_id: message.providerAccountId,
+      external_contact_id: message.externalContactId, contact_display_name: message.contactDisplayName,
+      contact_email: message.contactEmail, email_thread_key: message.threadKey,
+      last_message_at: message.providerTimestamp, updated_at: new Date().toISOString(),
+    }, { onConflict: "channel,provider_account_id,external_contact_id,email_thread_key" }).select("id").single();
+    if (conversation.error || !conversation.data?.id) {
+      await service.from("communication_provider_events").update({ processing_status: "failed" })
+        .eq("provider_code", "resend").eq("provider_event_id", providerEventId);
+      return json(503, { success: false, error: "Email conversation could not be recorded." });
+    }
+    conversationId = conversation.data.id;
   }
 
   const inserted = await service.from("communication_messages").upsert({
