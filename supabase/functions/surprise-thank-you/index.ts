@@ -11,6 +11,7 @@ import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse, notFoundResponse, conflictResponse } from "../_shared/response.ts";
 
 const POLICY: RateLimitPolicy = { name: "surprise-guest-thank-you", limit: 20, windowSeconds: 900 };
+const TOKEN_POLICY: RateLimitPolicy = { name: "surprise-guest-thank-you-token", limit: 8, windowSeconds: 900 };
 const REFERENCE = /^RWTH[A-F0-9]{16}$/;
 const TOKEN = /^[A-Za-z0-9_-]{40,64}$/;
 
@@ -19,7 +20,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const action = body.action;
   const reference = typeof body.reference === "string" ? body.reference.trim().toUpperCase() : "";
   const token = typeof body.token === "string" ? body.token.trim() : "";
-  if (!["open", "submit"].includes(action) || !REFERENCE.test(reference) || !TOKEN.test(token)) {
+  if (typeof action !== "string" || !["open", "submit"].includes(action) || !REFERENCE.test(reference) || !TOKEN.test(token)) {
     throw new ValidationError("This Thank You link is not valid. Check the link printed on your Rewario card.", [
       { path: "reference", message: "A valid card reference is required." },
       { path: "token", message: "A valid private access token is required." },
@@ -30,6 +31,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const limiter = createSupabaseRateLimitStore(service);
   await requireRateLimit({ policy: POLICY, identifier: getRequestIpIdentifier(request) + ":thank-you", store: limiter });
   const tokenHash = await sha256Hex(token);
+  await requireRateLimit({ policy: TOKEN_POLICY, identifier: tokenHash, store: limiter });
   const accessResult = await service.from("surprise_thank_you_access")
     .select("id,activated_at,revoked_at")
     .eq("access_reference", reference)
