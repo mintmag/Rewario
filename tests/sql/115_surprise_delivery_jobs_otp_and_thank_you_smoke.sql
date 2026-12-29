@@ -76,10 +76,24 @@ BEGIN
   IF pg_catalog.has_function_privilege('anon','public.open_surprise_thank_you(uuid)','EXECUTE')
      OR pg_catalog.has_function_privilege('authenticated','public.open_surprise_thank_you(uuid)','EXECUTE')
      OR NOT pg_catalog.has_function_privilege('service_role','public.open_surprise_thank_you(uuid)','EXECUTE')
-     OR pg_catalog.has_function_privilege('anon','public.submit_surprise_thank_you(uuid,text)','EXECUTE')
-     OR pg_catalog.has_function_privilege('authenticated','public.submit_surprise_thank_you(uuid,text)','EXECUTE')
-     OR NOT pg_catalog.has_function_privilege('service_role','public.submit_surprise_thank_you(uuid,text)','EXECUTE') THEN
+     OR pg_catalog.has_function_privilege('anon','public.submit_surprise_thank_you(uuid,text,text,numeric,text,numeric)','EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated','public.submit_surprise_thank_you(uuid,text,text,numeric,text,numeric)','EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role','public.submit_surprise_thank_you(uuid,text,text,numeric,text,numeric)','EXECUTE') THEN
     RAISE EXCEPTION 'Guest Thank You RPCs must be service-role-only; browser access must go through the token-checking Edge Function';
+  END IF;
+
+  IF (
+    SELECT pg_catalog.count(*) FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='surprise_thank_you_responses'
+      AND column_name IN ('voice_object_reference','voice_duration_seconds','video_object_reference','video_duration_seconds')
+  ) <> 4 THEN
+    RAISE EXCEPTION 'Thank You voice/video response columns are incomplete';
+  END IF;
+
+  IF pg_catalog.position('notification_inbox' IN pg_catalog.pg_get_functiondef(
+    'public.submit_surprise_thank_you(uuid,text,text,numeric,text,numeric)'::regprocedure
+  )) = 0 THEN
+    RAISE EXCEPTION 'Sender in-app notification is not part of the atomic Thank You submission';
   END IF;
 
   IF NOT EXISTS (
