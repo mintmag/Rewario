@@ -248,6 +248,30 @@ async function loadCommunications(){
    heading.append(node("span","support-pill",String(conversation.channel||"").toUpperCase()));
    card.append(heading);
    card.append(node("p","support-subtitle",(conversation.contact_email||conversation.contact_phone||"Contact details unavailable")+" · "+statusLabel(conversation.conversation_status)+" · "+new Date(conversation.last_message_at).toLocaleString()));
+   if(conversation.linked_user_id&&conversation.identity_verified_at){
+    card.append(node("p","support-subtitle","Verified Rewario customer account linked · "+new Date(conversation.identity_verified_at).toLocaleString()));
+   }else if(conversation.channel==="whatsapp"&&conversation.provider_code==="meta_whatsapp"){
+    const verifyButton=node("button","admin-button admin-button--secondary","Verify and link Rewario account");
+    verifyButton.type="button";
+    verifyButton.addEventListener("click",async()=>{
+     if(!window.confirm("Check whether this WhatsApp sender number exactly matches a phone number already confirmed on a Rewario account? No account will be linked unless the confirmed numbers match."))return;
+     verifyButton.disabled=true;
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-communications-identity-match",config.supabaseUrl).href,{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+       body:JSON.stringify({conversationId:conversation.id}),cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const result=await response.json();
+      if(!response.ok||result?.success!==true)throw new Error(result?.message||"Customer verification could not be completed.");
+      announce(result.message||"Identity check completed.",result.data?.matched?"success":"info");
+      await loadCommunications();
+     }catch(error){announce(error.message||"Customer verification could not be completed.","error");verifyButton.disabled=false;}
+    });
+    card.append(verifyButton);
+    card.append(node("p","support-subtitle","Matching uses only the WhatsApp sender number and a phone number confirmed on a Rewario account. Provider display names are not identity evidence."));
+   }else{
+    card.append(node("p","support-subtitle","Account matching is unavailable for this channel until verified inbound email is connected."));
+   }
    const assignment=conversation.assignment;
    if(assignment?.team?.team_name)card.append(node("p","support-subtitle","Assigned team: "+assignment.team.team_name+(assignment.assigned_user_id?" · individually assigned":"")));
    else card.append(node("p","support-subtitle","Unassigned · visible only to global Super Admin until routed."));
