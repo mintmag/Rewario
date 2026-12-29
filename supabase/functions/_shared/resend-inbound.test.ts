@@ -21,17 +21,19 @@ Deno.test("Resend inbound normalisation extracts safe text, thread headers and m
     type:"email.received",created_at:"2026-12-29T08:00:00.000Z",
     data:{email_id:"re_123",from:"Ada Lovelace <ADA@example.com>",to:["alias@example.com"],
       subject:"Help",message_id:"<reply@example.com>",created_at:"2026-12-29T08:00:00.000Z",
-      attachments:[{filename:"receipt.pdf",content_type:"application/pdf",download_url:"https://private.invalid/file"}]},
+      attachments:[{id:"att_1",filename:"receipt.pdf",content_type:"application/pdf",download_url:"https://private.invalid/file"}]},
   },{
     text:"Please help with my gift.",html:"<script>bad()</script><p>ignored</p>",
     headers:{"In-Reply-To":"<root@example.com>","References":"<root@example.com> <previous@example.com>"},
     received_for:["support@example.com"],
     authentication:{spf:"pass",dkim:"pass",dmarc:"pass"},
+    attachments:[{id:"att_1",filename:"receipt.pdf",content_type:"application/pdf",size:4096}],
   });
   if (!result || result.providerAccountId!=="support@example.com" || result.externalContactId!=="ada@example.com" || result.contactDisplayName!=="Ada Lovelace") throw new Error("Sender address normalisation failed.");
   if (result.threadKey!=="<root@example.com>" || result.references.length!==2) throw new Error("Email thread root was not preserved.");
   if (result.emailAuthenticationStatus!=="authenticated") throw new Error("Trusted Resend DMARC result was not retained.");
   if (result.messageText!=="Please help with my gift.") throw new Error("Plain text body was not retained.");
+  if (result.attachments.length!==1 || result.attachments[0].size!==4096) throw new Error("Trusted attachment metadata was not retained.");
   if ("download_url" in (result.attachments[0] as Record<string,unknown>)) throw new Error("Attachment URLs and content must not be imported.");
 });
 Deno.test("Resend inbound ignores unsupported events and refuses untrusted account linking", () => {

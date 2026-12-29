@@ -4,7 +4,7 @@ Deno.test("Resend inbound webhook verifies Svix signature before parsing and per
   const parse = endpoint.indexOf("JSON.parse(raw)");
   const persist = endpoint.indexOf('from("communication_provider_events")');
   if (!(signature > -1 && signature < parse && parse < persist)) throw new Error("Raw Svix signature must be checked before parsing or persistence.");
-  if (!endpoint.includes("RESEND_WEBHOOK_SECRET") || !endpoint.includes("RESEND_API_KEY") ||
+  if (!endpoint.includes("RESEND_WEBHOOK_SECRET") || !endpoint.includes("RESEND_RECEIVING_API_KEY") ||
       !endpoint.includes("/emails/receiving/") || !endpoint.includes("MAX_RECEIVED_EMAIL_BYTES")) {
     throw new Error("Inbound email must use configured Resend verification and bounded content retrieval.");
   }

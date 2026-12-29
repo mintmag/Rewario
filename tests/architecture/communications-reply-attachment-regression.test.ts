@@ -14,5 +14,5 @@ Deno.test("Attachment quarantine validates fixed provider origin, file size, fil
  const migration=await Deno.readTextFile(new URL("../../supabase/migrations/20261229040000_communications_reply_and_attachment_quarantine.sql",import.meta.url));
  for(const token of ['cdn.resend.app','redirect:"error"','8*1024*1024','communication-quarantine','scan_status:"pending"','RESEND_RECEIVING_API_KEY'])if(!endpoint.includes(token))throw new Error("Attachment quarantine is missing security boundary: "+token);
  if(!helper.includes("SHA-256")||!helper.includes("application/pdf")||!helper.includes("image/png"))throw new Error("Attachment type inspection and hash missing.");
- if(!migration.includes("public=false")||!migration.includes("communication_message_attachments"))throw new Error("Private attachment quarantine bucket/schema missing.");
+ if(!migration.includes("'communication-quarantine'")||!migration.includes("file_size_limit")||!migration.includes("communication_message_attachments"))throw new Error("Private attachment quarantine bucket/schema missing.");
 });

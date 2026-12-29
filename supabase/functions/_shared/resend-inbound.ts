@@ -131,7 +131,7 @@ export function normalizeResendInboundEmail(eventValue: unknown, receivedValue: 
   const threadKey = references[0] ?? ids(inReplyTo)[0] ?? normalizedMessageId ?? emailId;
   const createdAt = clean(data.created_at, 64) ?? clean(event.created_at, 64);
   const timestamp = createdAt && !Number.isNaN(Date.parse(createdAt)) ? new Date(createdAt).toISOString() : new Date().toISOString();
-  const rawAttachments = Array.isArray(data.attachments) ? data.attachments.slice(0, 20) : [];
+  const rawAttachments = Array.isArray(received.attachments) ? received.attachments.slice(0, 20) : Array.isArray(data.attachments) ? data.attachments.slice(0, 20) : [];
   const attachments = rawAttachments.map((item) => {
     const attachment = object(item);
     return {
