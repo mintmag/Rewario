@@ -76,13 +76,15 @@ const handler=createEdgeHandler(async(request,context)=>{
   return json(409,"The customer's 24-hour WhatsApp service window has expired. Do not send from this support composer.");
  const payload={conversationId,recipient:c.external_contact_id,templateKey,templateName:template.name,languageCode:template.languageCode,bodyParameters:params};
  const digest=await fingerprint(payload);
- let reply=await service.from("communication_outbound_whatsapp_replies").select("*").eq("idempotency_key",idempotencyKey).maybeSingle();
- if(reply.error)throw new Error("The WhatsApp send record could not be checked.");
- if(reply.data){
-  if(reply.data.payload_fingerprint!==digest)return json(409,"This send reference is already bound to different reply content.");
-  if(["accepted","sent","delivered","read"].includes(reply.data.reply_status))return successResponse({status:reply.data.reply_status,providerMessageId:reply.data.provider_message_id},"This approved WhatsApp reply was already accepted.",{requestId:context.requestId,cacheControl:"no-store"});
-  if(["sending","unknown"].includes(reply.data.reply_status))return json(409,"The provider outcome is uncertain. Do not create a new send; wait for the delivery callback or investigate the provider record.");
-  if(reply.data.reply_status==="failed")return json(409,"This approved send failed. Create a new approval after reviewing the failure.");
+ let replyRow:{id:string;payload_fingerprint:string;reply_status:string;provider_message_id:string|null};
+ const existing=await service.from("communication_outbound_whatsapp_replies").select("*").eq("idempotency_key",idempotencyKey).maybeSingle();
+ if(existing.error)throw new Error("The WhatsApp send record could not be checked.");
+ if(existing.data){
+  if(existing.data.payload_fingerprint!==digest)return json(409,"This send reference is already bound to different reply content.");
+  if(["accepted","sent","delivered","read"].includes(existing.data.reply_status))return successResponse({status:existing.data.reply_status,providerMessageId:existing.data.provider_message_id},"This approved WhatsApp reply was already accepted.",{requestId:context.requestId,cacheControl:"no-store"});
+  if(["sending","unknown"].includes(existing.data.reply_status))return json(409,"The provider outcome is uncertain. Do not create a new send; wait for the delivery callback or investigate the provider record.");
+  if(existing.data.reply_status==="failed")return json(409,"This approved send failed. Create a new approval after reviewing the failure.");
+  replyRow=existing.data;
  }else{
   const inserted=await service.from("communication_outbound_whatsapp_replies").insert({
    conversation_id:conversationId,created_by:user.id,approved_by:user.id,recipient_wa_id:c.external_contact_id,
@@ -90,11 +92,11 @@ const handler=createEdgeHandler(async(request,context)=>{
    idempotency_key:idempotencyKey,payload_fingerprint:digest,reply_status:"approved",
   }).select("*").single();
   if(inserted.error||!inserted.data)throw new Error("The WhatsApp approval record could not be saved.");
-  reply={data:inserted.data,error:null};
+  replyRow=inserted.data;
   const audit=await service.from("communication_outbound_whatsapp_events").insert({reply_id:inserted.data.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"approved",request_id:context.requestId,event_metadata:{template_key:templateKey}});
   if(audit.error)throw new Error("The WhatsApp approval audit could not be recorded.");
  }
- const row=reply.data;
+ const row=replyRow;
  const claimed=await service.from("communication_outbound_whatsapp_replies").update({reply_status:"sending",updated_at:new Date().toISOString()})
   .eq("id",row.id).eq("reply_status","approved").select("id").maybeSingle();
  if(claimed.error||!claimed.data)return json(409,"This WhatsApp approval is already being processed.");
