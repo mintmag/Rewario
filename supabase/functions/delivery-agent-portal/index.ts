@@ -25,7 +25,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 async function prepareDeliveryOtp(service: ReturnType<typeof createSupabaseServiceRoleClient>, jobId: string) {
   const job = await service.from("surprise_delivery_jobs").select("id,parcel_id,job_status").eq("id",jobId).maybeSingle();
-  if (job.error || !job.data || job.data.job_status !== "picked_up") throw new Error("The parcel is not in the custody state required for recipient verification.");
+  if (job.error || !job.data || job.data.job_status !== "out_for_delivery") throw new Error("The parcel is not in the out-for-delivery state required for recipient verification.");
   const parcel = await service.from("surprise_delivery_parcels").select("id,fulfilment_id").eq("id",job.data.parcel_id).maybeSingle();
   if (parcel.error || !parcel.data) throw new Error("The parcel record could not be verified.");
   const fulfilment = await service.from("surprise_fulfilments").select("id,surprise_order_id").eq("id",parcel.data.fulfilment_id).maybeSingle();
@@ -185,19 +185,19 @@ const handler = createEdgeHandler(async (request, context) => {
   }
   let otpQueue: {challenge_id:string;order_reference:string;channels:string[]} | null = null;
   let otpQueueError = false;
-  if (action === "pickup") {
+  if (action === "out_for_delivery") {
     try { otpQueue = await prepareDeliveryOtp(service,jobId); }
     catch { otpQueueError = true; }
   }
   return successResponse({job_id:jobId,job_status:advanced.data,
     ...(otpQueue ? {recipient_verification:{status:"queued",order_reference:otpQueue.order_reference,channels:otpQueue.channels}} : {}),
     message:
-    action === "pickup"
+    action === "out_for_delivery"
       ? otpQueue
-        ? "Parcel custody recorded. Recipient verification messages have been queued. The OTP is private to the recipient; do not ask them to share it before handover."
-        : "Parcel custody recorded, but recipient verification could not be queued. Do not complete delivery; contact Rewario operations."
+        ? "Delivery is now out for delivery. Recipient verification messages have been queued for the handover. The OTP is private to the recipient; do not ask them to share it before physical delivery."
+        : "Delivery is marked out for delivery, but recipient verification could not be queued. Do not complete delivery; contact Rewario operations."
       : action === "accept" ? "Delivery assignment accepted." :
-      action === "in_transit" ? "Transit started." : "Delivery marked out for delivery.",
+      action === "pickup" ? "Parcel custody recorded." : "Transit started.",
     ...(otpQueueError ? {recipient_verification_attention:true} : {})},
     "Delivery job updated.", {requestId:context.requestId,cacheControl:"no-store"});
 }, {functionName:"delivery-agent-portal",allowedMethods:["GET","POST"]});
