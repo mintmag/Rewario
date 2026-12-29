@@ -51,5 +51,17 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Transaction PIN save RPC must be SECURITY DEFINER with an empty search_path.';
   END IF;
+
+  IF (
+    SELECT count(*) FROM pg_constraint
+    WHERE conrelid IN (
+      'public.transaction_pin_credentials'::regclass,
+      'public.transaction_pin_security_events'::regclass
+    )
+    AND confrelid = 'auth.users'::regclass
+    AND confdeltype = 'c'
+  ) <> 2 THEN
+    RAISE EXCEPTION 'Transaction PIN records must be removed when their owning account is deleted.';
+  END IF;
 END;
 $$;
