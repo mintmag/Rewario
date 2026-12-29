@@ -12,7 +12,8 @@ DECLARE
     'surprise_delivery_otp_challenges',
     'surprise_delivery_otp_notifications',
     'surprise_thank_you_access',
-    'surprise_thank_you_responses'
+    'surprise_thank_you_responses',
+    'surprise_thank_you_notification_outbox'
   ];
 BEGIN
   FOREACH v_table IN ARRAY v_tables LOOP
@@ -62,6 +63,14 @@ BEGIN
 
   IF pg_catalog.to_regprocedure('public.confirm_surprise_delivery_with_otp(uuid,uuid,uuid,text,text)') IS NULL THEN
     RAISE EXCEPTION 'Recipient OTP delivery confirmation function is missing';
+  END IF;
+
+  IF pg_catalog.to_regprocedure('public.open_surprise_thank_you(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Guest Thank You access activation function is missing';
+  END IF;
+
+  IF pg_catalog.to_regprocedure('public.submit_surprise_thank_you(uuid,text)') IS NULL THEN
+    RAISE EXCEPTION 'Atomic one-response Thank You submission function is missing';
   END IF;
 
   IF NOT EXISTS (
