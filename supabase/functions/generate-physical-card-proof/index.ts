@@ -31,7 +31,7 @@ async function thankYouToken(orderId: string, accessReference: string, version: 
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(orderId + ":" + accessReference + ":" + version)));
   let binary = "";
   for (const byte of signature) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function escapeXml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
