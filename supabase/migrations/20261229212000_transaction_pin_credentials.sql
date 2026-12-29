@@ -21,7 +21,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.transaction_pin_credentials TO serv
 
 CREATE TABLE IF NOT EXISTS public.transaction_pin_security_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   event_type TEXT NOT NULL CHECK (event_type IN (
     'pin_created','pin_changed','pin_change_rejected','pin_verification_failed',
     'pin_locked','pin_lock_expired','pin_recovery_started'
