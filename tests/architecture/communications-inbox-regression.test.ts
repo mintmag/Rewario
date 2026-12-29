@@ -51,3 +51,37 @@ Deno.test("communications routing is private, unique, audited and server-authori
     throw new Error("Unverified phone metadata must not be treated as verified account identity.");
   }
 });
+
+Deno.test("communications customer matching requires a confirmed WhatsApp account phone and leaves an immutable audit", async () => {
+  const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20261229020000_verified_communications_customer_matching.sql", import.meta.url));
+  const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-identity-match/index.ts", import.meta.url));
+  const inbox = await Deno.readTextFile(new URL("../../supabase/functions/admin-communications-inbox/index.ts", import.meta.url));
+  const supportUi = await Deno.readTextFile(new URL("../../admin/support/support.js", import.meta.url));
+  if (!migration.includes("phone_confirmed_at IS NOT NULL") ||
+      !migration.includes("v_conversation.external_contact_id") ||
+      !migration.includes("v_conversation.channel <> 'whatsapp'") ||
+      !migration.includes("v_conversation.provider_code <> 'meta_whatsapp'")) {
+    throw new Error("Only the provider's WhatsApp sender ID may match an Auth-confirmed phone.");
+  }
+  if (migration.includes("profiles.phone_e164") || migration.includes("contact_display_name")) {
+    throw new Error("Editable profile phone or provider display name must never establish identity.");
+  }
+  if (!migration.includes("communication_identity_link_events_append_only") ||
+      !migration.includes("identity_verification_method") ||
+      !migration.includes("verified_contact_hash")) {
+    throw new Error("Every identity link must retain immutable verification evidence.");
+  }
+  if (!endpoint.includes("requireAuthenticatedUser") ||
+      !endpoint.includes("admin_match_communication_customer_atomic") ||
+      !endpoint.includes("requireRateLimit")) {
+    throw new Error("Identity matching must authenticate, rate-limit and use the atomic server-side verifier.");
+  }
+  if (!inbox.includes("identity_verified_at") || !inbox.includes("linked_user_id")) {
+    throw new Error("The staff inbox must show whether identity is already verified.");
+  }
+  if (!supportUi.includes("admin-communications-identity-match") ||
+      !supportUi.includes("window.confirm") ||
+      !supportUi.includes("No account will be linked unless the confirmed numbers match.")) {
+    throw new Error("Staff must explicitly confirm a verified identity check.");
+  }
+});
