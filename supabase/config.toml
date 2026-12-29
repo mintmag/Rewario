@@ -415,3 +415,7 @@ verify_jwt = false
 # Guest voice/video Thank You uploads require the same private card token and use a private Storage bucket.
 [functions.surprise-thank-you-media]
 verify_jwt = false
+
+# Sender-owned Thank You retrieval requires an authenticated Rewario account.
+[functions.sender-surprise-thank-you]
+verify_jwt = true
