@@ -434,6 +434,9 @@ jobs:
       - name: Type-check physical-card proof and guest Thank You endpoints
         run: deno check supabase/functions/generate-physical-card-proof/index.ts supabase/functions/render-signature-card/index.ts supabase/functions/surprise-thank-you/index.ts supabase/functions/surprise-thank-you-media/index.ts supabase/functions/_shared/signature-card-compositor.ts
 
+      - name: Type-check sender-only Thank You viewer endpoint
+        run: deno check supabase/functions/sender-surprise-thank-you/index.ts
+
       - name: Type-check Rewario Concierge endpoint
         run: deno check supabase/functions/rewario-concierge/index.ts
 
