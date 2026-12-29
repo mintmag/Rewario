@@ -1,7 +1,7 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 115 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 117 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_fulfilment_jobs'::regclass)
     AND NOT has_table_privilege('anon','public.reward_redemption_fulfilment_jobs','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_redemption_fulfilment_jobs','SELECT') AS rewards_fulfilment_private_ok,
@@ -157,3 +157,14 @@ SELECT
     AND NOT has_table_privilege('authenticated','public.reward_catalogue_items','SELECT')
     AND has_table_privilege('service_role','public.reward_catalogue_items','SELECT')
     AS reward_catalogue_private_ok;
+
+,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_conversation_assignments'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_conversation_assignments','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_conversation_assignments','SELECT') AS communications_assignment_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_conversation_assignment_events'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_conversation_assignment_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_conversation_assignment_events','SELECT') AS communications_assignment_events_private_ok,
+  NOT has_function_privilege('anon','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE') AS communications_assignment_rpc_private_ok
