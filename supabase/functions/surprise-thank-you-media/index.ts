@@ -31,7 +31,11 @@ function validSignature(bytes: Uint8Array, mime: string): boolean {
 async function ensureBucket(service: ReturnType<typeof createSupabaseServiceRoleClient>) {
   const listed = await service.storage.listBuckets();
   if (listed.error) throw new Error("Private Thank You media storage could not be checked.");
-  if (listed.data.some((item) => item.name === BUCKET)) return;
+  const existing = listed.data.find((item) => item.name === BUCKET);
+  if (existing) {
+    if (existing.public === true) throw new Error("Thank You media storage must remain private.");
+    return;
+  }
   const created = await service.storage.createBucket(BUCKET, {
     public: false, fileSizeLimit: MAX_VIDEO_BYTES,
     allowedMimeTypes: ["audio/webm", "audio/mp4", "video/webm", "video/mp4"],
