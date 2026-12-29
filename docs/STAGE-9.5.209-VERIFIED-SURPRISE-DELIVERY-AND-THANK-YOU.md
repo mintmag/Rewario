@@ -13,8 +13,9 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 5. Only after the recipient physically receives the parcel does the agent request/enter the OTP.
 6. A server-side verification action validates the assigned agent, current job state, challenge expiry, attempt limit and OTP hash. A successful verification creates proof of delivery, advances the parcel and fulfilment, and activates the associated Thank You access.
 7. The card proof now carries a private guest Thank You URL on the reverse. The access reference is unique to the Surprise and its HMAC-derived bearer token is stored only as a hash. The link remains inactive until OTP-verified delivery. A scannable QR graphic and the final card insert layout remain outstanding.
-8. The guest page opens without account creation. The first successful open starts a seven-day response window; the first implementation accepts one text response of up to 500 characters. Voice/video capture and private media upload are still outstanding.
-9. A private notification outbox record is created atomically with the response. Sender delivery/notification processing and the private sender view are still outstanding; recipient contact details are never disclosed to the sender through this feature.
+8. The guest page opens without account creation. The first successful open starts a seven-day response window. The recipient may combine a text note (500 characters maximum), a voice recording (30 seconds maximum) and a video recording (30 seconds maximum) in one response.
+9. Voice/video files are uploaded to a private Storage bucket using a guest bearer token, MIME allowlisting, file-signature checks and bounded file sizes. The browser recorder stops at 30 seconds and the server validates the submitted duration metadata; independent media-container duration inspection remains a production hardening item.
+10. A private notification outbox record is created atomically with the response. Sender notification processing and the private sender view remain outstanding; recipient contact details are never disclosed to the sender through this feature.
 
 ## Security invariants
 
@@ -36,13 +37,13 @@ Implement the operational layer that was previously only designed in Stage 9.5.1
 - Courier/provider and rider identity records, including approval and dispatch eligibility.
 - Parcel-bound delivery job assignments and immutable job events.
 - Recipient OTP challenge and per-channel notification outbox.
-- One Thank You access record and one combined response record per Surprise.
+- One Thank You access record, one combined text/voice/video response record and one private sender-notification outbox record per Surprise.
 - Separate `delivery_agent` role and `perform_delivery_job` permission.
 - RLS enabled and direct client access revoked for all secret/operational tables.
 
 ## Remaining application work
 
-The migration and first guest text-response path are implemented on the feature branch. The QR graphic/card insert design, voice/video capture and private upload, sender notification worker and sender response view, provider/agent approval administration, scheduled notification retries and end-to-end tests remain release gates. Configure `SURPRISE_THANK_YOU_TOKEN_SECRET` (at least 32 bytes) in Supabase Edge Function secrets before generating physical-card proofs. Keep the migration and functions off production until clean-bootstrap and all feature tests pass. Do not apply this migration to production until application files, clean-bootstrap tests, authorization tests, notification-provider configuration and migration review pass.
+The migration, printed guest link, guest page, one-response text/voice/video submission and private media upload are implemented on the feature branch. The QR graphic/card insert design, independent media-duration inspection, sender notification worker and sender response view, provider/agent approval administration, scheduled notification retries and end-to-end tests remain release gates. Configure `SURPRISE_THANK_YOU_TOKEN_SECRET` (at least 32 bytes) in Supabase Edge Function secrets before generating physical-card proofs. Keep the migration and functions off production until clean-bootstrap and all feature tests pass. Do not apply this migration to production until application files, clean-bootstrap tests, authorization tests, notification-provider configuration and migration review pass.
 
 ## Operational launch gate
 
