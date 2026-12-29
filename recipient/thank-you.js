@@ -17,8 +17,9 @@ const cameraSelect = document.querySelector("#thankyou-camera");
 const audioPreview = document.querySelector("#thankyou-audio-preview");
 const videoPreview = document.querySelector("#thankyou-video-preview");
 const params = new URLSearchParams(window.location.search);
+const fragmentParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
 const reference = (params.get("ref") || "").trim().toUpperCase();
-const token = (params.get("token") || "").trim();
+const token = (fragmentParams.get("token") || "").trim();
 
 let recorder = null;
 let recorderStream = null;
@@ -44,6 +45,7 @@ function hideSensitiveUrl() {
   try {
     const clean = new URL(window.location.href);
     clean.search = "";
+    clean.hash = "";
     window.history.replaceState({}, document.title, clean.pathname);
   } catch { /* Keep the page usable if browser history is unavailable. */ }
 }
