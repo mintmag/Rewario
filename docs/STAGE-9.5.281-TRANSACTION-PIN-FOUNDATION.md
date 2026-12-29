@@ -73,13 +73,16 @@ Do not include PINs in URLs, analytics, logs, crash reports or client-side persi
 
 ## Remaining work before customer use
 
-1. Add the customer Account & Security UI for setup/change/status and fresh sign-in handling.
-2. Add transaction-bound, one-time spend authorisations tied to exact transaction details.
-3. Consume authorisation atomically with wallet debits/reservations.
-4. Integrate the shared spend gate into final gift checkout, VTU and future bills.
-5. Implement transaction-bound WebAuthn passkey authorisation; ordinary passkey login alone is not transaction approval.
-6. Implement and test insufficient-balance draft preservation, verified deposit return and fresh approval.
-7. Run concurrency, replay, rate-limit, lockout, cross-user and full financial regression tests.
+1. Add transaction-bound, one-time spend authorisations tied to exact transaction details.
+2. Consume authorisation atomically with wallet debits/reservations.
+3. Integrate the shared spend gate into final gift checkout, VTU and future bills.
+4. Implement transaction-bound WebAuthn passkey authorisation; ordinary passkey login alone is not transaction approval.
+5. Implement and test insufficient-balance draft preservation, verified deposit return and fresh approval.
+6. Implement the approved Rewario Credit top-up flow; the current wallet is read-only and top-up is disabled.
+7. Complete marketplace product-to-gift attachment, pricing and reservation; the current product-specific gifting endpoint is deliberately unavailable.
+8. Run concurrency, replay, rate-limit, lockout, cross-user and full financial regression tests.
+
+The customer Account Profile screen now exposes PIN setup/change/status. The UI depends on this Edge Function and migration being deployed together and on the server-only pepper being configured. It is not yet live on production.
 
 ## Release status
 
