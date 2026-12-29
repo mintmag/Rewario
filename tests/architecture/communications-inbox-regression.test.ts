@@ -28,7 +28,7 @@ Deno.test("communications routing is private, unique, audited and server-authori
     throw new Error("Communications routing records and RPC must remain private to trusted services.");
   }
   if (!migration.includes("uq_communication_conversation_active_assignment") ||
-      !migration.includes("communication_conversation_assignment_events")) {
+      !migration.includes("communication_conversation_assignment_events") || !migration.includes("communication_assignment_events_append_only")) {
     throw new Error("Conversation assignment must be unique and leave an audit event.");
   }
   if (!migration.includes("v_is_super_admin") || !migration.includes("v_is_team_lead") ||
