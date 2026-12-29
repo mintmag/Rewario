@@ -177,7 +177,8 @@ const handler = createEdgeHandler(async (request, context) => {
   if (expectedTokenHash !== access.data.access_token_hash) throw new Error("Recipient card access integrity could not be verified.");
   const thankYouUrl = new URL("/recipient/thank-you.html", origin.origin);
   thankYouUrl.searchParams.set("ref", access.data.access_reference);
-  thankYouUrl.searchParams.set("token", thankYouAccessToken);
+  // Keep the bearer secret in the URL fragment so it is not sent in HTTP requests or referrers.
+  thankYouUrl.hash = new URLSearchParams({ token: thankYouAccessToken }).toString();
 
   const renderSecret = rendererSecret;
   const renderSide = async (side: "front" | "inside" | "back") => {
