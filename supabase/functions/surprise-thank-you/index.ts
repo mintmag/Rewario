@@ -12,6 +12,7 @@ import { successResponse, notFoundResponse, conflictResponse } from "../_shared/
 
 const POLICY: RateLimitPolicy = { name: "surprise-guest-thank-you", limit: 20, windowSeconds: 900 };
 const TOKEN_POLICY: RateLimitPolicy = { name: "surprise-guest-thank-you-token", limit: 8, windowSeconds: 900 };
+const MEDIA_BUCKET = "rewario-surprise-thank-you-private";
 const REFERENCE = /^RWTH[A-F0-9]{16}$/;
 const TOKEN = /^[A-Za-z0-9_-]{40,64}$/;
 
@@ -60,14 +61,40 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const message = typeof body.message_text === "string" ? body.message_text.normalize("NFC").trim() : "";
-  if (!message || message.length > 500) {
-    throw new ValidationError("Write a short Thank You message of up to 500 characters.", [
-      { path: "message_text", message: "Your message must contain 1 to 500 characters." },
+  const voiceReference = typeof body.voice_object_reference === "string" ? body.voice_object_reference.trim() : null;
+  const videoReference = typeof body.video_object_reference === "string" ? body.video_object_reference.trim() : null;
+  const voiceDuration = body.voice_duration_seconds === undefined || body.voice_duration_seconds === null ? null : Number(body.voice_duration_seconds);
+  const videoDuration = body.video_duration_seconds === undefined || body.video_duration_seconds === null ? null : Number(body.video_duration_seconds);
+  if ((!message && !voiceReference && !videoReference) || message.length > 500 ||
+      (voiceReference && (!Number.isFinite(voiceDuration) || voiceDuration <= 0 || voiceDuration > 30 ||
+        !new RegExp("^" + accessResult.data.id + "/voice/[0-9a-f-]{36}\\\\.(webm|mp4)$","i").test(voiceReference))) ||
+      (!voiceReference && voiceDuration !== null) ||
+      (videoReference && (!Number.isFinite(videoDuration) || videoDuration <= 0 || videoDuration > 30 ||
+        !new RegExp("^" + accessResult.data.id + "/video/[0-9a-f-]{36}\\\\.(webm|mp4)$","i").test(videoReference))) ||
+      (!videoReference && videoDuration !== null)) {
+    throw new ValidationError("Add a text, voice or video Thank You. Text is limited to 500 characters and recordings to 30 seconds.", [
+      { path: "message", message: "Check your text and recording details." },
     ]);
   }
+  const verifyObject = async (reference: string, kind: "voice" | "video") => {
+    const prefix = accessResult.data.id + "/" + kind;
+    const name = reference.slice(prefix.length + 1);
+    const listed = await service.storage.from(MEDIA_BUCKET).list(prefix, { limit: 100 });
+    if (listed.error || !listed.data.some((item) => item.name === name)) {
+      throw new ValidationError("A selected recording could not be found in private storage.", [
+        { path: kind, message: "Please record it again and retry." },
+      ]);
+    }
+  };
+  if (voiceReference) await verifyObject(voiceReference, "voice");
+  if (videoReference) await verifyObject(videoReference, "video");
   const submitted = await service.rpc("submit_surprise_thank_you", {
     p_access_id: accessResult.data.id,
-    p_message_text: message,
+    p_message_text: message || null,
+    p_voice_object_reference: voiceReference,
+    p_voice_duration_seconds: voiceDuration,
+    p_video_object_reference: videoReference,
+    p_video_duration_seconds: videoDuration,
   });
   if (submitted.error) throw new Error("Your Thank You could not be sent securely.");
   if (submitted.data !== true) {
