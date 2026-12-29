@@ -248,8 +248,10 @@ async function loadCommunications(){
    heading.append(node("span","support-pill",String(conversation.channel||"").toUpperCase()));
    card.append(heading);
    card.append(node("p","support-subtitle",(conversation.contact_email||conversation.contact_phone||"Contact details unavailable")+" · "+statusLabel(conversation.conversation_status)+" · "+new Date(conversation.last_message_at).toLocaleString()));
-   if(conversation.linked_user_id&&conversation.identity_verified_at){
+   if(conversation.identity_linked&&conversation.identity_verified_at){
     card.append(node("p","support-subtitle","Verified Rewario customer account linked · "+new Date(conversation.identity_verified_at).toLocaleString()));
+   }else if(conversation.identity_linked){
+    card.append(node("p","support-subtitle","An existing account link has no matching verification evidence · manual review required."));
    }else if(conversation.channel==="whatsapp"&&conversation.provider_code==="meta_whatsapp"){
     const verifyButton=node("button","admin-button admin-button--secondary","Verify and link Rewario account");
     verifyButton.type="button";
