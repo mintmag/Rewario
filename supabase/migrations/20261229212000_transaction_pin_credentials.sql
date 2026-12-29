@@ -3,7 +3,7 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.transaction_pin_credentials (
-  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE RESTRICT,
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   pin_salt TEXT NOT NULL CHECK (pin_salt ~ '^[a-f0-9]{32}$'),
   pin_hash TEXT NOT NULL CHECK (pin_hash ~ '^[a-f0-9]{64}$'),
   hash_iterations INTEGER NOT NULL DEFAULT 310000 CHECK (hash_iterations BETWEEN 200000 AND 600000),
