@@ -60,8 +60,12 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("user_id", user.id).eq("member_status", "active");
     if (memberships.error) throw new Error("Your support team scope could not be verified.");
     teamIds = [...new Set((memberships.data ?? []).map((m: {team_id:string}) => m.team_id))];
+    const leadTeamIds = [...new Set((memberships.data ?? [])
+      .filter((m: {member_role:string}) => m.member_role === "team_lead")
+      .map((m: {team_id:string}) => m.team_id))];
     const scopeFilters = ["assigned_user_id.eq." + user.id];
-    if (teamIds.length) scopeFilters.push("assigned_team_id.in.(" + teamIds.join(",") + ")");
+    if (teamIds.length) scopeFilters.push("and(assigned_user_id.is.null,assigned_team_id.in.(" + teamIds.join(",") + "))");
+    if (leadTeamIds.length) scopeFilters.push("assigned_team_id.in.(" + leadTeamIds.join(",") + ")");
     const assigned = await service.from("communication_conversation_assignments")
       .select("conversation_id").eq("assignment_status","active")
       .or(scopeFilters.join(",")).limit(500);
@@ -70,7 +74,6 @@ const handler = createEdgeHandler(async (request, context) => {
     if (!conversationIds.length) return successResponse({conversations:[],permissions:{global:false,read_only:true},assignableTeams:[]}, "No conversations are assigned to you or your team.", {
       requestId:context.requestId,cacheControl:"no-store",
     });
-    const leadTeamIds=[...new Set((memberships.data??[]).filter((m:{member_role:string})=>m.member_role==="team_lead").map((m:{team_id:string})=>m.team_id))];
     if(leadTeamIds.length){
       const teams=await service.from("regional_support_teams").select("id,team_name,team_type")
         .in("id",leadTeamIds).eq("team_status","active").order("team_name").limit(100);
