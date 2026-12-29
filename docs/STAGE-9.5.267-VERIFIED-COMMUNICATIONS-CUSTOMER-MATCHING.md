@@ -16,7 +16,8 @@
 - Email identity matching is disabled until a trusted inbound email provider path and its sender-authentication policy are implemented.
 - A provider display name or a manually edited profile contact field cannot link an account.
 - Conflicting existing identity links are rejected for manual review; this stage does not silently relink accounts.
-- No customer records beyond the matched Auth user ID are exposed in the inbox response.
+- Internal customer UUIDs and profile records are not returned to the inbox browser; only verified-link status is exposed.
+- Individually assigned conversations are visible to the assignee and team leads; unassigned team-queue conversations remain visible to active team members.
 
 ## Release boundary
 - Added migration 20261229020000_verified_communications_customer_matching.sql.
