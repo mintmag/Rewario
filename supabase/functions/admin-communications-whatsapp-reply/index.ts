@@ -111,8 +111,8 @@ const handler=createEdgeHandler(async(request,context)=>{
    bodyParameters:params.map(text=>({type:"text" as const,text}))});
   const now=new Date().toISOString();
   const saved=await service.from("communication_outbound_whatsapp_replies").update({reply_status:"accepted",provider_message_id:sent.providerMessageId,accepted_at:now,updated_at:now})
-   .eq("id",row.id);
-  if(saved.error)throw new Error("Meta accepted the message, but Rewario could not save its provider reference. Reconcile before retrying.");
+   .eq("id",row.id).eq("reply_status","sending");
+  if(saved.error)throw Object.assign(new Error("Meta accepted the message, but Rewario could not save its provider reference. Reconcile before retrying."),{outcomeUnknown:true,code:"PERSISTENCE_OUTCOME_UNKNOWN"});
   const msg=await service.from("communication_messages").upsert({
    conversation_id:conversationId,channel:"whatsapp",provider_code:"meta_whatsapp",provider_message_id:sent.providerMessageId,
    direction:"outbound",message_type:"text",message_text:"[Approved WhatsApp support template: "+templateKey+"]",
