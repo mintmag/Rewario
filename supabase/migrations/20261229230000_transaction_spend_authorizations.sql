@@ -78,6 +78,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_authorization public.transaction_spend_authorizations%ROWTYPE;
+  v_account public.credit_accounts%ROWTYPE;
   v_result JSONB;
 BEGIN
   IF p_user_id IS NULL OR p_authorization_token_hash IS NULL OR p_intent_hash IS NULL
@@ -121,6 +122,31 @@ BEGIN
       RAISE EXCEPTION 'The original authorised purchase could not be reconciled.';
     END IF;
     RETURN v_result;
+  END IF;
+
+  -- Lock the exact Rewario Credit account before authorisation consumption.
+  -- An insufficient-balance result consumes the approval but does not debit,
+  -- forcing a fresh PIN confirmation after the customer adds funds.
+  SELECT * INTO v_account
+  FROM public.credit_accounts
+  WHERE user_id = p_user_id
+    AND account_type = 'general'
+    AND currency_code = 'NGN'
+    AND status = 'active'
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_account.available_balance_minor < p_amount_minor THEN
+    UPDATE public.transaction_spend_authorizations
+    SET consumed_at = now(), consumed_idempotency_key = p_idempotency_key
+    WHERE id = v_authorization.id AND consumed_at IS NULL;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Transaction authorisation has already been used.';
+    END IF;
+    RETURN jsonb_build_object(
+      'insufficient_balance',true,
+      'status','not_reserved',
+      'replayed',false
+    );
   END IF;
 
   UPDATE public.transaction_spend_authorizations
