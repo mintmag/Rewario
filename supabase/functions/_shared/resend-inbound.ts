@@ -1,3 +1,4 @@
+import { classifyEmailAuthentication, type EmailAuthenticationStatus } from "./communications-attachment.ts";
 /** Resend inbound email verification and bounded message normalisation. */
 export interface NormalizedResendInboundEmail {
   channel: "email";
@@ -14,7 +15,8 @@ export interface NormalizedResendInboundEmail {
   subject: string | null;
   messageText: string;
   providerTimestamp: string;
-  attachments: Array<{ filename: string | null; contentType: string | null; disposition: string | null; contentId: string | null }>;
+  emailAuthenticationStatus: EmailAuthenticationStatus;
+  attachments: Array<{ id: string; filename: string | null; contentType: string | null; disposition: string | null; contentId: string | null; size: number | null }>;
 }
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -132,10 +134,12 @@ export function normalizeResendInboundEmail(eventValue: unknown, receivedValue: 
   const attachments = rawAttachments.map((item) => {
     const attachment = object(item);
     return {
+      id: clean(attachment.id, 100) ?? "",
       filename: clean(attachment.filename, 255),
       contentType: clean(attachment.content_type, 120),
       disposition: clean(attachment.content_disposition, 40),
       contentId: clean(attachment.content_id, 255),
+      size: typeof attachment.size === "number" && Number.isSafeInteger(attachment.size) && attachment.size >= 0 ? attachment.size : null,
     };
   });
   return {
@@ -143,6 +147,7 @@ export function normalizeResendInboundEmail(eventValue: unknown, receivedValue: 
     externalContactId: sender.address, contactDisplayName: sender.name, contactEmail: sender.address,
     providerMessageId: emailId, emailMessageId: normalizedMessageId, inReplyTo,
     references, threadKey, subject: clean(data.subject, 500), messageText: body, providerTimestamp: timestamp,
-    attachments,
+    emailAuthenticationStatus: classifyEmailAuthentication(receivedHeaders, sender.address),
+    attachments: attachments.filter((attachment) => attachment.id.length > 0),
   };
 }

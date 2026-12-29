@@ -132,10 +132,23 @@ const handler = createEdgeHandler(async (request, context) => {
   let messages: Record<string,unknown>[] = [];
   if (ids.length) {
     const messageResult = await service.from("communication_messages")
-      .select("id,conversation_id,channel,direction,message_type,subject,message_text,media_metadata,provider_timestamp")
+      .select("id,conversation_id,channel,direction,message_type,subject,message_text,media_metadata,provider_timestamp,email_authentication_status,email_message_id,email_references")
       .in("conversation_id",ids).order("provider_timestamp",{ascending:true}).limit(1000);
     if (messageResult.error) throw new Error("Communication history could not be loaded.");
     messages = messageResult.data ?? [];
+    const messageIds = messages.map((message: {id:string}) => message.id);
+    if (messageIds.length) {
+      const attachmentResult = await service.from("communication_message_attachments")
+        .select("id,message_id,filename,content_type,byte_size,attachment_status,scan_status")
+        .in("message_id",messageIds).limit(500);
+      if (attachmentResult.error) throw new Error("Email attachment metadata could not be loaded.");
+      const attachmentsByMessage = new Map<string,Record<string,unknown>[]>();
+      for (const attachment of attachmentResult.data ?? []) {
+        const list=attachmentsByMessage.get(attachment.message_id)??[];
+        list.push(attachment);attachmentsByMessage.set(attachment.message_id,list);
+      }
+      messages = messages.map((message:Record<string,unknown>) => ({...message,attachments:attachmentsByMessage.get(String(message.id))??[]}));
+    }
   }
   const byConversation = new Map<string,Record<string,unknown>[]>();
   for (const message of messages) {
@@ -149,7 +162,7 @@ const handler = createEdgeHandler(async (request, context) => {
         assignment:assignmentsByConversation.get(conversation.id)??null,
         messages:byConversation.get(conversation.id)??[]};
     }),
-    permissions:{global:globalAdmin,read_only:true},
+    permissions:{global:globalAdmin,read_only:true,can_send_email_reply:globalAdmin||keys.has("manage_support_tickets")},
     assignableTeams,
     assignableMembers,
   },"Authorised communications loaded.",{requestId:context.requestId,cacheControl:"no-store"});

@@ -113,11 +113,34 @@ Deno.serve(async (request) => {
     email_message_id: message.emailMessageId,
     email_in_reply_to: message.inReplyTo,
     email_references: message.references,
+    email_authentication_status: message.emailAuthenticationStatus,
   }, { onConflict: "provider_code,provider_message_id", ignoreDuplicates: true });
   if (inserted.error) {
     await service.from("communication_provider_events").update({ processing_status: "failed" })
       .eq("provider_code", "resend").eq("provider_event_id", providerEventId);
     return json(503, { success: false, error: "Email message could not be recorded." });
+  }
+  const savedMessage = await service.from("communication_messages").select("id")
+    .eq("provider_code", "resend").eq("provider_message_id", message.providerMessageId).single();
+  if (savedMessage.error || !savedMessage.data?.id) {
+    await service.from("communication_provider_events").update({ processing_status: "failed" })
+      .eq("provider_code", "resend").eq("provider_event_id", providerEventId);
+    return json(503, { success: false, error: "Email message record could not be verified." });
+  }
+  if (message.attachments.length) {
+    const attachmentRows = message.attachments.map((attachment) => ({
+      message_id: savedMessage.data.id, provider_attachment_id: attachment.id,
+      filename: attachment.filename, content_type: attachment.contentType, byte_size: attachment.size,
+      content_disposition: attachment.disposition, content_id: attachment.contentId,
+    }));
+    const savedAttachments = await service.from("communication_message_attachments").upsert(
+      attachmentRows, { onConflict: "message_id,provider_attachment_id", ignoreDuplicates: true },
+    );
+    if (savedAttachments.error) {
+      await service.from("communication_provider_events").update({ processing_status: "failed" })
+        .eq("provider_code", "resend").eq("provider_event_id", providerEventId);
+      return json(503, { success: false, error: "Email attachment metadata could not be recorded." });
+    }
   }
   await service.from("communication_provider_events").update({
     processing_status: "processed", processed_at: new Date().toISOString(),
