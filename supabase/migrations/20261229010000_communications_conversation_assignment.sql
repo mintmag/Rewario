@@ -63,6 +63,7 @@ DECLARE
   v_old public.communication_conversation_assignments%ROWTYPE;
   v_is_super_admin boolean := false;
   v_is_team_lead boolean := false;
+  v_has_assignment boolean := false;
   v_assignment_id uuid;
   v_event_type text;
 BEGIN
@@ -76,10 +77,11 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Conversation not found.' USING ERRCODE='P0002'; END IF;
   SELECT * INTO v_old FROM public.communication_conversation_assignments
     WHERE conversation_id=p_conversation_id AND assignment_status='active' FOR UPDATE;
+  v_has_assignment := FOUND;
   SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_actor_user_id
     AND role_key='super_admin' AND scope_type='global' AND scope_id='*')
     INTO v_is_super_admin;
-  IF NOT v_is_super_admin AND FOUND THEN
+  IF NOT v_is_super_admin AND v_has_assignment THEN
     SELECT EXISTS(SELECT 1 FROM public.regional_support_team_members
       WHERE user_id=p_actor_user_id AND team_id=v_old.assigned_team_id
         AND member_status='active' AND member_role='team_lead')
@@ -108,7 +110,7 @@ BEGIN
       )
     ) THEN RAISE EXCEPTION 'The selected team does not serve this case location.' USING ERRCODE='22023'; END IF;
   END IF;
-  IF FOUND AND v_old.assignment_status='active' THEN
+  IF v_has_assignment AND v_old.assignment_status='active' THEN
     UPDATE public.communication_conversation_assignments
       SET assignment_status='reassigned',completed_at=now()
       WHERE id=v_old.id;
