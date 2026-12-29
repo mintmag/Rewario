@@ -71,6 +71,7 @@ on:
       - "tests/admin/support-sla-endpoint-regression.test.ts"
       - "supabase/config.toml"
       - "tests/sql/full_schema_bootstrap_smoke.sql"
+      - "tests/sql/20261229_communications_assignment_smoke.sql"
       - "tests/sql/090_support_sla_staff_breach_notifications_smoke.sql"
       - "tests/admin/support-sla-breach-notifications-regression.test.ts"
       - "docs/STAGE-9.5.196-SUPPORT-SLA-STAFF-BREACH-NOTIFICATIONS.md"
