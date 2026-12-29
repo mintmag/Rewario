@@ -412,3 +412,7 @@ verify_jwt = true
 
 [functions.admin-communications-email-reply]
 verify_jwt = true
+
+# Authenticated staff-only Meta WhatsApp support template replies.
+[functions.admin-communications-whatsapp-reply]
+verify_jwt = true

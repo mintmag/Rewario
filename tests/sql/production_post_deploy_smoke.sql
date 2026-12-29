@@ -173,6 +173,12 @@ SELECT
   NOT has_function_privilege('anon','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE')
     AND NOT has_function_privilege('authenticated','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE')
     AND has_function_privilege('service_role','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE') AS communications_assignment_rpc_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_outbound_whatsapp_replies'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_outbound_whatsapp_replies','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_outbound_whatsapp_replies','SELECT') AS communications_whatsapp_outbound_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_outbound_whatsapp_events'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_outbound_whatsapp_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_outbound_whatsapp_events','SELECT') AS communications_whatsapp_events_private_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_identity_link_events'::regclass)
     AND NOT has_table_privilege('anon','public.communication_identity_link_events','SELECT')
     AND NOT has_table_privilege('authenticated','public.communication_identity_link_events','SELECT') AS communications_identity_events_private_ok,

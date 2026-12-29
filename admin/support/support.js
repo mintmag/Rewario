@@ -387,6 +387,50 @@ async function loadCommunications(){
     });
     card.append(form);
    }
+   const whatsappStatuses=Array.isArray(conversation.whatsappReplyStatuses)?conversation.whatsappReplyStatuses:[];
+   if(whatsappStatuses.length){
+    const statusPanel=node("div","communications-whatsapp-statuses");
+    statusPanel.append(node("strong","","WhatsApp delivery"));
+    whatsappStatuses.slice(0,5).forEach(reply=>{
+     const state=String(reply.reply_status||"unknown").replace(/_/g," ");
+     const when=reply.last_status_at||reply.created_at;
+     statusPanel.append(node("p","",String(reply.template_key||"Support template").replace(/_/g," ")+" · "+state+" · "+new Date(when).toLocaleString()));
+    });
+    card.append(statusPanel);
+   }
+   if(conversation.channel==="whatsapp"&&payload.data?.permissions?.can_send_whatsapp_reply===true){
+    const templates=Array.isArray(payload.data?.whatsapp_support_templates)?payload.data.whatsapp_support_templates:[];
+    if(templates.length){
+     const form=node("form","communications-reply-form");
+     form.append(node("strong","","Reply through WhatsApp"));
+     const guidance=node("p","support-subtitle","Choose an approved support template and complete its fields. Sending requires confirmation and is available only within the customer's 24-hour service window.");
+     const select=document.createElement("select");select.required=true;select.setAttribute("aria-label","Approved WhatsApp support template");
+     templates.forEach(t=>{const opt=document.createElement("option");opt.value=String(t.key);opt.textContent=String(t.label||t.key);opt.dataset.count=String(t.parameterCount);select.append(opt);});
+     const fields=node("div","communications-whatsapp-parameters");
+     const statusText=node("small","communications-reply-status","");
+     const send=node("button","admin-button admin-button--primary","Approve & send WhatsApp reply");send.type="submit";
+     const renderFields=()=>{fields.replaceChildren();const count=Number(select.selectedOptions[0]?.dataset.count||0);for(let index=0;index<count;index++){const input=document.createElement("input");input.type="text";input.maxLength=1024;input.required=true;input.placeholder="Template text "+(index+1);input.setAttribute("aria-label","WhatsApp template text "+(index+1));fields.append(input);}};
+     select.addEventListener("change",renderFields);renderFields();
+     form.append(guidance,select,fields,send,statusText);
+     form.addEventListener("submit",async(event)=>{
+      event.preventDefault();const templateKey=select.value;const bodyParameters=Array.from(fields.querySelectorAll("input")).map(input=>input.value.trim());
+      if(bodyParameters.some(value=>!value)){announce("Complete every template field before sending.","error");return;}
+      if(!window.confirm("Send this approved WhatsApp template reply to the customer now? This sends a real WhatsApp message."))return;
+      const idempotencyKey=form.dataset.idempotencyKey||(crypto.randomUUID?crypto.randomUUID():null);
+      if(!idempotencyKey){announce("This browser cannot create a secure send reference. Refresh and try again.","error");return;}
+      form.dataset.idempotencyKey=idempotencyKey;send.disabled=true;statusText.textContent="Submitting approved WhatsApp reply…";
+      try{
+       const response=await fetch(new URL("/functions/v1/admin-communications-whatsapp-reply",config.supabaseUrl).href,{
+        method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({conversationId:conversation.id,templateKey,bodyParameters,idempotencyKey}),cache:"no-store",credentials:"omit",redirect:"error"
+       });
+       const result=await response.json();if(!response.ok||result?.success!==true)throw new Error(result?.message||"WhatsApp reply could not be sent.");
+       delete form.dataset.idempotencyKey;statusText.textContent="Accepted by Meta; awaiting delivery status.";announce(result.message||"WhatsApp reply accepted.","success");await loadCommunications();
+      }catch(error){statusText.textContent=error.message||"WhatsApp send could not be confirmed. Do not create a second send while the outcome is uncertain.";announce(statusText.textContent,"error");send.disabled=false;}
+     });
+     card.append(form);
+    }else card.append(node("p","support-subtitle","WhatsApp replies are unavailable until approved support templates are configured."));
+   }
    card.append(thread);list.append(card);
   }
   status.textContent=conversations.length+" conversation(s) loaded. Contact metadata is unverified and does not establish account ownership.";

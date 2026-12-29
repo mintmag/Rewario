@@ -150,6 +150,19 @@ const handler = createEdgeHandler(async (request, context) => {
       messages = messages.map((message:Record<string,unknown>) => ({...message,attachments:attachmentsByMessage.get(String(message.id))??[]}));
     }
   }
+  let whatsappReplyStatuses:Record<string,unknown>[]=[];
+  if(ids.length){
+    const statusResult=await service.from("communication_outbound_whatsapp_replies")
+      .select("conversation_id,template_key,reply_status,created_at,last_status_at")
+      .in("conversation_id",ids).order("created_at",{ascending:false}).limit(300);
+    if(statusResult.error)throw new Error("WhatsApp delivery status could not be loaded.");
+    whatsappReplyStatuses=statusResult.data??[];
+  }
+  const whatsappStatusesByConversation=new Map<string,Record<string,unknown>[]>();
+  for(const status of whatsappReplyStatuses){
+    const key=String(status.conversation_id),list=whatsappStatusesByConversation.get(key)??[];
+    list.push(status);whatsappStatusesByConversation.set(key,list);
+  }
   const byConversation = new Map<string,Record<string,unknown>[]>();
   for (const message of messages) {
     const id=String(message.conversation_id),list=byConversation.get(id)??[];
@@ -160,9 +173,10 @@ const handler = createEdgeHandler(async (request, context) => {
       const {linked_user_id,...safeConversation}=conversation;
       return {...safeConversation,identity_linked:Boolean(linked_user_id),
         assignment:assignmentsByConversation.get(conversation.id)??null,
-        messages:byConversation.get(conversation.id)??[]};
+        messages:byConversation.get(conversation.id)??[],whatsappReplyStatuses:whatsappStatusesByConversation.get(conversation.id)??[]};
     }),
-    permissions:{global:globalAdmin,read_only:true,can_send_email_reply:globalAdmin||keys.has("manage_support_tickets")},
+    permissions:{global:globalAdmin,read_only:true,can_send_email_reply:globalAdmin||keys.has("manage_support_tickets"),can_send_whatsapp_reply:globalAdmin||keys.has("manage_support_tickets")},
+    whatsapp_support_templates:(()=>{try{const raw=Deno.env.get("META_WHATSAPP_SUPPORT_TEMPLATES");if(!raw)return [];const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return [];return Object.entries(parsed).filter(([key,value])=>/^[a-z0-9_]{2,64}$/.test(key)&&value&&typeof value==="object"&&Number.isInteger((value as Record<string,unknown>).parameterCount)).map(([key,value])=>({key,label:key.replace(/_/g," ").replace(/\b\w/g,(m)=>m.toUpperCase()),parameterCount:(value as Record<string,unknown>).parameterCount}));}catch{return [];}})(),
     assignableTeams,
     assignableMembers,
   },"Authorised communications loaded.",{requestId:context.requestId,cacheControl:"no-store"});

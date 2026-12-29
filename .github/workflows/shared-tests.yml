@@ -7,13 +7,18 @@ on:
       - "supabase/functions/_shared/**"
       - "supabase/functions/whatsapp-inbound-webhook/**"
       - "supabase/functions/resend-inbound-webhook/**"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
       - "supabase/functions/admin-communications-attachment-quarantine/**"
       - "supabase/functions/admin-communications-email-reply/**"
+      - "supabase/functions/admin-communications-whatsapp-reply/**"
       - "supabase/functions/_shared/communications-attachment.ts"
       - "supabase/functions/_shared/communications-attachment.test.ts"
       - "supabase/migrations/20261229040000_communications_reply_and_attachment_quarantine.sql"
+      - "supabase/migrations/20261229050000_communications_whatsapp_outbound.sql"
       - "tests/sql/20261229_communications_reply_and_attachment_quarantine_smoke.sql"
+      - "tests/sql/20261229_communications_whatsapp_outbound_smoke.sql"
       - "tests/architecture/communications-reply-attachment-regression.test.ts"
+      - "tests/architecture/communications-whatsapp-outbound-regression.test.ts"
       - "supabase/functions/_shared/resend-inbound.ts"
       - "supabase/functions/_shared/resend-inbound.test.ts"
       - "supabase/migrations/20261229030000_resend_inbound_email_threads.sql"
@@ -459,7 +464,7 @@ jobs:
         run: deno check supabase/functions/admin-communications-assignment/index.ts supabase/functions/admin-communications-inbox/index.ts
 
       - name: Type-check verified communications identity endpoint
-        run: deno check supabase/functions/admin-communications-identity-match/index.ts supabase/functions/admin-communications-attachment-quarantine/index.ts supabase/functions/admin-communications-email-reply/index.ts
+        run: deno check supabase/functions/admin-communications-identity-match/index.ts supabase/functions/admin-communications-attachment-quarantine/index.ts supabase/functions/admin-communications-email-reply/index.ts supabase/functions/admin-communications-whatsapp-reply/index.ts
 
       - name: Type-check customer Rewario Credit read endpoints
         run: deno check supabase/functions/customer-wallet-overview/index.ts supabase/functions/customer-wallet-transactions/index.ts

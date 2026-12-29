@@ -348,6 +348,9 @@ jobs:
       - name: Verify private attachment quarantine and human-approved email replies
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/20261229_communications_reply_and_attachment_quarantine_smoke.sql
 
+      - name: Verify private human-approved WhatsApp support replies
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/20261229_communications_whatsapp_outbound_smoke.sql
+
       - name: Verify rule-driven support escalation and audit boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/082_rule_driven_support_escalation_smoke.sql
 
