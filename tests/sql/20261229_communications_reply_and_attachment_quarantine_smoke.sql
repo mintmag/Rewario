@@ -8,6 +8,9 @@ BEGIN
     OR has_table_privilege('authenticated','public.communication_message_attachments','SELECT') THEN
     RAISE EXCEPTION 'Communication attachments must remain private.';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='communication_outbound_replies' AND column_name='email_message_id') THEN
+    RAISE EXCEPTION 'Outbound email Message-ID threading metadata is missing.';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_class WHERE oid='public.communication_outbound_replies'::regclass AND relrowsecurity)
     OR has_table_privilege('anon','public.communication_outbound_replies','SELECT')
     OR has_table_privilege('authenticated','public.communication_outbound_replies','SELECT') THEN

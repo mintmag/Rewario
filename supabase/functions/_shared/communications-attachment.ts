@@ -39,7 +39,9 @@ export async function inspectQuarantineAttachment(
   if (!mimeType) return null;
   const declared = (declaredType || "").split(";")[0].trim().toLowerCase();
   if (declared && declared !== "application/octet-stream" && declared !== mimeType) return null;
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const digestInput = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(digestInput).set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", digestInput);
   const sha256Hex = Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2,"0")).join("");
   return {mimeType,filename:safeAttachmentFilename(filename),sha256Hex,bytes};
 }
