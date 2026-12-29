@@ -47,8 +47,8 @@ Deno.test("communications routing is private, unique, audited and server-authori
   if (!inbox.includes("assignableMembers") || !supportUi.includes("assignedUserId:selectedUser")) {
     throw new Error("Staff assignment must be limited to active members of authorised teams.");
   }
-  if (inbox.includes("linked_user_id") || inbox.includes(".update(")) {
-    throw new Error("Unverified phone metadata must not be treated as verified account identity.");
+  if (inbox.includes(".update(") || inbox.includes("admin_match_communication_customer_atomic")) {
+    throw new Error("The read-only inbox must not mutate or verify customer identity.");
   }
 });
 
