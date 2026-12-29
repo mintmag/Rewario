@@ -101,3 +101,11 @@ Deno.test("communications inbox hides another agent's individual assignment", as
     throw new Error("Identity verification must apply the same individual-assignment boundary as the inbox.");
   }
 });
+
+Deno.test("communications identity matching refuses automatic relinking after prior verification evidence", async () => {
+  const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20261229020000_verified_communications_customer_matching.sql", import.meta.url));
+  if (!migration.includes("v_conversation.linked_user_id IS NULL AND v_conversation.identity_verified_at IS NOT NULL") ||
+      !migration.includes("historical identity evidence and requires manual review")) {
+    throw new Error("A conversation with historical identity evidence must not silently attach to a different account.");
+  }
+});
