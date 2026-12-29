@@ -392,6 +392,9 @@ jobs:
       - name: Verify private transaction PIN credential and RPC boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/116_transaction_pin_credentials_smoke.sql
 
+      - name: Verify one-time transaction-bound spend authorization and VTU debit gate
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/117_transaction_spend_authorizations_smoke.sql
+
       - name: Verify production release smoke contract on the isolated local database
         shell: bash
         run: |
