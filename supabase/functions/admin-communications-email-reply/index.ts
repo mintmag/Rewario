@@ -58,14 +58,17 @@ const handler=createEdgeHandler(async(request,context)=>{
  const apiKey=env("RESEND_API_KEY");
  const fingerprintBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({conversationId,to:c.external_contact_id,from:fromEmail,subject,messageText,inReplyTo,references})));
  const fingerprint=Array.from(new Uint8Array(fingerprintBytes)).map(x=>x.toString(16).padStart(2,"0")).join("");
- let record=await service.from("communication_outbound_replies").select("*").eq("idempotency_key",idempotencyKey).maybeSingle();
- if(record.error)throw new Error("The approved reply record could not be checked.");
- if(record.data){
-  const old=record.data;
+ const existing=await service.from("communication_outbound_replies").select("*").eq("idempotency_key",idempotencyKey).maybeSingle();
+ if(existing.error)throw new Error("The approved reply record could not be checked.");
+ let reply:Record<string,any>;
+ if(existing.data){
+  const old=existing.data;
+  reply=old;
   if(old.conversation_id!==conversationId||old.payload_fingerprint!==fingerprint)return json(409,"This approval key was already used for a different reply.");
   if(old.reply_status==="sent"){
    const msg=await service.from("communication_messages").upsert({conversation_id:conversationId,channel:"email",provider_code:"resend",provider_message_id:old.provider_message_id,direction:"outbound",message_type:"text",subject:old.subject,message_text:old.message_text,provider_timestamp:old.sent_at,email_in_reply_to:old.in_reply_to,email_references:old.references_header},{onConflict:"provider_code,provider_message_id",ignoreDuplicates:true});
    if(msg.error)throw new Error("The sent reply record could not be reconciled.");
+   await service.from("communication_outbound_reply_events").insert({reply_id:old.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_succeeded",request_id:context.requestId,event_metadata:{provider_message_id:old.provider_message_id,reconciled:true}});
    return successResponse({status:"sent",providerMessageId:old.provider_message_id},"This approved reply was already sent.",{requestId:context.requestId,cacheControl:"no-store"});
   }
   if(Date.now()-Date.parse(old.created_at)>23*60*60*1000)return json(409,"The provider's 24-hour idempotency window has elapsed. A Super Admin must reconcile this reply before retrying.");
@@ -76,12 +79,14 @@ const handler=createEdgeHandler(async(request,context)=>{
    idempotency_key:idempotencyKey,payload_fingerprint:fingerprint,reply_status:"approved",approved_at:new Date().toISOString(),
   }).select("*").single();
   if(inserted.error)throw new Error("The reply approval could not be recorded.");
-  record={data:inserted.data,error:null};
-  await service.from("communication_outbound_reply_events").insert({reply_id:inserted.data.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"approved",request_id:context.requestId,event_metadata:{channel:"email"}});
+  reply=inserted.data;
+  const approvalAudit=await service.from("communication_outbound_reply_events").insert({reply_id:inserted.data.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"approved",request_id:context.requestId,event_metadata:{channel:"email"}});
+  if(approvalAudit.error)throw new Error("The reply approval audit could not be recorded.");
  }
- const reply=record.data;
- await service.from("communication_outbound_replies").update({reply_status:"sending",updated_at:new Date().toISOString()}).eq("id",reply.id).in("reply_status",["approved","sending","failed"]);
- await service.from("communication_outbound_reply_events").insert({reply_id:reply.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_started",request_id:context.requestId,event_metadata:{}});
+ const sendingUpdate=await service.from("communication_outbound_replies").update({reply_status:"sending",updated_at:new Date().toISOString()}).eq("id",reply.id).in("reply_status",["approved","sending","failed"]);
+ if(sendingUpdate.error)throw new Error("The approved reply could not be claimed for sending.");
+ const startAudit=await service.from("communication_outbound_reply_events").insert({reply_id:reply.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_started",request_id:context.requestId,event_metadata:{}});
+ if(startAudit.error)throw new Error("The send audit could not be recorded; no email was sent.");
  const fromName=(Deno.env.get("RESEND_SUPPORT_FROM_NAME")||"Rewario Support").trim().slice(0,80);
  const payload={from:fromName+" <"+fromEmail+">",to:[c.external_contact_id],subject:reply.subject,text:reply.message_text,headers:{"In-Reply-To":reply.in_reply_to,"References":reply.references_header.join(" ")}};
  let response:Response;
@@ -93,7 +98,8 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(!response.ok){
   const code=typeof responseBody.name==="string"?responseBody.name:typeof responseBody.code==="string"?responseBody.code:"provider_error_"+response.status;
   await service.from("communication_outbound_replies").update({reply_status:"failed",provider_error_code:code.slice(0,80),updated_at:new Date().toISOString()}).eq("id",reply.id);
-  await service.from("communication_outbound_reply_events").insert({reply_id:reply.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_failed",request_id:context.requestId,event_metadata:{provider_status:response.status,provider_error_code:code.slice(0,80)}});
+  const failedAudit=await service.from("communication_outbound_reply_events").insert({reply_id:reply.id,conversation_id:conversationId,actor_user_id:user.id,event_type:"send_failed",request_id:context.requestId,event_metadata:{provider_status:response.status,provider_error_code:code.slice(0,80)}});
+  if(failedAudit.error)throw new Error("The provider rejected the email and the failure audit could not be recorded.");
   return json(502,"The email provider did not accept the reply. Review the sender configuration and retry the same approval.");
  }
  const providerMessageId=typeof responseBody.id==="string"?responseBody.id:typeof responseBody.data==="object"&&responseBody.data&&typeof (responseBody.data as Record<string,unknown>).id==="string"?(responseBody.data as Record<string,unknown>).id as string:null;
