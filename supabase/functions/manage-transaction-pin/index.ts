@@ -46,14 +46,14 @@ async function verifyExistingPin(
   userId: string,
   pin: string,
   pepper: string,
-): Promise<{ ok: boolean; locked: boolean }> {
+): Promise<{ ok: boolean; locked: boolean; credentialVersion: number | null }> {
   const begun = await service.rpc("begin_transaction_pin_verification", { p_user_id: userId });
   if (begun.error || !begun.data || typeof begun.data !== "object") {
     throw new Error("Transaction PIN verification is temporarily unavailable.");
   }
   const row = begun.data as Record<string, unknown>;
-  if (row.exists !== true) return { ok: false, locked: false };
-  if (row.allowed !== true) return { ok: false, locked: true };
+  if (row.exists !== true) return { ok: false, locked: false, credentialVersion: null };
+  if (row.allowed !== true) return { ok: false, locked: true, credentialVersion: Number(row.credential_version) || null };
   const iterations = Number(row.iterations);
   const expected = typeof row.hash === "string" ? row.hash : "";
   const salt = typeof row.salt === "string" ? row.salt : "";
@@ -74,9 +74,9 @@ async function verifyExistingPin(
       event_type: "pin_verification_failed",
       metadata: {},
     });
-    return { ok: false, locked: outcome?.locked === true };
+    return { ok: false, locked: outcome?.locked === true, credentialVersion: Number(row.credential_version) || null };
   }
-  return { ok: outcome?.success === true, locked: false };
+  return { ok: outcome?.success === true, locked: false, credentialVersion: Number(row.credential_version) || null };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
@@ -183,11 +183,7 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   }
 
-  const current = await service.from("transaction_pin_credentials")
-    .select("credential_version")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (current.error || !current.data) throw new Error("Your transaction PIN could not be changed.");
+  if (!verified.credentialVersion) throw new Error("Your transaction PIN could not be changed.");
   const salt = createSalt();
   const hash = await deriveTransactionPinHash(newPin, salt, pepper);
   const saved = await service.rpc("save_transaction_pin", {
@@ -195,7 +191,7 @@ const handler = createEdgeHandler(async (request, context) => {
     p_pin_salt: salt,
     p_pin_hash: hash,
     p_hash_iterations: TRANSACTION_PIN_ITERATIONS,
-    p_expected_version: current.data.credential_version,
+    p_expected_version: verified.credentialVersion,
   });
   if (saved.error) throw new Error("Your transaction PIN could not be changed.");
   const result = saved.data as Record<string, unknown>;
