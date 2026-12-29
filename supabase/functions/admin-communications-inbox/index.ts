@@ -54,6 +54,7 @@ const handler = createEdgeHandler(async (request, context) => {
   let conversationIds: string[] | null = null;
   let teamIds: string[] = [];
   let assignableTeams: {id:string;team_name:string;team_type:string}[] = [];
+  let assignableMembers: {team_id:string;user_id:string;display_name:string;member_role:string}[] = [];
   if (!globalAdmin) {
     const memberships = await service.from("regional_support_team_members").select("team_id,member_role")
       .eq("user_id", user.id).eq("member_status", "active");
@@ -81,6 +82,24 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("team_status","active").order("team_name").limit(100);
     if(teams.error)throw new Error("Support teams could not be loaded.");
     assignableTeams=teams.data??[];
+  }
+
+  const assignableTeamIds=assignableTeams.map(team=>team.id);
+  if(assignableTeamIds.length){
+    const members=await service.from("regional_support_team_members")
+      .select("team_id,user_id,member_role").in("team_id",assignableTeamIds)
+      .eq("member_status","active").in("member_role",["team_lead","support_agent","specialist"]).limit(500);
+    if(members.error)throw new Error("Assignable support staff could not be loaded.");
+    const memberIds=[...new Set((members.data??[]).map((m:{user_id:string})=>m.user_id))];
+    const profiles=memberIds.length?await service.from("profiles").select("id,display_name,first_name,last_name").in("id",memberIds):{data:[],error:null};
+    if(profiles.error)throw new Error("Support staff names could not be loaded.");
+    const profileMap=new Map((profiles.data??[]).map((profile:{id:string;display_name:string|null;first_name:string|null;last_name:string|null})=>[
+      profile.id,profile.display_name||[profile.first_name,profile.last_name].filter(Boolean).join(" ")||"Support staff",
+    ]));
+    assignableMembers=(members.data??[]).map((member:{team_id:string;user_id:string;member_role:string})=>({
+      team_id:member.team_id,user_id:member.user_id,member_role:member.member_role,
+      display_name:profileMap.get(member.user_id)||"Support staff",
+    }));
   }
 
   let query = service.from("communication_conversations")
@@ -124,6 +143,7 @@ const handler = createEdgeHandler(async (request, context) => {
     conversations:conversations.map((conversation: {id:string})=>({...conversation,assignment:assignmentsByConversation.get(conversation.id)??null,messages:byConversation.get(conversation.id)??[]})),
     permissions:{global:globalAdmin,read_only:true},
     assignableTeams,
+    assignableMembers,
   },"Authorised communications loaded.",{requestId:context.requestId,cacheControl:"no-store"});
 },{functionName:"admin-communications-inbox",allowedMethods:["GET"]});
 Deno.serve(handler);
