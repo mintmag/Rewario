@@ -264,7 +264,8 @@ async function loadCommunications(){
  }catch(error){status.textContent=error.message||"Communications inbox unavailable.";panel.hidden=error.status===403;}
  finally{button.disabled=false;}
 }
-\nasync function start(){
+
+async function start(){
  try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadCommunications();await loadSlaPolicies();}
  catch(e){announce(e.message||"The support workspace could not start.","error");}
 }
