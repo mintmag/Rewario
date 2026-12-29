@@ -1,6 +1,6 @@
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createEdgeHandler } from "../_shared/edge-handler.ts";
-import { jsonResponse } from "../_shared/response.ts";
+import { conflictResponse, jsonResponse } from "../_shared/response.ts";
 import { getUserRateLimitIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
@@ -123,6 +123,16 @@ const handler = createEdgeHandler(async (request, context) => {
     throw new Error("We could not reserve this purchase. Your balance has not been charged.");
   }
 
+  const reserved = reservation.data as {
+    transaction_id?: string; request_id?: string; status: string;
+    amount_minor?: number | string; replayed: boolean; insufficient_balance?: boolean;
+  };
+  if (reserved.insufficient_balance === true) {
+    return conflictResponse(
+      "Your Rewario Credit balance is not enough for this purchase. Add funds, then confirm the purchase again with your transaction PIN.",
+      { requestId: context.requestId },
+    );
+  }
   const reserved = reservation.data as {
     transaction_id: string; request_id: string; status: string;
     amount_minor: number | string; replayed: boolean;
