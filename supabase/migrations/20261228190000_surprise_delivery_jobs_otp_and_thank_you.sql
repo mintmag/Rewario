@@ -355,7 +355,7 @@ DECLARE
   v_fulfilment_id UUID;
   v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
-  IF p_otp_hash IS NULL OR p_otp_hash !~ '^[0-9a-f]{64}
+  IF p_otp_hash IS NULL OR pg_catalog.length(p_otp_hash) <> 64 OR p_otp_hash ~ '[^0-9a-f]' OR p_idempotency_key IS NULL OR pg_catalog.length(p_idempotency_key) < 16 THEN
     RAISE EXCEPTION 'A valid verification request is required' USING ERRCODE = '22023';
   END IF;
 
