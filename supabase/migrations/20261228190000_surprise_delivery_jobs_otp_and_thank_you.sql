@@ -355,7 +355,99 @@ DECLARE
   v_fulfilment_id UUID;
   v_now TIMESTAMPTZ := pg_catalog.clock_timestamp();
 BEGIN
-  IF p_otp_hash IS NULL OR p_otp_hash !~ '^[0-9a-f]{64} OR pg_catalog.length(p_idempotency_key) < 16 THEN
+  IF p_otp_hash IS NULL OR p_otp_hash !~ '^[0-9a-f]{64}
+    RAISE EXCEPTION 'A valid verification request is required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_agent
+  FROM public.surprise_delivery_agents
+  WHERE id = p_agent_id AND user_id = p_actor_user_id AND approval_status = 'approved'
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Approved delivery agent not found' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_job
+  FROM public.surprise_delivery_jobs
+  WHERE id = p_job_id AND agent_id = p_agent_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_job.job_status <> 'out_for_delivery' THEN
+    RAISE EXCEPTION 'Delivery job is not ready for recipient confirmation' USING ERRCODE = '40001';
+  END IF;
+
+  SELECT * INTO v_challenge
+  FROM public.surprise_delivery_otp_challenges
+  WHERE job_id = p_job_id AND consumed_at IS NULL AND invalidated_at IS NULL
+  ORDER BY issued_at DESC
+  LIMIT 1
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN FALSE; END IF;
+
+  IF v_challenge.expires_at <= v_now OR v_challenge.attempt_count >= v_challenge.max_attempts THEN
+    UPDATE public.surprise_delivery_otp_challenges
+    SET invalidated_at = v_now
+    WHERE id = v_challenge.id;
+    RETURN FALSE;
+  END IF;
+
+  IF v_challenge.otp_hash <> p_otp_hash THEN
+    UPDATE public.surprise_delivery_otp_challenges
+    SET attempt_count = attempt_count + 1,
+        invalidated_at = CASE WHEN attempt_count + 1 >= max_attempts THEN v_now ELSE invalidated_at END
+    WHERE id = v_challenge.id;
+    RETURN FALSE;
+  END IF;
+
+  UPDATE public.surprise_delivery_otp_challenges
+  SET consumed_at = v_now
+  WHERE id = v_challenge.id;
+
+  UPDATE public.surprise_delivery_jobs
+  SET job_status = 'delivered', delivered_at = v_now, closed_at = v_now, updated_at = v_now
+  WHERE id = p_job_id;
+
+  UPDATE public.surprise_delivery_parcels
+  SET parcel_status = 'delivered', updated_at = v_now
+  WHERE id = v_job.parcel_id
+  RETURNING fulfilment_id INTO v_fulfilment_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Delivery parcel could not be confirmed' USING ERRCODE = '23503'; END IF;
+
+  UPDATE public.surprise_fulfilments
+  SET fulfilment_status = 'delivered', delivered_at = v_now, updated_at = v_now
+  WHERE id = v_fulfilment_id AND fulfilment_status = 'dispatched';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Surprise fulfilment is not in dispatched state' USING ERRCODE = '40001'; END IF;
+
+  UPDATE public.surprise_orders
+  SET order_status = 'delivered', delivered_at = v_now, updated_at = v_now
+  WHERE id = (SELECT surprise_order_id FROM public.surprise_fulfilments WHERE id = v_fulfilment_id)
+    AND payment_status = 'paid';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Paid Surprise order could not be confirmed' USING ERRCODE = '40001'; END IF;
+
+  -- Activate the pre-issued card access only after recipient OTP confirms handover.
+  UPDATE public.surprise_thank_you_access
+  SET activated_at = COALESCE(activated_at, v_now)
+  WHERE fulfilment_id = v_fulfilment_id
+    AND surprise_order_id = (SELECT surprise_order_id FROM public.surprise_fulfilments WHERE id = v_fulfilment_id)
+    AND revoked_at IS NULL;
+
+  INSERT INTO public.surprise_delivery_job_events(
+    job_id,event_code,previous_status,new_status,actor_user_id,actor_type,
+    idempotency_key,event_metadata,occurred_at
+  ) VALUES (
+    p_job_id,'delivery_confirmed','out_for_delivery','delivered',p_actor_user_id,
+    'delivery_agent',p_idempotency_key,
+    jsonb_build_object('otp_challenge_id',v_challenge.id,'verification_method','recipient_otp'),v_now
+  );
+
+  RETURN TRUE;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.confirm_surprise_delivery_with_otp(UUID,UUID,UUID,TEXT,TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.confirm_surprise_delivery_with_otp(UUID,UUID,UUID,TEXT,TEXT) TO service_role;
+
+
+COMMIT;
+ OR p_idempotency_key IS NULL OR pg_catalog.length(p_idempotency_key) < 16 THEN
     RAISE EXCEPTION 'A valid verification request is required' USING ERRCODE = '22023';
   END IF;
 
