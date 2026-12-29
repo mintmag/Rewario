@@ -416,3 +416,7 @@ verify_jwt = true
 # Authenticated staff-only Meta WhatsApp support template replies.
 [functions.admin-communications-whatsapp-reply]
 verify_jwt = true
+
+# Customer-owned, authenticated channel and purpose preference centre.
+[functions.customer-communication-preferences]
+verify_jwt = true

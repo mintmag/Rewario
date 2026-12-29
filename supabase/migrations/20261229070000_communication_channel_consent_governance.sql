@@ -68,7 +68,7 @@ BEGIN
  OR p_event_source NOT IN ('customer_message','customer_portal','provider_webhook','admin_recorded')
  OR p_event_key IS NULL OR length(p_event_key) NOT BETWEEN 8 AND 512 OR p_event_at IS NULL
  OR (p_event_source='customer_message' AND (p_channel<>'whatsapp' OR p_purpose<>'support'))
- OR (p_event_source IN ('customer_portal','provider_webhook') AND p_actor_user_id IS NOT NULL) THEN RAISE EXCEPTION 'Invalid communication preference event'; END IF;
+ OR (p_event_source='provider_webhook' AND p_actor_user_id IS NOT NULL) THEN RAISE EXCEPTION 'Invalid communication preference event'; END IF;
  INSERT INTO public.communication_channel_preferences(channel,provider_code,provider_account_id,external_contact_id,purpose,preference_status,preference_source,evidence_reference,actor_user_id,effective_at,last_event_key,updated_at)
  VALUES(p_channel,p_provider_code,trim(p_provider_account_id),lower(trim(p_external_contact_id)),p_purpose,p_event_type,p_event_source,left(p_evidence_reference,512),p_actor_user_id,p_event_at,p_event_key,now())
  ON CONFLICT(channel,provider_code,provider_account_id,external_contact_id,purpose)
