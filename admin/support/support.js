@@ -252,24 +252,37 @@ async function loadCommunications(){
    if(assignment?.team?.team_name)card.append(node("p","support-subtitle","Assigned team: "+assignment.team.team_name+(assignment.assigned_user_id?" · individually assigned":"")));
    else card.append(node("p","support-subtitle","Unassigned · visible only to global Super Admin until routed."));
    const teams=payload.data?.assignableTeams||[];
+   const members=payload.data?.assignableMembers||[];
    if(teams.length){
     const form=node("form","communications-assignment-form");
     const label=node("label","","Route to support team");
-    const select=node("select","");select.required=true;
+    const select=node("select","");select.required=true;select.id="communications-team-"+conversation.id;label.htmlFor=select.id;
     select.append(option("","Choose a team",false));
     for(const team of teams)select.append(option(team.id,team.team_name+" · "+statusLabel(team.team_type),team.id===assignment?.assigned_team_id));
+    const staffLabel=node("label","","Assign to staff member (optional)");
+    const staffSelect=node("select","");staffSelect.id="communications-staff-"+conversation.id;staffLabel.htmlFor=staffSelect.id;
+    function refreshStaffOptions(){
+     const selectedTeam=select.value;
+     staffSelect.replaceChildren(option("","",""));
+     staffSelect.firstChild.textContent="Team queue (no individual assignee)";
+     for(const member of members.filter(item=>item.team_id===selectedTeam)){
+      staffSelect.append(option(member.user_id,member.display_name+" · "+statusLabel(member.member_role),member.user_id===assignment?.assigned_user_id));
+     }
+    }
+    refreshStaffOptions();select.addEventListener("change",refreshStaffOptions);
     const note=node("input","");note.type="text";note.maxLength=500;note.placeholder="Optional handover note";
-    const save=node("button","admin-button admin-button--secondary","Assign team");save.type="submit";
-    form.append(label,select,note,save);
+    const save=node("button","admin-button admin-button--secondary","Save assignment");save.type="submit";
+    form.append(label,select,staffLabel,staffSelect,note,save);
     form.addEventListener("submit",async event=>{
      event.preventDefault();
      if(!select.value){announce("Choose a support team.","error");return;}
-     if(select.value===assignment?.assigned_team_id){announce("This conversation is already assigned to that team.");return;}
+     const selectedUser=staffSelect.value||null;
+     if(select.value===assignment?.assigned_team_id&&selectedUser===(assignment?.assigned_user_id||null)){announce("This conversation already has that assignment.");return;}
      save.disabled=true;
      try{
       const response=await fetch(new URL("/functions/v1/admin-communications-assignment",config.supabaseUrl).href,{
        method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
-       body:JSON.stringify({conversationId:conversation.id,teamId:select.value,assignedUserId:null,note:note.value.trim()||null}),
+       body:JSON.stringify({conversationId:conversation.id,teamId:select.value,assignedUserId:selectedUser,note:note.value.trim()||null}),
        cache:"no-store",credentials:"omit",redirect:"error"
       });
       const result=await response.json();
