@@ -51,10 +51,23 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("Choose a valid conversation.", {requestId:context.requestId});
   }
 
+  const contact = await service.from("communication_conversations")
+    .select("external_contact_id").eq("id",conversationId).maybeSingle();
+  if (contact.error) throw new Error("Conversation identity evidence could not be read.");
+  if (!contact.data || typeof contact.data.external_contact_id !== "string") {
+    return new Response(JSON.stringify({success:false,message:"This conversation is no longer available."}), {
+      status:404,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},
+    });
+  }
+  const fingerprint = new Uint8Array(await crypto.subtle.digest(
+    "SHA-256",new TextEncoder().encode(contact.data.external_contact_id),
+  ));
+  const contactHash = [...fingerprint].map(byte=>byte.toString(16).padStart(2,"0")).join("");
   const result = await service.rpc("admin_match_communication_customer_atomic", {
     p_actor_user_id: user.id,
     p_conversation_id: conversationId,
     p_request_id: context.requestId,
+    p_verified_contact_hash: contactHash,
   });
   if (result.error) {
     const message = (result.error.message || "").toLowerCase();
