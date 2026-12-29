@@ -248,6 +248,37 @@ async function loadCommunications(){
    heading.append(node("span","support-pill",String(conversation.channel||"").toUpperCase()));
    card.append(heading);
    card.append(node("p","support-subtitle",(conversation.contact_email||conversation.contact_phone||"Contact details unavailable")+" · "+statusLabel(conversation.conversation_status)+" · "+new Date(conversation.last_message_at).toLocaleString()));
+   const assignment=conversation.assignment;
+   if(assignment?.team?.team_name)card.append(node("p","support-subtitle","Assigned team: "+assignment.team.team_name+(assignment.assigned_user_id?" · individually assigned":"")));
+   else card.append(node("p","support-subtitle","Unassigned · visible only to global Super Admin until routed."));
+   const teams=payload.data?.assignableTeams||[];
+   if(teams.length){
+    const form=node("form","communications-assignment-form");
+    const label=node("label","","Route to support team");
+    const select=node("select","");select.required=true;
+    select.append(option("","Choose a team",false));
+    for(const team of teams)select.append(option(team.id,team.team_name+" · "+statusLabel(team.team_type),team.id===assignment?.assigned_team_id));
+    const note=node("input","");note.type="text";note.maxLength=500;note.placeholder="Optional handover note";
+    const save=node("button","admin-button admin-button--secondary","Assign team");save.type="submit";
+    form.append(label,select,note,save);
+    form.addEventListener("submit",async event=>{
+     event.preventDefault();
+     if(!select.value){announce("Choose a support team.","error");return;}
+     if(select.value===assignment?.assigned_team_id){announce("This conversation is already assigned to that team.");return;}
+     save.disabled=true;
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-communications-assignment",config.supabaseUrl).href,{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+       body:JSON.stringify({conversationId:conversation.id,teamId:select.value,assignedUserId:null,note:note.value.trim()||null}),
+       cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const result=await response.json();
+      if(!response.ok||result?.success!==true)throw new Error(result?.message||"Conversation assignment failed.");
+      announce(result.message||"Conversation assigned.","success");await loadCommunications();
+     }catch(error){announce(error.message||"Conversation assignment failed.","error");save.disabled=false;}
+    });
+    card.append(form);
+   }
    if(conversation.support_ticket_id)card.append(node("p","support-subtitle","Linked support case: "+conversation.support_ticket_id));
    const thread=node("div","communications-card__thread");
    for(const message of (conversation.messages||[])){
