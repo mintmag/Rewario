@@ -33,3 +33,10 @@
 
 ## Live database readiness check
 At the time this stage was developed, the connected Rewario database reported 17 active card-design categories but no design records, no published designs and no customer-selectable physical print options. The new admin library can create and publish design records, but the physical print-options table still needs real supplier-confirmed specifications and options before physical orders can proceed. No seed designs, supplier specifications or fabricated artwork were inserted.
+
+## Physical print supplier setup
+- Extended the physical-card admin workspace so authorised staff can enter supplier-confirmed print specifications and priced print options.
+- New specifications are stored as not production-ready. Supplier name, supplier reference and evidence reference/URL are recorded in metadata and the admin audit log.
+- New print options are created as customer-hidden and temporarily unavailable. They cannot be made visible until the linked specification is active and production-ready, and the existing admin action gates are satisfied.
+- The production-readiness action now checks that supplier evidence exists before allowing the readiness transition.
+- The connected database currently has zero print specifications/options. No dimensions, supplier capabilities or prices were invented or inserted.
