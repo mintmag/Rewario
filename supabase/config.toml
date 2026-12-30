@@ -420,3 +420,9 @@ verify_jwt = true
 # Customer-owned, authenticated channel and purpose preference centre.
 [functions.customer-communication-preferences]
 verify_jwt = true
+
+# Customer Rewario Intelligence gateway. JWT verification remains enabled;
+# the handler additionally verifies the user and delegates through existing
+# authenticated domain functions using the same user token.
+[functions.rewario-intelligence-customer]
+verify_jwt = true
