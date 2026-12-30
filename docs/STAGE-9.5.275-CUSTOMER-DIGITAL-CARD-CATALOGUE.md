@@ -24,3 +24,12 @@
 - Digital recipient reveal now resolves the selected catalogue design from the trusted gift snapshot and signs its private preview asset for the account-free recipient session. The recipient sees the actual selected card artwork rather than the default vector-composer fallback.
 - Physical Surprises now displays signed artwork previews in its design choices and front-card preview. Physical order creation revalidates the selected design against the `physical_surprise` context and snapshots its trusted artwork/configuration identity.
 - Physical and digital catalogue endpoints do not return private Storage object paths. Premium designs remain excluded from both customer catalogues until the trusted pricing workflow can account for their additional charges.
+
+## Protected card-library administration
+- Added `/admin/gift-cards.html` and `admin-gift-card-catalogue` for creating design drafts, uploading preview artwork, and publishing, pausing or archiving designs.
+- Artwork is uploaded to a dedicated private Storage bucket created on the first authorised upload. The endpoint checks file signatures and MIME types, enforces a 15 MB limit, and rolls back object/metadata changes if persistence or rights auditing fails.
+- Upload requires a rights basis, licensor/rights holder, licence title, commercial-use attestation, source URL where applicable, and an administrative reason. The rights record is written to the audit log against the exact asset. Publication fails closed unless an active preview asset and matching commercial-use audit record exist.
+- Design drafts can be assigned to Digital Gifts, Surprises or both. Published design records are not edited in place; the admin flow keeps changes to drafts and preserves existing published gift snapshots.
+
+## Live database readiness check
+At the time this stage was developed, the connected Rewario database reported 17 active card-design categories but no design records, no published designs and no customer-selectable physical print options. The new admin library can create and publish design records, but the physical print-options table still needs real supplier-confirmed specifications and options before physical orders can proceed. No seed designs, supplier specifications or fabricated artwork were inserted.

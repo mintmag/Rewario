@@ -1,0 +1,19 @@
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+Deno.test("card-design administration enforces commercial rights and private storage", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const page = await Deno.readTextFile("admin/gift-cards.html");
+  const script = await Deno.readTextFile("admin/gift-cards.js");
+  assert(endpoint.includes('requirePermission(user.id, "manage_gift_operations"'), "Card-design administration must require the global gift-operations permission.");
+  assert(endpoint.includes('const BUCKET = "rewario-gift-designs-private"'), "Card artwork must use the dedicated private bucket.");
+  assert(endpoint.includes("commercial_use_confirmed"), "Every upload must record commercial-use confirmation.");
+  assert(endpoint.includes("rights_provenance"), "Rights basis, licensor and licence metadata must be audited against the uploaded asset.");
+  assert(endpoint.includes("Publication blocked: no verified commercial-use provenance"), "Publication must fail closed without rights evidence.");
+  assert(endpoint.includes('publication_status: "published", is_active: true'), "Publication must activate only through the audited admin action.");
+  assert(endpoint.includes('is_active: false, updated_by: user.id'), "The admin workflow must support pausing a published design.");
+  assert(page.includes('id="gc-upload-form"'), "The admin page must include the artwork upload workflow.");
+  assert(page.includes('name="commercial_use_confirmed"'), "The admin page must require a commercial-use attestation.");
+  assert(script.includes('"/functions/v1/admin-gift-card-catalogue"'), "The admin UI must call the protected server endpoint.");
+});

@@ -88,6 +88,10 @@ verify_jwt = true
 [functions.list-gift-card-catalogue]
 verify_jwt = true
 
+# Privileged card-design library administration; global gift-operations permission is checked server-side.
+[functions.admin-gift-card-catalogue]
+verify_jwt = true
+
 # Customer-safe physical card catalogue; final prices are resolved only by the trusted quote workflow.
 [functions.list-physical-card-catalogue]
 verify_jwt = false
