@@ -162,7 +162,7 @@ const handler = createEdgeHandler(async (request, context) => {
       cacheControl: "no-store",
     });
   } catch (error) {
-    context.logger.error("Customer Intelligence domain delegation failed.", {
+    context.logger.error("Customer Intelligence domain delegation failed.", undefined, {
       task_key: decision.task.key,
       error_name: error instanceof Error ? error.name : "unknown",
     });
