@@ -209,6 +209,18 @@ const handler = createEdgeHandler(async (request, context) => {
     return badRequestResponse("Action, target, enabled state and a reason of at least 20 characters are required.", { requestId: context.requestId });
   }
   const reason = body.reason.trim();
+  if (body.action === "set_specification_readiness" && body.enabled === true) {
+    const specification = await service.from("surprise_print_specifications")
+      .select("metadata").eq("id", body.target_id).maybeSingle();
+    const metadata = specification.data?.metadata as unknown as Record<string, unknown> | null;
+    const supplierEvidence = metadata?.supplier_evidence as Record<string, unknown> | undefined;
+    if (specification.error || !specification.data || !supplierEvidence ||
+        typeof supplierEvidence.supplier_name !== "string" ||
+        typeof supplierEvidence.supplier_reference !== "string" ||
+        (!supplierEvidence.evidence_reference && !supplierEvidence.evidence_url)) {
+      return conflictResponse("Production readiness blocked: record the supplier, specification reference and supporting evidence first.", { requestId: context.requestId });
+    }
+  }
   const actionCode = body.action === "set_specification_readiness"
     ? (body.enabled ? "specification_readiness_enabled" : "specification_readiness_disabled")
     : body.action === "set_print_option_visibility"
