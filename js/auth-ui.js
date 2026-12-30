@@ -1,5 +1,6 @@
 import {
   requestPasswordReset,
+  signInWithGoogle,
   signInWithPassword,
   signInWithPasskey,
   signUp,
@@ -10,12 +11,15 @@ import { getAuthErrorMessage } from "./auth-errors.js";
 const form = document.querySelector("[data-auth-form]");
 const message = document.querySelector("[data-auth-message]");
 const passkeyButton = document.querySelector("[data-passkey-signin]");
+const googleButton = document.querySelector("[data-google-auth]");
+
 function postAuthDestination() {
   const requested = new URLSearchParams(globalThis.location.search).get("returnTo");
   return requested === "/merchant/" || requested === "/supplier/"
     ? requested : "/customer/dashboard.html";
 }
 const destination = postAuthDestination();
+
 const signUpLink = document.querySelector('.auth-links a[href="/auth/signup.html"]');
 const signInLink = document.querySelector('.auth-links a[href="/auth/login.html"]');
 const forgotLink = document.querySelector('.auth-links a[href="/auth/forgot-password.html"]');
@@ -29,24 +33,6 @@ if (forgotLink && destination !== "/customer/dashboard.html") {
   forgotLink.href = "/auth/forgot-password.html?returnTo=" + encodeURIComponent(destination);
 }
 
-if (passkeyButton) {
-  const supported = globalThis.isSecureContext && !!globalThis.PublicKeyCredential && !!globalThis.navigator?.credentials;
-  passkeyButton.hidden = !supported;
-  passkeyButton.addEventListener("click", async () => {
-    passkeyButton.disabled = true;
-    announce("Follow the security prompt on your device…");
-    try {
-      const { error } = await signInWithPasskey();
-      if (error) throw error;
-      globalThis.location.replace(destination);
-    } catch (error) {
-      announce(getAuthErrorMessage(error, "login") || "Passkey sign-in could not be completed. Try your email and password.", "error");
-    } finally {
-      passkeyButton.disabled = false;
-    }
-  });
-}
-
 function announce(text, kind = "info") {
   if (!message) return;
   message.textContent = text;
@@ -56,6 +42,47 @@ function announce(text, kind = "info") {
 
 function field(name) {
   return form?.elements.namedItem(name)?.value ?? "";
+}
+
+if (googleButton) {
+  googleButton.addEventListener("click", async () => {
+    googleButton.disabled = true;
+    announce("Connecting securely to Google…");
+    try {
+      const { error } = await signInWithGoogle({ returnTo: destination });
+      if (error) throw error;
+      // Supabase redirects the browser to Google when OAuth is configured.
+    } catch (error) {
+      announce(getAuthErrorMessage(error, "google"), "error");
+      googleButton.disabled = false;
+    }
+  });
+}
+
+if (passkeyButton) {
+  const supported = globalThis.isSecureContext &&
+    !!globalThis.PublicKeyCredential &&
+    !!globalThis.navigator?.credentials?.get;
+  passkeyButton.hidden = false;
+  if (!supported) {
+    passkeyButton.disabled = true;
+    passkeyButton.textContent = "Passkeys are not supported in this browser";
+  } else {
+    passkeyButton.addEventListener("click", async () => {
+      passkeyButton.disabled = true;
+      announce("Follow the passkey prompt on your device…");
+      try {
+        const { data, error } = await signInWithPasskey();
+        if (error) throw error;
+        if (!data?.session) throw new Error("Passkey sign-in did not return an active session.");
+        globalThis.location.replace(destination);
+      } catch (error) {
+        announce(getAuthErrorMessage(error, "passkey"), "error");
+      } finally {
+        passkeyButton.disabled = false;
+      }
+    });
+  }
 }
 
 if (form) {
