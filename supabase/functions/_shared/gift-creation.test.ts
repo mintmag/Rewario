@@ -230,6 +230,7 @@ Deno.test("gift draft requires both WhatsApp and SMS phone destinations", () => 
 Deno.test("gift draft retains only validated structured Card Studio design choices", () => {
   const input = parseGiftDraftInput({
     amount: "1000",
+    sender_message: "A thoughtful gift for you.",
     card_design: {
       theme: "romantic",
       palette: "crimson",
@@ -277,6 +278,7 @@ Deno.test("gift draft rejects unsupported Card Studio design tokens and unsafe q
 Deno.test("digital gift design retains flower placement independently from hearts", () => {
   const parsed = parseGiftDraftInput({
     amount: "1000",
+    sender_message: "A thoughtful gift for you.",
     card_design: {
       theme:"romantic", palette:"crimson", elements:["lily","heart"],
       heart_placement:"upper-right", flower_placement:"top",
