@@ -18,6 +18,8 @@ Deno.test("customer requests route to existing Digital Gifts and Surprises polic
   assert(gift.status === "routed" && gift.task.key === "gift_guidance", "Gift guidance should route to the registered gift task.");
   const surprise = route("Help me plan a Rewario Surprises physical gift", "customer");
   assert(surprise.status === "routed" && surprise.task.key === "surprise_guidance", "Physical Surprises must route separately.");
+  const naturalGiftRequest = route("Help me choose a thoughtful birthday gift for my sister", "customer");
+  assert(naturalGiftRequest.status === "routed" && naturalGiftRequest.task.key === "gift_guidance", "Natural-language gift requests must route to the Concierge.");
 });
 
 Deno.test("customer gift and value-service status requests require an existing record scope", () => {
