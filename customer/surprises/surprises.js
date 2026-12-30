@@ -59,7 +59,7 @@ function updateCardPreview() {
 document.querySelectorAll("[data-card-view]").forEach(button => {
   button.addEventListener("click", () => {
     const view = button.dataset.cardView;
-    if (!["front", "inside", "back"].includes(view) || !previewMockup) return;
+    if (!["front", "inside-front", "inside-back", "back"].includes(view) || !previewMockup) return;
     previewMockup.dataset.view = view;
     document.querySelectorAll("[data-card-view]").forEach(control => control.setAttribute("aria-pressed", String(control === button)));
   });
