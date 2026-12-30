@@ -15,6 +15,11 @@ import { badRequestResponse, conflictResponse, successResponse } from "../_share
 const POLICY: RateLimitPolicy = { name: "admin-physical-card-catalogue", limit: 60, windowSeconds: 900 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FINISH_TYPES = new Set(["matte","gloss","soft_touch","textured","metallic","uncoated","custom"]);
+function isHttpsEvidenceUrl(value: string): boolean {
+  if (!value) return false;
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password; }
+  catch { return false; }
+}
 async function recordCreationAudit(service: any, actor: string, action: string, targetType: string, targetId: string, reason: string, requestId: string, metadata: Record<string, unknown>) {
   return service.from("audit_logs").insert({
     event_category: "administration", action, action_description: "Physical card supplier specification administration",
@@ -100,7 +105,7 @@ const handler = createEdgeHandler(async (request, context) => {
         !["standard","large","giant","mega_giant"].includes(String(tier)) || !Number.isFinite(safeMargin) || safeMargin < 0 || safeMargin > 50 ||
         booleans.some((key) => typeof body[key] !== "boolean") || supplierName.length < 2 || supplierName.length > 160 ||
         supplierReference.length < 2 || supplierReference.length > 160 || reason.length < 20 || reason.length > 2000 ||
-        (!evidenceReference && !/^https:\/\//i.test(evidenceUrl))) {
+        (evidenceUrl !== "" && !isHttpsEvidenceUrl(evidenceUrl)) || (!evidenceReference && !isHttpsEvidenceUrl(evidenceUrl))) {
       return badRequestResponse("Enter valid supplier-confirmed dimensions, material, finish, size tier, supplier and evidence details.", { requestId: context.requestId });
     }
     const created = await service.from("surprise_print_specifications").insert({
@@ -160,7 +165,7 @@ const handler = createEdgeHandler(async (request, context) => {
         !Number.isSafeInteger(copyFee) || copyFee < 0 ||
         (productionHours !== null && (!Number.isInteger(productionHours) || productionHours < 0 || productionHours > 10000)) ||
         supplierName.length < 2 || supplierName.length > 160 || supplierReference.length < 2 || supplierReference.length > 160 ||
-        reason.length < 20 || reason.length > 2000 || (!evidenceReference && !/^https:\/\//i.test(evidenceUrl))) {
+        reason.length < 20 || reason.length > 2000 || (evidenceUrl !== "" && !isHttpsEvidenceUrl(evidenceUrl)) || (!evidenceReference && !isHttpsEvidenceUrl(evidenceUrl))) {
       return badRequestResponse("Enter valid print pricing, a linked specification, supplier and evidence details.", { requestId: context.requestId });
     }
     const specification = await service.from("surprise_print_specifications").select("id,metadata,is_active").eq("id", specificationId).maybeSingle();
