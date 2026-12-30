@@ -70,11 +70,11 @@
 
         </div>
         <div class="form-section gift-message-section">
-          <h2>Your personal message <span class="field-requirement is-optional">Optional</span></h2>
-          <p class="field-note">Your message is entirely optional. You can write your own words, use Message Studio to prepare a draft, or leave the card without a written message.</p>
-          <label for="sender_message">Message to the recipient <span class="field-requirement is-optional">Optional</span></label>
-          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write from the heart, or leave this blank."></textarea>
-          <p class="field-note">You can edit or remove this message before saving your gift.</p>
+          <h2>Your personal message <span class="field-requirement is-required">Required</span></h2>
+          <p class="field-note">Every Rewario Gift carries a personal message. Message Studio can help you prepare a first draft, and you can edit it before saving.</p>
+          <label for="sender_message">Message to the recipient <span class="field-requirement is-required">Required</span></label>
+          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" required placeholder="Write a thoughtful message for the recipient."></textarea>
+          <p class="field-note">Your message is saved with the gift and shown to the recipient when the gift is revealed.</p>
         </div>
         <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
           <h2 id="gift-envelope-title">The Rewario Signature envelope</h2>
@@ -119,13 +119,13 @@
           <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
-        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. You may leave the other channels blank.</p>
+        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. Both WhatsApp and SMS phone numbers are required; email is optional.</p>
           <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">
             <div><label for="recipient_email">Email address <span class="field-requirement is-optional">Optional</span></label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
-            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
-            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
+            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-required">Required</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678" required></div>
+            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-required">Required</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678" required></div>
           </div>
           <p class="field-note">WhatsApp and SMS numbers are separate so you can provide the correct destination for each channel. Use international format beginning with +.</p>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>
