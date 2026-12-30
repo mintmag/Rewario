@@ -136,14 +136,21 @@ export function parseGiftDraftInput(
     ]);
   }
 
-  const senderMessageValue = optionalString(value, "sender_message", {
+  const senderMessageValue = requiredString(value, "sender_message", {
+    minLength: 1,
     maxLength: 10000,
   });
-  const senderMessage = senderMessageValue?.trim() || undefined;
+  const senderMessage = senderMessageValue.trim();
+  if (!senderMessage) throw new ValidationError("A personal gift message is required.", [
+    { path: "sender_message", message: "Write a message for the recipient." },
+  ]);
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
   const recipientSmsPhone = optionalPhoneNumber(value, "recipient_sms_phone");
+  if (!recipientWhatsappPhone || !recipientSmsPhone) throw new ValidationError("Both recipient phone destinations are required.", [
+    { path: !recipientWhatsappPhone ? "recipient_whatsapp_phone" : "recipient_sms_phone", message: "Provide both WhatsApp and SMS phone numbers in international format." },
+  ]);
 
   const displayModeValue = optionalString(value, "sender_display_mode", {
     maxLength: 16,
@@ -202,18 +209,7 @@ export function parseGiftDraftInput(
   }
 
   const recipientNotificationConsent = notificationConsentValue === true;
-  const hasRecipientContact = Boolean(
-    recipientEmail || recipientWhatsappPhone || recipientSmsPhone
-  );
-
-  if (!hasRecipientContact) {
-    throw new ValidationError("Recipient delivery details are required.", [
-      {
-        path: "recipient_email",
-        message: "Provide at least one recipient delivery destination: email, WhatsApp or SMS.",
-      },
-    ]);
-  }
+  const hasRecipientContact = Boolean(recipientEmail || recipientWhatsappPhone || recipientSmsPhone);
 
   if (recipientNotificationConsent && !hasRecipientContact) {
     throw new ValidationError("Recipient notification consent requires a contact destination.", [
