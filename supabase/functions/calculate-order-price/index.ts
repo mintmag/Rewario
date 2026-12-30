@@ -178,7 +178,6 @@ const handler = createEdgeHandler(async (request, context) => {
     if (listingResult.error) throw new Error("Merchant product prices could not be verified.");
     const listings = listingResult.data ?? [];
     const storeIds = [...new Set(listings.map((item: any) => item.store_id as string))];
-    const listingProductIds = [...new Set(listings.map((item: any) => item.product_id as string))];
     const [storeResult, productResult] = await Promise.all([
       service.from("marketplace_merchant_stores").select("id,merchant_id,store_status").in("id", storeIds),
       service.from("marketplace_products").select("id,product_name,product_status,is_gift_eligible,product_type").in("id", productIds),
@@ -244,9 +243,10 @@ const handler = createEdgeHandler(async (request, context) => {
   if (order.order_type === "product_plus_card" && productSubtotal <= 0n) {
     throw Object.assign(new Error("A valid merchant product is required for this product-plus-card quote."), { status: 409, code: "SURPRISE_PRODUCT_SUBTOTAL_INVALID" });
   }
-  await service.from("surprise_orders")
+  const orderSubtotalUpdate = await service.from("surprise_orders")
     .update({ product_subtotal_minor: productSubtotalMinor })
     .eq("id", order.id).eq("sender_user_id", user.id).eq("order_status", "draft");
+  if (orderSubtotalUpdate.error) throw new Error("The updated product total could not be saved.");
 
   const calculatedAt = now.toISOString();
   const validUntil = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
@@ -279,6 +279,8 @@ const handler = createEdgeHandler(async (request, context) => {
     taxMinor: quote.taxMinor,
     discountMinor: quote.discountMinor,
     totalAmountMinor: quote.totalAmountMinor,
+    productSubtotalMinor: quote.productSubtotalMinor,
+    productItems,
     lines,
   }, "Your card price preview is ready.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "calculate-order-price", allowedMethods: ["POST"] });
