@@ -4,6 +4,7 @@ import { getVerifiedUser, signOut } from "./auth.js";
 import { watchForSignOut } from "./session-guard.js";
 import { mountNotificationInbox } from "./notifications.js";
 import { mountSentGiftsHistory } from "./sent-gifts.js";
+import "./customer-intelligence.js";
 import { getPublicErrorMessage, showStatusMessage } from "./error-handler.js";
 
 const status = document.querySelector("#dashboard-status");

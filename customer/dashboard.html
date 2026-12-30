@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/notifications.css">
   <link rel="stylesheet" href="/css/gift-history.css">
+  <link rel="stylesheet" href="/css/customer-intelligence.css">
   <script type="module" src="/js/app.js"></script>
   <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
@@ -27,6 +28,17 @@
       <p>Keep up with your gifts, important updates and account activity.</p>
     </section>
     <div id="dashboard-status" class="dashboard-error" role="status" hidden></div>
+    <section class="customer-intelligence" data-customer-intelligence aria-labelledby="customer-intelligence-title">
+      <div class="customer-intelligence__heading"><p class="eyebrow">REWARIO INTELLIGENCE</p><h2 id="customer-intelligence-title">How can we help today?</h2><p class="customer-intelligence__intro">Ask about a gift you sent, check an airtime or data purchase, or get guidance on Rewario Gifts and Surprises.</p></div>
+      <form class="customer-intelligence__form" data-intelligence-form>
+        <label for="customer-intelligence-request">Your question</label>
+        <textarea id="customer-intelligence-request" data-intelligence-request maxlength="500" required placeholder="For example: Track my most recent gift, check my airtime purchase status, or help me choose a thoughtful birthday gift."></textarea>
+        <p class="customer-intelligence__hint">Never enter your password, OTP, gift reveal PIN or redemption secret here.</p>
+        <button class="button button-primary" type="submit" data-intelligence-submit>Ask Rewario</button>
+      </form>
+      <p class="customer-intelligence__status" data-intelligence-status role="status" aria-live="polite"></p>
+      <div class="customer-intelligence__output" data-intelligence-output hidden aria-live="polite"></div>
+    </section>
     <div id="sent-gifts-history"></div>
     <div id="notification-inbox"></div>
   </main>
