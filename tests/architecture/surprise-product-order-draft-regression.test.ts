@@ -23,8 +23,14 @@ Deno.test("Surprises product order draft is server-priced, inventory-reserved an
     if (!endpoint.includes(fragment)) throw new Error(`Product order endpoint is missing safeguard: ${fragment}`);
   }
 
-  for (const fragment of ["product_id", "quantity", "product_lines", "product_plus_card", "product_only"]) {
+  for (const fragment of ["product_id", "quantity", "product_lines", "product_plus_card", "card_message"]) {
     if (!parser.includes(fragment)) throw new Error(`Product order parser is missing ${fragment}.`);
+  }
+  if (parser.includes('"product_only"')) {
+    throw new Error("Physical Surprises must reject product-only orders because the card is mandatory.");
+  }
+  if (parser.includes("preferred_delivery_date")) {
+    throw new Error("Physical Surprise delivery timing must be system-calculated, not sender-selected.");
   }
   for (const forbidden of ["supplier_id", "supplier_offer_id", "unit_price_minor", "total_amount_minor", "payment_status"]) {
     if (parser.includes(forbidden)) throw new Error(`Client parser must not accept ${forbidden}.`);
