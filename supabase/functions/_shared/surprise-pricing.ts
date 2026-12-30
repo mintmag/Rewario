@@ -39,6 +39,8 @@ export interface SurpriseCardPricingInput {
   calculatedAt: string;
   validUntil: string;
   components: readonly TrustedSurprisePriceComponent[];
+  orderType?: "card_only" | "product_plus_card";
+  productSubtotalMinor?: string | bigint;
 }
 
 export interface SurpriseCardPriceLine {
@@ -58,7 +60,7 @@ export interface SurpriseCardPriceResult {
   pricingRuleVersion: string;
   calculatedAt: string;
   validUntil: string;
-  productSubtotalMinor: "0";
+  productSubtotalMinor: string;
   cardPriceMinor: string;
   printingFeeMinor: string;
   packagingFeeMinor: string;
@@ -72,7 +74,7 @@ export interface SurpriseCardPriceResult {
   snapshot: {
     schemaVersion: 1;
     service: "rewario_surprises";
-    orderType: "card_only";
+    orderType: "card_only" | "product_plus_card";
     currencyCode: "NGN";
     minorUnit: 2;
     pricingRuleVersion: string;
@@ -154,6 +156,16 @@ export function calculateSurpriseCardPrice(
     throw new SurprisePricingError("INVALID_PRICING_INPUT", "Only a configured NGN card-only price can be calculated.");
   }
 
+  const orderType = input.orderType ?? "card_only";
+  if (orderType !== "card_only" && orderType !== "product_plus_card") {
+    throw new SurprisePricingError("INVALID_PRICING_INPUT", "Unsupported physical Surprise order type.");
+  }
+  const productSubtotal = parseMinorAmount(input.productSubtotalMinor ?? "0", "product");
+  if ((orderType === "card_only" && productSubtotal !== 0n) ||
+      (orderType === "product_plus_card" && productSubtotal <= 0n)) {
+    throw new SurprisePricingError("INVALID_PRICE_TOTAL", "Product subtotal must match the selected Surprise order type.");
+  }
+
   const orderId = requiredText(input.orderId, "order ID");
   const orderReference = requiredText(input.orderReference, "order reference");
   const pricingRuleVersion = requiredText(input.pricingRuleVersion, "pricing rule version");
@@ -209,7 +221,7 @@ export function calculateSurpriseCardPrice(
   const tax = amounts.get("tax")!;
   const discount = amounts.get("discount")!;
 
-  const subtotal = card + printing + packaging + delivery + service + other;
+  const subtotal = productSubtotal + card + printing + packaging + delivery + service + other;
   const grossWithTax = subtotal + tax;
 
   if (discount > grossWithTax) {
@@ -227,7 +239,7 @@ export function calculateSurpriseCardPrice(
   const snapshot = {
     schemaVersion: 1 as const,
     service: "rewario_surprises" as const,
-    orderType: "card_only" as const,
+    orderType,
     currencyCode: "NGN" as const,
     minorUnit: 2 as const,
     pricingRuleVersion,
@@ -251,7 +263,7 @@ export function calculateSurpriseCardPrice(
     pricingRuleVersion,
     calculatedAt,
     validUntil,
-    productSubtotalMinor: "0",
+    productSubtotalMinor: productSubtotal.toString(),
     cardPriceMinor: card.toString(),
     printingFeeMinor: printing.toString(),
     packagingFeeMinor: packaging.toString(),
