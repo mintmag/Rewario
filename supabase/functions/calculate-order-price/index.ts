@@ -74,6 +74,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const category = categoryRows[0];
 
   let stateCode: string | null = null;
+  let stateId: string | null = null;
   let cityCode: string | null = null;
   const { data: country } = await service.from("countries").select("id")
     .eq("iso2", "NG").eq("is_active", true).maybeSingle();
@@ -82,6 +83,7 @@ const handler = createEdgeHandler(async (request, context) => {
       .eq("country_id", country.id).eq("name", order.delivery_state).eq("is_active", true).maybeSingle();
     if (state) {
       stateCode = state.code;
+      stateId = state.id;
       if (order.delivery_city) {
         const { data: city } = await service.from("cities").select("slug")
           .eq("state_id", state.id).eq("name", order.delivery_city).eq("is_active", true).maybeSingle();
@@ -179,11 +181,17 @@ const handler = createEdgeHandler(async (request, context) => {
     const listings = listingResult.data ?? [];
     const storeIds = [...new Set(listings.map((item: any) => item.store_id as string))];
     const [storeResult, productResult] = await Promise.all([
-      service.from("marketplace_merchant_stores").select("id,merchant_id,store_status").in("id", storeIds),
+      service.from("marketplace_merchant_stores").select("id,merchant_id,store_status,city_id").in("id", storeIds),
       service.from("marketplace_products").select("id,product_name,product_status,is_gift_eligible,product_type").in("id", productIds),
     ]);
     if (storeResult.error || productResult.error) throw new Error("Merchant product eligibility could not be verified.");
     const stores = storeResult.data ?? [];
+    const partnerCityIds = [...new Set(stores.map((item: any) => item.city_id as string))];
+    const partnerCitiesResult = partnerCityIds.length
+      ? await service.from("cities").select("id,state_id").in("id", partnerCityIds)
+      : { data: [], error: null };
+    if (partnerCitiesResult.error) throw new Error("Partner store location could not be verified.");
+    const partnerCityById = new Map((partnerCitiesResult.data ?? []).map((item: any) => [item.id, item]));
     const merchantIds = [...new Set(stores.map((item: any) => item.merchant_id as string))];
     const merchantResult = merchantIds.length
       ? await service.from("marketplace_merchants").select("id,public_display_name,merchant_status,verification_status,agreement_status").in("id", merchantIds)
@@ -198,6 +206,7 @@ const handler = createEdgeHandler(async (request, context) => {
     for (const item of orderItems) {
       const listing: any = listingById.get(item.merchant_listing_id);
       const store: any = listing ? storeById.get(listing.store_id) : null;
+      const partnerCity: any = store ? partnerCityById.get(store.city_id) : null;
       const product: any = productById.get(item.product_id);
       const merchant: any = store ? merchantById.get(store.merchant_id) : null;
       const priceChecked = listing?.price_checked_at ? Date.parse(listing.price_checked_at) : 0;
@@ -209,6 +218,7 @@ const handler = createEdgeHandler(async (request, context) => {
           !listing.fulfilment_modes.some((mode: string) => ["collection", "delivery"].includes(mode)) ||
           priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff ||
           listingValidUntil <= Date.now() || !store || store.store_status !== "active" ||
+          !stateId || !partnerCity || partnerCity.state_id !== stateId ||
           !merchant || merchant.merchant_status !== "active" || merchant.verification_status !== "verified" ||
           merchant.agreement_status !== "signed" || !product || product.product_status !== "published" ||
           product.is_gift_eligible !== true || product.product_type !== "physical") {
