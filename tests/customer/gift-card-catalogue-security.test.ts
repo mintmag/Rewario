@@ -37,5 +37,5 @@ Deno.test("physical Surprises shows signed catalogue artwork and validates the s
   assert(order.includes('.contains("supported_contexts", ["physical_surprise"])'), "Physical order creation must enforce the design context.");
   assert(order.includes("catalogue_card_design: selectedCardDesign"), "Physical order must snapshot its selected catalogue design.");
   assert(page.includes("design.preview_url"), "Physical card choices must display their actual artwork.");
-  assert(page.includes("Please choose a finished card design."), "Physical card orders must require an actual selected design.");
+  assert(page.includes("Let Rewario recommend a design"), "Physical card orders must retain a Rewario-assisted design fallback.");
 });
