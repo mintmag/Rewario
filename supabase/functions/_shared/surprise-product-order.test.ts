@@ -62,7 +62,7 @@ Deno.test("rejects duplicate product lines, malformed IDs and unsafe quantities"
 
 Deno.test("rejects product-only orders and requires a physical card message", () => {
   assertThrows(() => parseSurpriseProductOrderInput({ ...valid, order_type: "product_only" }), "must include a greeting card");
-  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_message: "" }), "required");
+  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_message: "" }), "too short");
 });
 
 Deno.test("recipient calls require explicit authorisation and dates are bounded", () => {
