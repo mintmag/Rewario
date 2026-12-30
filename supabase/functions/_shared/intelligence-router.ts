@@ -125,7 +125,7 @@ const RULES: readonly IntentRule[] = [
   ] },
 ];
 
-const HIGH_RISK_ACTION = /\b(?:refund|issue credit|add credit|deduct balance|change balance|transfer funds|approve (?:the )?(?:merchant|supplier|order|payment)|release (?:payment|fulfilment|fulfillment|production)|mark (?:order|delivery) as delivered|complete delivery|authori[sz]e redemption|redeem (?:the )?gift|change permissions|grant admin|revoke admin|change payment provider|close (?:security )?alert)\b/i;
+const HIGH_RISK_ACTION = /\b(?:refund|issue credit|add credit|deduct balance|change balance|transfer funds|approve (?:the )?(?:merchant|supplier|order|payment)|release (?:payment|fulfilment|fulfillment|production)|mark (?:the )?(?:order|delivery) as delivered|complete delivery|authori[sz]e redemption|redeem (?:the )?gift|change permissions|grant admin|revoke admin|change payment provider|close (?:the )?(?:security )?alert)\b/i;
 
 function normalizeIntent(value: string): string {
   return value.normalize("NFKC")
