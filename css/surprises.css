@@ -12,12 +12,16 @@
 .surprise-card-preview__stage{display:grid;place-items:center;min-height:440px;padding:1rem}
 .surprise-card-mockup{position:relative;width:min(100%,300px);aspect-ratio:5/7;filter:drop-shadow(0 16px 20px rgba(52,23,29,.16))}
 .surprise-card-mockup>div{position:absolute;inset:0;display:none;overflow:hidden;aspect-ratio:5/7}
-.surprise-card-mockup[data-view="front"] .surprise-card-mockup__front,.surprise-card-mockup[data-view="inside"] .surprise-card-mockup__inside,.surprise-card-mockup[data-view="back"] .surprise-card-mockup__back{display:block}
+.surprise-card-mockup[data-view="front"] .surprise-card-mockup__front,.surprise-card-mockup[data-view="inside-front"] .surprise-card-mockup__inside-front,.surprise-card-mockup[data-view="inside-back"] .surprise-card-mockup__inside-back,.surprise-card-mockup[data-view="back"] .surprise-card-mockup__back{display:block}
 .surprise-card-mockup>div>img{display:block;width:100%;height:100%;object-fit:contain}
 .surprise-card-mockup__front #surprise-preview-design{position:absolute;left:12%;right:12%;bottom:14%;text-align:center;color:#927448;font:600 .58rem Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
-.surprise-card-inside-content{position:absolute;inset:17% 15% 15%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
-.surprise-card-inside-content p{max-width:100%;max-height:48%;margin:.35rem 0;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:#4e2932;font:500 clamp(.78rem,2.7vw,1rem)/1.55 Georgia,serif}
-.surprise-card-inside-content span{margin-top:.5rem;color:#8b1734;font:italic .85rem Georgia,serif}
+.surprise-card-portrait-content{position:absolute;inset:14% 13% 12%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:.8rem;text-align:center}
+.surprise-card-portrait-content>span{color:#927448;font:600 .55rem Arial,sans-serif;letter-spacing:.18em}
+.surprise-card-mockup__inside-back{background:linear-gradient(145deg,#fffaf1,#f5ead8);border:1px solid rgba(212,175,104,.8);box-shadow:inset 0 0 0 10px rgba(212,175,104,.12)}
+.surprise-card-message-content{position:absolute;inset:13% 12%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.surprise-card-message-kicker{color:#927448;font:600 .55rem Arial,sans-serif;letter-spacing:.16em}
+.surprise-card-message-content p{max-width:100%;max-height:58%;margin:.7rem 0;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:#4e2932;font:500 clamp(.78rem,2.7vw,1rem)/1.55 Georgia,serif}
+.surprise-card-message-content span:last-child{margin-top:.5rem;color:#8b1734;font:italic .85rem Georgia,serif}
 .surprise-card-preview__controls{display:flex;justify-content:center;gap:.5rem}
 .surprise-card-preview__controls button{border:1px solid #c8b38e;border-radius:999px;padding:.45rem .9rem;background:#fffaf2;color:#5c2635;font-size:.8rem}
 .surprise-card-preview__controls button[aria-pressed="true"]{background:#651126;border-color:#d4af68;color:#fff}
