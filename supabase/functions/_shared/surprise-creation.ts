@@ -1,10 +1,8 @@
 /**
- * Rewario Surprises — card-only physical order request contract.
+ * Rewario Surprises — physical card order request contract.
  *
- * This first customer-facing order contract deliberately activates only
- * card_only. Product procurement and product-plus-card orders remain future
- * capabilities and must not be exposed until their stock/pricing workflows
- * are implemented.
+ * A physical card is mandatory. An approved merchant product may be attached;
+ * Rewario coordinates its collection/procurement and delivery with the card.
  */
 import {
   assertAllowedKeys,
@@ -20,7 +18,9 @@ import {
 } from "./validation.ts";
 
 export interface SurpriseCardOrderInput {
-  orderType: "card_only";
+  orderType: "card_only" | "product_plus_card";
+  productListingId?: string;
+  productQuantity: number;
   recipientName: string;
   recipientPhone: string;
   recipientEmail?: string;
@@ -51,18 +51,24 @@ const ALLOWED_KEYS = [
   "preferred_delivery_date", "recipient_contact_preference",
   "recipient_contact_authorised", "preserve_surprise", "reveal_sender_identity",
   "card_design_id", "card_design", "print_option_id", "card_message", "card_sender_display_name",
-  "card_recipient_display_name",
+  "card_recipient_display_name", "product_listing_id", "product_quantity",
 ] as const;
 
 export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()): SurpriseCardOrderInput {
   assertObject(value);
   assertAllowedKeys(value, ALLOWED_KEYS);
 
-  const orderType = optionalString(value, "order_type", { maxLength: 32 }) ?? "card_only";
-  if (orderType !== "card_only") {
-    throw new ValidationError("This Rewario Surprises order type is not available yet.", [
-      { path: "order_type", message: "Only personalized physical card delivery is currently available." },
-    ]);
+  const productListingId = optionalUuid(value, "product_listing_id");
+  const rawQuantity = value.product_quantity === undefined ? 1 : value.product_quantity;
+  if (!Number.isInteger(rawQuantity) || Number(rawQuantity) < 1 || Number(rawQuantity) > 10) {
+    throw new ValidationError("Choose a product quantity between 1 and 10.");
+  }
+  const orderType = optionalString(value, "order_type", { maxLength: 32 }) ??
+    (productListingId ? "product_plus_card" : "card_only");
+  if (!["card_only", "product_plus_card"].includes(orderType) ||
+      (orderType === "product_plus_card" && !productListingId) ||
+      (orderType === "card_only" && productListingId)) {
+    throw new ValidationError("A physical Surprise must contain a card. Attach an eligible merchant product or continue with the card alone.");
   }
 
   const recipientContactPreference = optionalString(value, "recipient_contact_preference", { maxLength: 40 }) ?? "no_advance_call";
@@ -127,7 +133,9 @@ export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()):
   }
 
   return {
-    orderType: "card_only",
+    orderType: orderType as SurpriseCardOrderInput["orderType"],
+    productListingId,
+    productQuantity: Number(rawQuantity),
     recipientName: requiredString(value, "recipient_name", { maxLength: 120 }),
     recipientPhone: requiredPhoneNumber(value, "recipient_phone"),
     recipientEmail: optionalEmail(value, "recipient_email"),
