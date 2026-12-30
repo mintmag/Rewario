@@ -24,3 +24,18 @@ Deno.test("gift creation revalidates and snapshots the selected catalogue design
   assert(endpoint.includes("catalogue_card_design: catalogueCardSnapshot"), "The trusted design configuration must be snapshotted with the gift.");
   assert(endpoint.includes("previousCatalogueId !== (input.cardCatalogueDesignId ?? null)"), "Idempotent retries must not silently change the selected card.");
 });
+
+
+Deno.test("physical Surprises shows signed catalogue artwork and validates the selected design", async () => {
+  const catalogue = await Deno.readTextFile("supabase/functions/list-physical-card-catalogue/index.ts");
+  const order = await Deno.readTextFile("supabase/functions/create-surprise-order/index.ts");
+  const page = await Deno.readTextFile("customer/surprises/surprises.js");
+  assert(catalogue.includes("createSignedUrl(row.preview_storage_path, SIGNED_URL_TTL_SECONDS)"), "Physical catalogue previews must be signed.");
+  assert(catalogue.includes('.eq("is_premium", false)'), "Physical premium design charges must not bypass trusted pricing.");
+  assert(catalogue.includes("preview_url: signed.data.signedUrl"), "Physical catalogue must expose a safe preview URL.");
+  assert(!catalogue.includes("path: row.preview_storage_path"), "Physical catalogue must not expose private object paths.");
+  assert(order.includes('.contains("supported_contexts", ["physical_surprise"])'), "Physical order creation must enforce the design context.");
+  assert(order.includes("catalogue_card_design: selectedCardDesign"), "Physical order must snapshot its selected catalogue design.");
+  assert(page.includes("design.preview_url"), "Physical card choices must display their actual artwork.");
+  assert(page.includes("Please choose a finished card design."), "Physical card orders must require an actual selected design.");
+});

@@ -180,7 +180,11 @@ function renderGift(payload) {
 
   const cardArtwork = document.querySelector(".portrait-gift-card__artwork");
   const cardDesign = gift.card_design;
-  if (cardArtwork && cardDesign && typeof cardDesign === "object") {
+  if (cardArtwork && cardDesign?.type === "catalogue" && typeof cardDesign.preview_url === "string") {
+    cardArtwork.src = cardDesign.preview_url;
+    cardArtwork.alt = typeof cardDesign.name === "string" ? cardDesign.name + " Rewario greeting card" : "Selected Rewario greeting card";
+    cardArtwork.style.objectFit = "cover";
+  } else if (cardArtwork && cardDesign && typeof cardDesign === "object") {
     try {
       const artwork = composeGiftCardSvg({
         ...cardDesign,
@@ -191,13 +195,16 @@ function renderGift(payload) {
       activeCardArtworkUrl = URL.createObjectURL(new Blob([artwork], { type: "image/svg+xml" }));
       cardArtwork.src = activeCardArtworkUrl;
       cardArtwork.alt = "A personalised Rewario card design";
+      cardArtwork.style.objectFit = "contain";
     } catch {
       cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
       cardArtwork.alt = "";
+      cardArtwork.style.objectFit = "contain";
     }
   } else if (cardArtwork) {
     cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
     cardArtwork.alt = "";
+    cardArtwork.style.objectFit = "contain";
   }
 
   const state = document.querySelector("#revealed-state");

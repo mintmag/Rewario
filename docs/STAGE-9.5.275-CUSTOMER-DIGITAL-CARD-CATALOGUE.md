@@ -19,3 +19,8 @@
 - Added regression coverage for authenticated catalogue access, publication/availability controls, signed preview URLs, server-side design validation and gift-create integration.
 - This change is branch-only. It does not deploy the Edge Function, apply a production migration, publish artwork, merge the pull request or change production.
 - Before launch, the catalogue still needs real approved design records and artwork, plus an authorised admin workflow for uploading assets, recording commercial-use rights, reviewing and publishing designs.
+
+## Recipient reveal and physical Surprises integration
+- Digital recipient reveal now resolves the selected catalogue design from the trusted gift snapshot and signs its private preview asset for the account-free recipient session. The recipient sees the actual selected card artwork rather than the default vector-composer fallback.
+- Physical Surprises now displays signed artwork previews in its design choices and front-card preview. Physical order creation revalidates the selected design against the `physical_surprise` context and snapshots its trusted artwork/configuration identity.
+- Physical and digital catalogue endpoints do not return private Storage object paths. Premium designs remain excluded from both customer catalogues until the trusted pricing workflow can account for their additional charges.

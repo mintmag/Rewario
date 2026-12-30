@@ -81,8 +81,34 @@ async function createPublicEnvelopeSnapshot(
 }
 
 
-function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown> | null {
-  if (!isRecord(value) || !isRecord(value.card_design)) return null;
+async function createPublicCardDesignSnapshot(
+  service: ReturnType<typeof createSupabaseServiceRoleClient>,
+  value: unknown,
+): Promise<Record<string, unknown> | null> {
+  if (!isRecord(value)) return null;
+  if (isRecord(value.catalogue_card_design)) {
+    const design = value.catalogue_card_design;
+    const bucket = design.preview_bucket;
+    const path = design.preview_storage_path;
+    if (typeof design.id !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(design.id) ||
+        typeof design.code !== "string" || design.code.length > 80 ||
+        typeof design.name !== "string" || design.name.length > 120 ||
+        !Number.isInteger(design.version) || Number(design.version) < 1 ||
+        !["portrait", "landscape", "square", "custom"].includes(String(design.aspect_ratio)) ||
+        typeof bucket !== "string" || !/^[a-z0-9][a-z0-9._-]{0,62}$/.test(bucket) ||
+        typeof path !== "string" || path.length < 1 || path.length > 512 ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,511}$/.test(path) ||
+        path.split("/").some((segment) => segment === "." || segment === "..")) return null;
+    const signed = await service.storage.from(bucket).createSignedUrl(path, 600);
+    if (signed.error || !signed.data?.signedUrl) return null;
+    return {
+      type: "catalogue", id: design.id, code: design.code, name: design.name,
+      version: design.version, aspect_ratio: design.aspect_ratio,
+      preview_url: signed.data.signedUrl,
+    };
+  }
+  if (!isRecord(value.card_design)) return null;
   const design = value.card_design;
   const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
   const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
@@ -98,8 +124,9 @@ function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown>
       typeof design.roseScale !== "number" || !Number.isFinite(design.roseScale) ||
       design.roseScale < .65 || design.roseScale > 1.8) return null;
   return {
-    theme: design.theme, palette: design.palette, elements: [...new Set(design.elements)],
-    heartPlacement: design.heartPlacement, flowerPlacement: design.flowerPlacement ?? "balanced", heartCount: design.heartCount,
+    type: "composer", theme: design.theme, palette: design.palette,
+    elements: [...new Set(design.elements)], heartPlacement: design.heartPlacement,
+    flowerPlacement: design.flowerPlacement ?? "balanced", heartCount: design.heartCount,
     roseCount: design.roseCount, roseScale: design.roseScale,
   };
 }
@@ -160,7 +187,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const envelope = await createPublicEnvelopeSnapshot(service, gift.design_snapshot).catch(() => null);
-  const cardDesign = createPublicCardDesignSnapshot(gift.design_snapshot);
+  const cardDesign = await createPublicCardDesignSnapshot(service, gift.design_snapshot).catch(() => null);
 
   const accessToken = generateSecureUrlToken(32);
   const accessTokenHash = await sha256Hex(accessToken);

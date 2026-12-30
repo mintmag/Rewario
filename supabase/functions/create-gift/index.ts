@@ -212,7 +212,7 @@ const handler = createEdgeHandler(async (request, context) => {
       if (input.cardCatalogueDesignId) {
         const now = new Date().toISOString();
         const designResult = await serviceClient.from("gift_card_designs")
-          .select("id,design_code,design_name,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config,category:gift_design_categories!inner(is_active)")
+          .select("id,design_code,design_name,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config,preview_bucket,preview_storage_path,category:gift_design_categories!inner(is_active)")
           .eq("id", input.cardCatalogueDesignId)
           .contains("supported_contexts", ["digital_gift"])
           .eq("is_active", true)
@@ -237,6 +237,8 @@ const handler = createEdgeHandler(async (request, context) => {
           name: design.design_name,
           version: design.design_version,
           aspect_ratio: design.aspect_ratio,
+        preview_bucket: design.preview_bucket,
+        preview_storage_path: design.preview_storage_path,
           layout_config: design.layout_config,
           theme_config: design.theme_config,
           typography_config: design.typography_config,
