@@ -102,3 +102,14 @@ export function classifyWhatsAppSupportPreferenceCommand(value: string): "opted_
   if (start.has(command)) return "opted_in";
   return null;
 }
+
+/** Standard SMS opt-out keywords; provider adapters must pass only authenticated inbound SMS text. */
+export function classifySmsPreferenceCommand(value: string): "opted_out" | "opted_in" | null {
+  const command = value.normalize("NFKC").trim().toUpperCase()
+    .replace(/[.!?,;:]+$/g, "").replace(/\\s+/g, " ");
+  const stop = new Set(["STOP", "STOP ALL", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"]);
+  const start = new Set(["START", "UNSTOP", "SUBSCRIBE", "RESUME"]);
+  if (stop.has(command)) return "opted_out";
+  if (start.has(command)) return "opted_in";
+  return null;
+}

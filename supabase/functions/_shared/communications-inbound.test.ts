@@ -1,6 +1,7 @@
 import {
   normalizeMetaWhatsAppInbound,
   classifyWhatsAppSupportPreferenceCommand,
+  classifySmsPreferenceCommand,
   type NormalizedInboundMessage,
 } from "./communications-inbound.ts";
 
@@ -87,5 +88,17 @@ Deno.test("WhatsApp support opt-out and opt-in commands are exact and conservati
   }
   for (const value of ["Please stop the delivery", "I cannot start the app", "STOP by tomorrow", "Thanks"]) {
     assert(classifyWhatsAppSupportPreferenceCommand(value) === null, "Ordinary conversation must not change preference: " + value);
+  }
+});
+
+Deno.test("SMS preference commands use exact standard keywords and ignore ordinary language", () => {
+  for (const value of ["STOP", "stop.", "STOP ALL", "STOPALL", "UNSUBSCRIBE", "Cancel!", "END", "QUIT"]) {
+    assert(classifySmsPreferenceCommand(value) === "opted_out", "Expected SMS opt-out command: " + value);
+  }
+  for (const value of ["START", "unstop", "SUBSCRIBE", "resume."]) {
+    assert(classifySmsPreferenceCommand(value) === "opted_in", "Expected SMS opt-in command: " + value);
+  }
+  for (const value of ["Please stop the delivery", "I cannot start the app", "STOP by tomorrow", "Thanks"]) {
+    assert(classifySmsPreferenceCommand(value) === null, "Ordinary SMS must not change preference: " + value);
   }
 });
