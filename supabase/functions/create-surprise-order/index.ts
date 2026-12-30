@@ -208,7 +208,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .insert({
           order_reference: orderReference,
           sender_user_id: user.id,
-          order_type: order.order_type,
+          order_type: "card_only",
           order_status: "draft",
           payment_status: "unpaid",
           country_code: "NG",
@@ -294,7 +294,7 @@ const handler = createEdgeHandler(async (request, context) => {
         path: new URL(request.url).pathname,
       },
       metadata: {
-        order_type: "card_only",
+        order_type: order.order_type,
         order_status: order.order_status,
         payment_status: order.payment_status,
         pricing_status: "not_yet_calculated",
