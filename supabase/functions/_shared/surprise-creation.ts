@@ -53,7 +53,7 @@ const ALLOWED_KEYS = [
   "card_recipient_display_name", "product_listing_id", "product_quantity",
 ] as const;
 
-export function parseSurpriseCardOrderInput(value: unknown, nowMs = Date.now()): SurpriseCardOrderInput {
+export function parseSurpriseCardOrderInput(value: unknown, _nowMs = Date.now()): SurpriseCardOrderInput {
   assertObject(value);
   assertAllowedKeys(value, ALLOWED_KEYS);
 
