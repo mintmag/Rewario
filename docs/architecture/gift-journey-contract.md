@@ -48,7 +48,7 @@ Both routes require a physical greeting card and Rewario-arranged delivery to th
 
 - Sender chooses the physical card design, personalisation, size and paper/texture/finish.
 - Message is mandatory. Sender supplies the delivery recipient and address details.
-- Server calculates the card, print/finish, packaging, delivery and applicable charges at checkout.
+- Server calculates the card, print/finish, packaging, delivery and applicable charges at checkout. Rewario calculates the estimated delivery window from recipient location, production and delivery settings; the sender does not choose a delivery date.
 - Sender pays through available Rewario Credits, deposit-and-pay or a supported combination.
 - Rewario produces and physically delivers the card to the recipient.
 
@@ -101,7 +101,7 @@ Both routes require a physical greeting card and Rewario-arranged delivery to th
 ## 7. Physical card artwork and print model
 
 - A physical folded greeting card has four distinct surfaces: front cover, inside front (portrait/personalisation), inside back (message and sender/recipient details), and back cover (Rewario branding and printed Thank You access mark).
-- The back cover must retain the Rewario logo and required brand identity.
+- The back cover must retain the Rewario logo and required brand identity. The customer preview must show all four surfaces independently: front cover, inside front, inside back and back cover.
 - Physical size, paper stock/texture, weight, finish and print method are separate admin-managed options with trusted prices. Do not invent live prices or expose an unpriced option as purchasable.
 - The digital card has no physical size, paper weight or print-finish selectors.
 - Customer wording is editable independently of the artwork. Changing “I love you” to “Happy Birthday” must not require regenerating or replacing the underlying artwork.
