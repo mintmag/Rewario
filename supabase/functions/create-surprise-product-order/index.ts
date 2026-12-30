@@ -99,7 +99,7 @@ interface ProductRow {
 interface PublicOrder {
   order_id: string;
   order_reference: string;
-  order_type: "product_only" | "product_plus_card";
+  order_type: "product_plus_card";
   order_status: string;
   payment_status: string;
   currency: "NGN";
@@ -409,7 +409,6 @@ const handler = createEdgeHandler(async (request, context) => {
         delivery_address: input.deliveryAddress,
         delivery_address_landmark: input.deliveryLandmark ?? null,
         delivery_instructions: input.deliveryInstructions ?? null,
-        preferred_delivery_date: input.preferredDeliveryDate ?? null,
         recipient_contact_preference: input.recipientContactPreference,
         recipient_contact_authorised: input.recipientContactAuthorised,
         preserve_surprise: input.preserveSurprise,
