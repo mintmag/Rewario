@@ -60,3 +60,21 @@
 .surprise-card-inside-content .surprise-card-portrait[data-layout="circle"]{width:108px;height:108px;border-radius:50%}
 .surprise-card-inside-content .surprise-card-portrait[data-layout="editorial"]{width:82%;height:80px;max-width:210px;border-radius:7px}
 .surprise-card-mockup [hidden]{display:none!important}
+
+
+.surprise-product-picker {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(139, 23, 52, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 250, 246, 0.8);
+}
+.surprise-product-picker[hidden] { display: none; }
+.surprise-product-picker select,
+.surprise-product-picker input {
+  width: 100%;
+  min-height: 46px;
+}
+.surprise-product-section .surprise-check { margin-top: 0.75rem; }
