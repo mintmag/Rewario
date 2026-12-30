@@ -17,7 +17,7 @@ on:
       - "css/communication-preferences.css"
       - "tests/customer/communication-preferences-page-regression.test.ts"
       - "tests/architecture/customer-communication-preferences-regression.test.ts"
-      - "js/services/communication-preferences.service.test.js"
+      - "js/services/communication-preferences.service.test.js tests/customer/gift-card-catalogue-security.test.ts"
       - "supabase/functions/admin-communications-whatsapp-reply/**"
       - "supabase/functions/_shared/communications-attachment.ts"
       - "supabase/functions/_shared/communications-attachment.test.ts"
@@ -452,8 +452,8 @@ jobs:
       - name: Type-check corporate campaign draft endpoint
         run: deno check supabase/functions/corporate-campaigns/index.ts
 
-      - name: Type-check digital gift envelope selection and recipient reveal
-        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/create-gift/index.ts supabase/functions/reveal-gift/index.ts
+      - name: Type-check digital and physical card catalogue and recipient reveal
+        run: deno check supabase/functions/_shared/gift-creation.ts supabase/functions/create-gift/index.ts supabase/functions/list-gift-card-catalogue/index.ts supabase/functions/list-physical-card-catalogue/index.ts supabase/functions/create-surprise-order/index.ts supabase/functions/reveal-gift/index.ts
 
       - name: Type-check explicit deferred Edge Function boundaries
         run: deno check supabase/functions/_shared/unavailable-endpoint.ts supabase/functions/admin-actions/index.ts supabase/functions/gift-circle/index.ts supabase/functions/gift-this/index.ts supabase/functions/partner-webhooks/index.ts supabase/functions/process-delivery/index.ts supabase/functions/process-notification-response/index.ts supabase/functions/send-voice-call/index.ts
