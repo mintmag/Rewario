@@ -65,7 +65,7 @@ const RULES: readonly IntentRule[] = [
     /\bwhat\s+should\s+i\s+gift\b/,
     /\b(?:choose|pick|select|recommend|suggest|find)\b.*\b(?:gift|present)\b/,
     /\b(?:birthday|anniversary|wedding|graduation|thank you|appreciation)\b.*\b(?:gift|present)\b/,
-    /\b(?:gift|present)\b.*\bfor\s+(?:my|a|an)\b/,
+    /\b(?:gift|present)\s+for\s+(?:my|a|an)\b/,
   ] },
   { taskKey: "support_case_summary", patterns: [
     /\b(?:summari[sz]e|review)\b.*\b(?:support )?(?:case|ticket|conversation)\b/,
@@ -125,7 +125,7 @@ const RULES: readonly IntentRule[] = [
   ] },
 ];
 
-const HIGH_RISK_ACTION = /\b(?:refund|issue credit|add credit|deduct balance|change balance|transfer funds|approve (?:merchant|supplier|order|payment)|release (?:payment|fulfilment|fulfillment|production)|mark (?:order|delivery) as delivered|complete delivery|authori[sz]e redemption|redeem (?:the )?gift|change permissions|grant admin|revoke admin|change payment provider|close (?:security )?alert)\b/i;
+const HIGH_RISK_ACTION = /\b(?:refund|issue credit|add credit|deduct balance|change balance|transfer funds|approve (?:the )?(?:merchant|supplier|order|payment)|release (?:payment|fulfilment|fulfillment|production)|mark (?:order|delivery) as delivered|complete delivery|authori[sz]e redemption|redeem (?:the )?gift|change permissions|grant admin|revoke admin|change payment provider|close (?:security )?alert)\b/i;
 
 function normalizeIntent(value: string): string {
   return value.normalize("NFKC")
