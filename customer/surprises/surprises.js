@@ -330,6 +330,18 @@ async function showPricePreview(orderId, button, panel) {
     const validity = document.createElement("p");
     validity.textContent = "This preview is valid until " + new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(quote.validUntil)) + ".";
     const lines = document.createElement("ul");
+    for (const item of quote.productItems || []) {
+      const line = document.createElement("li");
+      line.textContent = item.name + " × " + item.quantity + " · " + item.merchantName + ": " +
+        new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(item.lineTotalMinor) / 100);
+      lines.append(line);
+    }
+    if (Number(quote.productSubtotalMinor || 0) > 0) {
+      const subtotal = document.createElement("li");
+      subtotal.textContent = "Merchant product subtotal: " +
+        new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(quote.productSubtotalMinor) / 100);
+      lines.append(subtotal);
+    }
     for (const line of quote.lines || []) {
       const item = document.createElement("li");
       item.textContent = line.label + ": " + new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(line.amountMinor) / 100);
