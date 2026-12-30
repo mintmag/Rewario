@@ -22,6 +22,7 @@ const valid = {
   delivery_state: "Kano",
   delivery_city: "Kano",
   delivery_address: "12 Example Street",
+  card_message: "A thoughtful greeting card message.",
 };
 
 Deno.test("accepts product-plus-card Surprises with product IDs and quantities", () => {
