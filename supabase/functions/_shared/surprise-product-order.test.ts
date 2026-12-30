@@ -15,18 +15,19 @@ function assertThrows(fn: () => unknown, fragment: string): void {
 
 const productId = "123e4567-e89b-42d3-a456-426614174000";
 const valid = {
-  order_type: "product_only",
+  order_type: "product_plus_card",
   product_lines: [{ product_id: productId, quantity: 2 }],
   recipient_name: "Ada",
   recipient_phone: "+2348012345678",
   delivery_state: "Kano",
   delivery_city: "Kano",
   delivery_address: "12 Example Street",
+  card_message: "A thoughtful greeting card message.",
 };
 
-Deno.test("accepts product-only Surprises with product IDs and quantities only", () => {
+Deno.test("accepts product-plus-card Surprises with product IDs and quantities", () => {
   const parsed = parseSurpriseProductOrderInput(valid, Date.parse("2026-12-25T10:00:00Z"));
-  assert(parsed.orderType === "product_only", "Expected product-only order.");
+  assert(parsed.orderType === "product_plus_card", "Expected product-plus-card order.");
   assert(parsed.productLines.length === 1 && parsed.productLines[0].productId === productId, "Product ID should be retained.");
   assert(parsed.productLines[0].quantity === 2, "Quantity should be retained.");
   assert(parsed.preserveSurprise, "Surprise preservation should default to true.");
@@ -59,9 +60,9 @@ Deno.test("rejects duplicate product lines, malformed IDs and unsafe quantities"
   assertThrows(() => parseSurpriseProductOrderInput({ ...valid, product_lines: [{ product_id: productId, quantity: 1.5 }] }), "quantity is invalid");
 });
 
-Deno.test("product-only orders cannot smuggle card fields", () => {
-  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_message: "Hidden card" }), "only be added");
-  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, print_option_id: "123e4567-e89b-42d3-a456-426614174001" }), "only be added");
+Deno.test("rejects product-only orders and requires a physical card message", () => {
+  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, order_type: "product_only" }), "must include a greeting card");
+  assertThrows(() => parseSurpriseProductOrderInput({ ...valid, card_message: "" }), "too short");
 });
 
 Deno.test("recipient calls require explicit authorisation and dates are bounded", () => {
@@ -71,6 +72,6 @@ Deno.test("recipient calls require explicit authorisation and dates are bounded"
   }), "explicit authorisation");
   assertThrows(() => parseSurpriseProductOrderInput({
     ...valid,
-    preferred_delivery_date: "25/12/2026",
-  }), "valid preferred delivery date");
+    preferred_delivery_date: "2026-12-25",
+  }), "unsupported properties");
 });

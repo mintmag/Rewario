@@ -84,6 +84,12 @@ on:
       - "tests/sql/052_surprise_item_fulfilment_identity_smoke.sql"
       - "tests/sql/053_service_launch_configuration_smoke.sql"
       - "tests/sql/054_service_launch_transaction_guards_smoke.sql"
+      - "supabase/migrations/20261230201000_allow_unpaid_gift_drafts_before_service_launch.sql"
+      - "tests/sql/20261230_gift_draft_launch_boundary_smoke.sql"
+      - "supabase/migrations/20261230203000_surprise_merchant_product_line_items.sql"
+      - "tests/sql/20261230_surprise_merchant_product_line_items_smoke.sql"
+      - "supabase/migrations/20261230201000_allow_unpaid_gift_drafts_before_service_launch.sql"
+      - "tests/sql/20261230_gift_draft_launch_boundary_smoke.sql"
       - "tests/sql/061_marketplace_merchants_and_store_listings_smoke.sql"
       - "tests/sql/062_marketplace_merchant_onboarding_smoke.sql"
       - "supabase/migrations/062_marketplace_merchant_onboarding_cases.sql"
@@ -259,6 +265,12 @@ jobs:
 
       - name: Verify service launch transaction-boundary enforcement
         run: supabase db query --file tests/sql/054_service_launch_transaction_guards_smoke.sql --output json
+
+      - name: Verify unpaid gift drafts are allowed while payment remains launch-gated
+        run: supabase db query --file tests/sql/20261230_gift_draft_launch_boundary_smoke.sql --output json
+
+      - name: Verify physical Surprise merchant product lines and same-state fulfilment
+        run: supabase db query --file tests/sql/20261230_surprise_merchant_product_line_items_smoke.sql --output json
 
       - name: Verify public default privileges and trigger-helper execution boundaries
         run: supabase db query --file tests/sql/public_default_privileges_smoke.sql --output json

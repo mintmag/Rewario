@@ -134,3 +134,28 @@ Deno.test("returns a reproducible pricing snapshot with rule provenance", () => 
   if (result.snapshot.lines[0].pricingRuleCode !== "SURPRISE_CARD") throw new Error("Pricing provenance missing.");
   if (result.snapshot.totals.totalMinor !== result.totalAmountMinor) throw new Error("Snapshot total mismatch.");
 });
+
+Deno.test("includes the attached merchant product subtotal in product-plus-card totals", () => {
+  const result = calculateSurpriseCardPrice(makeInput({
+    orderType: "product_plus_card",
+    productSubtotalMinor: "499900",
+  }));
+  if (result.productSubtotalMinor !== "499900") throw new Error("Product subtotal mismatch.");
+  if (result.totalAmountMinor !== "724900") throw new Error("Product-plus-card total mismatch.");
+  if (result.snapshot.orderType !== "product_plus_card") throw new Error("Order type missing from pricing snapshot.");
+  if (result.snapshot.totals.subtotalMinor !== "724900") throw new Error("Product subtotal missing from snapshot.");
+});
+
+Deno.test("rejects a product subtotal on card-only orders and a missing product subtotal on product-plus-card orders", () => {
+  for (const input of [
+    makeInput({ productSubtotalMinor: "100" }),
+    makeInput({ orderType: "product_plus_card" }),
+  ]) {
+    try {
+      calculateSurpriseCardPrice(input);
+      throw new Error("Expected order type/product subtotal mismatch.");
+    } catch (error) {
+      if (!(error instanceof SurprisePricingError) || error.code !== "INVALID_PRICE_TOTAL") throw error;
+    }
+  }
+});

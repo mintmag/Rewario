@@ -31,27 +31,8 @@ BEGIN
         RAISE EXCEPTION 'Nigeria country fixture is missing.';
     END IF;
 
-    -- A disabled service rejects direct draft insertion, not merely the
-    -- customer-facing Edge Function route.
-    BEGIN
-        INSERT INTO public.digital_gifts (
-            sender_user_id, country_id, currency_code, currency_exponent,
-            gift_reference, original_value_minor, remaining_value_minor,
-            reveal_pin_hash, redemption_secret_hash, sender_message, status
-        ) VALUES (
-            v_user, v_country, 'NGN', 2, v_reference,
-            50000, 0, pg_catalog.repeat('a', 64), pg_catalog.repeat('b', 64),
-            'Launch guard test gift', 'draft'
-        );
-        RAISE EXCEPTION 'Disabled Digital Gift Cards accepted a new gift draft.';
-    EXCEPTION WHEN SQLSTATE '55000' THEN
-        NULL;
-    END;
-
-    UPDATE private.service_launch_config
-       SET launch_state = 'enabled'
-     WHERE service_code = 'digital_gift_cards';
-
+    -- Unpaid gift drafts are preparation records and remain saveable while
+    -- the service is disabled. Payment creation is the protected boundary.
     INSERT INTO public.digital_gifts (
         sender_user_id, country_id, currency_code, currency_exponent,
         gift_reference, original_value_minor, remaining_value_minor,
@@ -62,8 +43,25 @@ BEGIN
         'Launch guard test gift', 'draft'
     ) RETURNING id INTO v_gift;
 
-    -- New payment reservations are independently fenced even if a draft
-    -- already exists from before a service pause.
+    BEGIN
+        INSERT INTO public.payment_transactions (
+            user_id, country_id, currency_code, currency_exponent,
+            amount_minor, payment_method, payment_purpose, status,
+            merchant_reference, idempotency_key, related_entity_type, related_entity_id
+        ) VALUES (
+            v_user, v_country, 'NGN', 2, 50000, 'card', 'gift_purchase', 'created',
+            v_reference, 'launch-guard-disabled-payment-' || replace(v_user::text, '-', ''),
+            'gift', v_gift
+        );
+        RAISE EXCEPTION 'Disabled Digital Gift Cards accepted a new payment reservation.';
+    EXCEPTION WHEN SQLSTATE '55000' THEN
+        NULL;
+    END;
+
+    UPDATE private.service_launch_config
+       SET launch_state = 'enabled'
+     WHERE service_code = 'digital_gift_cards';
+
     INSERT INTO public.payment_transactions (
         user_id, country_id, currency_code, currency_exponent,
         amount_minor, payment_method, payment_purpose, status,
@@ -141,27 +139,8 @@ BEGIN
         NULL;
     END;
 
-    -- Surprise orders of every product/card combination share the same
-    -- table boundary, so no order type can bypass the launch state.
-    BEGIN
-        INSERT INTO public.surprise_orders (
-            order_reference, sender_user_id, order_type, order_status, payment_status,
-            recipient_name, recipient_phone, delivery_address,
-            includes_physical_card, idempotency_key
-        ) VALUES (
-            v_order_reference, v_user, 'card_only', 'draft', 'unpaid',
-            'Launch Test Recipient', '+234800000001', 'Test delivery address',
-            TRUE, 'launch-guard-order-' || replace(v_user::text, '-', '')
-        );
-        RAISE EXCEPTION 'Disabled Rewario Surprises accepted a new order draft.';
-    EXCEPTION WHEN SQLSTATE '55000' THEN
-        NULL;
-    END;
-
-    UPDATE private.service_launch_config
-       SET launch_state = 'enabled'
-     WHERE service_code = 'rewario_surprises';
-
+    -- Unpaid physical-card Surprise drafts are also preparatory records.
+    -- A disabled service still blocks the payment reservation for the draft.
     INSERT INTO public.surprise_orders (
         order_reference, sender_user_id, order_type, order_status, payment_status,
         recipient_name, recipient_phone, delivery_address,
@@ -171,6 +150,35 @@ BEGIN
         'Launch Test Recipient', '+234800000001', 'Test delivery address',
         TRUE, 'launch-guard-order-' || replace(v_user::text, '-', '')
     ) RETURNING id INTO v_order;
+
+    BEGIN
+        INSERT INTO public.payment_transactions (
+            user_id, country_id, currency_code, currency_exponent,
+            amount_minor, payment_method, payment_purpose, status,
+            merchant_reference, idempotency_key, related_entity_type, related_entity_id
+        ) VALUES (
+            v_user, v_country, 'NGN', 2, 50000, 'card', 'surprise_purchase', 'created',
+            v_order_reference, 'launch-guard-disabled-surprise-' || replace(v_user::text, '-', ''),
+            'surprise_order', v_order
+        );
+        RAISE EXCEPTION 'Disabled Rewario Surprises accepted a new payment reservation.';
+    EXCEPTION WHEN SQLSTATE '55000' THEN
+        NULL;
+    END;
+
+    UPDATE private.service_launch_config
+       SET launch_state = 'enabled'
+     WHERE service_code = 'rewario_surprises';
+
+    INSERT INTO public.payment_transactions (
+        user_id, country_id, currency_code, currency_exponent,
+        amount_minor, payment_method, payment_purpose, status,
+        merchant_reference, idempotency_key, related_entity_type, related_entity_id
+    ) VALUES (
+        v_user, v_country, 'NGN', 2, 50000, 'card', 'surprise_purchase', 'created',
+        v_order_reference, 'launch-guard-surprise-payment-' || replace(v_user::text, '-', ''),
+        'surprise_order', v_order
+    );
 
     UPDATE private.service_launch_config
        SET launch_state = 'paused'

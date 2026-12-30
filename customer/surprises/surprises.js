@@ -4,6 +4,7 @@ import { bindMessageStudio } from "/js/message-studio.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "/js/media-studio.js";
 import { uploadServiceMediaRecording, uploadRecipientPortrait } from "/js/services/media.service.js";
 import { bindRecipientPortrait } from "/js/recipient-portrait-ui.js";
+import { listMarketplaceCatalogue, listMarketplaceProductStores } from "/js/services/marketplace.service.js";
 
 const form = document.querySelector("#surprise-order-form");
 const designsRoot = document.querySelector("#surprise-designs");
@@ -58,7 +59,7 @@ function updateCardPreview() {
 document.querySelectorAll("[data-card-view]").forEach(button => {
   button.addEventListener("click", () => {
     const view = button.dataset.cardView;
-    if (!["front", "inside", "back"].includes(view) || !previewMockup) return;
+    if (!["front", "inside-front", "inside-back", "back"].includes(view) || !previewMockup) return;
     previewMockup.dataset.view = view;
     document.querySelectorAll("[data-card-view]").forEach(control => control.setAttribute("aria-pressed", String(control === button)));
   });
@@ -70,6 +71,147 @@ function announce(message, error = false) {
   status.textContent = message;
   status.dataset.kind = error ? "error" : "info";
 }
+
+const addProductToggle = document.querySelector("#surprise-add-product");
+const productPicker = document.querySelector("#surprise-product-picker");
+const productSelect = document.querySelector("#surprise-product-select");
+const productStateSelect = document.querySelector("#surprise-product-state");
+const productStoreSelect = document.querySelector("#surprise-product-store");
+const productQuantityInput = document.querySelector("#surprise-product-quantity");
+const productStatus = document.querySelector("#surprise-product-status");
+const deliveryStateInput = document.querySelector("#surprise-state");
+let eligibleMarketplaceProducts = [];
+let selectedProductStoreData = null;
+
+function resetSelect(select, placeholder, disabled = true) {
+  if (!select) return;
+  select.replaceChildren();
+  const option = document.createElement("option");
+  option.value = "";
+  option.textContent = placeholder;
+  select.append(option);
+  select.disabled = disabled;
+}
+function formatNairaMinor(value) {
+  try {
+    return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" })
+      .format(Number(value) / 100);
+  } catch {
+    return "Price to be confirmed";
+  }
+}
+async function loadEligibleMarketplaceProducts() {
+  if (!productSelect) return;
+  productStatus.textContent = "Loading approved marketplace products…";
+  resetSelect(productSelect, "Loading eligible products…", true);
+  const catalogueData = await listMarketplaceCatalogue({ offset: 0 });
+  eligibleMarketplaceProducts = (catalogueData.products || []).filter(product =>
+    product && product.gift_eligible === true && product.type === "physical"
+  );
+  resetSelect(productSelect, eligibleMarketplaceProducts.length ? "Choose a product" : "No eligible products are listed yet", false);
+  for (const product of eligibleMarketplaceProducts) {
+    const option = document.createElement("option");
+    option.value = product.id;
+    option.textContent = [product.name, product.brand].filter(Boolean).join(" · ");
+    productSelect.append(option);
+  }
+  productStatus.textContent = eligibleMarketplaceProducts.length
+    ? "Choose an item. Rewario will confirm an approved partner listing in the recipient's state."
+    : "No approved physical marketplace products are currently listed for gifting. You can still send the physical card on its own.";
+}
+async function loadProductStates(productId) {
+  resetSelect(productStateSelect, "Loading partner states…", true);
+  resetSelect(productStoreSelect, "Choose a state first", true);
+  selectedProductStoreData = null;
+  const data = await listMarketplaceProductStores({ productId });
+  resetSelect(productStateSelect, "Choose a partner state", false);
+  for (const state of data.locations?.states || []) {
+    const option = document.createElement("option");
+    option.value = state.code;
+    option.textContent = state.name;
+    option.dataset.name = state.name;
+    productStateSelect.append(option);
+  }
+  productStatus.textContent = "Choose a partner state. The physical product and card must be delivered within the same launched state.";
+}
+async function loadProductStores(productId, stateCode) {
+  resetSelect(productStoreSelect, "Loading approved partner stores…", true);
+  selectedProductStoreData = null;
+  const data = await listMarketplaceProductStores({ productId, stateCode });
+  const stores = (data.stores || []).filter(store =>
+    store.gift_order_supported === true &&
+    Array.isArray(store.fulfilment_modes) &&
+    store.fulfilment_modes.some(mode => mode === "collection" || mode === "delivery")
+  );
+  resetSelect(productStoreSelect, stores.length ? "Choose a partner store" : "No eligible partner listing in this state", false);
+  for (const store of stores) {
+    const option = document.createElement("option");
+    option.value = store.listing_id;
+    option.textContent = [store.merchant?.name, store.store?.name, formatNairaMinor(store.price?.amount_minor)].filter(Boolean).join(" · ");
+    productStoreSelect.append(option);
+  }
+  selectedProductStoreData = { productId, stateCode, stores };
+  const chosenState = productStateSelect?.selectedOptions?.[0]?.dataset?.name || "";
+  if (deliveryStateInput && chosenState) deliveryStateInput.value = chosenState;
+  productStatus.textContent = stores.length
+    ? "Rewario will coordinate collection/procurement from the selected approved partner and deliver the item with your card. The final item price is checked again at checkout."
+    : "There is no currently eligible, freshly confirmed partner listing in this state. Choose another state or send the card on its own.";
+}
+addProductToggle?.addEventListener("change", async () => {
+  const enabled = addProductToggle.checked;
+  if (productPicker) productPicker.hidden = !enabled;
+  if (!enabled) {
+    resetSelect(productSelect, "Choose a product", false);
+    resetSelect(productStateSelect, "Choose a product first", true);
+    resetSelect(productStoreSelect, "Choose a state first", true);
+    selectedProductStoreData = null;
+    productStatus.textContent = "The physical card will be sent on its own.";
+    return;
+  }
+  try {
+    await loadEligibleMarketplaceProducts();
+  } catch (error) {
+    productStatus.textContent = error?.message || "Approved marketplace products could not be loaded. Please try again.";
+  }
+});
+productSelect?.addEventListener("change", async () => {
+  const productId = productSelect.value;
+  resetSelect(productStateSelect, "Choose a product first", true);
+  resetSelect(productStoreSelect, "Choose a state first", true);
+  selectedProductStoreData = null;
+  if (!productId) return;
+  try {
+    await loadProductStates(productId);
+  } catch (error) {
+    productStatus.textContent = error?.message || "Partner availability could not be loaded.";
+  }
+});
+productStateSelect?.addEventListener("change", async () => {
+  const productId = productSelect?.value;
+  const stateCode = productStateSelect.value;
+  if (!productId || !stateCode) return;
+  try {
+    await loadProductStores(productId, stateCode);
+  } catch (error) {
+    resetSelect(productStoreSelect, "Partner stores could not be loaded", true);
+    productStatus.textContent = error?.message || "Partner stores could not be loaded.";
+  }
+});
+productStoreSelect?.addEventListener("change", () => {
+  const store = selectedProductStoreData?.stores?.find(item => item.listing_id === productStoreSelect.value);
+  if (!store) return;
+  productStatus.textContent = "Selected " + store.merchant.name + " · " + store.store.name + " · " +
+    formatNairaMinor(store.price.amount_minor) + ". Rewario will deliver the product with your physical card.";
+});
+deliveryStateInput?.addEventListener("input", () => {
+  const selectedStateName = productStateSelect?.selectedOptions?.[0]?.dataset?.name || "";
+  if (addProductToggle?.checked && selectedStateName &&
+      deliveryStateInput.value.trim().toLowerCase() !== selectedStateName.trim().toLowerCase()) {
+    resetSelect(productStoreSelect, "Choose the partner state again", true);
+    selectedProductStoreData = null;
+    productStatus.textContent = "The recipient's delivery state changed. Reconfirm a partner listing in the new state.";
+  }
+});
 
 function renderPrintOptions(data) {
   if (!printOptionsRoot) return;
@@ -188,6 +330,18 @@ async function showPricePreview(orderId, button, panel) {
     const validity = document.createElement("p");
     validity.textContent = "This preview is valid until " + new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(quote.validUntil)) + ".";
     const lines = document.createElement("ul");
+    for (const item of quote.productItems || []) {
+      const line = document.createElement("li");
+      line.textContent = item.name + " × " + item.quantity + " · " + item.merchantName + ": " +
+        new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(item.lineTotalMinor) / 100);
+      lines.append(line);
+    }
+    if (Number(quote.productSubtotalMinor || 0) > 0) {
+      const subtotal = document.createElement("li");
+      subtotal.textContent = "Merchant product subtotal: " +
+        new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(quote.productSubtotalMinor) / 100);
+      lines.append(subtotal);
+    }
     for (const line of quote.lines || []) {
       const item = document.createElement("li");
       item.textContent = line.label + ": " + new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currencyCode || "NGN" }).format(Number(line.amountMinor) / 100);
@@ -226,7 +380,7 @@ function buildPayload() {
     preserveSurprise: data.get("preserveSurprise") === "on",
     revealSenderIdentity: data.get("revealSenderIdentity") === "on",
   };
-  const keys = {recipientEmail:"recipientEmail",recipientWhatsapp:"recipientWhatsapp",deliveryArea:"deliveryArea",deliveryLandmark:"deliveryLandmark",deliveryInstructions:"deliveryInstructions",preferredDeliveryDate:"preferredDeliveryDate",cardSenderDisplayName:"cardSenderDisplayName",cardRecipientDisplayName:"cardRecipientDisplayName"};
+  const keys = {recipientEmail:"recipientEmail",recipientWhatsapp:"recipientWhatsapp",deliveryArea:"deliveryArea",deliveryLandmark:"deliveryLandmark",deliveryInstructions:"deliveryInstructions",cardSenderDisplayName:"cardSenderDisplayName",cardRecipientDisplayName:"cardRecipientDisplayName"};
   for (const [field, target] of Object.entries(keys)) {
     const value = String(data.get(field) || "").trim();
     if (value) payload[target] = value;
@@ -258,6 +412,16 @@ function buildPayload() {
   payload.printOptionId = printOption;
   if (design) payload.cardDesignId = design;
   if (payload.cardDesignId && !catalogue?.designs?.some(item => item.id === payload.cardDesignId)) throw new Error("Please choose an available card design.");
+  if (addProductToggle?.checked) {
+    const listingId = productStoreSelect?.value;
+    const quantity = Number(productQuantityInput?.value || 1);
+    if (!listingId || !selectedProductStoreData?.stores?.some(item => item.listing_id === listingId)) {
+      throw new Error("Please choose an approved partner listing, or untick the option to send the card on its own.");
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error("Product quantity must be between 1 and 10.");
+    payload.productListingId = listingId;
+    payload.productQuantity = quantity;
+  }
   return payload;
 }
 contactSelect.addEventListener("change", () => { consentWrap.hidden = contactSelect.value === "no_advance_call"; });

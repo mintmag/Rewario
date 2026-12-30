@@ -42,9 +42,23 @@ Deno.test("normalizes optional contact details and explicit privacy preferences"
   assert(!result.preserveSurprise && !result.revealSenderIdentity, "Privacy choices should be retained.");
 });
 
-Deno.test("rejects product orders until procurement and pricing are activated", () => {
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "not available yet");
+Deno.test("accepts a physical card with an approved merchant listing reference", () => {
+  const result = parseSurpriseCardOrderInput({
+    ...valid,
+    order_type: "product_plus_card",
+    product_listing_id: "123e4567-e89b-42d3-a456-426614174001",
+    product_quantity: 2,
+  });
+  assert(result.orderType === "product_plus_card", "Expected product-plus-card order.");
+  assert(result.productListingId === "123e4567-e89b-42d3-a456-426614174001", "Merchant listing should be retained.");
+  assert(result.productQuantity === 2, "Product quantity should be retained.");
+});
+
+Deno.test("rejects product-only Surprise orders and untrusted product fields", () => {
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_only" }), "must contain a card");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_id: "untrusted" }), "unsupported properties");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_listing_id: "not-a-uuid" }), "Invalid identifier");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_quantity: 0 }), "quantity between 1 and 10");
 });
 
 Deno.test("requires explicit recipient consent for pre-delivery calls", () => {
@@ -58,8 +72,7 @@ Deno.test("rejects malformed recipient, address, message and date inputs", () =>
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, recipient_phone: "08012345678" }), "telephone");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, delivery_address: " " }), "too short");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, card_message: "" }), "too short");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, preferred_delivery_date: "19/12/2026" }), "date");
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, preferred_delivery_date: "2026-12-18" }, Date.parse("2026-12-19T10:00:00Z")), "today or a future");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, preferred_delivery_date: "2026-12-25" }), "unsupported properties");
 });
 
 Deno.test("does not accept a client-selected order status, price or sender identity", () => {

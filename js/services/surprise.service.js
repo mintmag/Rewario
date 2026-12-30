@@ -37,7 +37,7 @@ export async function createPhysicalCardOrderDraft(input, idempotencyKey = newSu
     throw new TypeError("A valid order idempotency key is required.");
   }
   const payload = {
-    order_type: "card_only",
+    order_type: input.productListingId ? "product_plus_card" : "card_only",
     recipient_name: String(input.recipientName ?? "").trim(),
     recipient_phone: String(input.recipientPhone ?? "").trim(),
     delivery_state: String(input.deliveryState ?? "").trim(),
@@ -48,6 +48,7 @@ export async function createPhysicalCardOrderDraft(input, idempotencyKey = newSu
     recipient_contact_authorised: input.recipientContactAuthorised === true,
     preserve_surprise: input.preserveSurprise !== false,
     reveal_sender_identity: input.revealSenderIdentity !== false,
+    ...(input.productListingId ? { product_listing_id: input.productListingId, product_quantity: input.productQuantity ?? 1 } : {}),
   };
   const optionalFields = {
     recipient_email: input.recipientEmail,
@@ -55,7 +56,6 @@ export async function createPhysicalCardOrderDraft(input, idempotencyKey = newSu
     delivery_area: input.deliveryArea,
     delivery_landmark: input.deliveryLandmark,
     delivery_instructions: input.deliveryInstructions,
-    preferred_delivery_date: input.preferredDeliveryDate,
     card_design_id: input.cardDesignId,
     card_sender_display_name: input.cardSenderDisplayName,
     card_recipient_display_name: input.cardRecipientDisplayName,

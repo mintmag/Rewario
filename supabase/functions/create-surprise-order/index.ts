@@ -50,7 +50,7 @@ interface CreatedOrder {
 interface PublicOrder {
   order_id: string;
   order_reference: string;
-  order_type: "card_only";
+  order_type: "card_only" | "product_plus_card";
   order_status: string;
   payment_status: string;
   currency: "NGN";
@@ -79,7 +79,7 @@ function toPublicOrder(order: CreatedOrder): PublicOrder {
   return {
     order_id: order.id,
     order_reference: order.order_reference,
-    order_type: "card_only",
+    order_type: order.order_type === "product_plus_card" ? "product_plus_card" : "card_only",
     order_status: order.order_status,
     payment_status: order.payment_status,
     currency: "NGN",
@@ -196,7 +196,8 @@ const handler = createEdgeHandler(async (request, context) => {
     if (existingResult.data) {
       order = existingResult.data as CreatedOrder;
       if (order.sender_user_id !== user.id ||
-          order.order_type !== "card_only" ||
+          !["card_only", "product_plus_card"].includes(order.order_type) ||
+          (!input.productListingId && order.order_type !== "card_only") ||
           order.currency_code.trim() !== "NGN") {
         throw new Error("The order reference is associated with inconsistent data.");
       }
@@ -223,7 +224,6 @@ const handler = createEdgeHandler(async (request, context) => {
           delivery_address: input.deliveryAddress,
           delivery_address_landmark: input.deliveryLandmark ?? null,
           delivery_instructions: input.deliveryInstructions ?? null,
-          preferred_delivery_date: input.preferredDeliveryDate ?? null,
           recipient_contact_preference: input.recipientContactPreference,
           recipient_contact_authorised: input.recipientContactAuthorised,
           preserve_surprise: input.preserveSurprise,
@@ -257,6 +257,26 @@ const handler = createEdgeHandler(async (request, context) => {
       orderMayHaveCommitted = true;
     }
 
+    if (input.productListingId) {
+      const itemResult = await serviceClient.rpc("add_surprise_merchant_product_to_draft", {
+        p_order_id: order.id,
+        p_sender_user_id: user.id,
+        p_listing_id: input.productListingId,
+        p_quantity: input.productQuantity,
+      });
+      if (itemResult.error || !itemResult.data) {
+        const cleanup = await serviceClient.from("surprise_orders")
+          .delete()
+          .eq("id", order.id)
+          .eq("sender_user_id", user.id)
+          .eq("order_status", "draft")
+          .eq("payment_status", "unpaid");
+        if (!cleanup.error) orderMayHaveCommitted = false;
+        throw new ValidationError("That merchant product is no longer available for this Surprise. Refresh the marketplace and choose another item.");
+      }
+      order = { ...order, order_type: "product_plus_card" };
+    }
+
     const responseData = toPublicOrder(order);
     const audit = createAuditService(serviceClient);
     await audit.record({
@@ -265,7 +285,7 @@ const handler = createEdgeHandler(async (request, context) => {
       outcome: "success",
       actor: { type: "customer", id: user.id },
       resource: { type: "order", id: order.id, name: order.order_reference },
-      description: "Customer created an unpaid Rewario Surprises card-only order draft.",
+      description: input.productListingId ? "Customer created an unpaid Rewario Surprises card and merchant-product order draft." : "Customer created an unpaid Rewario Surprises card-only order draft.",
       request: {
         requestId: context.requestId,
         correlationId: context.requestId,
@@ -273,7 +293,7 @@ const handler = createEdgeHandler(async (request, context) => {
         path: new URL(request.url).pathname,
       },
       metadata: {
-        order_type: "card_only",
+        order_type: order.order_type,
         order_status: order.order_status,
         payment_status: order.payment_status,
         pricing_status: "not_yet_calculated",
@@ -285,7 +305,7 @@ const handler = createEdgeHandler(async (request, context) => {
     await completeIdempotentOperation(execution, idempotencyStore, 201, responseData);
     return createdResponse(
       responseData,
-      "Your physical card order draft has been created. Pricing and payment are not yet available.",
+      input.productListingId ? "Your physical card and merchant product have been added to your Surprise draft. A trusted combined quote is required before payment." : "Your physical card order draft has been created. A trusted quote is required before payment.",
       { requestId: context.requestId },
     );
   } catch (error) {

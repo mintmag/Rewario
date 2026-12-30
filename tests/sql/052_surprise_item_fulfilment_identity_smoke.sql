@@ -43,9 +43,9 @@ BEGIN
     total_amount_minor, idempotency_key
   ) VALUES (
     'RWS-IDENTITY-' || replace(v_sender::text, '-', ''),
-    v_sender, 'product_only', 'paid', 'paid',
+    v_sender, 'product_plus_card', 'paid', 'paid',
     'Recipient A', '+234800000001', 'Test delivery address A',
-    false, 100000, 'rws-identity-a-' || v_sender
+    true, 100000, 'rws-identity-a-' || v_sender
   ) RETURNING id INTO v_order_a;
 
   INSERT INTO public.surprise_orders (
@@ -54,9 +54,9 @@ BEGIN
     total_amount_minor, idempotency_key
   ) VALUES (
     'RWS-IDENTITY-B-' || replace(v_sender::text, '-', ''),
-    v_sender, 'product_only', 'paid', 'paid',
+    v_sender, 'product_plus_card', 'paid', 'paid',
     'Recipient B', '+234800000002', 'Test delivery address B',
-    false, 200000, 'rws-identity-b-' || v_sender
+    true, 200000, 'rws-identity-b-' || v_sender
   ) RETURNING id INTO v_order_b;
 
   INSERT INTO public.surprise_order_items (
