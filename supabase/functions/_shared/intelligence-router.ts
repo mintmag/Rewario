@@ -65,7 +65,7 @@ const RULES: readonly IntentRule[] = [
     /\bwhat\s+should\s+i\s+gift\b/,
     /\b(?:choose|pick|select|recommend|suggest|find)\b.*\b(?:gift|present)\b/,
     /\b(?:birthday|anniversary|wedding|graduation|thank you|appreciation)\b.*\b(?:gift|present)\b/,
-    /\\b(?:gift|present)\\b.*\\bfor\\s+(?:my|a|an)\\b/,
+    /\b(?:gift|present)\b.*\bfor\s+(?:my|a|an)\b/,
   ] },
   { taskKey: "support_case_summary", patterns: [
     /\b(?:summari[sz]e|review)\b.*\b(?:support )?(?:case|ticket|conversation)\b/,
