@@ -20,7 +20,8 @@ Deno.test("airtime and data checkout require transaction-bound PIN approval befo
   assertIncludes(script, "Confirm and purchase", "explicit final confirmation");
   assertIncludes(script, "crypto.randomUUID()", "unique purchase idempotency key");
   assertIncludes(script, "listVtuDataBundles", "authenticated provider catalogue lookup");
-  assertIncludes(script, "No bundle or price has been invented", "no invented bundle catalogue");
+  assertIncludes(script, "No bundles are currently available.", "empty provider catalogue state");
+  assertIncludes(script, "Current bundles and prices supplied by the provider.", "provider-owned catalogue display");
   if (script.includes("requestAirtimeTopup") || script.includes("requestDataBundle")) throw new Error("Preview mode must not call a provider.");
 });
 
@@ -48,7 +49,6 @@ Deno.test("data-bundle catalogue and secure checkout use authenticated server op
   assertIncludes(html, 'id="value-bundle"', "data bundle selector");
 });
 
-
 Deno.test("airtime checkout uses shared Nigerian-number and NGN amount validation", async () => {
   const service = await Deno.readTextFile(new URL("../../js/services/vtu.service.js", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
@@ -59,7 +59,6 @@ Deno.test("airtime checkout uses shared Nigerian-number and NGN amount validatio
   assertIncludes(script, "validateAirtimePreviewRequest", "customer amount validation uses shared helper");
   assertIncludes(script, "purchaseVtu", "customer checkout uses authorised purchase operation");
 });
-
 
 Deno.test("bill preview uses shared validation and remains provider/payment free", async () => {
   const service = await Deno.readTextFile(new URL("../../js/services/bill-preview.service.js", import.meta.url));
@@ -82,7 +81,6 @@ Deno.test("shared bill preview validator rejects invalid categories, references 
   assertIncludes(source, "Object.freeze", "immutable preview request");
 });
 
-
 Deno.test("value transaction history is customer-scoped and masks Nigerian recipient numbers", async () => {
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/vtu-history/index.ts", import.meta.url));
   const page = await Deno.readTextFile(new URL("../../customer/account/value-transactions.html", import.meta.url));
@@ -90,16 +88,16 @@ Deno.test("value transaction history is customer-scoped and masks Nigerian recip
   assertIncludes(endpoint, '.eq("user_id", user.id)', "history is restricted to authenticated owner");
   assertIncludes(endpoint, 'recipient_phone.replace(/^(?:\\+234|234|0)?(\\d{2})\\d{4}(\\d{4})$/', "local and international Nigerian phone masking");
   assertIncludes(page, 'id="purchase-history-refresh"', "manual history refresh control");
-  assertIncludes(script, 'STATUS_EXPLANATIONS', "transaction state explanations");
-  assertIncludes(script, 'Avoid making a duplicate purchase', "unknown outcomes warn against duplicate purchase");
-  assertIncludes(script, 'watchForSignOut', "history session guard");
+  assertIncludes(script, "STATUS_EXPLANATIONS", "transaction state explanations");
+  assertIncludes(script, "Avoid making a duplicate purchase", "unknown outcomes warn against duplicate purchase");
+  assertIncludes(script, "watchForSignOut", "history session guard");
 });
 
 Deno.test("value history does not infer purchase success and requery remains limited to unresolved states", async () => {
   const script = await Deno.readTextFile(new URL("../../customer/account/value-transactions.js", import.meta.url));
   const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/vtu-requery/index.ts", import.meta.url));
   assertIncludes(script, '["reserved", "processing", "unknown"]', "only unresolved purchases can be rechecked");
-  assertIncludes(script, 'STATUS_LABELS', "explicit state labels");
+  assertIncludes(script, "STATUS_LABELS", "explicit state labels");
   assertIncludes(endpoint, 'result.status === "success" ? "succeeded"', "success requires provider success response");
   assertIncludes(endpoint, 'result.status === "failed" ? "failed"', "failure requires provider failure response");
   assertIncludes(endpoint, '"unknown"', "uncertain provider outcomes remain unknown");
