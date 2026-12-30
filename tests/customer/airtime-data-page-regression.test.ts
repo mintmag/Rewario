@@ -9,15 +9,16 @@ Deno.test("airtime and data page remains private and supports PWA installation",
   assertIncludes(html, '<script type="module" src="/js/pwa.js"></script>', "PWA registration");
 });
 
-Deno.test("airtime request preview is interactive but never submits a provider transaction", async () => {
+Deno.test("airtime and data checkout require transaction-bound PIN approval before purchase", async () => {
   const html = await Deno.readTextFile(new URL("../../customer/value-services/index.html", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
   assertIncludes(html, 'data-mode="airtime"', "airtime tab");
   assertIncludes(html, 'data-mode="data"', "data tab");
   assertIncludes(html, 'type="submit"', "preview form action");
-  assertIncludes(script, "Airtime request preview", "preview result");
-  assertIncludes(script, "No provider was contacted", "no provider call disclosure");
-  assertIncludes(html, "no payment is collected", "no payment disclosure");
+  assertIncludes(script, "authorizeVtuPurchase", "server transaction PIN approval");
+  assertIncludes(script, "purchaseVtu", "authorised purchase submission");
+  assertIncludes(script, "Confirm and purchase", "explicit final confirmation");
+  assertIncludes(script, "crypto.randomUUID()", "unique purchase idempotency key");
   assertIncludes(script, "listVtuDataBundles", "authenticated provider catalogue lookup");
   assertIncludes(script, "No bundle or price has been invented", "no invented bundle catalogue");
   if (script.includes("requestAirtimeTopup") || script.includes("requestDataBundle")) throw new Error("Preview mode must not call a provider.");
@@ -32,7 +33,7 @@ Deno.test("bill payment request preview is usable but cannot validate or pay a b
   assertIncludes(script, "no bill has been paid", "no paid status");
 });
 
-Deno.test("data-bundle catalogue is loaded from the authenticated server endpoint without enabling purchase", async () => {
+Deno.test("data-bundle catalogue and secure checkout use authenticated server operations", async () => {
   const service = await Deno.readTextFile(new URL("../../js/services/vtu.service.js", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
   const html = await Deno.readTextFile(new URL("../../customer/value-services/index.html", import.meta.url));
@@ -40,24 +41,23 @@ Deno.test("data-bundle catalogue is loaded from the authenticated server endpoin
   assertIncludes(service, '"vtu-data-bundles?network="', "network-scoped catalogue request");
   assertIncludes(service, "amount_minor", "provider-supplied bundle amount");
   assertIncludes(script, "listVtuDataBundles", "customer catalogue integration");
-  assertIncludes(script, "No bundle or price has been invented", "no fabricated catalogue fallback");
-  assertIncludes(script, "Preview only. No payment was collected", "no purchase during preview");
+  assertIncludes(script, "authorizeVtuPurchase", "PIN approval before purchase");
+  assertIncludes(script, "purchaseVtu", "authorised purchase endpoint");
+  assertIncludes(script, "Current bundles and prices supplied by the provider.", "provider-owned catalogue display");
   assertIncludes(html, 'id="value-bundle-status"', "accessible catalogue status");
   assertIncludes(html, 'id="value-bundle"', "data bundle selector");
 });
 
 
-Deno.test("airtime preview uses shared Nigerian-number and NGN amount validation", async () => {
+Deno.test("airtime checkout uses shared Nigerian-number and NGN amount validation", async () => {
   const service = await Deno.readTextFile(new URL("../../js/services/vtu.service.js", import.meta.url));
   const script = await Deno.readTextFile(new URL("../../customer/value-services/value-services.js", import.meta.url));
   assertIncludes(service, "normaliseNigerianMobileNumber", "shared Nigerian number normaliser");
-  assertIncludes(service, "validateAirtimePreviewRequest", "shared airtime preview contract");
-  assertIncludes(service, "mode: \"preview_only\"", "preview-only contract marker");
+  assertIncludes(service, "validateAirtimePreviewRequest", "shared airtime amount validation");
+  assertIncludes(service, "authorizeVtuPurchase", "PIN authorisation service");
   assertIncludes(script, "normaliseNigerianMobileNumber", "customer phone validation uses shared helper");
   assertIncludes(script, "validateAirtimePreviewRequest", "customer amount validation uses shared helper");
-  if (service.includes("requestAirtimeTopup") || service.includes("requestDataBundle")) {
-    throw new Error("The preview service must not expose provider purchase operations.");
-  }
+  assertIncludes(script, "purchaseVtu", "customer checkout uses authorised purchase operation");
 });
 
 
