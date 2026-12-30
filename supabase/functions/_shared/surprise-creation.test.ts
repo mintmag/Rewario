@@ -42,9 +42,23 @@ Deno.test("normalizes optional contact details and explicit privacy preferences"
   assert(!result.preserveSurprise && !result.revealSenderIdentity, "Privacy choices should be retained.");
 });
 
-Deno.test("rejects product orders until procurement and pricing are activated", () => {
-  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_plus_card" }), "not available yet");
+Deno.test("accepts a physical card with an approved merchant listing reference", () => {
+  const result = parseSurpriseCardOrderInput({
+    ...valid,
+    order_type: "product_plus_card",
+    product_listing_id: "123e4567-e89b-42d3-a456-426614174001",
+    product_quantity: 2,
+  });
+  assert(result.orderType === "product_plus_card", "Expected product-plus-card order.");
+  assert(result.productListingId === "123e4567-e89b-42d3-a456-426614174001", "Merchant listing should be retained.");
+  assert(result.productQuantity === 2, "Product quantity should be retained.");
+});
+
+Deno.test("rejects product-only Surprise orders and untrusted product fields", () => {
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, order_type: "product_only" }), "must contain a card");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_id: "untrusted" }), "unsupported properties");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_listing_id: "not-a-uuid" }), "Invalid identifier");
+  assertThrows(() => parseSurpriseCardOrderInput({ ...valid, product_quantity: 0 }), "quantity between 1 and 10");
 });
 
 Deno.test("requires explicit recipient consent for pre-delivery calls", () => {
