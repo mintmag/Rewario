@@ -159,17 +159,17 @@ function buildPayload() {
   const data = new FormData(form);
   const amount = String(data.get("amount") || "").trim();
   const message = String(data.get("sender_message") || "").trim();
+  if (!message) throw new Error("Write a personal message for the recipient before saving your gift.");
   if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
     throw new Error("Enter a valid positive gift amount in naira, using up to two decimal places.");
   }
   const mode = String(data.get("sender_display_mode") || "named");
   const companyName = String(data.get("company_name") || "").trim();
   if (mode === "company" && !companyName) throw new Error("Enter the company name for company display mode.");
-  const contacts = ["recipient_email", "recipient_whatsapp_phone", "recipient_sms_phone"]
-    .some((key) => String(data.get(key) || "").trim());
+  const whatsapp = String(data.get("recipient_whatsapp_phone") || "").trim();
+  const sms = String(data.get("recipient_sms_phone") || "").trim();
   const consent = data.get("recipient_notification_consent") === "on";
-  if (!contacts) throw new Error("Add at least one recipient delivery destination: email, WhatsApp or SMS.");
-  if (consent && !contacts) throw new Error("Add at least one recipient contact channel before confirming notification consent.");
+  if (!whatsapp || !sms) throw new Error("Enter both the recipient WhatsApp number and SMS phone number.");
 
   const payload = {
     amount,
