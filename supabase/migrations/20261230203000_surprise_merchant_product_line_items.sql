@@ -84,6 +84,7 @@ BEGIN
     product.product_type,
     product.is_gift_eligible,
     store.store_name,
+    store_state.name AS store_state_name,
     merchant.id AS merchant_id,
     merchant.public_display_name AS merchant_name
   INTO v_listing
@@ -92,6 +93,10 @@ BEGIN
     ON product.id = listing.product_id
   JOIN public.marketplace_merchant_stores AS store
     ON store.id = listing.store_id
+  JOIN public.cities AS store_city
+    ON store_city.id = store.city_id
+  JOIN public.states AS store_state
+    ON store_state.id = store_city.state_id
   JOIN public.marketplace_merchants AS merchant
     ON merchant.id = store.merchant_id
   WHERE listing.id = p_listing_id
@@ -109,6 +114,7 @@ BEGIN
     AND product.is_gift_eligible = TRUE
     AND product.product_type = 'physical'
     AND store.store_status = 'active'
+    AND pg_catalog.lower(pg_catalog.btrim(store_state.name)) = pg_catalog.lower(pg_catalog.btrim(v_order.delivery_state))
     AND merchant.merchant_status = 'active'
     AND merchant.verification_status = 'verified'
     AND merchant.agreement_status = 'signed'
@@ -157,6 +163,7 @@ BEGIN
         'merchant_name', v_listing.merchant_name,
         'store_id', v_listing.store_id,
         'store_name', v_listing.store_name,
+        'partner_state', v_listing.store_state_name,
         'listing_id', v_listing.listing_id,
         'fulfilment_route', 'rewario_collect_and_deliver'
       ),
