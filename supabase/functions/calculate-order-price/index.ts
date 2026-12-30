@@ -27,8 +27,8 @@ const handler = createEdgeHandler(async (request, context) => {
     .select("id,order_reference,sender_user_id,order_type,order_status,payment_status,currency_code,delivery_state,delivery_city,card_personalisation_snapshot")
     .eq("id", orderId).eq("sender_user_id", user.id).maybeSingle();
   if (orderError || !order) throw Object.assign(new Error("We could not find that order in your account."), { status: 404, code: "SURPRISE_ORDER_NOT_FOUND" });
-  if (order.order_type !== "card_only" || order.order_status !== "draft" || order.payment_status !== "unpaid" || order.currency_code !== "NGN") {
-    throw new ValidationError("A price can only be requested for an unpaid physical card order.");
+  if (!["card_only", "product_plus_card"].includes(order.order_type) || order.order_status !== "draft" || order.payment_status !== "unpaid" || order.currency_code !== "NGN") {
+    throw new ValidationError("A price can only be requested for an unpaid physical Surprise order.");
   }
 
   let requiredPrintRuleCode: string | null = null;
@@ -157,6 +157,97 @@ const handler = createEdgeHandler(async (request, context) => {
     if (!seenCodes.has(code)) throw Object.assign(new Error("The price for this card order is not available yet."), { status: 503, code: "SURPRISE_PRICE_COMPONENTS_INCOMPLETE" });
   }
 
+  const productItems: Array<{ productId: string; listingId: string; name: string; merchantName: string; quantity: number; unitPriceMinor: string; lineTotalMinor: string }> = [];
+  let productSubtotal = 0n;
+  const orderItemsResult = await service.from("surprise_order_items")
+    .select("id,product_id,merchant_listing_id,quantity,unit_price_minor,line_total_minor")
+    .eq("order_id", order.id)
+    .order("created_at", { ascending: true });
+  if (orderItemsResult.error) throw new Error("The selected Surprise items could not be checked.");
+  const orderItems = orderItemsResult.data ?? [];
+
+  if (order.order_type === "product_plus_card") {
+    if (!orderItems.length || orderItems.some((item: any) => !item.merchant_listing_id)) {
+      throw Object.assign(new Error("The attached merchant product details are incomplete. Please update your Surprise draft."), { status: 409, code: "SURPRISE_PRODUCT_LINES_INCOMPLETE" });
+    }
+    const listingIds = [...new Set(orderItems.map((item: any) => item.merchant_listing_id as string))];
+    const productIds = [...new Set(orderItems.map((item: any) => item.product_id as string))];
+    const listingResult = await service.from("marketplace_merchant_product_listings")
+      .select("id,product_id,store_id,retail_price_minor,currency_code,availability_status,fulfilment_modes,gift_order_supported,listing_status,price_checked_at,availability_checked_at,valid_until")
+      .in("id", listingIds);
+    if (listingResult.error) throw new Error("Merchant product prices could not be verified.");
+    const listings = listingResult.data ?? [];
+    const storeIds = [...new Set(listings.map((item: any) => item.store_id as string))];
+    const listingProductIds = [...new Set(listings.map((item: any) => item.product_id as string))];
+    const [storeResult, productResult] = await Promise.all([
+      service.from("marketplace_merchant_stores").select("id,merchant_id,store_status").in("id", storeIds),
+      service.from("marketplace_products").select("id,product_name,product_status,is_gift_eligible,product_type").in("id", productIds),
+    ]);
+    if (storeResult.error || productResult.error) throw new Error("Merchant product eligibility could not be verified.");
+    const stores = storeResult.data ?? [];
+    const merchantIds = [...new Set(stores.map((item: any) => item.merchant_id as string))];
+    const merchantResult = merchantIds.length
+      ? await service.from("marketplace_merchants").select("id,public_display_name,merchant_status,verification_status,agreement_status").in("id", merchantIds)
+      : { data: [], error: null };
+    if (merchantResult.error) throw new Error("Merchant approval could not be verified.");
+    const listingById = new Map(listings.map((item: any) => [item.id, item]));
+    const storeById = new Map(stores.map((item: any) => [item.id, item]));
+    const productById = new Map((productResult.data ?? []).map((item: any) => [item.id, item]));
+    const merchantById = new Map((merchantResult.data ?? []).map((item: any) => [item.id, item]));
+    const freshnessCutoff = Date.now() - 24 * 60 * 60 * 1000;
+
+    for (const item of orderItems) {
+      const listing: any = listingById.get(item.merchant_listing_id);
+      const store: any = listing ? storeById.get(listing.store_id) : null;
+      const product: any = productById.get(item.product_id);
+      const merchant: any = store ? merchantById.get(store.merchant_id) : null;
+      const priceChecked = listing?.price_checked_at ? Date.parse(listing.price_checked_at) : 0;
+      const availabilityChecked = listing?.availability_checked_at ? Date.parse(listing.availability_checked_at) : 0;
+      const listingValidUntil = listing?.valid_until ? Date.parse(listing.valid_until) : Number.POSITIVE_INFINITY;
+      if (!listing || listing.product_id !== item.product_id || listing.listing_status !== "published" ||
+          listing.currency_code !== "NGN" || !["available", "limited", "preorder", "made_to_order"].includes(listing.availability_status) ||
+          listing.gift_order_supported !== true || !Array.isArray(listing.fulfilment_modes) ||
+          !listing.fulfilment_modes.some((mode: string) => ["collection", "delivery"].includes(mode)) ||
+          priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff ||
+          listingValidUntil <= Date.now() || !store || store.store_status !== "active" ||
+          !merchant || merchant.merchant_status !== "active" || merchant.verification_status !== "verified" ||
+          merchant.agreement_status !== "signed" || !product || product.product_status !== "published" ||
+          product.is_gift_eligible !== true || product.product_type !== "physical") {
+        throw Object.assign(new Error("A selected merchant product is no longer eligible or freshly priced. Update your Surprise before payment."), { status: 409, code: "SURPRISE_PRODUCT_UNAVAILABLE" });
+      }
+      const quantity = Number(item.quantity);
+      const unitPrice = BigInt(String(listing.retail_price_minor));
+      const lineTotal = unitPrice * BigInt(quantity);
+      if (lineTotal <= 0n || lineTotal > 9007199254740991n) {
+        throw Object.assign(new Error("A selected product total is outside the supported range."), { status: 409, code: "SURPRISE_PRODUCT_PRICE_INVALID" });
+      }
+      const updateResult = await service.from("surprise_order_items")
+        .update({ unit_price_minor: unitPrice.toString(), line_total_minor: lineTotal.toString(), currency_code: "NGN" })
+        .eq("id", item.id).eq("order_id", order.id);
+      if (updateResult.error) throw new Error("The selected merchant product quote could not be saved.");
+      productSubtotal += lineTotal;
+      productItems.push({
+        productId: item.product_id,
+        listingId: item.merchant_listing_id,
+        name: product.product_name,
+        merchantName: merchant.public_display_name,
+        quantity,
+        unitPriceMinor: unitPrice.toString(),
+        lineTotalMinor: lineTotal.toString(),
+      });
+    }
+  } else if (orderItems.length) {
+    throw Object.assign(new Error("A card-only Surprise cannot contain marketplace product lines."), { status: 409, code: "SURPRISE_ORDER_TYPE_MISMATCH" });
+  }
+
+  const productSubtotalMinor = productSubtotal.toString();
+  if (order.order_type === "product_plus_card" && productSubtotal <= 0n) {
+    throw Object.assign(new Error("A valid merchant product is required for this product-plus-card quote."), { status: 409, code: "SURPRISE_PRODUCT_SUBTOTAL_INVALID" });
+  }
+  await service.from("surprise_orders")
+    .update({ product_subtotal_minor: productSubtotalMinor })
+    .eq("id", order.id).eq("sender_user_id", user.id).eq("order_status", "draft");
+
   const calculatedAt = now.toISOString();
   const validUntil = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
   const quote = calculateSurpriseCardPrice({
@@ -167,6 +258,8 @@ const handler = createEdgeHandler(async (request, context) => {
     calculatedAt,
     validUntil,
     components: trustedComponents,
+    orderType: order.order_type as "card_only" | "product_plus_card",
+    productSubtotalMinor,
   });
   const lines = quote.lines.filter((line) => visibleComponentIds.has(line.componentId))
     .map((line) => ({ code: line.code, label: line.label, amountMinor: line.amountMinor }));
