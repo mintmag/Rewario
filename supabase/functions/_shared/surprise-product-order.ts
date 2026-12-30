@@ -23,7 +23,7 @@ export interface SurpriseProductLineInput {
 }
 
 export interface SurpriseProductOrderInput {
-  orderType: "product_only" | "product_plus_card";
+  orderType: "product_plus_card";
   productLines: SurpriseProductLineInput[];
   recipientName: string;
   recipientPhone: string;
@@ -35,7 +35,6 @@ export interface SurpriseProductOrderInput {
   deliveryAddress: string;
   deliveryLandmark?: string;
   deliveryInstructions?: string;
-  preferredDeliveryDate?: string;
   recipientContactPreference: "no_advance_call" | "discreet_availability_call" | "delivery_coordination_call";
   recipientContactAuthorised: boolean;
   preserveSurprise: boolean;
@@ -51,7 +50,7 @@ const ALLOWED_KEYS = [
   "order_type", "product_lines", "recipient_name", "recipient_phone",
   "recipient_email", "recipient_whatsapp", "delivery_state", "delivery_city",
   "delivery_area", "delivery_address", "delivery_landmark",
-  "delivery_instructions", "preferred_delivery_date",
+  "delivery_instructions",
   "recipient_contact_preference", "recipient_contact_authorised",
   "preserve_surprise", "reveal_sender_identity", "card_design_id",
   "print_option_id", "card_message", "card_sender_display_name",
@@ -65,8 +64,8 @@ export function parseSurpriseProductOrderInput(value: unknown, nowMs = Date.now(
   assertAllowedKeys(value, ALLOWED_KEYS);
 
   const orderType = requiredString(value, "order_type", { maxLength: 32 });
-  if (orderType !== "product_only" && orderType !== "product_plus_card") {
-    throw new ValidationError("Choose a supported Rewario Surprises order type.");
+  if (orderType !== "product_plus_card") {
+    throw new ValidationError("A physical Rewario Surprise must include a greeting card with its product.");
   }
 
   const rawLines = value.product_lines;
@@ -114,18 +113,6 @@ export function parseSurpriseProductOrderInput(value: unknown, nowMs = Date.now(
     ]);
   }
 
-  const preferredDate = optionalString(value, "preferred_delivery_date", { maxLength: 10 });
-  if (preferredDate !== undefined) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
-      throw new ValidationError("Enter a valid preferred delivery date.");
-    }
-    const parsed = Date.parse(preferredDate + "T00:00:00Z");
-    if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== preferredDate ||
-        parsed < Date.parse(new Date(nowMs).toISOString().slice(0, 10) + "T00:00:00Z")) {
-      throw new ValidationError("Preferred delivery date must be today or a future date.");
-    }
-  }
-
   const booleanValue = (key: string, fallback: boolean): boolean => {
     const candidate = value[key];
     if (candidate === undefined) return fallback;
@@ -135,12 +122,10 @@ export function parseSurpriseProductOrderInput(value: unknown, nowMs = Date.now(
 
   const cardDesignId = optionalUuid(value, "card_design_id");
   const printOptionId = optionalUuid(value, "print_option_id");
-  const cardMessage = optionalString(value, "card_message", { maxLength: 5000 });
+  const cardMessage = requiredString(value, "card_message", { minLength: 1, maxLength: 5000 });
   const cardSenderDisplayName = optionalString(value, "card_sender_display_name", { maxLength: 120 });
   const cardRecipientDisplayName = optionalString(value, "card_recipient_display_name", { maxLength: 120 });
-  if (orderType === "product_only" && [cardDesignId, printOptionId, cardMessage, cardSenderDisplayName, cardRecipientDisplayName].some((item) => item !== undefined)) {
-    throw new ValidationError("Card personalisation can only be added to a product-plus-card order.");
-  }
+  if (!cardMessage.trim()) throw new ValidationError("A personal message is required inside the physical greeting card.");
 
   return {
     orderType,
@@ -155,7 +140,6 @@ export function parseSurpriseProductOrderInput(value: unknown, nowMs = Date.now(
     deliveryAddress: requiredString(value, "delivery_address", { maxLength: 500 }),
     deliveryLandmark: optionalString(value, "delivery_landmark", { maxLength: 200 }),
     deliveryInstructions: optionalString(value, "delivery_instructions", { maxLength: 1000 }),
-    preferredDeliveryDate: preferredDate,
     recipientContactPreference: recipientContactPreference as SurpriseProductOrderInput["recipientContactPreference"],
     recipientContactAuthorised: contactAuthorised,
     preserveSurprise: booleanValue("preserve_surprise", true),
