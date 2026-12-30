@@ -7,7 +7,7 @@
   <title>Create a Rewario Gift | Rewario</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/gifts.css">
+  <link rel="stylesheet" href="/css/gifts.css">\n  <link rel="stylesheet" href="/css/gift-card-catalogue.css">
   <link rel="stylesheet" href="/css/concierge.css">
   <link rel="stylesheet" href="/css/media-studio.css">
   <script type="module" src="/js/gift-create.js"></script>
@@ -25,7 +25,7 @@
         <div class="gift-flow-intro" aria-label="Gift creation steps">
           <p class="gift-flow-kicker">A THOUGHTFUL WAY TO GIVE</p>
           <h2>Make the moment memorable.</h2>
-          <p>Start with the value, add your words, then personalise the envelope. Everything marked optional can be skipped.</p>
+          <p>Start with the value, choose a finished card, and add your personal message. The Rewario Signature envelope is included as standard; fields marked optional may be skipped.</p>
           <div class="gift-flow-legend"><span><i class="required-dot"></i> Required to save</span><span><i class="optional-dot"></i> Optional extras</span></div>
           <ol class="gift-flow-steps">
             <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Envelope</b></li><li><span>04</span><b>Personal touches</b></li>
@@ -69,6 +69,26 @@
           </section>
 
         </div>
+        <section class="form-section gift-card-catalogue" aria-labelledby="gift-card-catalogue-title" data-gift-card-catalogue>
+          <div class="gift-card-catalogue__heading">
+            <div><p class="eyebrow">THE REWARIO CARD COLLECTION</p><h2 id="gift-card-catalogue-title">Choose a card that says it beautifully.</h2></div>
+            <span class="gift-card-catalogue__standard">Rewario Signature envelope included</span>
+          </div>
+          <p class="field-note">Browse finished card designs by occasion or search for a feeling, celebration or message. Your selected card will accompany this digital gift.</p>
+          <div class="gift-card-catalogue__filters">
+            <label class="gift-card-catalogue__search" for="gift-card-search">Search the collection
+              <input id="gift-card-search" type="search" maxlength="80" placeholder="Try Birthday, Thank You, Love…" autocomplete="off">
+            </label>
+            <label for="gift-card-category">Occasion
+              <select id="gift-card-category"><option value="">All occasions</option></select>
+            </label>
+          </div>
+          <p id="gift-card-catalogue-status" class="gift-card-catalogue__status" role="status" aria-live="polite">Loading the Rewario card collection…</p>
+          <p id="gift-card-selected-status" class="gift-card-catalogue__selected" role="status" aria-live="polite" hidden></p>
+          <button id="gift-card-selection-clear" class="button button-secondary gift-card-catalogue__clear" type="button" hidden>Change card selection</button>
+          <div id="gift-card-grid" class="gift-card-catalogue__grid" aria-label="Available Rewario card designs"></div>
+          <button id="gift-card-load-more" class="button button-secondary gift-card-catalogue__more" type="button" hidden>Show more cards</button>
+        </section>
         <div class="form-section gift-message-section">
           <h2>Your personal message <span class="field-requirement is-required">Required</span></h2>
           <p class="field-note">Every Rewario Gift carries a personal message. Message Studio can help you prepare a first draft, and you can edit it before saving.</p>

@@ -84,6 +84,10 @@ verify_jwt = false
 [functions.admin-service-launch]
 verify_jwt = true
 
+# Authenticated customer card catalogue. Private preview assets are returned as short-lived signed URLs.
+[functions.list-gift-card-catalogue]
+verify_jwt = true
+
 # Customer-safe physical card catalogue; final prices are resolved only by the trusted quote workflow.
 [functions.list-physical-card-catalogue]
 verify_jwt = false

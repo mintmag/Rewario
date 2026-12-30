@@ -288,3 +288,18 @@ Deno.test("digital gift design retains flower placement independently from heart
   assert(parsed.cardDesign?.flowerPlacement === "top", "Flower placement was not retained.");
   assert(parsed.cardDesign.heartPlacement === "upper-right", "Heart placement was changed.");
 });
+
+
+Deno.test("gift draft accepts only a UUID for a published catalogue card selection", () => {
+  const selected = parseGiftDraftInput({
+    amount: "15000",
+    sender_message: "Wishing you a wonderful day.",
+    card_design_id: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  assert(selected.cardCatalogueDesignId === "123e4567-e89b-42d3-a456-426614174000", "Catalogue design ID was not retained.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "15000",
+    sender_message: "Wishing you a wonderful day.",
+    card_design_id: "not-a-uuid",
+  }), "An invalid catalogue design identifier must be rejected.");
+});

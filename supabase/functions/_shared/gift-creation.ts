@@ -40,6 +40,7 @@ export interface GiftDraftInput {
   companyName?: string;
   companyLogoUrl?: string;
   scheduledDeliveryAt?: string;
+  cardCatalogueDesignId?: string;
   cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; flowerPlacement?: string; heartCount: number; roseCount: number; roseScale: number };
 }
 
@@ -56,6 +57,7 @@ const ALLOWED_KEYS = [
   "company_name",
   "company_logo_url",
   "scheduled_delivery_at",
+  "card_design_id",
   "card_design",
 ] as const;
 
@@ -226,6 +228,8 @@ export function parseGiftDraftInput(
     nowMs,
   );
 
+  const cardCatalogueDesignId = optionalUuid(value, "card_design_id");
+
   let cardDesign: GiftDraftInput["cardDesign"];
   if (value.card_design !== undefined && value.card_design !== null) {
     const design = value.card_design as JsonObject;
@@ -272,6 +276,7 @@ export function parseGiftDraftInput(
     companyName,
     companyLogoUrl,
     scheduledDeliveryAt,
+    cardCatalogueDesignId,
     cardDesign,
   };
 }

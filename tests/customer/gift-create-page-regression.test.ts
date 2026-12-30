@@ -44,3 +44,17 @@ Deno.test("Gift draft requires at least one recipient delivery destination", asy
   assert(script.includes("Add at least one recipient delivery destination"), "Client must require a recipient destination.");
   assert(contract.includes("Recipient delivery details are required."), "Server must enforce recipient delivery details.");
 });
+
+
+Deno.test("Send Gift page integrates the searchable finished-card catalogue", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const script = await Deno.readTextFile("js/gift-create.js");
+  const service = await Deno.readTextFile("js/services/gift.service.js");
+  assert(html.includes('data-gift-card-catalogue'), "The finished card catalogue must be part of gift creation.");
+  assert(html.includes('id="gift-card-search"'), "Customers need a card search field.");
+  assert(html.includes('id="gift-card-category"'), "Customers need occasion filtering.");
+  assert(html.includes('id="gift-card-grid"'), "The customer card grid is missing.");
+  assert(script.includes("listGiftCardCatalogue"), "Gift creation must load the live card catalogue.");
+  assert(script.includes("card_design_id: selectedCatalogueDesignId"), "Selected catalogue card ID must be submitted with the gift.");
+  assert(service.includes('functions.invoke("list-gift-card-catalogue"'), "The card catalogue service must call the authenticated endpoint.");
+});

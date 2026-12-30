@@ -28,3 +28,30 @@ export async function listDigitalEnvelopeCatalogue() {
   }
   return data.data.designs;
 }
+
+
+export async function listGiftCardCatalogue({ q = "", category = "", offset = 0 } = {}) {
+  const queryParams = {
+    q: String(q).slice(0, 80),
+    category: String(category).slice(0, 80),
+    offset: String(Math.max(0, Number(offset) || 0)),
+  };
+  const { data, error } = await getSupabaseClient().functions.invoke("list-gift-card-catalogue", {
+    method: "GET",
+    queryParams,
+  });
+  if (error) {
+    let message = "The card collection could not be loaded.";
+    if (error.context instanceof Response) {
+      try {
+        const payload = await error.context.clone().json();
+        if (typeof payload?.message === "string") message = payload.message;
+      } catch { /* Keep the safe fallback. */ }
+    }
+    throw new Error(message);
+  }
+  if (data?.success !== true || !Array.isArray(data?.data?.designs) || !Array.isArray(data?.data?.categories)) {
+    throw new Error(data?.message || "The card collection could not be loaded.");
+  }
+  return data.data;
+}

@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
+import { createGiftDraft, listGiftCardCatalogue, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
@@ -148,7 +148,138 @@ function readSavedCardDesign() {
     }};
   } catch { return {}; }
 }
-readSavedCardDesign();
+let savedComposerDesign = readSavedCardDesign();
+
+const CARD_CATALOGUE_SELECTION_KEY = "rewario.gift-card-catalogue-selection.v1";
+const cardCatalogueRoot = document.querySelector("[data-gift-card-catalogue]");
+const cardSearchInput = document.querySelector("#gift-card-search");
+const cardCategorySelect = document.querySelector("#gift-card-category");
+const cardGrid = document.querySelector("#gift-card-grid");
+const cardCatalogueStatus = document.querySelector("#gift-card-catalogue-status");
+const cardSelectedStatus = document.querySelector("#gift-card-selected-status");
+const cardSelectionClear = document.querySelector("#gift-card-selection-clear");
+const cardLoadMore = document.querySelector("#gift-card-load-more");
+let selectedCatalogueDesignId = sessionStorage.getItem(CARD_CATALOGUE_SELECTION_KEY) || "";
+let catalogueHasDesigns = false;
+let catalogueOffset = 0;
+let catalogueHasMore = false;
+let catalogueCategoriesLoaded = false;
+let catalogueSearchTimer = null;
+let catalogueRequestNumber = 0;
+
+function setCardSelection(design) {
+  selectedCatalogueDesignId = design?.id || "";
+  if (selectedCatalogueDesignId) sessionStorage.setItem(CARD_CATALOGUE_SELECTION_KEY, selectedCatalogueDesignId);
+  else sessionStorage.removeItem(CARD_CATALOGUE_SELECTION_KEY);
+  if (selectedCatalogueDesignId) {
+    localStorage.removeItem(CARD_DESIGN_KEY);
+    savedComposerDesign = {};
+    if (savedDesignNotice) savedDesignNotice.hidden = true;
+    if (cardSelectedStatus) {
+      cardSelectedStatus.textContent = "Your selected card: " + design.name + ". The Rewario Signature envelope remains included.";
+      cardSelectedStatus.hidden = false;
+    }
+  } else if (cardSelectedStatus) {
+    cardSelectedStatus.textContent = "";
+    cardSelectedStatus.hidden = true;
+  }
+  if (cardSelectionClear) cardSelectionClear.hidden = !selectedCatalogueDesignId;
+  cardGrid?.querySelectorAll("[data-card-design-id]").forEach((button) => {
+    const selected = button.dataset.cardDesignId === selectedCatalogueDesignId;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+  });
+}
+
+function createCardDesignTile(design) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "gift-card-tile";
+  button.dataset.cardDesignId = design.id;
+  button.setAttribute("aria-pressed", design.id === selectedCatalogueDesignId ? "true" : "false");
+  if (design.id === selectedCatalogueDesignId) button.classList.add("is-selected");
+  const image = document.createElement("img");
+  image.src = design.preview_url;
+  image.alt = design.name + " card design";
+  image.loading = "lazy";
+  image.decoding = "async";
+  const details = document.createElement("span");
+  details.className = "gift-card-tile__details";
+  const name = document.createElement("strong");
+  name.textContent = design.name;
+  const category = document.createElement("small");
+  category.textContent = design.category?.name || "Rewario collection";
+  details.append(name, category);
+  button.append(image, details);
+  button.addEventListener("click", () => setCardSelection(design));
+  return button;
+}
+
+async function loadCardCatalogue({ reset = false } = {}) {
+  if (!cardCatalogueRoot || !cardGrid || !cardCatalogueStatus) return;
+  const requestNumber = ++catalogueRequestNumber;
+  if (reset) {
+    catalogueOffset = 0;
+    cardGrid.replaceChildren();
+    cardCatalogueStatus.textContent = "Finding the right card designs…";
+  }
+  if (cardLoadMore) cardLoadMore.disabled = true;
+  try {
+    const result = await listGiftCardCatalogue({
+      q: cardSearchInput?.value || "",
+      category: cardCategorySelect?.value || "",
+      offset: catalogueOffset,
+    });
+    if (requestNumber !== catalogueRequestNumber) return;
+    if (!catalogueCategoriesLoaded && cardCategorySelect) {
+      for (const category of result.categories) {
+        const option = document.createElement("option");
+        option.value = category.category_code;
+        option.textContent = category.category_name;
+        cardCategorySelect.append(option);
+      }
+      catalogueCategoriesLoaded = true;
+    }
+    if (reset && !(cardSearchInput?.value || "") && !(cardCategorySelect?.value || "")) {
+      catalogueHasDesigns = result.designs.length > 0 || result.page?.has_more === true;
+    }
+    result.designs.forEach((design) => cardGrid.append(createCardDesignTile(design)));
+    catalogueOffset += result.designs.length;
+    catalogueHasMore = result.page?.has_more === true;
+    if (result.designs.length) {
+      cardCatalogueStatus.textContent = result.designs.length + " card design" + (result.designs.length === 1 ? "" : "s") + " shown. Choose one to continue.";
+    } else if (reset) {
+      cardCatalogueStatus.textContent = "No finished cards match this search yet. Try another occasion or search term.";
+    } else {
+      cardCatalogueStatus.textContent = "You have reached the end of this collection.";
+    }
+    if (cardLoadMore) cardLoadMore.hidden = !catalogueHasMore;
+    cardGrid.querySelectorAll("[data-card-design-id]").forEach((button) => {
+      const selected = button.dataset.cardDesignId === selectedCatalogueDesignId;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+  } catch (error) {
+    if (requestNumber !== catalogueRequestNumber) return;
+    cardCatalogueStatus.textContent = error?.message || "The card collection could not be loaded. Please try again.";
+    if (cardLoadMore) cardLoadMore.hidden = true;
+  } finally {
+    if (requestNumber === catalogueRequestNumber && cardLoadMore) cardLoadMore.disabled = false;
+  }
+}
+
+cardSearchInput?.addEventListener("input", () => {
+  window.clearTimeout(catalogueSearchTimer);
+  catalogueSearchTimer = window.setTimeout(() => loadCardCatalogue({ reset: true }), 250);
+});
+cardCategorySelect?.addEventListener("change", () => loadCardCatalogue({ reset: true }));
+cardLoadMore?.addEventListener("click", () => loadCardCatalogue());
+cardSelectionClear?.addEventListener("click", () => setCardSelection(null));
+if (selectedCatalogueDesignId && cardSelectedStatus) {
+  cardSelectedStatus.textContent = "A card selection is saved for this gift. It will be revalidated before the gift is created.";
+  cardSelectedStatus.hidden = false;
+  if (cardSelectionClear) cardSelectionClear.hidden = false;
+}
 
 function optional(formData, key, payloadKey = key) {
   const value = String(formData.get(key) || "").trim();
@@ -160,6 +291,7 @@ function buildPayload() {
   const amount = String(data.get("amount") || "").trim();
   const message = String(data.get("sender_message") || "").trim();
   if (!message) throw new Error("Write a personal message for the recipient before saving your gift.");
+  if (catalogueHasDesigns && !selectedCatalogueDesignId && !savedComposerDesign.card_design) throw new Error("Choose a finished card from the Rewario collection before saving your gift.");
   if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
     throw new Error("Enter a valid positive gift amount in naira, using up to two decimal places.");
   }
@@ -174,7 +306,7 @@ function buildPayload() {
   const payload = {
     amount,
     ...(message ? { sender_message: message } : {}),
-    ...readSavedCardDesign(),
+    ...(selectedCatalogueDesignId ? { card_design_id: selectedCatalogueDesignId } : savedComposerDesign),
     sender_display_mode: mode,
     recipient_notification_consent: consent,
     ...optional(data, "recipient_name"),
@@ -197,6 +329,8 @@ function buildPayload() {
   }
   return payload;
 }
+
+if (cardCatalogueRoot) loadCardCatalogue({ reset: true });
 
 if (form) {
   const mode = form.elements.namedItem("sender_display_mode");
@@ -237,6 +371,7 @@ if (form) {
       };
       writePending(pending);
       sessionStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(CARD_CATALOGUE_SELECTION_KEY);
       localStorage.removeItem(CARD_DESIGN_KEY);
       showPending(pending);
       if (recipientPortrait.hasPhoto()) {

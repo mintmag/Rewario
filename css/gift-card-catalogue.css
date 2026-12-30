@@ -1,0 +1,25 @@
+/* Finished card catalogue inside the digital gift creation journey. */
+.gift-card-catalogue{margin:1.4rem 0;padding:1.25rem;border:1px solid rgba(190,151,87,.32);border-radius:18px;background:linear-gradient(150deg,#fffdf8,#faf4e9 62%,#fffdfa)}
+.gift-card-catalogue__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.gift-card-catalogue__heading h2{margin:.2rem 0 .35rem;color:#4b1022;font:500 clamp(1.45rem,3vw,2rem) Georgia,serif}
+.gift-card-catalogue__standard{padding:.45rem .7rem;border:1px solid #dfcda9;border-radius:999px;background:#fffaf0;color:#72542e;font-size:.68rem;font-weight:750;letter-spacing:.035em}
+.gift-card-catalogue__filters{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(190px,.8fr);gap:.8rem;margin:1rem 0}
+.gift-card-catalogue__filters label{display:grid;gap:.35rem;color:#5c2635;font-size:.76rem;font-weight:750}
+.gift-card-catalogue__filters input,.gift-card-catalogue__filters select{width:100%;min-height:46px;padding:.65rem .8rem;border:1px solid #dfd2c1;border-radius:10px;background:#fff;color:#302329}
+.gift-card-catalogue__status,.gift-card-catalogue__selected{min-height:1.35rem;margin:.6rem 0;color:#78685f;font-size:.78rem;line-height:1.55}
+.gift-card-catalogue__selected{padding:.7rem .85rem;border-left:3px solid #b88b4c;border-radius:0 9px 9px 0;background:#f8f0e2;color:#5b2432;font-weight:700}
+.gift-card-catalogue__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+.gift-card-tile{display:flex;min-width:0;flex-direction:column;overflow:hidden;padding:0;border:1px solid #e7ddcf;border-radius:13px;background:#fffdfa;text-align:left;cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.gift-card-tile:hover{transform:translateY(-2px);border-color:#c9a66c;box-shadow:0 9px 22px rgba(63,20,34,.09)}
+.gift-card-tile:focus-visible{outline:3px solid rgba(184,139,76,.42);outline-offset:3px}
+.gift-card-tile.is-selected{border:2px solid #a87938;box-shadow:0 0 0 3px rgba(212,175,104,.22)}
+.gift-card-tile img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#f1e9dc}
+.gift-card-tile__details{display:grid;gap:.2rem;padding:.65rem .7rem}
+.gift-card-tile__details strong{overflow:hidden;color:#4b1022;font-size:.8rem;text-overflow:ellipsis;white-space:nowrap}
+.gift-card-tile__details small{color:#84746c;font-size:.68rem}
+.gift-card-catalogue__clear,.gift-card-catalogue__more{min-height:40px;margin:.35rem .5rem .8rem 0;padding:.5rem .8rem;border:1px solid #c8aa79;border-radius:9px;background:#fffaf1;color:#651a31;font-size:.76rem;font-weight:750}
+.gift-card-catalogue__more{display:block;margin:1rem auto 0}
+.gift-card-catalogue__more:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){.gift-card-catalogue__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.gift-card-catalogue{padding:.9rem}.gift-card-catalogue__filters{grid-template-columns:1fr}.gift-card-catalogue__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.gift-card-tile__details{padding:.55rem}.gift-card-tile__details strong{font-size:.74rem}}
+@media(prefers-reduced-motion:reduce){.gift-card-tile{transition:none}.gift-card-tile:hover{transform:none}}
