@@ -99,7 +99,6 @@ const handler = createEdgeHandler(async (request, context) => {
   const pageRows = rows.slice(0, MAX_PAGE_SIZE);
   const ids = pageRows.map((row) => row.id);
   let mediaRows: MediaRow[] = [];
-  let availabilityRows: AvailabilityRow[] = [];
   let eligibleRows: ProductRow[] = [];
   if (ids.length) {
     // A global catalogue product is not enough to promise a recipient a
@@ -134,24 +133,16 @@ const handler = createEdgeHandler(async (request, context) => {
       ? await service.from("cities").select("id,slug,is_active").in("id", cityIds).eq("is_active", true)
       : { data: [], error: null };
     const cities = (cityResult.data ?? []) as CityRow[];
-    const [mediaResult, availabilityResult] = await Promise.all([
-      service.from("marketplace_product_media")
-        .select("id,product_id,storage_bucket,storage_path,mime_type,alt_text,display_order,is_primary")
-        .in("product_id", ids).eq("is_published", true).eq("media_type", "image")
-        .order("is_primary", { ascending: false }).order("display_order", { ascending: true }),
-      service.from("marketplace_product_availability")
-        .select("product_id,country_code,state_code,city_code,availability_status,delivery_supported,collection_supported,gift_order_supported,minimum_delivery_days,maximum_delivery_days,available_from,available_until")
-        .in("product_id", ids).eq("country_code", "NG").eq("availability_status", "available")
-        .eq("collection_supported", true).eq("gift_order_supported", true).eq("is_active", true),
-    ]);
-    if (storeResult.error || merchantResult.error || cityResult.error ||
-        mediaResult.error || availabilityResult.error) {
-      return serviceUnavailableResponse("Product details and partner availability could not be loaded.", {
+    const mediaResult = await service.from("marketplace_product_media")
+      .select("id,product_id,storage_bucket,storage_path,mime_type,alt_text,display_order,is_primary")
+      .in("product_id", ids).eq("is_published", true).eq("media_type", "image")
+      .order("is_primary", { ascending: false }).order("display_order", { ascending: true });
+    if (storeResult.error || merchantResult.error || cityResult.error || mediaResult.error) {
+      return serviceUnavailableResponse("Product details and partner listings could not be loaded.", {
         requestId: context.requestId, cacheControl: "no-store",
       });
     }
     mediaRows = (mediaResult.data ?? []) as MediaRow[];
-    availabilityRows = (availabilityResult.data ?? []) as AvailabilityRow[];
     const approvedMerchantIds = new Set(merchants.map((item) => item.id));
     const cityById = new Map(cities.map((item) => [item.id, item]));
     const activeStores = new Map(stores.filter((item) => approvedMerchantIds.has(item.merchant_id))
@@ -159,18 +150,15 @@ const handler = createEdgeHandler(async (request, context) => {
     const now = Date.now();
     const freshnessCutoff = now - 24 * 60 * 60 * 1000;
     const productHasEligibleListing = (productId: string) => listings.some((listing) => {
-      if (listing.product_id !== productId || !activeStores.has(listing.store_id)) return false;
+      if (listing.product_id !== productId || !activeStores.has(listing.store_id) ||
+          listing.availability_status !== "available" || listing.currency_code.trim() !== "NGN" ||
+          listing.gift_order_supported !== true || !listing.fulfilment_modes.includes("collection")) return false;
       const priceChecked = listing.price_checked_at ? Date.parse(listing.price_checked_at) : 0;
       const availabilityChecked = listing.availability_checked_at ? Date.parse(listing.availability_checked_at) : 0;
-      const validUntil = listing.valid_until ? Date.parse(listing.valid_until) : Number.POSITIVE_INFINITY;
+      const validUntil = listing.valid_until ? Date.parse(listing.valid_until) : 0;
       if (priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff || validUntil <= now) return false;
       const store = activeStores.get(listing.store_id)!;
-      const city = cityById.get(store.city_id);
-      if (!city) return false;
-      return availabilityRows.some((availability) => availability.product_id === productId &&
-        availability.city_code === city.slug && availability.country_code === "NG" &&
-        (!availability.available_from || Date.parse(availability.available_from) <= now) &&
-        (!availability.available_until || Date.parse(availability.available_until) > now));
+      return cityById.has(store.city_id);
     });
     eligibleRows = pageRows.filter((row) => row.is_gift_eligible && productHasEligibleListing(row.id));
   }
@@ -187,12 +175,7 @@ const handler = createEdgeHandler(async (request, context) => {
           mime_type: asset.mime_type, primary: asset.is_primary, expires_in_seconds: SIGNED_URL_TTL_SECONDS });
       }
     }
-    const availability = availabilityRows.filter((item) => item.product_id === row.id).map((item) => ({
-      country: item.country_code, state: item.state_code, city: item.city_code,
-      status: item.availability_status, delivery_supported: item.delivery_supported,
-      collection_supported: item.collection_supported, minimum_delivery_days: item.minimum_delivery_days,
-      maximum_delivery_days: item.maximum_delivery_days,
-    }));
+    const availability = ["approved_merchant_collection"];
     products.push({
       id: row.id, name: row.product_name, slug: row.product_slug,
       brand: row.brand_name, short_description: row.short_description, description: row.full_description,
@@ -201,7 +184,7 @@ const handler = createEdgeHandler(async (request, context) => {
       warranty: row.warranty_information,
       category: category ? { slug: category.category_slug, name: category.category_name } : null,
       images: media, availability,
-      availability_summary: availability.length ? "location_dependent" : "confirm_at_checkout",
+      availability_summary: "recipient_city_reconfirmed_at_checkout",
     });
   }
 
@@ -214,7 +197,7 @@ const handler = createEdgeHandler(async (request, context) => {
     page: { offset, limit: MAX_PAGE_SIZE, has_more: hasMore },
     partner_coverage_available: products.length > 0,
     empty_state_code: products.length === 0 ? "NO_APPROVED_COLLECTION_PARTNERS" : null,
-    availability_note: "Only products with an approved merchant, an active collection store and recently confirmed city-level collection availability are displayed. Final price and availability are revalidated before checkout.",
+    availability_note: "Only products with an approved merchant, an active collection store and a recently confirmed merchant listing are displayed. The recipient's selected city and the listing are revalidated before checkout.",
   }, "Marketplace collection loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "list-marketplace-catalogue", allowedMethods: ["GET"] });
 
