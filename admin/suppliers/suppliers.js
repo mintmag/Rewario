@@ -551,3 +551,88 @@ async function loadSupplierCatalogueReview(){
 }
 document.querySelector("#supplier-catalogue-review-refresh")?.addEventListener("click",loadSupplierCatalogueReview);
 await loadSupplierCatalogueReview();
+
+const supplierFinancePanel=document.querySelector("#supplier-finance-panel");
+const supplierFinanceStatus=document.querySelector("#supplier-finance-status");
+const supplierFinanceInvoices=document.querySelector("#supplier-finance-invoices");
+const supplierFinancePayments=document.querySelector("#supplier-finance-payments");
+let supplierFinanceBusy=false;
+function financeCurrencyMeta(code,currencies){return (currencies||[]).find(x=>x.currency_code===code)||{minor_unit_exponent:2};}
+function financeMoney(minor,code,currencies){
+ const exponent=Number(financeCurrencyMeta(code,currencies).minor_unit_exponent??2);
+ try{return new Intl.NumberFormat("en-NG",{style:"currency",currency:code,minimumFractionDigits:exponent,maximumFractionDigits:exponent}).format(Number(BigInt(String(minor)))/10**exponent);}
+ catch{return code+" "+String(minor);}
+}
+function financeMessage(message,kind="info"){supplierFinanceStatus.textContent=message;supplierFinanceStatus.dataset.kind=kind;}
+async function financeRequest(body){
+ const response=await fetch(new URL("/functions/v1/admin-supplier-finance",config.supabaseUrl),{
+  method:body?"POST":"GET",headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},
+  ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",credentials:"omit",redirect:"error"
+ });
+ let payload;try{payload=await response.json();}catch{throw new Error("The finance service returned an unreadable response.");}
+ if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier finance request failed.");
+ return payload.data;
+}
+function financeCard(title,detail){
+ const card=document.createElement("article");card.className="supplier-catalogue-review-card";
+ const heading=document.createElement("div");heading.className="supplier-catalogue-review-heading";
+ const strong=document.createElement("strong");strong.textContent=title;
+ const p=document.createElement("p");p.textContent=detail;
+ heading.append(strong);card.append(heading,p);return card;
+}
+function financeIdempotency(){return crypto.randomUUID();}
+async function financeSubmit(payload,button){
+ button.disabled=true;
+ try{await financeRequest({...payload,idempotency_key:financeIdempotency()});financeMessage("Finance action recorded. Queue refreshed.");await loadSupplierFinance();}
+ catch(error){financeMessage(error instanceof Error?error.message:"Finance action failed.","error");button.disabled=false;}
+}
+function financeRenderInvoice(invoice,data){
+ const supplier=invoice.supplier||{},supplierName=supplier.trading_name||supplier.legal_business_name||supplier.supplier_reference||"Supplier";
+ const card=financeCard(invoice.invoice_reference,supplierName+" · Supplier invoice "+invoice.supplier_invoice_number+" · "+invoice.currency_code+" · "+String(invoice.invoice_status).replaceAll("_"," "));
+ const totals=document.createElement("p");
+ totals.textContent="Invoice "+financeMoney(invoice.invoice_total_minor,invoice.currency_code,data.currencies)+" · Paid "+financeMoney(invoice.paid_minor,invoice.currency_code,data.currencies)+" · Outstanding "+financeMoney(invoice.outstanding_minor,invoice.currency_code,data.currencies)+" · Submitted "+invoice.invoice_date;
+ card.append(totals);
+ if(["submitted","under_review"].includes(invoice.invoice_status)){
+  const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Review note (required for rejection)";
+  const actions=document.createElement("div");actions.className="supplier-catalogue-review-actions";
+  for(const decision of ["approve","reject"]){const button=document.createElement("button");button.type="button";button.className=decision==="approve"?"admin-button admin-button--primary":"admin-button admin-button--secondary";button.textContent=decision==="approve"?"Approve invoice":"Reject invoice";
+   button.addEventListener("click",()=>{const value=note.value.trim();if(decision==="reject"&&value.length<5){financeMessage("Enter a rejection reason of at least five characters.","error");note.focus();return;}financeSubmit({action:"review_invoice",invoice_id:invoice.id,decision,note:value},button);});
+   actions.append(button);
+  }
+  card.append(note,actions);
+ }else if(["approved","partially_paid"].includes(invoice.invoice_status)&&BigInt(String(invoice.outstanding_minor))>0n){
+  const form=document.createElement("form");form.className="supplier-finance-payment-form";
+  const exponent=Number(financeCurrencyMeta(invoice.currency_code,data.currencies).minor_unit_exponent??2);
+  const amountLabel=document.createElement("label");amountLabel.textContent="Payment amount ("+invoice.currency_code+")";
+  const amount=document.createElement("input");amount.type="number";amount.min="0.01";amount.step=exponent?("0."+"0".repeat(Math.max(0,exponent-1))+"1"):"1";amount.max=String(Number(BigInt(invoice.outstanding_minor))/10**exponent);amount.required=true;amount.inputMode="decimal";amountLabel.append(amount);
+  const methodLabel=document.createElement("label");methodLabel.textContent="Payment method";
+  const method=document.createElement("select");for(const [value,label] of [["bank_transfer","Bank transfer"],["cash","Cash"],["other","Other"]]){const option=new Option(label,value);method.append(option);}methodLabel.append(method);
+  const refLabel=document.createElement("label");refLabel.textContent="External payment reference";
+  const ref=document.createElement("input");ref.required=true;ref.minLength=3;ref.maxLength=120;refLabel.append(ref);
+  const dateLabel=document.createElement("label");dateLabel.textContent="Actual paid date";
+  const date=document.createElement("input");date.type="date";date.required=true;const now=new Date();date.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");dateLabel.append(date);
+  const noteLabel=document.createElement("label");noteLabel.textContent="Internal note (optional)";
+  const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;noteLabel.append(note);
+  const submit=document.createElement("button");submit.type="submit";submit.className="admin-button admin-button--primary";submit.textContent="Record completed payment";
+  const hint=document.createElement("p");hint.textContent="Only record a payment after Rewario has independently confirmed it was paid. This does not send money.";
+  form.append(amountLabel,methodLabel,refLabel,dateLabel,noteLabel,hint,submit);
+  form.addEventListener("submit",event=>{event.preventDefault();const raw=amount.value.trim();const parts=raw.split(".");if(parts.length>2||(parts[1]||"").length>exponent){financeMessage("Enter a valid amount using up to "+exponent+" decimal places.","error");return;}const minor=(BigInt(parts[0]||"0")*10n**BigInt(exponent)+BigInt(((parts[1]||"")+"0".repeat(exponent)).slice(0,exponent)||"0")).toString();if(BigInt(minor)<=0n||BigInt(minor)>BigInt(invoice.outstanding_minor)){financeMessage("Payment amount must not exceed the outstanding invoice balance.","error");return;}const paidAt=new Date(date.value+"T12:00:00").toISOString();financeSubmit({action:"record_payment",supplier_id:invoice.supplier_id,invoice_id:invoice.id,amount_minor:minor,currency_code:invoice.currency_code,method:method.value,external_reference:ref.value.trim(),paid_at:paidAt,note:note.value.trim()},submit);});
+  card.append(form);
+ }
+ return card;
+}
+async function loadSupplierFinance(){
+ if(supplierFinanceBusy)return;supplierFinanceBusy=true;financeMessage("Loading private supplier finance records…");
+ try{
+  const data=await financeRequest(null);supplierFinancePanel.hidden=false;supplierFinanceInvoices.replaceChildren();supplierFinancePayments.replaceChildren();
+  for(const invoice of data.invoices||[])supplierFinanceInvoices.append(financeRenderInvoice(invoice,data));
+  if(!supplierFinanceInvoices.children.length)supplierFinanceInvoices.textContent="No supplier invoices have been submitted. This is expected until genuine supplier partners are onboarded and fulfilment orders exist.";
+  const paymentMap=new Map((data.payments||[]).map(x=>[x.id,x]));
+  for(const payment of data.payments||[]){const supplier=payment.supplier||{};const card=financeCard(payment.payment_reference,(supplier.trading_name||supplier.legal_business_name||supplier.supplier_reference||"Supplier")+" · "+financeMoney(payment.amount_minor,payment.currency_code,data.currencies)+" · "+payment.payment_method+" · "+payment.paid_at);const ref=document.createElement("p");ref.textContent="External reference: "+payment.external_reference;card.append(ref);supplierFinancePayments.append(card);}
+  if(!supplierFinancePayments.children.length)supplierFinancePayments.textContent="No supplier payments have been recorded.";
+  financeMessage("Supplier finance queue loaded.");
+ }catch(error){supplierFinancePanel.hidden=true;financeMessage(error instanceof Error?error.message:"Supplier finance queue could not be loaded.","error");}
+ finally{supplierFinanceBusy=false;}
+}
+document.querySelector("#supplier-finance-refresh")?.addEventListener("click",loadSupplierFinance);
+await loadSupplierFinance();
