@@ -113,3 +113,21 @@ Deno.test("catalogue retirement preserves artwork objects and has no administrat
   assert(!archiveBlock.includes('gift_design_assets").delete'), "Archive must never delete artwork-version metadata.");
   assert(!archiveBlock.includes('storage.from('), "Archive must never delete private artwork objects.");
 });
+
+
+Deno.test("publication, pause and archive use compare-and-set state transitions", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes('.eq("publication_status", design.publication_status)'), "Publication must match the state read before validation.");
+  assert(endpoint.includes('.eq("is_active", design.is_active)'), "Publication must match the previous active flag.");
+  assert(endpoint.includes('.eq("publication_status", "published").eq("is_active", true)'), "Pause must only transition an active published design.");
+  assert(endpoint.includes("The design changed during publication."), "A stale publication attempt must fail with a conflict.");
+  assert(endpoint.includes("The design changed during archiving."), "A stale archive attempt must fail with a conflict.");
+});
+
+Deno.test("catalogue state changes are rolled back when their audit record cannot be confirmed", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes("if (logged.error) {\n      const previousStatus = design.publication_status;"), "Every state-changing action must retain the prior state for rollback.");
+  assert(endpoint.includes("publication_status: previousStatus, is_active: previousActive"), "Rollback must restore both publication status and active state.");
+  assert(endpoint.includes("The catalogue action was rolled back because its audit record could not be confirmed."), "The API must report an audit failure after restoring state.");
+  assert(endpoint.includes("Manual administrator reconciliation is required."), "Failed compensation must explicitly require manual reconciliation.");
+});
