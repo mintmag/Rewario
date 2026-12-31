@@ -5,7 +5,7 @@ import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest, assertObject, ValidationError } from "../_shared/validation.ts";
-import { conflictResponse, createdResponse, notFoundResponse } from "../_shared/response.ts";
+import { conflictResponse, createdResponse, notFoundResponse, successResponse } from "../_shared/response.ts";
 
 const IP_POLICY:RateLimitPolicy={name:"merchant-credits-redemption-ip",limit:20,windowSeconds:900};
 const GIFT_POLICY:RateLimitPolicy={name:"merchant-credits-redemption-gift",limit:8,windowSeconds:900};
