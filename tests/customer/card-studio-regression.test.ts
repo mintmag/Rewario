@@ -145,3 +145,8 @@ Deno.test("Card Studio does not silently claim unsupported artwork prompts were 
   const supported = parseDesignInstruction("Create an elegant emerald card with roses and a ribbon.");
   assert(supported.elements.includes("rose") && supported.elements.includes("ribbon"));
 });
+
+Deno.test("Card Studio accepts supported theme-only design briefs", () => {
+  assertEquals(parseDesignInstruction("Create a clean minimalist gift card.").theme, "minimal");
+  assertEquals(parseDesignInstruction("Make it more elegant.").theme, "elegant");
+});
