@@ -172,6 +172,15 @@ BEGIN
   END IF;
   SELECT * INTO v_offer FROM public.supplier_product_offers WHERE id=v_request.offer_id AND supplier_id=v_request.supplier_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'The supplier offer could not be found.' USING ERRCODE='P0002'; END IF;
+  IF COALESCE(v_request.proposed_changes->>'stock_status',v_offer.stock_status)='out_of_stock'
+     AND COALESCE(NULLIF(v_request.proposed_changes->>'available_quantity','')::BIGINT,v_offer.available_quantity,0)>0 THEN
+    RAISE EXCEPTION 'The requested out-of-stock state conflicts with the offer quantity.' USING ERRCODE='22023';
+  END IF;
+  IF v_offer.recommended_retail_price_minor IS NOT NULL
+     AND v_request.proposed_changes ? 'supplier_price_minor'
+     AND (v_request.proposed_changes->>'supplier_price_minor')::BIGINT>v_offer.recommended_retail_price_minor THEN
+    RAISE EXCEPTION 'The proposed supplier price exceeds the recorded recommended retail price.' USING ERRCODE='22023';
+  END IF;
 
   IF p_decision='approve' THEN
     IF v_request.proposed_changes ? 'supplier_price_minor' THEN
