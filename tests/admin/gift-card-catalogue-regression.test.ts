@@ -100,3 +100,16 @@ Deno.test("administrator artwork history exposes immutable upload and review aud
   assert(page.includes("entry.evidence_reference"), "The interface must show the review evidence reference.");
   assert(page.includes("retained version"), "Retired artwork must be explicitly labelled as retained, not deleted.");
 });
+
+
+Deno.test("catalogue retirement preserves artwork objects and has no administrator hard-delete action", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(!endpoint.includes('action === "delete"'), "The catalogue API must not expose an artwork or design hard-delete action.");
+  const archiveAt = endpoint.indexOf('} else {\n      const changed = await service.from("gift_card_designs").update({\n        publication_status: "archived"');
+  assert(archiveAt >= 0, "Archive must use a state transition on the design record.");
+  const archiveEnd = endpoint.indexOf('const logged = await audit', archiveAt);
+  const archiveBlock = endpoint.slice(archiveAt, archiveEnd);
+  assert(archiveBlock.includes('publication_status: "archived", is_active: false'), "Archive must deactivate and retain the design record.");
+  assert(!archiveBlock.includes('gift_design_assets").delete'), "Archive must never delete artwork-version metadata.");
+  assert(!archiveBlock.includes('storage.from('), "Archive must never delete private artwork objects.");
+});
