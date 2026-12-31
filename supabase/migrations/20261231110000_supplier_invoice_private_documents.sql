@@ -1,6 +1,19 @@
 -- Stage 9.5.192 — private supplier invoice documents and finance verification.
 BEGIN;
 
+ALTER TABLE public.supplier_activity_events DROP CONSTRAINT IF EXISTS supplier_activity_events_event_type_check;
+ALTER TABLE public.supplier_activity_events ADD CONSTRAINT supplier_activity_events_event_type_check CHECK (event_type IN (
+ 'supplier_created','verification_case_opened','verification_submitted','verification_decided',
+ 'agreement_issued','agreement_signed','agreement_expired','agreement_terminated',
+ 'supplier_activated','supplier_suspended','supplier_terminated',
+ 'member_invited','member_joined','member_revoked','offer_submitted','offer_updated','offer_reviewed',
+ 'product_submitted','product_reviewed','catalogue_imported','catalogue_sync',
+ 'verification_evidence_uploaded','verification_evidence_reviewed',
+ 'procurement_order_acknowledged','procurement_order_dispatched',
+ 'invoice_submitted','invoice_reviewed','payment_recorded',
+ 'invoice_document_uploaded','invoice_document_reviewed'
+));
+
 CREATE TABLE public.supplier_procurement_invoice_documents (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  invoice_id uuid NOT NULL REFERENCES public.supplier_procurement_invoices(id) ON DELETE RESTRICT,
