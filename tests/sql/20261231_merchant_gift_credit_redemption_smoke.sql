@@ -36,7 +36,7 @@ BEGIN
   RAISE EXCEPTION 'Recipient collection-pass RPC must be service-role-only.';
  END IF;
  SELECT pg_catalog.pg_get_functiondef('public.merchant_transition_gift_credit_redemption_atomic(uuid,uuid,uuid,text,text,text)'::regprocedure) INTO v_def;
- IF position('release_gift_redemption_order' IN v_def)=0 OR position('fulfill_gift_redemption_order' IN v_def)=0
+ IF position('p_recipient_city_id' IN v_def)=0 OR position('release_gift_redemption_order' IN v_def)=0 OR position('fulfill_gift_redemption_order' IN v_def)=0
     OR position('membership_status' IN v_def)=0 OR position('collection_pass_expires_at' IN v_def)=0 THEN
   RAISE EXCEPTION 'Merchant decline, collection, tenant or expiry checks are missing.';
  END IF;
