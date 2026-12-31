@@ -41,6 +41,7 @@ export interface GiftDraftInput {
   companyLogoUrl?: string;
   scheduledDeliveryAt?: string;
   cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; flowerPlacement?: string; heartCount: number; roseCount: number; roseScale: number };
+  designId?: string;
 }
 
 const ALLOWED_KEYS = [
@@ -57,6 +58,7 @@ const ALLOWED_KEYS = [
   "company_logo_url",
   "scheduled_delivery_at",
   "card_design",
+  "design_id",
 ] as const;
 
 function optionalHttpsUrl(
@@ -226,6 +228,10 @@ export function parseGiftDraftInput(
     nowMs,
   );
 
+  const designId = optionalUuid(value, "design_id");
+  if (designId && value.card_design !== undefined && value.card_design !== null) {
+    throw new ValidationError("Choose one saved Rewario design or one custom Card Studio design, not both.");
+  }
   let cardDesign: GiftDraftInput["cardDesign"];
   if (value.card_design !== undefined && value.card_design !== null) {
     const design = value.card_design as JsonObject;
@@ -257,6 +263,9 @@ export function parseGiftDraftInput(
     }
     cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, flowerPlacement, heartCount, roseCount, roseScale };
   }
+  if (!designId && !cardDesign) {
+    throw new ValidationError("Choose a Rewario card design or create a custom design in Card Studio before saving the gift.");
+  }
 
   return {
     amount,
@@ -273,6 +282,7 @@ export function parseGiftDraftInput(
     companyLogoUrl,
     scheduledDeliveryAt,
     cardDesign,
+    designId,
   };
 }
 

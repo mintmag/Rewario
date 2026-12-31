@@ -8,6 +8,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/gifts.css">
+  <link rel="stylesheet" href="/css/digital-card-catalogue.css">
   <link rel="stylesheet" href="/css/concierge.css">
   <link rel="stylesheet" href="/css/media-studio.css">
   <script type="module" src="/js/gift-create.js"></script>
@@ -47,6 +48,27 @@
         <div class="form-section"><h2>Gift details</h2>
           <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
           <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
+          <section id="digital-card-catalogue" class="digital-card-catalogue" aria-labelledby="digital-card-catalogue-title">
+            <div class="digital-card-catalogue__heading">
+              <div><p class="eyebrow">THE REWARIO CARD COLLECTION</p><h3 id="digital-card-catalogue-title">Choose your digital card design</h3></div>
+              <span class="field-requirement is-required">Choose one design</span>
+            </div>
+            <p class="field-note">Choose an artwork that suits the moment. Your personal message, recipient name and sender wording remain editable; changing the words does not change the artwork.</p>
+            <input id="digital-card-design-id" name="design_id" type="hidden" value="">
+            <div class="digital-card-catalogue__filters">
+              <label for="digital-card-search">Search designs<input id="digital-card-search" type="search" maxlength="100" placeholder="Search roses, birthday, elegant…"></label>
+              <label for="digital-card-category">Occasion<select id="digital-card-category"><option value="all">All occasions</option></select></label>
+            </div>
+            <p id="digital-card-catalogue-status" class="field-note" role="status" aria-live="polite">Loading the Rewario card collection…</p>
+            <div id="digital-card-design-grid" class="digital-card-design-grid" aria-label="Available digital card designs"></div>
+            <button id="digital-card-load-more" class="button button-secondary" type="button" hidden>Show more designs</button>
+            <div class="digital-card-catalogue__selected">
+              <img id="digital-card-selected-preview" alt="Selected Rewario digital card design" hidden>
+              <div><strong id="digital-card-selected-name">No catalogue design selected</strong><p id="digital-card-selected-description" class="field-note">Choose a design above, or use Card Studio to create a custom design.</p></div>
+              <button id="digital-card-clear-selection" class="button button-secondary" type="button" hidden>Clear selection</button>
+            </div>
+            <p class="field-note">Prefer a design made from your own description? <a href="/customer/card-studio/" target="_blank" rel="noopener">Open Rewario Card Studio</a>, create your artwork and return here.</p>
+          </section>
           <section class="message-studio" aria-labelledby="message-studio-title">
             <div class="message-studio-heading">
               <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="message-studio-title">Find the right words</h3></div>
@@ -167,6 +189,7 @@
       <a class="button button-secondary button-full" href="/customer/dashboard.html">Return to dashboard</a>
     </section>
   </main>
+  <script type="module" src="/js/gift-card-catalogue.js"></script>
   <script type="module" src="/js/pwa.js"></script>
 </body>
 </html>
