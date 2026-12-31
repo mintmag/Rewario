@@ -44,3 +44,19 @@ Deno.test("artwork approval requires a separate reviewer and an evidence referen
   assert(endpoint.includes('reviewResult.data.metadata.evidence_reference.trim().length < 8'), "Publication must fail closed without reviewer evidence.");
   assert(page.includes("contract, licence, ownership proof or internal approval reference"), "The admin UI must ask the reviewer for evidence.");
 });
+
+Deno.test("artwork audit history uses the live audit_logs timestamp column", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes('metadata,occurred_at'), "Audit history must select the live occurred_at column.");
+  assert(endpoint.includes('.order("occurred_at", { ascending: true })'), "Artwork review history must be ordered by occurred_at.");
+  assert(endpoint.includes('.order("occurred_at", { ascending: false })'), "Publication and uploader checks must use occurred_at ordering.");
+  assert(!endpoint.includes('.order("created_at"'), "audit_logs does not expose created_at; do not query it.");
+});
+
+Deno.test("administrators can record either approval or rejection of artwork", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(endpoint.includes('!["approved","rejected"].includes(String(body.decision))'), "The backend must accept explicit approval and rejection decisions.");
+  assert(page.includes('reviewAsset(asset, "approved")'), "The admin UI must expose approval.");
+  assert(page.includes('reviewAsset(asset, "rejected")'), "The admin UI must expose rejection.");
+});
