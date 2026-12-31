@@ -171,7 +171,13 @@ BEGIN
     RAISE EXCEPTION 'This supplier offer update is no longer awaiting review.' USING ERRCODE='55000';
   END IF;
   SELECT * INTO v_offer FROM public.supplier_product_offers WHERE id=v_request.offer_id AND supplier_id=v_request.supplier_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'The supplier offer could not be found.' USING ERRCODE='P0002'; END IF;
+  IF NOT FOUND OR v_offer.offer_status NOT IN ('submitted','under_review','approved') THEN
+    RAISE EXCEPTION 'The supplier offer is no longer eligible for an update.' USING ERRCODE='55000';
+  END IF;
+  SELECT * INTO v_supplier FROM public.suppliers WHERE id=v_request.supplier_id FOR SHARE;
+  IF p_decision='approve' AND (v_supplier.supplier_status<>'active' OR v_supplier.verification_status<>'verified' OR v_supplier.agreement_status<>'signed') THEN
+    RAISE EXCEPTION 'Only an active, verified supplier with a signed agreement can receive approved offer changes.' USING ERRCODE='55000';
+  END IF;
   IF COALESCE(v_request.proposed_changes->>'stock_status',v_offer.stock_status)='out_of_stock'
      AND COALESCE(NULLIF(v_request.proposed_changes->>'available_quantity','')::BIGINT,v_offer.available_quantity,0)>0 THEN
     RAISE EXCEPTION 'The requested out-of-stock state conflicts with the offer quantity.' USING ERRCODE='22023';
@@ -281,6 +287,7 @@ DECLARE
   v_submission public.supplier_product_submissions%ROWTYPE;
   v_category public.marketplace_categories%ROWTYPE;
   v_product public.marketplace_products%ROWTYPE;
+  v_supplier public.suppliers%ROWTYPE;
   v_note TEXT:=NULLIF(btrim(p_review_note),'');
   v_category_id UUID;
   v_slug TEXT;
@@ -296,6 +303,10 @@ BEGIN
     RAISE EXCEPTION 'This supplier product proposal is no longer awaiting review.' USING ERRCODE='55000';
   END IF;
   IF p_decision='approve' THEN
+    SELECT * INTO v_supplier FROM public.suppliers WHERE id=v_submission.supplier_id FOR SHARE;
+    IF v_supplier.supplier_status<>'active' OR v_supplier.verification_status<>'verified' OR v_supplier.agreement_status<>'signed' THEN
+      RAISE EXCEPTION 'Only an active, verified supplier with a signed agreement can have a product proposal approved.' USING ERRCODE='55000';
+    END IF;
     v_category_id:=COALESCE(p_category_id,v_submission.proposed_category_id);
     IF v_category_id IS NULL THEN RAISE EXCEPTION 'Choose a Rewario category before approving this product proposal.' USING ERRCODE='22023'; END IF;
     SELECT * INTO v_category FROM public.marketplace_categories WHERE id=v_category_id AND is_active=TRUE FOR SHARE;
