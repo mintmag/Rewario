@@ -284,7 +284,7 @@ BEGIN
      OR p_expires_at>clock_timestamp()+INTERVAL '10 minutes'
   THEN RAISE EXCEPTION 'Collection pass request is invalid.' USING ERRCODE='22023'; END IF;
 
-  SELECT * INTO v_order
+  SELECT o.* INTO v_order
   FROM public.merchant_gift_credit_redemption_orders o
   JOIN public.gift_redemption_orders r ON r.id=o.gift_redemption_order_id
   WHERE o.id=p_order_id AND r.gift_id=p_gift_id
