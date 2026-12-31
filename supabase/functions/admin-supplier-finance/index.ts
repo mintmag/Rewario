@@ -22,6 +22,11 @@ const handler=createEdgeHandler(async(request,context)=>{
    service.from("currencies").select("currency_code,currency_name,minor_unit_exponent").eq("is_active",true).limit(100)
   ]);
   if(invoices.error||payments.error||currencies.error)throw new Error("Supplier finance records could not be loaded.");
+  const invoiceIdsForDocs=(invoices.data||[]).map(x=>x.id);
+  const documentResult=invoiceIdsForDocs.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,document_reference,original_file_name,file_size_bytes,sha256_hex,document_status,uploaded_by,uploaded_at,reviewed_by,reviewed_at,review_note,storage_object_path").in("invoice_id",invoiceIdsForDocs).order("uploaded_at",{ascending:false}).limit(300):{data:[],error:null};
+  if(documentResult.error)throw new Error("Supplier invoice documents could not be loaded.");
+  const documents=[];
+  for(const doc of documentResult.data||[]){const signed=await service.storage.from("rewario-supplier-invoice-private").createSignedUrl(doc.storage_object_path,60,{download:doc.original_file_name});documents.push({...doc,download_url:signed.error?null:signed.data?.signedUrl||null});}
   const supplierIds=[...new Set([...(invoices.data||[]).map(x=>x.supplier_id),...(payments.data||[]).map(x=>x.supplier_id)])];
   const invoiceIds=(invoices.data||[]).map(x=>x.id);
   const orderIds=[...new Set((invoices.data||[]).map(x=>x.procurement_order_id))];
@@ -36,7 +41,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   for(const row of allocations.data||[])paid.set(row.invoice_id,(paid.get(row.invoice_id)||0n)+BigInt(String(row.amount_minor)));
   const supplierMap=new Map((suppliers.data||[]).map(x=>[x.id,x]));
   return successResponse({
-   invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null,procurement_order:orderMap.get(row.procurement_order_id)||null})),
+   documents,invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null,procurement_order:orderMap.get(row.procurement_order_id)||null})),
    payments:(payments.data||[]).map(row=>({...row,supplier:supplierMap.get(row.supplier_id)||null})),
    allocations:allocations.data||[],orders:orders.data||[],currencies:currencies.data||[]
   },"Supplier finance queue loaded.",{requestId:context.requestId,cacheControl:"no-store"});
