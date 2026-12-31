@@ -580,6 +580,70 @@ function renderRedemptionHistory(orders) {
       : "Request date unavailable";
     item.append(heading, amount, requested);
 
+    if (order.merchant_status) {
+      const merchantInfo = document.createElement("p");
+      merchantInfo.className = "reveal-note";
+      merchantInfo.textContent = [
+        order.product_name,
+        order.store_name,
+        order.store_address,
+        "Merchant status: " + String(order.merchant_status).replaceAll("_", " "),
+      ].filter(Boolean).join(" · ");
+      item.append(merchantInfo);
+      if (order.merchant_status === "awaiting_merchant_confirmation") {
+        const note = document.createElement("p");
+        note.className = "reveal-note";
+        note.textContent = "The partner store is checking this product request. Your gift value is reserved but has not been spent.";
+        item.append(note);
+      } else if (order.merchant_status === "confirmed") {
+        const note = document.createElement("p");
+        note.className = "reveal-note";
+        note.textContent = "The partner store confirmed availability and is preparing your item.";
+        item.append(note);
+      } else if (order.merchant_status === "declined" || order.merchant_status === "cancelled") {
+        const note = document.createElement("p");
+        note.className = "reveal-note";
+        note.textContent = "The store could not fulfil this request. The reserved gift value has been released back to your available balance.";
+        item.append(note);
+      } else if (order.merchant_status === "ready_for_collection" && order.merchant_order_id) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-primary button-full";
+        button.textContent = "Get one-time collection code";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          button.textContent = "Preparing secure code…";
+          try {
+            const pass = await invokeFunction("issue-merchant-gift-credit-collection-pass", {
+              gift_reference: currentGiftReference,
+              order_id: order.merchant_order_id,
+              access_token: redemptionAccessToken,
+            });
+            const code = document.createElement("strong");
+            code.className = "product-collection-code";
+            code.textContent = pass.collection_code;
+            const expiry = document.createElement("p");
+            expiry.className = "reveal-note";
+            const expiresAt = new Date(pass.expires_at);
+            expiry.textContent = "Show this code at " + (order.store_name || "the partner store") +
+              ". It expires " + (Number.isFinite(expiresAt.getTime()) ? expiresAt.toLocaleTimeString("en-NG") : "in 10 minutes") +
+              " and can only be used once.";
+            button.replaceWith(code, expiry);
+          } catch (error) {
+            button.disabled = false;
+            button.textContent = "Try collection code again";
+            announce(redemptionHistoryStatus, error instanceof Error ? error.message : "A collection code could not be issued.", "error");
+          }
+        });
+        item.append(button);
+      } else if (order.merchant_status === "collected") {
+        const note = document.createElement("p");
+        note.className = "reveal-note";
+        note.textContent = "Collection confirmed. The reserved Rewario Credits have now been deducted from your gift.";
+        item.append(note);
+      }
+    }
+
     const completedAt = order.fulfilled_at || order.failed_at || order.cancelled_at;
     if (completedAt) {
       const updated = document.createElement("p");
