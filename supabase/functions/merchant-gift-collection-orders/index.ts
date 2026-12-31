@@ -15,6 +15,7 @@ import { badRequestResponse, conflictResponse, successResponse } from "../_share
 const POLICY: RateLimitPolicy = { name: "merchant-gift-collection-orders", limit: 30, windowSeconds: 900 };
 const ACTIONS = new Set(["accept","decline","mark_ready","collect"]);
 const OPERATOR_ROLES = new Set(["merchant_owner","merchant_admin","store_manager"]);
+const VIEW_ROLES = new Set(["merchant_owner","merchant_admin","store_manager","viewer"]);
 
 function readPepper(): string {
   const value = Deno.env.get("GIFT_CREDENTIAL_HASH_PEPPER")?.trim() ?? "";
@@ -57,6 +58,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const access=await getMembership(service,merchantId,user.id);
     if(!access) return badRequestResponse("You do not have active access to this merchant account.",{requestId:context.requestId});
     const {membership}=access;
+    if(!VIEW_ROLES.has(String(membership.member_role))) return badRequestResponse("Your merchant role cannot view collection orders.",{requestId:context.requestId});
     const ordersResult=await service.from("digital_gift_product_collection_orders")
       .select("id,gift_id,product_id,merchant_store_id,quantity,currency_code,total_price_minor,status,created_at,merchant_response_note,ready_for_collection_at")
       .eq("merchant_id",merchantId)
