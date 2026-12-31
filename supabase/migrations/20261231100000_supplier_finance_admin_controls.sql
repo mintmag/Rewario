@@ -1,5 +1,5 @@
 -- Stage 9.5.191 — finance-authorised supplier invoice review and settlement controls.
--- The full migration bootstrap validates these database permission and idempotency boundaries.
+-- Full clean-stack migration and security smoke verification is required before release.
 -- Every privileged finance write rechecks the actor's current global admin permission in PostgreSQL.
 BEGIN;
 
