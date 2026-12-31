@@ -83,6 +83,19 @@ const handler = createEdgeHandler(async (request, context) => {
         !Number.isSafeInteger(Number(listing.retail_price_minor)) || Number(listing.retail_price_minor) <= 0) {
       throw new ValidationError("That product is not currently available for gift collection at the selected store.");
     }
+    // A published merchant listing must not override the underlying product's
+    // own publication or gifting eligibility controls.
+    const productResult = await service.from("marketplace_products")
+      .select("id,product_name,product_status,is_gift_eligible,is_marketplace_eligible")
+      .eq("id", listing.product_id)
+      .maybeSingle();
+    const product = productResult.data;
+    if (productResult.error || !product ||
+        product.product_status !== "published" ||
+        product.is_gift_eligible !== true ||
+        product.is_marketplace_eligible !== true) {
+      throw new ValidationError("This product is not approved for Rewario gifting at the moment.");
+    }
     const [merchantResult, availabilityResult] = await Promise.all([
       service.from("marketplace_merchants")
         .select("id,public_display_name,verification_status,agreement_status,merchant_status")
@@ -120,7 +133,12 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new ValidationError("The merchant listing price is outside the permitted range.");
     }
     const storeLabel = [store.store_name, store.address_line_1, store.address_line_2, city.name].filter(Boolean).join(", ");
-    lines = [{ code: "merchant-product", amount_minor: subtotal.toString(), currency_code: "NGN", description: `Merchant product collection — ${storeLabel.slice(0, 160)}` }];
+    lines = [{
+      code: "merchant-product",
+      amount_minor: subtotal.toString(),
+      currency_code: "NGN",
+      description: `${String(product.product_name).slice(0, 100)} — collect at ${storeLabel.slice(0, 120)}`,
+    }];
   } else {
     // Never quote a provider service using a guessed amount. The provider
     // catalogue and tariff adapter must supply a live, verifiable price.
