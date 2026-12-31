@@ -142,3 +142,33 @@ Deno.test("server quote totals must reconcile and use NGN", () => {
     expires_at: "2027-01-01T00:00:00.000Z",
   }), "Non-reconciling quote must be rejected.");
 });
+
+
+Deno.test("server quote rejects line-item totals that differ from the subtotal", () => {
+  rejects(() => assertValidDigitalGiftQuote({
+    quote_id: "quote_1234567890123456",
+    composition_version: 1,
+    route: "rewario_credits",
+    currency_code: "NGN",
+    subtotal_minor: "10000",
+    fees_minor: "250",
+    total_minor: "10250",
+    lines: [{ code: "credits", amount_minor: "9999", currency_code: "NGN", description: "Rewario Credits" }],
+    expires_at: "2027-01-01T00:00:00.000Z",
+  }, Date.parse("2026-12-31T00:00:00.000Z")), "Mismatched line-item subtotal must be rejected.");
+});
+
+Deno.test("server quote rejects expired and excessively long-lived quotes", () => {
+  const base = {
+    quote_id: "quote_1234567890123456",
+    composition_version: 1 as const,
+    route: "rewario_credits" as const,
+    currency_code: "NGN" as const,
+    subtotal_minor: "10000",
+    fees_minor: "250",
+    total_minor: "10250",
+    lines: [{ code: "credits", amount_minor: "10000", currency_code: "NGN" as const, description: "Rewario Credits" }],
+  };
+  rejects(() => assertValidDigitalGiftQuote({ ...base, expires_at: "2026-12-30T00:00:00.000Z" }, Date.parse("2026-12-31T00:00:00.000Z")), "Expired quote must be rejected.");
+  rejects(() => assertValidDigitalGiftQuote({ ...base, expires_at: "2027-01-02T00:00:00.000Z" }, Date.parse("2026-12-31T00:00:00.000Z")), "Quote lifetime beyond thirty minutes must be rejected.");
+});
