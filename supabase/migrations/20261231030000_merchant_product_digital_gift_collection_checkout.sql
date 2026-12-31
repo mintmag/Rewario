@@ -165,14 +165,6 @@ BEGIN
       USING ERRCODE = '55000';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM public.digital_gift_compositions c
-    WHERE c.gift_id = p_gift_id AND c.route = 'merchant_product'
-  ) AND NOT private.merchant_gift_listing_is_current(p_gift_id) THEN
-    RAISE EXCEPTION 'The merchant listing is no longer current. Refresh the gift quote before checkout.'
-      USING ERRCODE = '55000';
-  END IF;
-
   IF v_gift.currency_code <> 'NGN'
      OR v_gift.currency_exponent <> 2
      OR v_gift.original_value_minor <= 0
@@ -239,6 +231,14 @@ BEGIN
 
   IF v_gift.payment_transaction_id IS NOT NULL THEN
     RAISE EXCEPTION 'The linked gift payment could not be verified';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.digital_gift_compositions c
+    WHERE c.gift_id = p_gift_id AND c.route = 'merchant_product'
+  ) AND NOT private.merchant_gift_listing_is_current(p_gift_id) THEN
+    RAISE EXCEPTION 'The merchant listing is no longer current. Refresh the gift quote before checkout.'
+      USING ERRCODE = '55000';
   END IF;
 
   IF p_provider_config_id IS NULL THEN
