@@ -62,16 +62,22 @@ renderRefunds(data.refunds||[]);
 refundAlert.textContent=(data.refunds||[]).length+" refund request(s) loaded. Provider capability flags are respected; no refund is assumed complete without evidence.";
 }
 async function processRefundAction(refund,action,button){
-let externalReference="",note="";
+let externalReference="",note="",confirmedAmountMinor="";
 if(["mark_submitted","confirm_processed"].includes(action)){
 externalReference=globalThis.prompt(action==="mark_submitted"?"Enter the provider refund reference after submitting the refund in the provider dashboard:":"Enter the provider evidence reference confirming the refund has completed:")?.trim()||"";
 if(externalReference.length<4){refundAlert.textContent="A valid provider or evidence reference is required.";return;}
+if(action==="confirm_processed"){
+const amountText=globalThis.prompt("Enter the exact refund amount confirmed by the provider, in naira (for example 59000.00):")?.trim()||"";
+const amount=Number(amountText);
+if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>0.000001){refundAlert.textContent="Enter a valid refund amount with no more than two decimal places.";return;}
+confirmedAmountMinor=String(Math.round(amount*100));
+}
 }
 note=globalThis.prompt("Enter the administrative review note (at least five characters):")?.trim()||"";
 if(note.length<5){refundAlert.textContent="A review note of at least five characters is required.";return;}
 button.disabled=true;button.textContent="Saving…";
 try{
-await refundApi({refundRequestId:refund.id,action,externalReference,note});
+await refundApi({refundRequestId:refund.id,action,externalReference,note,confirmedAmountMinor});
 refundAlert.textContent=action==="confirm_processed"?"Refund marked complete and the gift/order/payment records were reconciled.":"Refund review status updated.";
 await loadRefunds();
 }catch(error){refundAlert.textContent=error.message||"The refund action could not be completed.";button.disabled=false;button.textContent="Retry action";}
