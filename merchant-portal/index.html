@@ -31,6 +31,11 @@
       <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">REWARIO MARKETPLACE</p><h2>Your product listings</h2></div></div>
       <div class="merchant-portal-table-wrap"><table class="merchant-portal-table"><thead><tr><th>Product</th><th>Store</th><th>Retail price</th><th>Availability</th><th>Approval status</th></tr></thead><tbody id="portal-listings"></tbody></table></div>
     </section>
+    <section id="portal-collection-panel" class="merchant-portal-panel" hidden>
+      <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">DIGITAL GIFT COLLECTION</p><h2>Partner collection orders</h2></div><button id="portal-collection-refresh" class="merchant-portal-secondary" type="button">Refresh</button></div>
+      <p id="portal-collection-status" class="merchant-portal-status" role="status" aria-live="polite"></p>
+      <div id="portal-collection-orders" class="merchant-portal-cards"></div>
+    </section>
     <section id="portal-store-management" class="merchant-portal-panel" hidden>
       <div class="merchant-portal-heading"><div><p class="merchant-portal-eyebrow">STORE PROFILE SUBMISSIONS</p><h2>Manage store locations</h2></div></div>
       <form id="portal-store-form" class="merchant-portal-editor-form">
