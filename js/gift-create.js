@@ -232,7 +232,15 @@ if (form) {
       }
       const key = sessionStorage.getItem(DRAFT_KEY) || newGiftDraftIdempotencyKey();
       sessionStorage.setItem(DRAFT_KEY, key);
-      const { amount, ...giftDetails } = payload;\n      const quote = await quoteDigitalGiftComposition({\n        version: 1,\n        route: { route: "rewario_credits", amount },\n      });\n      const gift = await createDigitalGiftDraftFromQuote({\n        ...giftDetails,\n        composition_quote_id: quote.quote_id,\n      }, key);
+      const { amount, ...giftDetails } = payload;
+      const quote = await quoteDigitalGiftComposition({
+        version: 1,
+        route: { route: "rewario_credits", amount },
+      });
+      const gift = await createDigitalGiftDraftFromQuote({
+        ...giftDetails,
+        composition_quote_id: quote.quote_id,
+      }, key);
       const pending = {
         giftId: gift.gift_id,
         giftReference: gift.gift_reference,
