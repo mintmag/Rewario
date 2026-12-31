@@ -115,10 +115,13 @@ BEGIN
 
   SELECT * INTO v_store FROM public.marketplace_merchant_stores s
   WHERE s.id=v_listing.store_id FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The selected merchant store is unavailable.' USING ERRCODE='55000'; END IF;
   SELECT * INTO v_merchant FROM public.marketplace_merchants m
   WHERE m.id=v_store.merchant_id FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The selected merchant account is unavailable.' USING ERRCODE='55000'; END IF;
   SELECT * INTO v_product FROM public.marketplace_products p
   WHERE p.id=v_listing.product_id FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The selected Rewario product is unavailable.' USING ERRCODE='55000'; END IF;
 
   IF v_store.store_status<>'active' OR v_store.city_id<>v_city
      OR NOT EXISTS (SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE)
@@ -175,7 +178,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.create_merchant_gift_credit_redemption_atomic(UUID,TEXT,UUID,UUID,BIGINT,TEXT)
   FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.create_merchant_gift_credit_redemption_atomic(UUID,TEXT,UUID,BIGINT,TEXT)
+GRANT EXECUTE ON FUNCTION public.create_merchant_gift_credit_redemption_atomic(UUID,TEXT,UUID,UUID,BIGINT,TEXT)
   TO service_role;
 
 -- Merchant actions are tenant-checked again inside the database. A debit is posted only
