@@ -105,6 +105,33 @@ function render() {
     if (retiredPreviews.length) {
       addText(body, "p", "Previous preview versions: " + retiredPreviews.length + " (retained for audit; not publishable)", "gc-muted");
     }
+    (design.assets || []).forEach((asset) => {
+      const history = document.createElement("details");
+      history.className = "gc-asset-history";
+      const summary = document.createElement("summary");
+      summary.textContent = (asset.asset_role || "Artwork") + " · " + (asset.is_active ? "active version" : "retained version") + " · " + (asset.review_status || "not reviewed");
+      history.append(summary);
+      (asset.version_history || []).forEach((entry) => {
+        const event = document.createElement("section");
+        event.className = "gc-asset-history__event";
+        const when = entry.occurred_at ? new Date(entry.occurred_at).toLocaleString() : "Timestamp unavailable";
+        const heading = entry.event === "uploaded" ? "Uploaded · " + when : "Review: " + String(entry.decision || "unknown") + " · " + when;
+        addText(event, "strong", heading);
+        if (entry.actor_user_id) addText(event, "p", "Administrator: " + entry.actor_user_id, "gc-muted");
+        if (entry.reason) addText(event, "p", "Reason: " + entry.reason);
+        if (entry.evidence_reference) addText(event, "p", "Evidence reference: " + entry.evidence_reference);
+        if (entry.rights_provenance) {
+          const rights = entry.rights_provenance;
+          addText(event, "p", "Rights basis: " + (rights.rights_basis || "not recorded") + " · Holder: " + (rights.licensor || "not recorded"));
+          addText(event, "p", "Licence: " + (rights.license_name || "not recorded"));
+          if (rights.source_url) addText(event, "p", "Source: " + rights.source_url);
+          if (rights.evidence_reference) addText(event, "p", "Upload evidence: " + rights.evidence_reference);
+        }
+        history.append(event);
+      });
+      if (!(asset.version_history || []).length) addText(history, "p", "No upload or review audit entries were found.", "gc-muted");
+      body.append(history);
+    });
     const actions = document.createElement("div");
     actions.className = "gc-design-card__actions";
     activeAssets.filter((asset) => asset.asset_role === "preview" && asset.review_status !== "approved").forEach((asset) => {
