@@ -28,7 +28,8 @@ BEGIN
  OR position('assert_global_supplier_finance_admin' IN v_review)=0 THEN
   RAISE EXCEPTION 'Invoice approval is not gated on verified supporting documents and current finance permission.';
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.supplier_activity_events'::regclass AND conname='supplier_activity_events_event_type_check') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.supplier_activity_events'::regclass AND conname='supplier_activity_events_event_type_check'
+  AND position('invoice_document_access_link_issued' IN pg_get_constraintdef(oid))>0) THEN
   RAISE EXCEPTION 'Supplier invoice document audit event constraint is missing.';
  END IF;
 END;
