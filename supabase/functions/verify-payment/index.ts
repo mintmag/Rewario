@@ -168,9 +168,17 @@ const handler = createEdgeHandler(async (request, context) => {
     }, { status: 200, requestId: context.requestId });
   }
 
+  const compositionResult = await service.from("digital_gift_compositions")
+    .select("route")
+    .eq("gift_id", payment.related_entity_id)
+    .maybeSingle();
+  if (compositionResult.error) {
+    throw new Error("The digital gift composition could not be loaded for payment confirmation.");
+  }
+  const isMerchantProductGift = compositionResult.data?.route === "merchant_product";
   const rpcName = providerCode === "paystack"
-    ? "confirm_paystack_gift_payment"
-    : "confirm_flutterwave_gift_payment";
+    ? (isMerchantProductGift ? "confirm_paystack_merchant_product_gift_payment" : "confirm_paystack_gift_payment")
+    : (isMerchantProductGift ? "confirm_flutterwave_merchant_product_gift_payment" : "confirm_flutterwave_gift_payment");
   const confirmation = await service.rpc(rpcName, {
     p_payment_transaction_id: payment.id,
     p_verified_reference: verifiedReference,
@@ -200,7 +208,9 @@ const handler = createEdgeHandler(async (request, context) => {
       id: payment.id,
       name: payment.merchant_reference,
     },
-    description: `${providerCode} payment was verified server-to-server and gift funding was confirmed atomically.`,
+    description: isMerchantProductGift
+      ? `${providerCode} payment was verified server-to-server and a merchant collection order was created without issuing Rewario Credits.`
+      : `${providerCode} payment was verified server-to-server and gift Credits funding was confirmed atomically.`,
     request: {
       requestId: context.requestId,
       correlationId: context.requestId,
@@ -220,8 +230,10 @@ const handler = createEdgeHandler(async (request, context) => {
 
   return jsonResponse({
     success: true,
-    message: "Payment verified. Your Rewario gift has been funded.",
-    data: { funding: confirmation.data, gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus } },
+    message: isMerchantProductGift
+      ? "Payment verified. Your merchant collection request has been created."
+      : "Payment verified. Your Rewario Credits gift has been funded.",
+    data: { payment_confirmation: confirmation.data, gift_activation: { status: "activated", credential_delivery: giftActivation.outboxStatus } },
     requestId: context.requestId,
   }, { status: 200, requestId: context.requestId });
 }, {
