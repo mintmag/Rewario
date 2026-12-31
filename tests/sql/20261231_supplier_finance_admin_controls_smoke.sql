@@ -10,8 +10,10 @@ BEGIN
   RAISE EXCEPTION 'Supplier finance authorisation functions are missing.';
  END IF;
  IF NOT has_function_privilege('service_role',v_review,'EXECUTE')
- OR NOT has_function_privilege('service_role',v_payment,'EXECUTE') THEN
-  RAISE EXCEPTION 'Service role cannot execute the guarded finance actions.';
+ OR NOT has_function_privilege('service_role',v_payment,'EXECUTE')
+ OR has_function_privilege('authenticated',v_review,'EXECUTE')
+ OR has_function_privilege('anon',v_review,'EXECUTE') THEN
+  RAISE EXCEPTION 'Only the trusted service role can execute the guarded finance actions.';
  END IF;
  IF has_function_privilege('service_role',v_helper,'EXECUTE')
  OR has_function_privilege('authenticated',v_helper,'EXECUTE')
