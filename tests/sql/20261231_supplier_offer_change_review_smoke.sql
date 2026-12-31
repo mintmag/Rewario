@@ -41,6 +41,7 @@ BEGIN
   SELECT pg_catalog.pg_get_functiondef(pg_catalog.to_regprocedure('public.review_supplier_product_offer_atomic(uuid,uuid,text,text)')) INTO v_offer_review;
   SELECT pg_catalog.pg_get_functiondef(pg_catalog.to_regprocedure('public.review_supplier_product_submission_atomic(uuid,uuid,text,uuid,text)')) INTO v_product_review;
   IF position('can_manage_prices' IN v_change)=0 OR position('can_manage_inventory' IN v_change)=0
+     OR position('v_supplier.supplier_status' IN v_change)=0
      OR position('request_status IN' IN v_change)=0 THEN
     RAISE EXCEPTION 'Supplier commercial permissions or one-open-request guard are missing.';
   END IF;
@@ -49,6 +50,7 @@ BEGIN
     RAISE EXCEPTION 'Supplier offer approval must require a published Rewario product.';
   END IF;
   IF position('product_status' IN v_product_review)=0 OR position('under_review' IN v_product_review)=0
+     OR position('v_supplier.supplier_status' IN v_product_review)=0
      OR position('resulting_product_id' IN v_product_review)=0 THEN
     RAISE EXCEPTION 'Supplier product proposal approval must create a Rewario-controlled product awaiting publication review.';
   END IF;
