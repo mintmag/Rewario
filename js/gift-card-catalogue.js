@@ -19,6 +19,7 @@ if (root) {
   let visibleCount = PAGE_SIZE;
   let selected = null;
   const objectUrls = new Set();
+  let selectedPreviewUrl = null;
 
   function announce(message, kind = "info") {
     if (!status) return;
@@ -73,7 +74,9 @@ if (root) {
     selectedInput.value = design.id;
     selectedName.textContent = design.name;
     selectedDescription.textContent = design.description || "A Rewario design, ready for your personal message.";
-    selectedPreview.src = makePreviewUrl(design);
+    if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
+    selectedPreviewUrl = URL.createObjectURL(new Blob([svgFor(design)], { type: "image/svg+xml;charset=utf-8" }));
+    selectedPreview.src = selectedPreviewUrl;
     selectedPreview.hidden = false;
     clearButton.hidden = false;
     announce("Selected: " + design.name + ". Your wording remains editable and will be saved with this design.");
@@ -85,6 +88,8 @@ if (root) {
     selectedInput.value = "";
     selectedName.textContent = "No catalogue design selected";
     selectedDescription.textContent = "Choose a design above, or use Card Studio to create a custom design.";
+    if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
+    selectedPreviewUrl = null;
     selectedPreview.removeAttribute("src");
     selectedPreview.hidden = true;
     clearButton.hidden = true;
