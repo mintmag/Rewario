@@ -126,7 +126,14 @@ async function loadCatalogue(service: ReturnType<typeof createSupabaseServiceRol
       const latestReview = reviews[reviews.length - 1] ?? null;
       return { ...asset, uploaded_by: upload?.actor_user_id ?? null,
         review_status: latestReview?.metadata?.decision === "approved" || latestReview?.metadata?.decision === "rejected" ? latestReview.metadata.decision : "pending",
-        reviewed_by: latestReview?.actor_user_id ?? null };
+        reviewed_by: latestReview?.actor_user_id ?? null,
+        version_history: [
+          ...(upload ? [{ event: "uploaded", actor_user_id: upload.actor_user_id, occurred_at: upload.occurred_at,
+            reason: upload.metadata?.reason ?? null, rights_provenance: upload.metadata?.rights_provenance ?? null }] : []),
+          ...reviews.map((entry) => ({ event: "reviewed", actor_user_id: entry.actor_user_id,
+            occurred_at: entry.occurred_at, decision: entry.metadata?.decision ?? "unknown",
+            reason: entry.metadata?.reason ?? null, evidence_reference: entry.metadata?.evidence_reference ?? null })),
+        ] };
     });
     const { preview_bucket: _bucket, preview_storage_path: _path, ...safeRow } = row;
     designs.push({ ...safeRow, assets, preview_url: previewUrl });
