@@ -23,7 +23,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   ]);
   if(invoices.error||payments.error||currencies.error)throw new Error("Supplier finance records could not be loaded.");
   const invoiceIdsForDocs=(invoices.data||[]).map(x=>x.id);
-  const documentResult=invoiceIdsForDocs.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,supplier_id,document_reference,original_file_name,file_size_bytes,sha256_hex,document_status,uploaded_by,uploaded_at,reviewed_by,reviewed_at,review_note,storage_object_path").in("invoice_id",invoiceIdsForDocs).order("uploaded_at",{ascending:false}).limit(300):{data:[],error:null};
+  const documentResult=invoiceIdsForDocs.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,supplier_id,document_reference,original_file_name,file_size_bytes,sha256_hex,document_status,uploaded_by,uploaded_at,reviewed_by,reviewed_at,review_note,storage_object_path").in("invoice_id",invoiceIdsForDocs).order("uploaded_at",{ascending:false}).order("id",{ascending:false}).limit(300):{data:[],error:null};
   if(documentResult.error)throw new Error("Supplier invoice documents could not be loaded.");
   const documents=[];
   for(const doc of documentResult.data||[]){
