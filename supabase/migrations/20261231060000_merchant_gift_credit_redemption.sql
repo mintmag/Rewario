@@ -54,7 +54,7 @@ UPDATE public.gift_redemption_options
 SET is_enabled=TRUE,
     fulfillment_mode='manual',
     details_schema=jsonb_build_object(
-      'required',jsonb_build_array('offer_reference','merchant_listing_id','merchant_store_id'),
+      'required',jsonb_build_array('offer_reference','merchant_listing_id','merchant_store_id','recipient_city_id'),
       'fulfilment_mode','collection'
     ),
     updated_at=clock_timestamp()
