@@ -23,3 +23,8 @@
 @media(max-width:760px){.gift-card-catalogue__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.gift-card-catalogue{padding:.9rem}.gift-card-catalogue__filters{grid-template-columns:1fr}.gift-card-catalogue__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.gift-card-tile__details{padding:.55rem}.gift-card-tile__details strong{font-size:.74rem}}
 @media(prefers-reduced-motion:reduce){.gift-card-tile{transition:none}.gift-card-tile:hover{transform:none}}
+
+.gift-card-catalogue__empty{margin:1rem 0;padding:1rem;border:1px solid #dfcda9;border-radius:12px;background:#fffaf0;color:#5b2432}
+.gift-card-catalogue__empty p{margin:.45rem 0 .8rem;color:#78685f;font-size:.82rem;line-height:1.55}
+.gift-card-catalogue__studio-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:.6rem .9rem;border-radius:9px;background:#720d25;color:#fff;text-decoration:none;font-size:.78rem;font-weight:750}
+.gift-card-catalogue__studio-link:focus-visible{outline:3px solid rgba(184,139,76,.5);outline-offset:3px}

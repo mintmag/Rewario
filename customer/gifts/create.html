@@ -7,7 +7,8 @@
   <title>Create a Rewario Gift | Rewario</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/gifts.css">\n  <link rel="stylesheet" href="/css/gift-card-catalogue.css">
+  <link rel="stylesheet" href="/css/gifts.css">
+  <link rel="stylesheet" href="/css/gift-card-catalogue.css">
   <link rel="stylesheet" href="/css/concierge.css">
   <link rel="stylesheet" href="/css/media-studio.css">
   <script type="module" src="/js/gift-create.js"></script>
@@ -87,6 +88,11 @@
           <p id="gift-card-selected-status" class="gift-card-catalogue__selected" role="status" aria-live="polite" hidden></p>
           <button id="gift-card-selection-clear" class="button button-secondary gift-card-catalogue__clear" type="button" hidden>Change card selection</button>
           <div id="gift-card-grid" class="gift-card-catalogue__grid" aria-label="Available Rewario card designs"></div>
+          <div id="gift-card-studio-empty" class="gift-card-catalogue__empty" hidden>
+            <strong>Your Rewario collection is being curated.</strong>
+            <p>There are no finished catalogue designs available yet. You can still create an original card in Rewario Card Studio.</p>
+            <a class="gift-card-catalogue__studio-link" href="/customer/card-studio/">Create a card in Card Studio</a>
+          </div>
           <button id="gift-card-load-more" class="button button-secondary gift-card-catalogue__more" type="button" hidden>Show more cards</button>
         </section>
         <div class="form-section gift-message-section">

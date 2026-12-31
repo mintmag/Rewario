@@ -155,6 +155,7 @@ const cardCatalogueRoot = document.querySelector("[data-gift-card-catalogue]");
 const cardSearchInput = document.querySelector("#gift-card-search");
 const cardCategorySelect = document.querySelector("#gift-card-category");
 const cardGrid = document.querySelector("#gift-card-grid");
+const cardStudioEmpty = document.querySelector("#gift-card-studio-empty");
 const cardCatalogueStatus = document.querySelector("#gift-card-catalogue-status");
 const cardSelectedStatus = document.querySelector("#gift-card-selected-status");
 const cardSelectionClear = document.querySelector("#gift-card-selection-clear");
@@ -253,6 +254,7 @@ async function loadCardCatalogue({ reset = false } = {}) {
     } else {
       cardCatalogueStatus.textContent = "You have reached the end of this collection.";
     }
+    if (cardStudioEmpty) cardStudioEmpty.hidden = catalogueHasDesigns;
     if (cardLoadMore) cardLoadMore.hidden = !catalogueHasMore;
     cardGrid.querySelectorAll("[data-card-design-id]").forEach((button) => {
       const selected = button.dataset.cardDesignId === selectedCatalogueDesignId;

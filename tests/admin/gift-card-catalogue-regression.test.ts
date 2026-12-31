@@ -17,3 +17,10 @@ Deno.test("card-design administration enforces commercial rights and private sto
   assert(page.includes('name="commercial_use_confirmed"'), "The admin page must require a commercial-use attestation.");
   assert(script.includes('"/functions/v1/admin-gift-card-catalogue"'), "The admin UI must call the protected server endpoint.");
 });
+
+
+Deno.test("card-design audit records the permission checked instead of assuming a global-admin role", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes('actor_role_snapshot: null'), "Audit must not falsely label every permitted actor as global admin.");
+  assert(endpoint.includes('permission: "manage_gift_operations"'), "Audit must retain the permission used to authorise the action.");
+});

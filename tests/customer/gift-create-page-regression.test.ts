@@ -58,3 +58,12 @@ Deno.test("Send Gift page integrates the searchable finished-card catalogue", as
   assert(script.includes("card_design_id: selectedCatalogueDesignId"), "Selected catalogue card ID must be submitted with the gift.");
   assert(service.includes('functions.invoke("list-gift-card-catalogue"'), "The card catalogue service must call the authenticated endpoint.");
 });
+
+
+Deno.test("empty finished-card collection offers the built-in Card Studio without inventing catalogue designs", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const script = await Deno.readTextFile("js/gift-create.js");
+  assert(html.includes('id="gift-card-studio-empty"'), "An empty catalogue must provide a useful next step.");
+  assert(html.includes('href="/customer/card-studio/"'), "Customers must be able to open the in-house Card Studio.");
+  assert(script.includes("cardStudioEmpty.hidden = catalogueHasDesigns"), "The Card Studio fallback must appear only when the published catalogue has no designs.");
+});
