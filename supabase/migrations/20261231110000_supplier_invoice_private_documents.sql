@@ -111,6 +111,9 @@ BEGIN
  IF NOT FOUND OR v_doc.document_status<>'pending_review' THEN
   RAISE EXCEPTION 'Invoice document is not awaiting review.' USING ERRCODE='55000';
  END IF;
+ IF v_doc.uploaded_by=p_actor_user_id THEN
+  RAISE EXCEPTION 'The invoice document uploader cannot verify or reject their own upload.' USING ERRCODE='42501';
+ END IF;
  UPDATE public.supplier_procurement_invoice_documents
  SET document_status=CASE WHEN p_decision='verify' THEN 'verified' ELSE 'rejected' END,
   reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=NULLIF(btrim(p_note),'')
