@@ -7,6 +7,7 @@ on:
       - "supabase/functions/_shared/**"
       - "supabase/functions/merchant-gift-collection-orders/**"
       - "supabase/functions/issue-gift-collection-pass/**"
+      - "supabase/functions/recipient-gift-product-collection-status/**"
       - "supabase/functions/reveal-gift/**"
       - "supabase/functions/merchant-portal-access/**"
       - "merchant-portal/**"
@@ -468,7 +469,7 @@ jobs:
         run: deno check supabase/functions/quote-digital-gift-composition/index.ts supabase/functions/create-digital-gift-draft-from-quote/index.ts
 
       - name: Type-check merchant product collection operations
-        run: deno check supabase/functions/merchant-gift-collection-orders/index.ts supabase/functions/issue-gift-collection-pass/index.ts supabase/functions/reveal-gift/index.ts
+        run: deno check supabase/functions/merchant-gift-collection-orders/index.ts supabase/functions/issue-gift-collection-pass/index.ts supabase/functions/recipient-gift-product-collection-status/index.ts supabase/functions/reveal-gift/index.ts
 
       - name: Type-check explicit deferred Edge Function boundaries
         run: deno check supabase/functions/_shared/unavailable-endpoint.ts supabase/functions/admin-actions/index.ts supabase/functions/gift-circle/index.ts supabase/functions/gift-this/index.ts supabase/functions/partner-webhooks/index.ts supabase/functions/process-delivery/index.ts supabase/functions/process-notification-response/index.ts supabase/functions/send-voice-call/index.ts
