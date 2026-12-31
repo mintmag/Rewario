@@ -42,6 +42,12 @@
 <section class="admin-panel"><div class="payment-section-heading"><div><p class="admin-eyebrow">LIVE CONFIGURATION REGISTER</p><h2>Provider routes</h2></div><button id="payment-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
 <div id="payment-route-list" class="payment-route-list"></div>
 </section>
+<section class="admin-panel refund-review-panel">
+  <div class="payment-section-heading"><div><p class="admin-eyebrow">MERCHANT PRODUCT REFUNDS</p><h2>Refund review queue</h2></div><button id="refund-refresh" class="admin-button admin-button--secondary" type="button">Refresh refunds</button></div>
+  <p id="refund-alert" class="payment-footnote" role="status" aria-live="polite">Refund requests will appear here when a partner store declines a paid product order.</p>
+  <div id="refund-request-list" class="payment-refund-list"></div>
+  <p class="payment-footnote">A refund is not complete when it is merely submitted. Confirm completion only after the provider dashboard or settlement evidence confirms that the funds have been returned to the original payer.</p>
+</section>
 </section>
 <p class="payment-footnote">Gateway changes are permission-protected and audited. Never paste an API secret into this page. Add secret values only through Supabase project secrets.</p>
 </main></div>
