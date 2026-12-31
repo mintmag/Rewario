@@ -21,7 +21,6 @@ function announce(message, error = false) {
 }
 
 async function readCatalogue() {
-  if (busy) return;
   refreshButton.disabled = true;
   try {
     const { data, error } = await supabase.functions.invoke("list-digital-card-catalogue", { method: "GET" });
@@ -63,7 +62,6 @@ async function initialiseCatalogue() {
     announce(error instanceof Error ? error.message : "The catalogue could not be initialised.", true);
   } finally {
     busy = false;
-    seedButton.disabled = false;
     refreshButton.disabled = false;
   }
 }
