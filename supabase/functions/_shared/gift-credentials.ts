@@ -108,7 +108,7 @@ function generateRedemptionSecret(): string {
 
 export async function hashGiftCredential(
   giftId: string,
-  purpose: "reveal" | "redemption",
+  purpose: "reveal" | "redemption" | "collection",
   value: string,
   pepper: string,
 ): Promise<string> {

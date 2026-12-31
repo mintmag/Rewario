@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count < 128 THEN
+  IF v_migration_count < 129 THEN
     RAISE EXCEPTION
-      'Expected the 128-migration baseline or newer to be recorded; found %.',
+      'Expected the 129-migration baseline or newer to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -256,7 +256,7 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: at least 128 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: at least 129 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
 
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
     RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';

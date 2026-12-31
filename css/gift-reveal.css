@@ -116,3 +116,8 @@
 .animated-envelope__seal{z-index:6}
 .envelope-opening-stage.is-opening .animated-envelope>.portrait-gift-card.is-emerging{will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){.animated-envelope>.portrait-gift-card{animation:none!important;opacity:1;transform:none}}
+
+
+.product-collection-panel { margin-top: 1.25rem; }
+.product-collection-code { display: block; margin: .75rem 0; padding: 1rem; border: 1px dashed currentColor; border-radius: .75rem; font-size: clamp(1.75rem, 8vw, 2.5rem); letter-spacing: .22em; text-align: center; font-variant-numeric: tabular-nums; }
+.product-collection-panel [hidden] { display: none !important; }

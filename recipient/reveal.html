@@ -73,6 +73,23 @@
       <p class="reveal-note">You did not need an account to reveal this gift. Keep the separate redemption secret private; it is not shown on this page.</p>
       <a class="button button-secondary button-full" href="/">Return to Rewario</a>
     </section>
+    <section id="gift-product-collection-panel" class="reveal-card product-collection-panel" hidden aria-labelledby="product-collection-title">
+      <p class="eyebrow">YOUR SELECTED MERCHANT GIFT</p>
+      <h2 id="product-collection-title">Collect your gift from the partner store</h2>
+      <p id="product-collection-product" class="reveal-note"></p>
+      <p id="product-collection-store" class="reveal-note"></p>
+      <p id="product-collection-price" class="reveal-note"></p>
+      <p id="product-collection-status" class="reveal-status" role="status" aria-live="polite"></p>
+      <button id="refresh-product-collection-status" class="button button-secondary button-full" type="button">Refresh collection status</button>
+      <div id="product-collection-code-panel" hidden>
+        <p class="eyebrow">ONE-TIME COLLECTION CODE</p>
+        <strong id="product-collection-code" class="product-collection-code"></strong>
+        <p id="product-collection-code-expiry" class="reveal-note"></p>
+        <p class="reveal-note">Show this code to staff at the named partner store. It expires after 10 minutes and can only be used once.</p>
+        <button id="refresh-product-collection-code" class="button button-secondary button-full" type="button">Get a new collection code</button>
+      </div>
+      <p class="reveal-note">This digital gift product is collected from the approved partner store. Rewario does not deliver marketplace product gifts.</p>
+    </section>
     <section id="gift-redemption-panel" class="reveal-card redemption-card" hidden>
       <p class="eyebrow">A SEPARATE SECURITY STEP</p>
       <h2>Unlock your gift value</h2>

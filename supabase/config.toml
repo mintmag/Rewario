@@ -182,6 +182,18 @@ verify_jwt = true
 [functions.merchant-portal-submissions]
 verify_jwt = true
 
+# Merchant-side digital gift collection operations.
+[functions.merchant-gift-collection-orders]
+verify_jwt = true
+
+# Public recipient endpoint protected by a short-lived reveal session.
+[functions.issue-gift-collection-pass]
+verify_jwt = false
+
+# Reveal-session protected recipient collection status refresh.
+[functions.recipient-gift-product-collection-status]
+verify_jwt = false
+
 # Private supplier governance register and pending supplier onboarding.
 [functions.admin-supplier-governance]
 verify_jwt = true
