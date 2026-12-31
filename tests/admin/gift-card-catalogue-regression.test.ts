@@ -60,3 +60,20 @@ Deno.test("administrators can record either approval or rejection of artwork", a
   assert(page.includes('reviewAsset(asset, "approved")'), "The admin UI must expose approval.");
   assert(page.includes('reviewAsset(asset, "rejected")'), "The admin UI must expose rejection.");
 });
+
+Deno.test("preview replacement retires prior active versions and preserves their audit history", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(endpoint.includes('select("id")\n        .eq("design_id", designId).eq("asset_role", "preview").eq("is_active", true)'), "Replacement must identify prior active preview assets.");
+  assert(endpoint.includes('update({ is_active: false })'), "A successful replacement must retire the previous active preview.");
+  assert(endpoint.includes("supersedes_asset_ids: role === \"preview\" ? supersededAssetIds : []"), "The new upload audit must link superseded preview asset IDs.");
+  assert(endpoint.includes('update({ is_active: true })'), "If the new upload audit fails, the previous active preview versions must be restored.");
+  assert(page.includes("Previous preview versions:"), "The admin catalogue must show retained prior preview versions.");
+});
+
+Deno.test("replacement approval is bound to the exact active preview asset", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes('.eq("storage_path", design.preview_storage_path)'), "Publication must match the design pointer to the exact uploaded asset path.");
+  assert(endpoint.includes('.eq("is_active", true)'), "Publication must reject superseded inactive preview versions.");
+  assert(endpoint.includes('.eq("target_id", preview.data.id)'), "Rights and review records must be scoped to the exact preview asset ID.");
+});
