@@ -15,7 +15,7 @@ BEGIN
  IF NOT pg_catalog.has_table_privilege('service_role','public.merchant_gift_credit_redemption_orders','SELECT') THEN
   RAISE EXCEPTION 'Service role must be able to serve the authenticated tenant-scoped endpoint.';
  END IF;
- IF pg_catalog.to_regprocedure('public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,bigint,text)') IS NULL
+ IF pg_catalog.to_regprocedure('public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,uuid,bigint,text)') IS NULL
     OR pg_catalog.to_regprocedure('public.merchant_transition_gift_credit_redemption_atomic(uuid,uuid,uuid,text,text,text)') IS NULL
     OR pg_catalog.to_regprocedure('public.issue_merchant_gift_credit_collection_pass_atomic(uuid,uuid,text,text,timestamp with time zone)') IS NULL THEN
   RAISE EXCEPTION 'A merchant Credits redemption RPC is missing.';
