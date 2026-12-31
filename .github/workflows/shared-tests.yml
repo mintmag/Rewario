@@ -572,6 +572,9 @@ jobs:
       - name: Run supplier commercial review regression tests
         run: deno test --allow-read=./tests,./supabase,./supplier-portal,./admin tests/customer/supplier-commercial-review.test.ts
 
+      - name: Run supplier finance administrator regression tests
+        run: deno test --allow-read=./tests,./supabase,./admin tests/customer/supplier-finance-admin.test.ts
+
       - name: Run supplier finance regression tests
         run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-finance.test.ts
 
