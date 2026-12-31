@@ -73,6 +73,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
   v_gift public.digital_gifts%ROWTYPE;
+  v_session public.gift_access_sessions%ROWTYPE;
+  v_existing public.gift_redemption_orders%ROWTYPE;
+  v_account public.gift_value_accounts%ROWTYPE;
   v_listing public.marketplace_merchant_product_listings%ROWTYPE;
   v_store public.marketplace_merchant_stores%ROWTYPE;
   v_merchant public.marketplace_merchants%ROWTYPE;
@@ -103,6 +106,34 @@ BEGIN
   END IF;
   IF v_city IS NULL OR NOT EXISTS(SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE) THEN
     RAISE EXCEPTION 'Choose an active city for merchant collection.' USING ERRCODE='22023';
+  END IF;
+
+  SELECT * INTO v_session FROM public.gift_access_sessions
+  WHERE gift_id=p_gift_id AND access_token_hash=p_access_token_hash
+    AND session_scope='redemption' AND session_status='active'
+    AND expires_at>clock_timestamp() AND revoked_at IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Redemption authorization session is invalid or expired.' USING ERRCODE='42501'; END IF;
+
+  -- Replays return the existing merchant order even if the listing has since gone unavailable.
+  SELECT * INTO v_existing FROM public.gift_redemption_orders
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.gift_id<>p_gift_id OR v_existing.option_code_snapshot<>'merchant_voucher_ng'
+       OR v_existing.amount_minor<>p_amount_minor
+       OR v_existing.details->>'merchant_listing_id'<>p_listing_id::TEXT
+       OR v_existing.details->>'recipient_city_id'<>v_city::TEXT
+    THEN RAISE EXCEPTION 'Redemption idempotency key belongs to a different request.' USING ERRCODE='23505'; END IF;
+    SELECT * INTO v_order FROM public.merchant_gift_credit_redemption_orders
+    WHERE gift_redemption_order_id=v_existing.id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'The existing merchant redemption order is incomplete.' USING ERRCODE='23505'; END IF;
+    SELECT * INTO v_account FROM public.gift_value_accounts WHERE gift_id=p_gift_id;
+    RETURN jsonb_build_object(
+      'merchant_order_id',v_order.id,'redemption_order_id',v_existing.id,'status',v_order.status,
+      'amount_minor',v_order.amount_minor::TEXT,'currency_code',v_order.currency_code,
+      'product_name',v_order.product_name_snapshot,'store_name',v_order.store_name_snapshot,
+      'available_value_minor',(v_account.balance_minor-v_account.reserved_balance_minor)::TEXT,
+      'replayed',TRUE
+    );
   END IF;
 
   SELECT * INTO v_listing
@@ -146,10 +177,11 @@ BEGIN
   v_details:=jsonb_build_object(
     'offer_reference',v_listing.listing_reference,
     'merchant_listing_id',v_listing.id,
-    'merchant_store_id',v_store.id
+    'merchant_store_id',v_store.id,
+    'recipient_city_id',v_city
   );
   v_reserved:=public.reserve_gift_redemption_order(
-    p_gift_id,p_access_token_hash,v_option.id,p_amount_minor,v_details,p_idempotency_key,NULL
+    p_gift_id,p_access_token_hash,v_option.id,p_amount_minor,v_details,p_idempotency_key,v_session.recipient_user_id
   );
   v_redemption_id:=(v_reserved->>'order_id')::UUID;
 
