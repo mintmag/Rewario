@@ -102,6 +102,11 @@ DECLARE
   v_listing_id UUID;
   v_store_id UUID;
   v_city_id UUID;
+  v_listing public.marketplace_merchant_product_listings%ROWTYPE;
+  v_store public.marketplace_merchant_stores%ROWTYPE;
+  v_merchant public.marketplace_merchants%ROWTYPE;
+  v_product public.marketplace_products%ROWTYPE;
+  v_city public.cities%ROWTYPE;
 BEGIN
   IF pg_catalog.current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'Service role required.' USING ERRCODE = '42501';
@@ -163,6 +168,10 @@ BEGIN
     RAISE EXCEPTION 'Digital gift quote is expired or inconsistent.' USING ERRCODE = '22023';
   END IF;
 
+  IF v_quote.fees_minor <> 0 THEN
+    RAISE EXCEPTION 'Fee-bearing quotes require the fee-aware payment workflow.' USING ERRCODE = '55000';
+  END IF;
+
   v_route := v_quote.route;
   v_total := v_quote.total_minor;
 
@@ -182,6 +191,64 @@ BEGIN
     EXCEPTION WHEN OTHERS THEN
       RAISE EXCEPTION 'Merchant quote identifiers are invalid.' USING ERRCODE = '22023';
     END;
+
+    SELECT * INTO v_listing
+    FROM public.marketplace_merchant_product_listings l
+    WHERE l.id = v_listing_id AND l.store_id = v_store_id
+    FOR SHARE;
+    IF NOT FOUND OR v_listing.listing_status <> 'published'
+       OR v_listing.availability_status <> 'available'
+       OR v_listing.currency_code <> 'NGN'
+       OR v_listing.gift_order_supported IS DISTINCT FROM TRUE
+       OR NOT (v_listing.fulfilment_modes @> ARRAY['collection']::TEXT[])
+       OR v_listing.retail_price_minor <> v_quote.subtotal_minor
+       OR v_listing.price_checked_at IS NULL
+       OR v_listing.price_checked_at < pg_catalog.clock_timestamp() - INTERVAL '15 minutes'
+       OR v_listing.availability_checked_at IS NULL
+       OR v_listing.availability_checked_at < pg_catalog.clock_timestamp() - INTERVAL '15 minutes'
+       OR v_listing.valid_until IS NULL
+       OR v_listing.valid_until <= pg_catalog.clock_timestamp()
+    THEN
+      RAISE EXCEPTION 'Merchant listing changed or is no longer available.' USING ERRCODE = '55000';
+    END IF;
+
+    SELECT * INTO v_store
+    FROM public.marketplace_merchant_stores s
+    WHERE s.id = v_store_id AND s.city_id = v_city_id AND s.store_status = 'active'
+    FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Merchant collection store is no longer active in the selected city.' USING ERRCODE = '55000';
+    END IF;
+
+    SELECT * INTO v_city
+    FROM public.cities c
+    WHERE c.id = v_city_id AND c.is_active = TRUE
+    FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Recipient city is not active.' USING ERRCODE = '55000';
+    END IF;
+
+    SELECT * INTO v_product
+    FROM public.marketplace_products p
+    WHERE p.id = v_listing.product_id
+      AND p.product_status = 'published'
+      AND p.is_gift_eligible = TRUE
+      AND p.is_marketplace_eligible = TRUE
+    FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Merchant product is no longer approved for Rewario gifting.' USING ERRCODE = '55000';
+    END IF;
+
+    SELECT * INTO v_merchant
+    FROM public.marketplace_merchants m
+    WHERE m.id = v_store.merchant_id
+      AND m.merchant_status = 'active'
+      AND m.verification_status = 'verified'
+      AND m.agreement_status = 'signed'
+    FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Merchant is no longer approved for Rewario gifting.' USING ERRCODE = '55000';
+    END IF;
   ELSIF v_route = 'electronic_service' THEN
     RAISE EXCEPTION 'Electronic service quote is not enabled for gift draft creation.' USING ERRCODE = '55000';
   ELSE
