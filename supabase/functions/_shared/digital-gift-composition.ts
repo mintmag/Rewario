@@ -61,6 +61,25 @@ export class DigitalGiftCompositionError extends Error {
   }
 }
 
+export interface MarketplaceGiftProductEligibility {
+  product_status: unknown;
+  is_gift_eligible: unknown;
+  is_marketplace_eligible: unknown;
+  product_name: unknown;
+}
+
+/** Rejects listings whose underlying catalogue product is not approved for gifting. */
+export function assertMarketplaceGiftProductEligible(
+  product: MarketplaceGiftProductEligibility | null,
+): asserts product is MarketplaceGiftProductEligibility & { product_name: string } {
+  if (!product || product.product_status !== "published" ||
+      product.is_gift_eligible !== true || product.is_marketplace_eligible !== true ||
+      typeof product.product_name !== "string" ||
+      product.product_name.trim().length < 2 || product.product_name.length > 250) {
+    throw new DigitalGiftCompositionError("This product is not approved for Rewario gifting at the moment.");
+  }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE = /^\+[1-9]\d{7,14}$/;
 const MONEY = /^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/;
