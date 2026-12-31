@@ -472,6 +472,7 @@ const supplierOfferReviewList=document.querySelector("#supplier-offer-review-lis
 const supplierProductReviewList=document.querySelector("#supplier-product-review-list");
 const supplierChangeReviewList=document.querySelector("#supplier-change-review-list");
 let supplierReviewBusy=false;
+function supplierReviewMoney(minor,code,currencies){const currency=(currencies||[]).find(item=>item.currency_code===code);const exponent=Number(currency?.minor_unit_exponent??2);try{return new Intl.NumberFormat("en-NG",{style:"currency",currency:code,minimumFractionDigits:exponent,maximumFractionDigits:exponent}).format(Number(BigInt(String(minor)))/10**exponent);}catch{return code+" —";}}
 function supplierReviewMessage(value,kind="info"){supplierCatalogueReviewStatus.textContent=value;supplierCatalogueReviewStatus.dataset.kind=kind;}
 function supplierReviewCard(title,meta){
  const card=document.createElement("article");card.className="supplier-catalogue-review-card";
@@ -520,7 +521,7 @@ async function loadSupplierCatalogueReview(){
   supplierOfferReviewList.replaceChildren();
   for(const offer of data.offers||[]){
    const supplier=supplierMap.get(offer.supplier_id),product=productMap.get(offer.product_id);
-   const card=supplierReviewCard(offer.offer_reference,(supplier?.trading_name||supplier?.legal_business_name||supplier?.supplier_reference||"Supplier")+" · "+(product?.product_name||"Product")+" · "+offer.currency_code+" "+offer.supplier_price_minor+" minor units · "+String(offer.stock_status).replaceAll("_"," ")+" · MOQ "+offer.minimum_order_quantity);
+   const card=supplierReviewCard(offer.offer_reference,(supplier?.trading_name||supplier?.legal_business_name||supplier?.supplier_reference||"Supplier")+" · "+(product?.product_name||"Product")+" · "+supplierReviewMoney(offer.supplier_price_minor,offer.currency_code,data.currencies) · "+String(offer.stock_status).replaceAll("_"," ")+" · MOQ "+offer.minimum_order_quantity);
    supplierReviewActions(card,"review_offer",offer.id);supplierOfferReviewList.append(card);
   }
   if(!supplierOfferReviewList.children.length)supplierOfferReviewList.textContent="No supplier offers are awaiting review.";
@@ -537,7 +538,7 @@ async function loadSupplierCatalogueReview(){
   supplierChangeReviewList.replaceChildren();
   for(const request of data.change_requests||[]){
    const supplier=supplierMap.get(request.supplier_id),offer=offerMap.get(request.offer_id);
-   const changes=Object.entries(request.proposed_changes||{}).map(([key,value])=>key.replaceAll("_"," ")+": "+String(value??"not specified")).join(" · ");
+   const changes=Object.entries(request.proposed_changes||{}).map(([key,value])=>key.replaceAll("_"," ")+": "+(key==="supplier_price_minor"?supplierReviewMoney(value,offer?.currency_code||"NGN",data.currencies):String(value??"not specified"))).join(" · ");
    const card=supplierReviewCard(request.request_reference,(supplier?.trading_name||supplier?.legal_business_name||"Supplier")+" · "+(offer?.offer_reference||"Offer")+" · "+changes);
    supplierReviewActions(card,"review_change",request.id);supplierChangeReviewList.append(card);
   }
