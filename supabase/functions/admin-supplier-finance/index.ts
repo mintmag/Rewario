@@ -27,6 +27,15 @@ const handler=createEdgeHandler(async(request,context)=>{
   const invoiceIdsForDocs=(invoices.data||[]).map(x=>x.id);
   const documentResult=invoiceIdsForDocs.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,supplier_id,document_reference,original_file_name,file_size_bytes,sha256_hex,document_status,uploaded_by,uploaded_at,reviewed_by,reviewed_at,review_note,storage_object_path").in("invoice_id",invoiceIdsForDocs).order("uploaded_at",{ascending:false}).order("id",{ascending:false}).limit(300):{data:[],error:null};
   if(documentResult.error)throw new Error("Supplier invoice documents could not be loaded.");
+  const paymentEvidenceResult=await service.from("supplier_procurement_payment_evidence").select("id,supplier_id,invoice_id,payment_id,evidence_reference,external_reference,amount_minor,currency_code,original_file_name,mime_type,file_size_bytes,sha256_hex,evidence_status,uploaded_by,uploaded_at,reviewed_by,reviewed_at,review_note,storage_object_path").order("uploaded_at",{ascending:false}).limit(200);
+  if(paymentEvidenceResult.error)throw new Error("Supplier payment evidence could not be loaded.");
+  const paymentEvidence=[];
+  for(const evidence of paymentEvidenceResult.data||[]){
+   const signed=await service.storage.from("rewario-supplier-payment-evidence-private").createSignedUrl(evidence.storage_object_path,60,{download:evidence.original_file_name});
+   const downloadUrl=signed.error?null:signed.data?.signedUrl||null;
+   if(downloadUrl){const audit=await service.from("supplier_activity_events").insert({supplier_id:evidence.supplier_id,actor_user_id:user.id,event_type:"payment_evidence_access_link_issued",target_type:"procurement_payment_evidence",target_id:evidence.id,details:{evidence_reference:evidence.evidence_reference,sha256:evidence.sha256_hex,link_lifetime_seconds:60}});if(audit.error)throw new Error("Payment evidence access could not be audited.");}
+   paymentEvidence.push({...evidence,download_url:downloadUrl});
+  }
   const documents=[];
   for(const doc of documentResult.data||[]){
    const signed=await service.storage.from("rewario-supplier-invoice-private").createSignedUrl(doc.storage_object_path,60,{download:doc.original_file_name});
@@ -52,7 +61,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   const supplierMap=new Map((suppliers.data||[]).map(x=>[x.id,x]));
   return successResponse({
    reconciliation_report:reportResult.data,
-   documents,invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null,procurement_order:orderMap.get(row.procurement_order_id)||null})),
+   payment_evidence:paymentEvidence,documents,invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null,procurement_order:orderMap.get(row.procurement_order_id)||null})),
    payments:(payments.data||[]).map(row=>({...row,supplier:supplierMap.get(row.supplier_id)||null})),
    allocations:allocations.data||[],orders:orders.data||[],currencies:currencies.data||[]
   },"Supplier finance queue loaded.",{requestId:context.requestId,cacheControl:"no-store"});
