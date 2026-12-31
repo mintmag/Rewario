@@ -21,6 +21,16 @@ Deno.test("digital catalogue generator creates exactly 320 unique, published dig
   const rows = buildDigitalCardCatalogueRows(categoryRows());
   assert(rows.length === 320, "Expected 320 designs.");
   assert(new Set(rows.map((row) => row.design_code)).size === 320, "Design codes must be unique.");
+  const compositions = rows.map((row) => JSON.stringify({
+    elements: row.decoration_config.elements,
+    palette: row.theme_config.palette,
+    flower: row.layout_config.flower_placement,
+    heart: row.layout_config.heart_placement,
+    heartCount: row.layout_config.heart_count,
+    roseCount: row.layout_config.rose_count,
+    roseScale: row.layout_config.rose_scale,
+  }));
+  assert(new Set(compositions).size === 320, "Every card must have a distinct artwork composition, not just a unique name.");
   assert(rows.every((row) => row.publication_status === "published" && row.is_active), "All seed designs should be publishable.");
   assert(rows.every((row) => row.supported_contexts.length === 1 && row.supported_contexts[0] === "digital_gift"), "Digital designs must not silently become physical print designs.");
   assert(rows.every((row) => row.is_premium === false && row.premium_price_minor === null), "No unapproved design fees may be invented.");
