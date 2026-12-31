@@ -213,6 +213,12 @@ on:
       - "supabase/functions/admin-supplier-agreements/**"
       - "supabase/functions/admin-supplier-memberships/**"
       - "supabase/functions/supplier-portal-access/**"
+      - "supabase/functions/supplier-procurement-dispatch/**"
+      - "supabase/functions/supplier-procurement-orders/**"
+      - "supplier-portal/**"
+      - "supabase/migrations/20261231050000_supplier_dispatch_operations.sql"
+      - "tests/sql/20261231_supplier_dispatch_operations_smoke.sql"
+      - "tests/customer/supplier-dispatch-operations.test.ts"
       - "supabase/functions/upload-gift-media/**"
       - "supabase/functions/upload-recipient-portrait/**"
       - "supabase/functions/admin-recipient-portrait-moderation/**"
@@ -524,6 +530,9 @@ jobs:
 
       - name: Run trusted digital gift quote-to-draft regression tests
         run: deno test --allow-read=./tests,./js,./supabase,./recipient,./merchant-portal tests/customer/digital-gift-quote-draft.test.ts tests/customer/merchant-product-gift-checkout.test.ts
+
+      - name: Run supplier dispatch portal regression tests
+        run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-dispatch-operations.test.ts
 
       - name: Run merchant product collection operation regression tests
         run: deno test --allow-read=./tests,./js,./supabase,./recipient,./merchant-portal tests/customer/merchant-product-collection-operations.test.ts
