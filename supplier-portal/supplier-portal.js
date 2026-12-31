@@ -4,12 +4,12 @@ import { signOut } from "../js/auth.js";
 const config=getRuntimeConfig(),supabase=getSupabaseClient();
 const status=document.querySelector("#supplier-status"),authPanel=document.querySelector("#supplier-auth"),workspace=document.querySelector("#supplier-workspace"),select=document.querySelector("#supplier-select");
 const teamPanel=document.querySelector("#supplier-team"),membersBox=document.querySelector("#supplier-members"),invitesBox=document.querySelector("#supplier-invitations");
-let activeSupplierId="",teamBusy=false,activeCapabilities={dispatch:false};
+let activeSupplierId="",teamBusy=false,activeCapabilities={dispatch:false,manageProducts:false},supplierCurrencies=[],offerSubmissionFingerprint="",offerSubmissionKey="",proposalSubmissionFingerprint="",proposalSubmissionKey="";
 async function getToken(){const {data,error}=await supabase.auth.getSession();if(error||!data?.session?.access_token)throw new Error("Your secure session has expired. Sign in again.");return data.session.access_token;}
 function message(node,text){node.textContent=text;}
 async function api(path,options={}){const response=await fetch(new URL(path,config.supabaseUrl),{...options,headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(options.headers||{})},cache:"no-store",credentials:"omit",redirect:"error"});let payload;try{payload=await response.json();}catch{throw new Error("The supplier service returned an unreadable response.");}if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier request failed.");return payload.data;}
 async function loadAccounts(){const data=await api("/functions/v1/supplier-portal-access");select.replaceChildren();for(const membership of data.memberships||[]){const supplier=(data.suppliers||[]).find(x=>x.id===membership.supplier_id);if(!supplier)continue;const option=document.createElement("option");option.value=supplier.id;option.textContent=supplier.trading_name||supplier.legal_business_name;select.append(option);}if(!select.options.length){status.textContent="No active supplier portal membership is linked to this account. A supplier invitation is required.";workspace.hidden=true;return;}activeSupplierId=select.value;await loadSupplier();}
-async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await loadProcurementOrders();if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
+async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true,manageProducts:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_products===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await Promise.all([loadProcurementOrders(),loadSupplierCatalogue()]);if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
 
 function formatMoneyMinor(value,currency){
   try{
@@ -116,11 +116,133 @@ async function loadProcurementOrders(){
     state.textContent=error instanceof Error?error.message:"Purchase orders could not be loaded.";
   }finally{if(button)button.disabled=false;}
 }
+function toMinorUnits(value,currencyCode){
+  const currency=supplierCurrencies.find(item=>item.currency_code===currencyCode);
+  const exponent=Number(currency?.minor_unit_exponent??2);
+  const amount=Number(value);
+  if(!Number.isFinite(amount)||amount<0)throw new Error("Enter a valid non-negative price.");
+  const factor=10**exponent,minor=Math.round(amount*factor);
+  if(!Number.isSafeInteger(minor))throw new Error("The entered price is too large.");
+  return minor;
+}
+function fillSelect(node,items,placeholder,render){
+  node.replaceChildren(new Option(placeholder,""));
+  for(const item of items){const option=document.createElement("option");option.value=item.id||item.currency_code;option.textContent=render(item);node.append(option);}
+}
+function renderSupplierCatalogue(data){
+  const productSelect=document.querySelector("#supplier-offer-product");
+  const products=data.products||[];
+  fillSelect(productSelect,products,"Choose a published Rewario product",p=>p.product_name+" · "+p.product_reference);
+  const currencies=data.currencies||[];supplierCurrencies=currencies;
+  const currencyLabel=c=>c.currency_code+" · "+c.currency_name;
+  for(const id of ["#supplier-offer-currency","#supplier-proposal-currency"]){
+    const node=document.querySelector(id);node.replaceChildren(new Option(id.includes("offer")?"Choose currency":"Not supplied yet",""));
+    for(const currency of currencies){const option=document.createElement("option");option.value=currency.currency_code;option.textContent=currencyLabel(currency);node.append(option);}
+    if(currencies.some(x=>x.currency_code==="NGN"))node.value="NGN";
+  }
+  fillSelect(document.querySelector("#supplier-proposal-category"),data.categories||[],"Rewario to classify",x=>x.category_name);
+  const offers=document.querySelector("#supplier-offers-list");offers.replaceChildren();
+  for(const offer of data.offers||[]){
+    const card=document.createElement("article");card.className="supplier-list-card";
+    const title=document.createElement("strong");title.textContent=offer.product?.product_name||"Rewario product offer";
+    const meta=document.createElement("small");meta.textContent=[offer.offer_reference,offer.product?.product_reference,formatMoneyMinor(offer.supplier_price_minor,offer.currency_code),String(offer.stock_status).replaceAll("_"," "),offer.available_quantity===null?"Quantity not confirmed":"Available: "+offer.available_quantity,"MOQ: "+offer.minimum_order_quantity,"Lead time: "+(offer.lead_time_days??"Not stated")+" days"].filter(Boolean).join(" · ");
+    const state=document.createElement("span");state.className="supplier-order-state";state.textContent=String(offer.offer_status).replaceAll("_"," ");
+    card.append(title,meta,state);offers.append(card);
+  }
+  if(!offers.children.length){const empty=document.createElement("p");empty.textContent="No supplier offers have been submitted for this account.";offers.append(empty);}
+  const submissions=document.querySelector("#supplier-submissions-list");submissions.replaceChildren();
+  for(const item of data.submissions||[]){
+    const card=document.createElement("article");card.className="supplier-list-card";
+    const title=document.createElement("strong");title.textContent=item.proposed_product_name;
+    const meta=document.createElement("small");meta.textContent=[item.submission_reference,item.proposed_brand_name,item.proposed_currency_code,item.proposed_supplier_price_minor===null?"":formatMoneyMinor(item.proposed_supplier_price_minor,item.proposed_currency_code)].filter(Boolean).join(" · ");
+    const state=document.createElement("span");state.className="supplier-order-state";state.textContent=String(item.submission_status).replaceAll("_"," ");
+    card.append(title,meta,state);submissions.append(card);
+  }
+  if(!submissions.children.length){const empty=document.createElement("p");empty.textContent="No new product proposals have been submitted for this account.";submissions.append(empty);}
+  const offerForm=document.querySelector("#supplier-offer-form"),proposalForm=document.querySelector("#supplier-product-proposal-form");
+  for(const form of [offerForm,proposalForm]){for(const control of form.elements)control.disabled=!activeCapabilities.manageProducts;}
+  if(!activeCapabilities.manageProducts)message(document.querySelector("#supplier-catalogue-status"),"Your current supplier role is view-only for catalogue submissions. Ask your supplier owner to grant product-management permission.");
+  else message(document.querySelector("#supplier-catalogue-status"),"Published Rewario products and your supplier submissions are ready. Rewario approval is required before any offer becomes purchasable.");
+}
+async function loadSupplierCatalogue(){
+  const state=document.querySelector("#supplier-catalogue-status");
+  const refresh=document.querySelector("#supplier-catalogue-refresh");
+  if(refresh)refresh.disabled=true;
+  message(state,"Loading published products and your supplier submissions…");
+  try{
+    const data=await api("/functions/v1/supplier-catalogue?supplierId="+encodeURIComponent(activeSupplierId));
+    renderSupplierCatalogue(data);
+  }catch(error){message(state,error instanceof Error?error.message:"Supplier catalogue could not be loaded.");}
+  finally{if(refresh)refresh.disabled=false;}
+}
+function idempotencyFor(action,payload){
+  const fingerprint=JSON.stringify(payload);
+  const isOffer=action==="offer_existing";
+  if(isOffer){if(fingerprint!==offerSubmissionFingerprint){offerSubmissionFingerprint=fingerprint;offerSubmissionKey=crypto.randomUUID();}return offerSubmissionKey;}
+  if(fingerprint!==proposalSubmissionFingerprint){proposalSubmissionFingerprint=fingerprint;proposalSubmissionKey=crypto.randomUUID();}
+  return proposalSubmissionKey;
+}
+async function submitSupplierCatalogue(action,payload,form,button){
+  button.disabled=true;message(document.querySelector("#supplier-catalogue-status"),"Submitting your information securely…");
+  try{
+    const data=await api("/functions/v1/supplier-catalogue-submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,action,supplier_id:activeSupplierId,idempotency_key:idempotencyFor(action,payload)})});
+    if(action==="offer_existing"){offerSubmissionFingerprint="";offerSubmissionKey="";}else{proposalSubmissionFingerprint="";proposalSubmissionKey="";}
+    form.reset();
+    message(document.querySelector("#supplier-catalogue-status"),(data.offer_reference||data.submission_reference)+" submitted. Rewario review is required before activation.");
+    await loadSupplierCatalogue();
+  }catch(error){message(document.querySelector("#supplier-catalogue-status"),error instanceof Error?error.message:"Your supplier submission could not be completed.");}
+  finally{button.disabled=!activeCapabilities.manageProducts;}
+}
+function bindSupplierCatalogueForms(){
+  document.querySelector("#supplier-offer-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    try{
+      const currency=document.querySelector("#supplier-offer-currency").value;
+      const payload={
+        product_id:document.querySelector("#supplier-offer-product").value,
+        supplier_sku:document.querySelector("#supplier-offer-sku").value.trim(),
+        supplier_product_name:document.querySelector("#supplier-offer-name").value.trim(),
+        supplier_description:document.querySelector("#supplier-offer-description").value.trim(),
+        currency_code:currency,
+        supplier_price_minor:toMinorUnits(document.querySelector("#supplier-offer-price").value,currency),
+        recommended_retail_price_minor:document.querySelector("#supplier-offer-retail").value?toMinorUnits(document.querySelector("#supplier-offer-retail").value,currency):null,
+        minimum_order_quantity:Number(document.querySelector("#supplier-offer-minimum").value),
+        stock_status:document.querySelector("#supplier-offer-stock").value,
+        available_quantity:document.querySelector("#supplier-offer-quantity").value===""?null:Number(document.querySelector("#supplier-offer-quantity").value),
+        lead_time_days:document.querySelector("#supplier-offer-lead").value===""?null:Number(document.querySelector("#supplier-offer-lead").value),
+        valid_until:document.querySelector("#supplier-offer-valid-until").value||null
+      };
+      await submitSupplierCatalogue("offer_existing",payload,form,button);
+    }catch(error){message(document.querySelector("#supplier-catalogue-status"),error instanceof Error?error.message:"Check the offer details and try again.");}
+  });
+  document.querySelector("#supplier-product-proposal-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    try{
+      const currency=document.querySelector("#supplier-proposal-currency").value;
+      const payload={
+        product_name:document.querySelector("#supplier-proposal-name").value.trim(),
+        category_id:document.querySelector("#supplier-proposal-category").value||null,
+        brand_name:document.querySelector("#supplier-proposal-brand").value.trim(),
+        description:document.querySelector("#supplier-proposal-description").value.trim(),
+        product_type:document.querySelector("#supplier-proposal-type").value,
+        supplier_sku:document.querySelector("#supplier-proposal-sku").value.trim(),
+        barcode:document.querySelector("#supplier-proposal-barcode").value.trim(),
+        currency_code:currency||null,
+        supplier_price_minor:document.querySelector("#supplier-proposal-price").value?toMinorUnits(document.querySelector("#supplier-proposal-price").value,currency):null,
+        specifications:{}
+      };
+      await submitSupplierCatalogue("propose_new",payload,form,button);
+    }catch(error){message(document.querySelector("#supplier-catalogue-status"),error instanceof Error?error.message:"Check the product details and try again.");}
+  });
+}
+bindSupplierCatalogueForms();
+
 async function loadTeam(){if(teamBusy||!activeSupplierId)return;teamBusy=true;try{const data=await api("/functions/v1/admin-supplier-memberships?supplierId="+encodeURIComponent(activeSupplierId));membersBox.replaceChildren();invitesBox.replaceChildren();for(const m of data.memberships||[]){const article=document.createElement("article"),info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");name.textContent=m.member_email||m.user_id;meta.textContent=String(m.member_role).replaceAll("_"," ")+" · "+m.membership_status;info.append(name,meta);article.append(info);membersBox.append(article);}for(const invite of data.invitations||[]){const article=document.createElement("article"),info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");name.textContent=invite.target_email;meta.textContent=invite.invitation_reference+" · "+invite.member_role+" · "+invite.invitation_status;info.append(name,meta);article.append(info);if(invite.invitation_status==="pending"&&data.capabilities?.revoke){const button=document.createElement("button");button.type="button";button.textContent="Revoke";button.addEventListener("click",()=>revokeInvite(invite.id,button));article.append(button);}invitesBox.append(article);}if(!membersBox.children.length){const p=document.createElement("p");p.textContent="No active team members are listed.";membersBox.append(p);}if(!invitesBox.children.length){const p=document.createElement("p");p.textContent="No invitations recorded.";invitesBox.append(p);}}catch(e){message(document.querySelector("#invite-status"),e instanceof Error?e.message:"Team records unavailable.");}finally{teamBusy=false;}}
 async function revokeInvite(invitationId,button){button.disabled=true;try{await api("/functions/v1/admin-supplier-memberships",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"revoke_invitation",invitationId})});message(document.querySelector("#invite-status"),"Invitation revoked.");await loadTeam();}catch(e){message(document.querySelector("#invite-status"),e instanceof Error?e.message:"Invitation could not be revoked.");button.disabled=false;}}
 document.querySelector("#supplier-invite-form").addEventListener("submit",async event=>{event.preventDefault();const submit=event.currentTarget.querySelector('button[type="submit"]'),email=document.querySelector("#invite-email").value.trim().toLowerCase(),role=document.querySelector("#invite-role").value;submit.disabled=true;message(document.querySelector("#invite-status"),"Creating secure invitation…");try{const data=await api("/functions/v1/admin-supplier-memberships",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create_invitation",supplierId:activeSupplierId,email,role,canManageProducts:document.querySelector("#invite-products").checked,canManageInventory:document.querySelector("#invite-inventory").checked,canManagePrices:document.querySelector("#invite-prices").checked,canManageStaff:document.querySelector("#invite-staff").checked})});document.querySelector("#invite-token").value=data.invitationToken;document.querySelector("#invite-token-panel").hidden=false;document.querySelector("#supplier-invite-form").reset();message(document.querySelector("#invite-status"),data.delivery);await loadTeam();}catch(e){message(document.querySelector("#invite-status"),e instanceof Error?e.message:"Invitation could not be created.");}finally{submit.disabled=false;}});
 document.querySelector("#team-refresh").addEventListener("click",loadTeam);
 document.querySelector("#supplier-orders-refresh").addEventListener("click",loadProcurementOrders);
+document.querySelector("#supplier-catalogue-refresh").addEventListener("click",loadSupplierCatalogue);
 document.querySelector("#invite-copy").addEventListener("click",async()=>{const token=document.querySelector("#invite-token").value;try{await navigator.clipboard.writeText(token);message(document.querySelector("#invite-status"),"Invitation token copied. Send it only to the intended recipient.");}catch{document.querySelector("#invite-token").focus();document.querySelector("#invite-token").select();message(document.querySelector("#invite-status"),"Select and copy the invitation token manually.");}});
 document.querySelector("#invite-token-close").addEventListener("click",()=>{document.querySelector("#invite-token").value="";document.querySelector("#invite-token-panel").hidden=true;});
 select.addEventListener("change",async()=>{activeSupplierId=select.value;await loadSupplier();});
