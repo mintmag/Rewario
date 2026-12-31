@@ -100,6 +100,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const ids = pageRows.map((row) => row.id);
   let mediaRows: MediaRow[] = [];
   let eligibleRows: ProductRow[] = [];
+  const coverageByProduct = new Map<string, Array<{ country: string; city: string; collection_supported: boolean }>>();
   if (ids.length) {
     // A global catalogue product is not enough to promise a recipient a
     // collection option. Require a real, approved merchant listing and a
@@ -149,18 +150,24 @@ const handler = createEdgeHandler(async (request, context) => {
       .map((item) => [item.id, item]));
     const now = Date.now();
     const freshnessCutoff = now - 24 * 60 * 60 * 1000;
-    const productHasEligibleListing = (productId: string) => listings.some((listing) => {
-      if (listing.product_id !== productId || !activeStores.has(listing.store_id) ||
-          listing.availability_status !== "available" || listing.currency_code.trim() !== "NGN" ||
-          listing.gift_order_supported !== true || !listing.fulfilment_modes.includes("collection")) return false;
+    for (const listing of listings) {
+      const store = activeStores.get(listing.store_id);
+      const city = store ? cityById.get(store.city_id) : null;
       const priceChecked = listing.price_checked_at ? Date.parse(listing.price_checked_at) : 0;
       const availabilityChecked = listing.availability_checked_at ? Date.parse(listing.availability_checked_at) : 0;
       const validUntil = listing.valid_until ? Date.parse(listing.valid_until) : 0;
-      if (priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff || validUntil <= now) return false;
-      const store = activeStores.get(listing.store_id)!;
-      return cityById.has(store.city_id);
-    });
-    eligibleRows = pageRows.filter((row) => row.is_gift_eligible && productHasEligibleListing(row.id));
+      if (!store || !city || listing.availability_status !== "available" ||
+          listing.currency_code.trim() !== "NGN" || listing.gift_order_supported !== true ||
+          !listing.fulfilment_modes.includes("collection") ||
+          priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff || validUntil <= now) continue;
+      const coverage = coverageByProduct.get(listing.product_id) ?? [];
+      if (!coverage.some((item) => item.city === city.slug)) {
+        coverage.push({ country: "NG", city: city.slug, collection_supported: true });
+      }
+      coverageByProduct.set(listing.product_id, coverage);
+    }
+    eligibleRows = pageRows.filter((row) => row.is_gift_eligible &&
+      (coverageByProduct.get(row.id)?.length ?? 0) > 0);
   }
 
   const products = [];
@@ -175,7 +182,7 @@ const handler = createEdgeHandler(async (request, context) => {
           mime_type: asset.mime_type, primary: asset.is_primary, expires_in_seconds: SIGNED_URL_TTL_SECONDS });
       }
     }
-    const availability = ["approved_merchant_collection"];
+    const availability = coverageByProduct.get(row.id) ?? [];
     products.push({
       id: row.id, name: row.product_name, slug: row.product_slug,
       brand: row.brand_name, short_description: row.short_description, description: row.full_description,
