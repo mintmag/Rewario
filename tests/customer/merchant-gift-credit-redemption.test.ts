@@ -25,6 +25,7 @@ Deno.test("merchant Credits voucher redemption is isolated from paid product col
  assertStringIncludes(catalogue,"city_id");
  assertStringIncludes(cities,"list-merchant-credits-redemption-cities");
  assertStringIncludes(cities,"availability_checked_at");
+ assertStringIncludes(cities,"country_id");
  assertStringIncludes(merchant,"marketplace_merchant_memberships");
  assertStringIncludes(merchant,"merchant_transition_gift_credit_redemption_atomic");
  assertStringIncludes(generic,"Merchant Credits redemptions must use the verified listing checkout");
