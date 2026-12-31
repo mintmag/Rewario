@@ -5,6 +5,7 @@ function assert(condition: unknown, message: string): asserts condition {
 Deno.test("Recipient collection pass is session-bound, short-lived and one-time", async () => {
   const migration = await Deno.readTextFile("supabase/migrations/20261231040000_merchant_product_collection_operations.sql");
   const issue = await Deno.readTextFile("supabase/functions/issue-gift-collection-pass/index.ts");
+  const status = await Deno.readTextFile("supabase/functions/recipient-gift-product-collection-status/index.ts");
   const credentials = await Deno.readTextFile("supabase/functions/_shared/gift-credentials.ts");
   assert(migration.includes("gift_access_sessions"), "Collection code issuance must require a valid reveal session.");
   assert(migration.includes("collection_pass_expires_at"), "Collection code must expire.");
@@ -12,6 +13,7 @@ Deno.test("Recipient collection pass is session-bound, short-lived and one-time"
   assert(migration.includes("collection_pass_hash = p_collection_pass_hash"), "Only a code hash may be persisted.");
   assert(issue.includes('hashGiftCredential(giftResult.data.id,"collection",code'), "Collection codes must use a purpose-separated HMAC.");
   assert(issue.includes("issue_digital_gift_collection_pass_atomic"), "Pass issuance must be atomic.");
+  assert(status.includes("gift_access_sessions"), "Recipient status refresh must require an active reveal session.");
   assert(credentials.includes('"reveal" | "redemption" | "collection"'), "Collection credentials must have a separate cryptographic purpose.");
   assert(!issue.includes("console.log"), "Collection codes must never be logged.");
 });
@@ -35,6 +37,7 @@ Deno.test("Recipient reveal shows merchant pickup rather than Rewario Credits re
   assert(reveal.includes("composition_route"), "Reveal response must identify the gift composition route.");
   assert(script.includes('gift.composition_route === "merchant_product"'), "Recipient UI must recognise merchant-product gifts.");
   assert(script.includes('invokeFunction("issue-gift-collection-pass"'), "Ready recipients must be able to obtain a short-lived collection code.");
+  assert(script.includes('invokeFunction("recipient-gift-product-collection-status"'), "Recipients must be able to refresh the collection status.");
   assert(script.includes("redemptionPanel.hidden = true"), "Merchant product gifts must not show the Rewario Credits redemption panel.");
   assert(html.includes('id="product-collection-code"'), "Recipient must see the one-time collection code.");
 });
