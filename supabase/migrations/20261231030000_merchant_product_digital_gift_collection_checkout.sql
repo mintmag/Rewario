@@ -54,7 +54,7 @@ COMMENT ON TABLE public.digital_gift_product_collection_orders IS
 CREATE OR REPLACE FUNCTION private.merchant_gift_listing_is_current(p_gift_id UUID)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
@@ -639,7 +639,9 @@ BEGIN
         RAISE EXCEPTION 'Gift payment provider is not supported for activation.';
     END IF;
 
-    IF EXISTS (
+    IF NOT EXISTS (
+        SELECT 1 FROM public.digital_gift_compositions c WHERE c.gift_id = v_gift.id
+    ) OR EXISTS (
         SELECT 1 FROM public.digital_gift_compositions c
         WHERE c.gift_id = v_gift.id AND c.route = 'rewario_credits'
     ) THEN
