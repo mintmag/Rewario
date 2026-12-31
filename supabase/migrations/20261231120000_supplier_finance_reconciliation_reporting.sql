@@ -78,6 +78,17 @@ BEGIN
   WHERE(i.invoice_status='paid' AND i.allocated_minor<>i.invoice_total_minor)
    OR(i.invoice_status='partially_paid' AND(i.allocated_minor<=0 OR i.allocated_minor>=i.invoice_total_minor))
    OR(i.invoice_status='approved' AND i.allocated_minor<>0)
+  UNION ALL
+  SELECT 'allocation_to_ineligible_invoice',i.id,i.invoice_reference,i.currency_code,
+   jsonb_build_object('status',i.invoice_status,'allocated_minor',i.allocated_minor::text)
+  FROM(
+   SELECT inv.id,inv.invoice_reference,inv.currency_code,inv.invoice_status,
+    COALESCE(sum(a.amount_minor),0)::bigint AS allocated_minor
+   FROM public.supplier_procurement_invoices inv
+   JOIN public.supplier_procurement_payment_allocations a ON a.invoice_id=inv.id
+   GROUP BY inv.id
+  )i
+  WHERE i.invoice_status IN('submitted','under_review','rejected') AND i.allocated_minor>0
  )
  SELECT COALESCE(jsonb_agg(jsonb_build_object('issue_type',issue_type,'record_id',record_id,
   'record_reference',record_reference,'currency_code',currency_code,'details',details)
