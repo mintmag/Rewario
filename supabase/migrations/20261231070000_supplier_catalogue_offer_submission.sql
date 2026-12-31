@@ -96,15 +96,6 @@ BEGIN
   IF p_stock_status='out_of_stock' AND COALESCE(p_available_quantity,0)>0 THEN
     RAISE EXCEPTION 'An out-of-stock offer cannot have a positive available quantity.' USING ERRCODE='22023';
   END IF;
-  IF EXISTS(
-    SELECT 1 FROM public.supplier_product_offers
-    WHERE supplier_id=p_supplier_id AND product_id=p_product_id
-      AND variant_id IS NOT DISTINCT FROM p_variant_id
-      AND offer_status IN ('submitted','under_review','approved')
-  ) THEN
-    RAISE EXCEPTION 'An active offer for this product and variant already exists in this supplier account.' USING ERRCODE='23505';
-  END IF;
-
   SELECT * INTO v_existing FROM public.supplier_catalogue_requests WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
     IF v_existing.supplier_id<>p_supplier_id OR v_existing.actor_user_id<>p_actor_user_id
@@ -112,6 +103,15 @@ BEGIN
       RAISE EXCEPTION 'Supplier offer idempotency key conflicts with another request.' USING ERRCODE='23505';
     END IF;
     RETURN v_existing.result || jsonb_build_object('replayed',TRUE);
+  END IF;
+
+  IF EXISTS(
+    SELECT 1 FROM public.supplier_product_offers
+    WHERE supplier_id=p_supplier_id AND product_id=p_product_id
+      AND variant_id IS NOT DISTINCT FROM p_variant_id
+      AND offer_status IN ('submitted','under_review','approved')
+  ) THEN
+    RAISE EXCEPTION 'An active offer for this product and variant already exists in this supplier account.' USING ERRCODE='23505';
   END IF;
 
   INSERT INTO public.supplier_product_offers(
