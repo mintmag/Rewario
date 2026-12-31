@@ -15,12 +15,13 @@ const handler=createEdgeHandler(async(request,context)=>{
  await requireAnyPermission(user.id,["review_suppliers"],service,{scopeType:"global",scopeId:"*"});
  await requireRateLimit({policy:POLICY,identifier:user.id+":"+getRequestIpIdentifier(request),store:createSupabaseRateLimitStore(service)});
  if(request.method==="GET"){
-  const [offers,submissions,changes]=await Promise.all([
+  const [offers,submissions,changes,categories]=await Promise.all([
    service.from("supplier_product_offers").select("id,offer_reference,supplier_id,product_id,variant_id,currency_code,supplier_price_minor,stock_status,available_quantity,minimum_order_quantity,lead_time_days,offer_status,created_at").in("offer_status",["submitted","under_review"]).order("created_at",{ascending:true}).limit(100),
    service.from("supplier_product_submissions").select("id,submission_reference,supplier_id,proposed_category_id,proposed_product_name,proposed_brand_name,proposed_product_type,proposed_currency_code,proposed_supplier_price_minor,submission_status,created_at").in("submission_status",["submitted","under_review"]).order("created_at",{ascending:true}).limit(100),
-   service.from("supplier_offer_change_requests").select("id,request_reference,supplier_id,offer_id,current_snapshot,proposed_changes,request_status,created_at").in("request_status",["submitted","under_review"]).order("created_at",{ascending:true}).limit(100)
+   service.from("supplier_offer_change_requests").select("id,request_reference,supplier_id,offer_id,current_snapshot,proposed_changes,request_status,created_at").in("request_status",["submitted","under_review"]).order("created_at",{ascending:true}).limit(100),
+   service.from("marketplace_categories").select("id,category_name").eq("is_active",true).order("category_name").limit(150)
   ]);
-  if(offers.error||submissions.error||changes.error)throw new Error("Supplier catalogue review queue could not be loaded.");
+  if(offers.error||submissions.error||changes.error||categories.error)throw new Error("Supplier catalogue review queue could not be loaded.");
   const supplierIds=[...new Set([...(offers.data??[]).map(x=>x.supplier_id),...(submissions.data??[]).map(x=>x.supplier_id),...(changes.data??[]).map(x=>x.supplier_id)])];
   const productIds=[...new Set((offers.data??[]).map(x=>x.product_id))];
   const offerIds=[...new Set((changes.data??[]).map(x=>x.offer_id))];
@@ -30,7 +31,7 @@ const handler=createEdgeHandler(async(request,context)=>{
    offerIds.length?service.from("supplier_product_offers").select("id,offer_reference,product_id,currency_code,supplier_price_minor,stock_status").in("id",offerIds):{data:[],error:null}
   ]);
   if(suppliers.error||products.error||offerNames.error)throw new Error("Supplier catalogue review references could not be loaded.");
-  return successResponse({offers:offers.data??[],submissions:submissions.data??[],change_requests:changes.data??[],suppliers:suppliers.data??[],products:products.data??[],referenced_offers:offerNames.data??[]},"Supplier catalogue review queue loaded.",{requestId:context.requestId,cacheControl:"no-store"});
+  return successResponse({offers:offers.data??[],submissions:submissions.data??[],change_requests:changes.data??[],suppliers:suppliers.data??[],products:products.data??[],referenced_offers:offerNames.data??[],categories:categories.data??[]},"Supplier catalogue review queue loaded.",{requestId:context.requestId,cacheControl:"no-store"});
  }
  const body=await parseJsonRequest(request,4096);assertObject(body);
  if(Object.keys(body).some(k=>!["action","target_id","decision","review_note","category_id"].includes(k)))throw new ValidationError("The supplier review request contains unsupported fields.");
