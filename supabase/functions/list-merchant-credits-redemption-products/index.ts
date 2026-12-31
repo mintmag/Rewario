@@ -21,7 +21,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   throw new ValidationError("Verify the recipient redemption session and choose a valid collection city.");
  const service=createSupabaseServiceRoleClient(),ip=getRequestIpIdentifier(request);
  await requireRateLimit({policy:POLICY,identifier:ip+":city:"+cityId,store:createSupabaseRateLimitStore(service)});
- const gift=await service.from("digital_gifts").select("id,status,currency_code,expires_at").eq("gift_reference",giftReference).maybeSingle();
+ const gift=await service.from("digital_gifts").select("id,status,currency_code,expires_at,country_id").eq("gift_reference",giftReference).maybeSingle();
  if(gift.error)throw new Error("The gift redemption session could not be checked.");
  if(!gift.data||!["opened","partially_redeemed"].includes(gift.data.status)||(gift.data.expires_at&&Date.parse(gift.data.expires_at)<=Date.now()))
   return notFoundResponse("The gift or redemption session is unavailable.",{requestId:context.requestId});
@@ -36,6 +36,8 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(session.error||!session.data)return badRequestResponse("Your redemption session has expired. Verify the redemption secret again.",{requestId:context.requestId});
  const city=await service.from("cities").select("id,name,state_id,is_active").eq("id",cityId).eq("is_active",true).maybeSingle();
  if(city.error||!city.data)return badRequestResponse("Choose an active city where you intend to collect the product.",{requestId:context.requestId});
+ const state=await service.from("states").select("id").eq("id",city.data.state_id).eq("country_id",gift.data.country_id).eq("is_active",true).maybeSingle();
+ if(state.error||!state.data)return badRequestResponse("Choose a collection city in the gift's destination country.",{requestId:context.requestId});
  const stores=await service.from("marketplace_merchant_stores").select("id,merchant_id,store_name,address_line_1").eq("city_id",cityId).eq("store_status","active").limit(500);
  if(stores.error)throw new Error("Merchant store availability could not be loaded.");
  const storeIds=(stores.data??[]).map(x=>x.id),merchantIds=[...new Set((stores.data??[]).map(x=>x.merchant_id))];
