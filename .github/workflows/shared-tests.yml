@@ -228,6 +228,9 @@ on:
       - "tests/sql/20261231_merchant_gift_credit_redemption_smoke.sql"
       - "supabase/migrations/20261231060000_merchant_gift_credit_redemption.sql"
       - "merchant/**"
+      - "recipient/reveal.html"
+      - "js/gift-reveal.js"
+      - "css/gift-reveal.css"
       - "supabase/functions/upload-gift-media/**"
       - "supabase/functions/upload-recipient-portrait/**"
       - "supabase/functions/admin-recipient-portrait-moderation/**"
@@ -550,4 +553,4 @@ jobs:
         run: deno test --allow-read=./tests,./js,./supabase,./recipient,./merchant-portal tests/customer/merchant-product-collection-operations.test.ts
 
       - name: Run merchant Credits voucher redemption regression tests
-        run: deno test --allow-read=./tests,./supabase,./merchant tests/customer/merchant-gift-credit-redemption.test.ts
+        run: deno test --allow-read=./tests,./supabase,./merchant,./recipient,./js,./css tests/customer/merchant-gift-credit-redemption.test.ts
