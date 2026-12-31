@@ -21,6 +21,7 @@ BEGIN
  OR position('overdue_minor' IN v_def)=0
  OR position('payment_allocation_mismatch' IN v_def)=0
  OR position('invoice_status_balance_mismatch' IN v_def)=0
+ OR position('allocation_to_ineligible_invoice' IN v_def)=0
  OR position('is_exception_list_truncated' IN v_def)=0 THEN
   RAISE EXCEPTION 'Finance report does not cover complete ledger totals and reconciliation exceptions.';
  END IF;
