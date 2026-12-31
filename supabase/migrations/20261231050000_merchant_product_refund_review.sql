@@ -33,6 +33,9 @@ CREATE INDEX IF NOT EXISTS digital_gift_product_refunds_status_created_idx
   ON public.digital_gift_product_refund_requests(status,created_at ASC);
 CREATE INDEX IF NOT EXISTS digital_gift_product_refunds_provider_idx
   ON public.digital_gift_product_refund_requests(provider_code,status,created_at ASC);
+CREATE UNIQUE INDEX IF NOT EXISTS digital_gift_product_refunds_external_reference_uidx
+  ON public.digital_gift_product_refund_requests(provider_code,external_refund_reference)
+  WHERE external_refund_reference IS NOT NULL;
 
 ALTER TABLE public.digital_gift_product_refund_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.digital_gift_product_refund_requests FROM PUBLIC,anon,authenticated,service_role;
@@ -246,7 +249,7 @@ BEGIN
     IF v_request.status NOT IN ('submitted','processing') THEN RAISE EXCEPTION 'Only submitted refunds can be marked failed.' USING ERRCODE='55000'; END IF;
     v_next_status:='failed'; v_event_type:='marked_failed';
   ELSE
-    IF v_request.status NOT IN ('pending','submitted','failed') THEN RAISE EXCEPTION 'This refund cannot be returned to manual review.' USING ERRCODE='55000'; END IF;
+    IF v_request.status NOT IN ('pending','submitted','processing','failed') THEN RAISE EXCEPTION 'This refund cannot be returned to manual review.' USING ERRCODE='55000'; END IF;
     v_next_status:='manual_review'; v_event_type:='returned_to_review';
   END IF;
 
