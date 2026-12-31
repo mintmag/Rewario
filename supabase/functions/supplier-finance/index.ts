@@ -28,10 +28,13 @@ const handler=createEdgeHandler(async(request,context)=>{
   ]);
   if(orders.error||invoices.error||payments.error)throw new Error("Supplier invoice and settlement records could not be loaded.");
   const invoiceIds=(invoices.data||[]).map(x=>x.id);
+  const documents=invoiceIds.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,document_reference,original_file_name,file_size_bytes,document_status,uploaded_at,review_note").in("invoice_id",invoiceIds).order("uploaded_at",{ascending:false}):{data:[],error:null};
+  if(documents.error)throw new Error("Supplier invoice document statuses could not be loaded.");
+  const invoiceIds=(invoices.data||[]).map(x=>x.id);
   const allocations=invoiceIds.length?await service.from("supplier_procurement_payment_allocations").select("invoice_id,amount_minor,payment_id").in("invoice_id",invoiceIds):{data:[],error:null};
   if(allocations.error)throw new Error("Supplier payment allocations could not be loaded.");
   const paid=new Map<string,bigint>();for(const a of allocations.data||[])paid.set(a.invoice_id,(paid.get(a.invoice_id)||0n)+BigInt(String(a.amount_minor)));
-  return successResponse({orders:orders.data||[],invoices:(invoices.data||[]).map(i=>({...i,paid_minor:String(paid.get(i.id)||0n),outstanding_minor:String(BigInt(String(i.invoice_total_minor))-(paid.get(i.id)||0n))})),payments:payments.data||[],canSubmit:membership.data.member_role==="owner"||membership.data.member_role==="manager"||membership.data.can_manage_prices===true},"Supplier finance records loaded.",{requestId:context.requestId,cacheControl:"no-store"});
+  return successResponse({orders:orders.data||[],documents:documents.data||[],invoices:(invoices.data||[]).map(i=>({...i,paid_minor:String(paid.get(i.id)||0n),outstanding_minor:String(BigInt(String(i.invoice_total_minor))-(paid.get(i.id)||0n))})),payments:payments.data||[],canSubmit:membership.data.member_role==="owner"||membership.data.member_role==="manager"||membership.data.can_manage_prices===true},"Supplier finance records loaded.",{requestId:context.requestId,cacheControl:"no-store"});
  }
  const body=await parseJsonRequest(request,4096);assertObject(body);
  const allowed=["action","order_id","invoice_number","invoice_date","due_date","currency_code","total_minor","note","idempotency_key"];
