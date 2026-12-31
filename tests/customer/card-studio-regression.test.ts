@@ -114,3 +114,21 @@ Deno.test("Card Studio accepts only a recent, versioned Concierge handoff", () =
   assertEquals(parseConciergeCardHandoff("not-json", now), "");
   assertEquals(parseConciergeCardHandoff(JSON.stringify({ version: 1, createdAt: now, instruction: "x".repeat(1300) }), now).length, 1200);
 });
+
+
+Deno.test("custom Card Studio designs persist through gift creation and recipient reveal", async () => {
+  const studio = await Deno.readTextFile(new URL("../../js/card-studio/app.js", import.meta.url));
+  const giftForm = await Deno.readTextFile(new URL("../../js/gift-create.js", import.meta.url));
+  const createGift = await Deno.readTextFile(new URL("../../supabase/functions/create-gift/index.ts", import.meta.url));
+  const revealGift = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
+  const recipient = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+
+  assertStringIncludes(studio, 'const CARD_DESIGN_KEY="rewario.card-design.v1"');
+  assertStringIncludes(studio, "localStorage.setItem(CARD_DESIGN_KEY");
+  assertStringIncludes(giftForm, 'const CARD_DESIGN_KEY = "rewario.card-design.v1"');
+  assertStringIncludes(giftForm, "card_design: {");
+  assertStringIncludes(createGift, "...(input.cardDesign ? { card_design: input.cardDesign } : {})");
+  assertStringIncludes(revealGift, "createPublicCardDesignSnapshot(service, gift.design_snapshot)");
+  assertStringIncludes(revealGift, "card_design: cardDesign");
+  assertStringIncludes(recipient, "composeGiftCardSvg({");
+});
