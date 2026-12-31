@@ -5,6 +5,15 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/**"
+      - "supabase/functions/merchant-gift-collection-orders/**"
+      - "supabase/functions/issue-gift-collection-pass/**"
+      - "supabase/functions/reveal-gift/**"
+      - "supabase/functions/merchant-portal-access/**"
+      - "merchant-portal/**"
+      - "recipient/reveal.html"
+      - "js/gift-reveal.js"
+      - "supabase/config.toml"
+      - "tests/customer/merchant-product-collection-operations.test.ts"
       - "supabase/functions/whatsapp-inbound-webhook/**"
       - "supabase/functions/resend-inbound-webhook/**"
       - "supabase/functions/recipient-notification-provider-webhooks/**"
