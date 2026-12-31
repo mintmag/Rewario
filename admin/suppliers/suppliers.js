@@ -657,10 +657,51 @@ function financeRenderInvoice(invoice,data){
  }
  return card;
 }
+const supplierFinanceReport=document.querySelector("#supplier-finance-report");
+function financeRenderReport(report,currencies){
+ supplierFinanceReport.replaceChildren();
+ const heading=document.createElement("p");
+ heading.textContent="As of "+(report?.as_of_date||"date unavailable")+" · Generated "+(report?.generated_at?new Date(report.generated_at).toLocaleString():"time unavailable");
+ supplierFinanceReport.append(heading);
+ const summaries=report?.currency_summaries||[];
+ if(!summaries.length){const empty=document.createElement("p");empty.textContent="No supplier invoice or payment ledger entries exist yet. Reporting will populate from genuine records.";supplierFinanceReport.append(empty);}
+ const grid=document.createElement("div");grid.className="supplier-finance-report-grid";
+ for(const row of summaries){
+  const card=document.createElement("article");card.className="supplier-finance-report-card";
+  const title=document.createElement("h4");title.textContent=row.currency_code+" · "+row.invoice_count+" invoices · "+row.payment_count+" payments";card.append(title);
+  const dl=document.createElement("dl");
+  const fields=[
+   ["Invoiced (excluding rejected)",row.invoiced_minor],
+   ["Approved payable",row.approved_payable_minor],
+   ["Allocated to invoices",row.allocated_to_invoices_minor],
+   ["Outstanding payable",row.outstanding_minor],
+   ["Overdue payable",row.overdue_minor],
+   ["Recorded payments",row.recorded_payment_minor],
+   ["Payment allocations",row.payment_allocated_minor],
+   ["Unallocated payments",row.unallocated_payment_minor]
+  ];
+  for(const [label,value] of fields){const dt=document.createElement("dt");dt.textContent=label;const dd=document.createElement("dd");dd.textContent=financeMoney(value||"0",row.currency_code,currencies);dl.append(dt,dd);}
+  const counts=document.createElement("p");counts.textContent="Submitted "+row.submitted_count+" · Under review "+row.under_review_count+" · Approved/part-paid "+row.approved_count+" · Paid "+row.paid_invoice_count+" · Overdue invoices "+row.overdue_invoice_count;
+  card.append(dl,counts);grid.append(card);
+ }
+ supplierFinanceReport.append(grid);
+ const exceptions=report?.exceptions||[];
+ const panel=document.createElement("section");panel.className="supplier-finance-exceptions";panel.dataset.kind=exceptions.length?"warning":"ok";
+ const title=document.createElement("h4");title.textContent="Ledger reconciliation exceptions: "+(report?.exception_count??exceptions.length);panel.append(title);
+ if(!exceptions.length){const clean=document.createElement("p");clean.textContent="No allocation, currency, supplier, invoice-balance or payment-status mismatches were detected in the current ledger.";panel.append(clean);}
+ else{
+  const list=document.createElement("ul");
+  for(const issue of exceptions){const item=document.createElement("li");item.textContent=issue.issue_type.replaceAll("_"," ")+" · "+issue.record_reference+" · "+issue.currency_code+" · "+JSON.stringify(issue.details);list.append(item);}
+  panel.append(list);
+ }
+ if(report?.is_exception_list_truncated){const note=document.createElement("p");note.textContent="The exception list is capped at 500 records. The total count shown is the returned list size; further exceptions may exist. Investigate before closing reconciliation.";panel.append(note);}
+ supplierFinanceReport.append(panel);
+}
 async function loadSupplierFinance(){
  if(supplierFinanceBusy)return;supplierFinanceBusy=true;financeMessage("Loading private supplier finance records…");
  try{
   const data=await financeRequest(null);supplierFinancePanel.hidden=false;supplierFinanceInvoices.replaceChildren();supplierFinancePayments.replaceChildren();
+  financeRenderReport(data.reconciliation_report,data.currencies);
   for(const invoice of data.invoices||[])supplierFinanceInvoices.append(financeRenderInvoice(invoice,data));
   if(!supplierFinanceInvoices.children.length)supplierFinanceInvoices.textContent="No supplier invoices have been submitted. This is expected until genuine supplier partners are onboarded and fulfilment orders exist.";
   const paymentMap=new Map((data.payments||[]).map(x=>[x.id,x]));
