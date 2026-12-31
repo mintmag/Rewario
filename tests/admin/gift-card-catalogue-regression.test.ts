@@ -131,3 +131,10 @@ Deno.test("catalogue state changes are rolled back when their audit record canno
   assert(endpoint.includes("The catalogue action was rolled back because its audit record could not be confirmed."), "The API must report an audit failure after restoring state.");
   assert(endpoint.includes("Manual administrator reconciliation is required."), "Failed compensation must explicitly require manual reconciliation.");
 });
+
+
+Deno.test("audit-failure compensation verifies that the previous catalogue state was restored", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes('.select("id").maybeSingle();\n      if (restore.error || !restore.data)'), "A zero-row rollback must not be reported as successful.");
+  assert(endpoint.includes("The catalogue audit failed and the previous design state could not be restored automatically."), "A failed rollback must require manual reconciliation.");
+});
