@@ -13,6 +13,11 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='rewario-supplier-invoice-private' AND public=false AND file_size_limit=10485760 AND allowed_mime_types=ARRAY['application/pdf']) THEN
   RAISE EXCEPTION 'Supplier invoice document bucket must be private and PDF-only.';
  END IF;
+ IF (SELECT count(*) FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+  AND policyname IN ('rewar_invoice_docs_service_only_select','rewar_invoice_docs_service_only_insert','rewar_invoice_docs_service_only_update','rewar_invoice_docs_service_only_delete')
+  AND roles=ARRAY['service_role']::name[])<>4 THEN
+  RAISE EXCEPTION 'Supplier invoice storage must be accessible only through the trusted service role.';
+ END IF;
  v_register:=to_regprocedure('public.register_supplier_invoice_document(uuid,uuid,uuid,text,bigint,text,text)');
  v_doc_review:=to_regprocedure('public.review_supplier_invoice_document_atomic(uuid,uuid,text,text)');
  IF v_register IS NULL OR v_doc_review IS NULL
