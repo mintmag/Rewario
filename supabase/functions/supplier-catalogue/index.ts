@@ -25,7 +25,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   service.from("supplier_product_offers").select("id,offer_reference,product_id,variant_id,supplier_sku,currency_code,supplier_price_minor,minimum_order_quantity,available_quantity,stock_status,lead_time_days,offer_status,valid_until,created_at,updated_at").eq("supplier_id",supplierId).order("created_at",{ascending:false}).limit(100),
   service.from("supplier_product_submissions").select("id,submission_reference,proposed_product_name,proposed_brand_name,proposed_product_type,proposed_currency_code,proposed_supplier_price_minor,submission_status,created_at,updated_at").eq("supplier_id",supplierId).order("created_at",{ascending:false}).limit(100),
   service.from("marketplace_categories").select("id,category_name").eq("is_active",true).order("category_name").limit(150),
-  service.from("currencies").select("currency_code,currency_name").eq("is_active",true).order("currency_code").limit(100),
+  service.from("currencies").select("currency_code,currency_name,minor_unit_exponent").eq("is_active",true).order("currency_code").limit(100),
  ]);
  if(products.error||offers.error||submissions.error||categories.error||currencies.error)throw new Error("Supplier catalogue records could not be loaded.");
  const productMap=new Map((products.data??[]).map(x=>[x.id,x]));
