@@ -59,3 +59,8 @@
 .supplier-list-card small{grid-column:1/-1;color:#76666a;overflow-wrap:anywhere}
 .supplier-list-card .supplier-order-state{font-size:.72rem;text-transform:capitalize;color:#8b6d3a;background:#f8f1e7;border:1px solid #e9dcc5;padding:.25rem .55rem;border-radius:999px}
 @media(max-width:760px){.supplier-catalogue-forms{grid-template-columns:1fr}.supplier-catalogue-form{grid-template-columns:1fr}.supplier-catalogue-form h3,.supplier-catalogue-form .supplier-offer-wide,.supplier-catalogue-form button{grid-column:1}}
+
+.supplier-form-help{grid-column:1/-1;margin:0;color:#75666a;font-size:.82rem}
+.supplier-offer-change-form{margin:1.2rem 0;background:#fffdf9}
+.supplier-offer-change-form button{background:#8b6d3a}
+.supplier-offer-change-form input:disabled,.supplier-offer-change-form select:disabled{background:#f5f0eb;color:#9b8d8e}
