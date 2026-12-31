@@ -66,6 +66,12 @@ BEGIN
     RAISE EXCEPTION 'Refund completion must reconcile payment, gift, order and immutable evidence.';
   END IF;
 
+  SELECT pg_catalog.pg_get_functiondef('public.create_gift_reveal_session(uuid,text,timestamp with time zone,uuid)'::regprocedure)
+    INTO v_definition;
+  IF position('refunded' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'A refunded recipient gift must remain revealable for refund-status visibility.';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_trigger t
     JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
