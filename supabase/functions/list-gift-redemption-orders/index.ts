@@ -56,13 +56,35 @@ const handler = createEdgeHandler(async (request, context) => {
     .order("created_at", { ascending: false })
     .limit(50);
   if (ordersResult.error) throw new Error("Redemption history could not be loaded.");
+  const redemptionIds = (ordersResult.data ?? []).map(order => order.id);
+  const merchantOrdersResult = redemptionIds.length
+    ? await service.from("merchant_gift_credit_redemption_orders")
+        .select("id,gift_redemption_order_id,product_name_snapshot,store_name_snapshot,store_address_snapshot,status,ready_for_collection_at,collected_at")
+        .in("gift_redemption_order_id", redemptionIds)
+    : { data: [], error: null };
+  if (merchantOrdersResult.error) throw new Error("Merchant redemption status could not be loaded.");
+  const merchantOrderMap = new Map((merchantOrdersResult.data ?? []).map(order => [order.gift_redemption_order_id, order]));
 
   return successResponse({
     gift_reference: input.giftReference,
     remaining_value_minor: String(gift.remaining_value_minor),
     currency_code: gift.currency_code,
     currency_exponent: gift.currency_exponent,
-    orders: (ordersResult.data ?? []).map((order) => toRecipientRedemptionOrder(order as Record<string, unknown>)),
+    orders: (ordersResult.data ?? []).map((order) => {
+      const merchantOrder = merchantOrderMap.get(order.id);
+      return {
+        ...toRecipientRedemptionOrder(order as Record<string, unknown>),
+        ...(merchantOrder ? {
+          merchant_order_id: merchantOrder.id,
+          merchant_status: merchantOrder.status,
+          product_name: merchantOrder.product_name_snapshot,
+          store_name: merchantOrder.store_name_snapshot,
+          store_address: merchantOrder.store_address_snapshot,
+          ready_for_collection_at: merchantOrder.ready_for_collection_at,
+          collected_at: merchantOrder.collected_at,
+        } : {}),
+      };
+    }),
   }, "Gift redemption history loaded.", { requestId: context.requestId });
 }, { functionName: "list-gift-redemption-orders", allowedMethods: ["POST"] });
 
