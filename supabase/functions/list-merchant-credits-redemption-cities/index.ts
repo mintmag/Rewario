@@ -21,6 +21,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(gift.error)throw new Error("The gift redemption session could not be checked.");
  if(!gift.data||!["opened","partially_redeemed"].includes(gift.data.status)||(gift.data.expires_at&&Date.parse(gift.data.expires_at)<=Date.now()))
   return notFoundResponse("The gift or redemption session is unavailable.",{requestId:context.requestId});
+ const giftCurrency=gift.data.currency_code;
  const [session,composition]=await Promise.all([
   service.from("gift_access_sessions").select("id").eq("gift_id",gift.data.id).eq("access_token_hash",await sha256Hex(token))
    .eq("session_scope","redemption").eq("session_status","active").is("revoked_at",null).gt("expires_at",new Date().toISOString()).maybeSingle(),
@@ -41,7 +42,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  ]);
  if(merchants.error||listings.error)throw new Error("Current merchant city availability could not be checked.");
  const merchantSet=new Set((merchants.data??[]).map(x=>x.id)),storeMap=new Map((stores.data??[]).map(x=>[x.id,x]));
- const eligible=(listings.data??[]).filter(x=>x.currency_code===gift.data.currency_code&&storeMap.has(x.store_id)&&merchantSet.has(storeMap.get(x.store_id)!.merchant_id));
+ const eligible=(listings.data??[]).filter(x=>x.currency_code===giftCurrency&&storeMap.has(x.store_id)&&merchantSet.has(storeMap.get(x.store_id)!.merchant_id));
  const productIds=[...new Set(eligible.map(x=>x.product_id))];
  const products=productIds.length?await service.from("marketplace_products").select("id").in("id",productIds).eq("product_status","published").eq("is_gift_eligible",true).eq("is_marketplace_eligible",true).limit(2000):{data:[],error:null};
  if(products.error)throw new Error("Eligible Rewario products could not be checked.");
