@@ -183,6 +183,15 @@ verify_jwt = true
 verify_jwt = true
 
 # Merchant-side digital gift collection operations.
+[functions.create-merchant-gift-credit-redemption]
+verify_jwt = false
+
+[functions.issue-merchant-gift-credit-collection-pass]
+verify_jwt = false
+
+[functions.merchant-gift-credit-redemption-orders]
+verify_jwt = true
+
 [functions.merchant-gift-collection-orders]
 verify_jwt = true
 
