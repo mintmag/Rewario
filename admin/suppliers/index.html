@@ -42,6 +42,13 @@
 <div class="supplier-table-wrap"><table class="supplier-table"><thead><tr><th>Supplier</th><th>Type / country</th><th>Verification</th><th>Agreement</th><th>Supplier status</th><th>Verification case</th><th>Evidence</th></tr></thead><tbody id="supplier-rows"><tr><td colspan="7">Loading supplier records…</td></tr></tbody></table></div>
 <div class="supplier-pagination"><span id="supplier-page">0 supplier records</span><button id="supplier-more" class="admin-button admin-button--secondary" type="button" hidden>Load more</button></div>
 </section>
+<section id="supplier-catalogue-review-panel" class="admin-panel supplier-catalogue-review" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">COMMERCIAL CATALOGUE GOVERNANCE</p><h2>Supplier offers & product proposals</h2><p class="admin-footnote">Review supplier prices and stock claims before activation. New product proposals become Rewario-controlled draft catalogue records for a separate publication review.</p></div><button id="supplier-catalogue-review-refresh" class="admin-button admin-button--secondary" type="button">Refresh review queue</button></div>
+<div id="supplier-catalogue-review-status" class="admin-alert" role="status" aria-live="polite"></div>
+<h3>New supplier offers</h3><div id="supplier-offer-review-list" class="supplier-catalogue-review-list"></div>
+<h3>New product proposals</h3><div id="supplier-product-review-list" class="supplier-catalogue-review-list"></div>
+<h3>Price and stock change requests</h3><div id="supplier-change-review-list" class="supplier-catalogue-review-list"></div>
+</section>
 <section id="supplier-evidence-panel" class="admin-panel supplier-evidence" hidden>
 <div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE DUE-DILIGENCE FILES</p><h2 id="supplier-evidence-heading">Supplier verification evidence</h2><p id="supplier-evidence-case" class="admin-footnote"></p></div><button id="supplier-evidence-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
 <div id="supplier-evidence-status" class="admin-alert" role="status" aria-live="polite"></div>
