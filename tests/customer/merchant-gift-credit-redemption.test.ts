@@ -5,6 +5,7 @@ Deno.test("merchant Credits voucher redemption is isolated from paid product col
  const create=await Deno.readTextFile("supabase/functions/create-merchant-gift-credit-redemption/index.ts");
  const issue=await Deno.readTextFile("supabase/functions/issue-merchant-gift-credit-collection-pass/index.ts");
  const catalogue=await Deno.readTextFile("supabase/functions/list-merchant-credits-redemption-products/index.ts");
+ const cities=await Deno.readTextFile("supabase/functions/list-merchant-credits-redemption-cities/index.ts");
  const merchant=await Deno.readTextFile("supabase/functions/merchant-gift-credit-redemption-orders/index.ts");
  const generic=await Deno.readTextFile("supabase/functions/create-gift-redemption-order/index.ts");
  const portal=await Deno.readTextFile("merchant/merchant.js");
@@ -20,6 +21,8 @@ Deno.test("merchant Credits voucher redemption is isolated from paid product col
  assertStringIncludes(catalogue,"gift_access_sessions");
  assertStringIncludes(catalogue,"availability_checked_at");
  assertStringIncludes(catalogue,"city_id");
+ assertStringIncludes(cities,"list-merchant-credits-redemption-cities");
+ assertStringIncludes(cities,"availability_checked_at");
  assertStringIncludes(merchant,"marketplace_merchant_memberships");
  assertStringIncludes(merchant,"merchant_transition_gift_credit_redemption_atomic");
  assertStringIncludes(generic,"Merchant Credits redemptions must use the verified listing checkout");
