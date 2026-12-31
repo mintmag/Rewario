@@ -8,6 +8,8 @@
 - Declines release the reserved gift value. Collection requires a separate one-time, expiring recipient code; only verified collection calls the existing ledger fulfilment RPC and posts the debit.
 - Merchant queue returns product/store/order amount and status only; it does not return the recipient's remaining gift balance, reveal PIN or redemption secret.
 - Added a dedicated merchant portal section, separate from sender-paid attached-product collection and supplier procurement.
+- Added recipient-side city selection, current merchant product/store discovery, exact-price reservation, merchant status tracking and one-time collection-code presentation after the merchant marks the item ready.
+- Bound each collection-code HMAC to both the gift and the individual merchant order to prevent cross-order code reuse.
 - Generic redemption endpoint rejects the merchant voucher option so merchant orders cannot bypass listing and store validation.
 
 ## Operational boundaries
@@ -15,7 +17,7 @@
 - Rewario-managed Surprises delivery remains separate.
 - Sender-paid attached-product collection remains separate.
 - No merchant, store, product, stock or price records are fabricated. The queue remains empty until real partners are onboarded and approved.
-- This stage provides the secure backend reservation and merchant lifecycle. Recipient-facing product discovery/selection integration and final collection-code UI remain subsequent work.
+- Recipient city and product selection is explicit; the recipient chooses where they intend to collect. Only active cities with current approved merchant listings are offered.
 
 ## Verification
 - Added SQL privilege/RLS and workflow smoke checks plus Deno regression coverage.
