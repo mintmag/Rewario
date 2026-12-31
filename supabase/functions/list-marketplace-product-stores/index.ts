@@ -68,18 +68,28 @@ const handler = createEdgeHandler(async (request, context) => {
   const storeIds = stores.map((store) => store.id);
   let merchants: { id: string; public_display_name: string; public_description: string | null; public_website_url: string | null }[] = [];
   let listings: { id: string; store_id: string; retail_price_minor: number; currency_code: string; availability_status: string; fulfilment_modes: string[]; gift_order_supported: boolean; price_checked_at: string | null; availability_checked_at: string | null; valid_until: string | null }[] = [];
+  let cityAvailability: { city_code: string | null; available_from: string | null; available_until: string | null }[] = [];
   if (merchantIds.length && storeIds.length) {
-    const [merchantResult, listingResult] = await Promise.all([
+    const selectedCity = cities.find((city) => city.id === cityId);
+    const [merchantResult, listingResult, availabilityResult] = await Promise.all([
       service.from("marketplace_merchants").select("id,public_display_name,public_description,public_website_url")
         .in("id", merchantIds).eq("merchant_status", "active").eq("verification_status", "verified").eq("agreement_status", "signed"),
       service.from("marketplace_merchant_product_listings")
         .select("id,store_id,retail_price_minor,currency_code,availability_status,fulfilment_modes,gift_order_supported,price_checked_at,availability_checked_at,valid_until")
-        .eq("product_id", productId).in("store_id", storeIds).eq("currency_code", "NGN").eq("listing_status", "published")
-        .in("availability_status", ["available", "limited", "preorder", "made_to_order"]).limit(500),
+        .eq("product_id", productId).in("store_id", storeIds).eq("currency_code", "NGN")
+        .eq("listing_status", "published").eq("availability_status", "available")
+        .eq("gift_order_supported", true).contains("fulfilment_modes", ["collection"]).limit(500),
+      selectedCity ? service.from("marketplace_product_availability")
+        .select("city_code,available_from,available_until")
+        .eq("product_id", productId).eq("country_code", "NG").eq("city_code", selectedCity.slug)
+        .eq("availability_status", "available").eq("collection_supported", true)
+        .eq("gift_order_supported", true).eq("is_active", true)
+        : Promise.resolve({ data: [], error: null }),
     ]);
-    if (merchantResult.error || listingResult.error) throw new Error("Merchant listings could not be loaded.");
+    if (merchantResult.error || listingResult.error || availabilityResult.error) throw new Error("Merchant listings could not be loaded.");
     merchants = merchantResult.data ?? [];
     listings = (listingResult.data ?? []).filter((listing) => !listing.valid_until || Date.parse(listing.valid_until) > Date.now());
+    cityAvailability = availabilityResult.data ?? [];
   }
   const allowedMerchants = new Map(merchants.map((merchant) => [merchant.id, merchant]));
   const storeById = new Map(stores.map((store) => [store.id, store]));
@@ -105,7 +115,12 @@ const handler = createEdgeHandler(async (request, context) => {
     const priceChecked = item.price_checked_at ? Date.parse(item.price_checked_at) : 0;
     const availabilityChecked = item.availability_checked_at ? Date.parse(item.availability_checked_at) : 0;
     const freshnessCutoff = Date.now() - 24 * 60 * 60 * 1000;
-    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff;
+    const now = Date.now();
+    const locationAvailable = cityAvailability.some((availability) =>
+      availability.city_code === cityById.get(storeById.get(item.store.id)?.city_id ?? "")?.slug &&
+      (!availability.available_from || Date.parse(availability.available_from) <= now) &&
+      (!availability.available_until || Date.parse(availability.available_until) > now));
+    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff && locationAvailable;
   }).sort((a, b) => {
     const left = BigInt(a.price.amount_minor);
     const right = BigInt(b.price.amount_minor);
