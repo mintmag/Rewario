@@ -12,6 +12,10 @@ function parseGiftDraftInput(
     recipient_email: "recipient@example.com",
     recipient_whatsapp_phone: "+2348012345678",
     recipient_sms_phone: "+2348098765432",
+    card_design: {
+      theme: "elegant", palette: "champagne", elements: [],
+      heart_placement: "balanced", heart_count: 0, rose_count: 0, rose_scale: 1,
+    },
     ...value,
   }, nowMs);
 }
@@ -203,6 +207,7 @@ Deno.test("recipient notification consent rejects invalid or destination-free at
       amount: "1000",
       sender_message: "A gift.",
       recipient_notification_consent: true,
+      card_design: { theme: "elegant", palette: "champagne", elements: [], heart_placement: "balanced", heart_count: 0, rose_count: 0, rose_scale: 1 },
     }),
     "Notification consent requires a recipient contact.",
   );
@@ -219,6 +224,7 @@ Deno.test("consumer gift drafts cannot submit a custom envelope design", () => {
 Deno.test("gift draft requires a non-empty personal message", () => {
   assertThrows(() => parseGiftDraftInput({ amount: "1000" }), "A missing personal message must be rejected.");
   assertThrows(() => parseGiftDraftInput({ amount: "1000", sender_message: "   " }), "A blank personal message must be rejected.");
+  assertThrows(() => parseGiftDraftInputRaw({ amount: "1000", sender_message: "A gift.", recipient_whatsapp_phone: "+2348012345678", recipient_sms_phone: "+2348098765432" }), "A gift without a selected or custom card design must be rejected.");
 });
 
 Deno.test("gift draft requires both WhatsApp and SMS phone destinations", () => {
