@@ -16,6 +16,8 @@ const handler=createEdgeHandler(async(request,context)=>{
  await requireAnyPermission(user.id,["review_suppliers"],service,{scopeType:"global",scopeId:"*"});
  await requireRateLimit({policy:POLICY,identifier:user.id+":"+getRequestIpIdentifier(request),store:createSupabaseRateLimitStore(service)});
  if(request.method==="GET"){
+  const reportResult=await service.rpc("get_supplier_finance_reconciliation_report",{p_actor_user_id:user.id,p_as_of_date:new Date().toISOString().slice(0,10)});
+  if(reportResult.error)throw new Error("Supplier finance reconciliation report could not be loaded.");
   const [invoices,payments,currencies]=await Promise.all([
    service.from("supplier_procurement_invoices").select("id,invoice_reference,supplier_id,procurement_order_id,supplier_invoice_number,invoice_date,due_date,currency_code,invoice_total_minor,invoice_status,invoice_note,review_note,created_at,reviewed_at").order("created_at",{ascending:false}).limit(150),
    service.from("supplier_procurement_payments").select("id,payment_reference,supplier_id,currency_code,amount_minor,payment_method,external_reference,paid_at,recorded_by,payment_note").order("paid_at",{ascending:false}).limit(150),
@@ -49,6 +51,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   for(const row of allocations.data||[])paid.set(row.invoice_id,(paid.get(row.invoice_id)||0n)+BigInt(String(row.amount_minor)));
   const supplierMap=new Map((suppliers.data||[]).map(x=>[x.id,x]));
   return successResponse({
+   reconciliation_report:reportResult.data,
    documents,invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null,procurement_order:orderMap.get(row.procurement_order_id)||null})),
    payments:(payments.data||[]).map(row=>({...row,supplier:supplierMap.get(row.supplier_id)||null})),
    allocations:allocations.data||[],orders:orders.data||[],currencies:currencies.data||[]
