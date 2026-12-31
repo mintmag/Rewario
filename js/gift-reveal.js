@@ -397,7 +397,7 @@ async function loadMerchantCreditCities() {
     for (const city of merchantCreditCities) {
       const option = document.createElement("option");
       option.value = city.id;
-      option.textContent = city.name;
+      option.textContent = city.name + (city.state_name ? ", " + city.state_name : "");
       merchantCreditCitySelect.append(option);
     }
     merchantCreditCitySelect.disabled = merchantCreditCities.length === 0;
