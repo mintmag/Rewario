@@ -28,3 +28,22 @@ export async function listDigitalEnvelopeCatalogue() {
   }
   return data.data.designs;
 }
+
+
+export async function listDigitalCardCatalogue() {
+  const { data, error } = await getSupabaseClient().functions.invoke("list-digital-card-catalogue", { method: "GET" });
+  if (error) {
+    let message = "The Rewario card collection could not be loaded.";
+    if (error.context instanceof Response) {
+      try {
+        const payload = await error.context.clone().json();
+        if (typeof payload?.message === "string") message = payload.message;
+      } catch { /* Keep the safe fallback. */ }
+    }
+    throw new Error(message);
+  }
+  if (data?.success !== true || !Array.isArray(data?.data?.designs)) {
+    throw new Error(data?.message || "The Rewario card collection could not be loaded.");
+  }
+  return data.data.designs;
+}
