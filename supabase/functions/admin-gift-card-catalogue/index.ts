@@ -98,12 +98,12 @@ async function loadCatalogue(service: ReturnType<typeof createSupabaseServiceRol
   if (categoryResult.error || designResult.error) throw new Error("The Rewario card-design library could not be loaded.");
   const assetIds = (designResult.data ?? []).flatMap((row: any) => (row.assets ?? []).map((asset: any) => asset.id)).filter((id: unknown): id is string => typeof id === "string");
   const assetAudits = assetIds.length
-    ? await service.from("audit_logs").select("target_id,action,actor_user_id,metadata,created_at")
+    ? await service.from("audit_logs").select("target_id,action,actor_user_id,metadata,occurred_at")
       .eq("target_type", "gift_design_asset")
       .in("target_id", assetIds)
       .in("action", ["gift_card_design_asset_uploaded", "gift_card_design_asset_reviewed"])
       .eq("result", "success")
-      .order("created_at", { ascending: true })
+      .order("occurred_at", { ascending: true })
     : { data: [], error: null };
   if (assetAudits.error) throw new Error("Artwork review records could not be loaded.");
   const auditsByAsset = new Map<string, any[]>();
@@ -384,7 +384,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const uploadAudit = await service.from("audit_logs").select("actor_user_id,metadata")
       .eq("target_type", "gift_design_asset").eq("target_id", body.asset_id)
       .eq("action", "gift_card_design_asset_uploaded").eq("result", "success")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .order("occurred_at", { ascending: false }).limit(1).maybeSingle();
     if (uploadAudit.error || !uploadAudit.data) throw new Error("The original artwork upload and rights record could not be verified.");
     if (uploadAudit.data.actor_user_id === user.id) {
       return conflictResponse("Independent review required: the artwork uploader cannot approve their own asset.", { requestId: context.requestId });
@@ -439,7 +439,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("target_id", preview.data.id)
         .eq("action", "gift_card_design_asset_uploaded")
         .eq("result", "success")
-        .order("created_at", { ascending: false }).limit(5);
+        .order("occurred_at", { ascending: false }).limit(5);
       if (rightsResult.error) throw new Error("Commercial-rights evidence could not be verified.");
       const verifiedUpload = (rightsResult.data ?? []).find((entry: any) => {
         const rights = entry.metadata?.rights_provenance;
@@ -452,7 +452,7 @@ const handler = createEdgeHandler(async (request, context) => {
       const reviewResult = await service.from("audit_logs").select("actor_user_id,metadata")
         .eq("target_type", "gift_design_asset").eq("target_id", preview.data.id)
         .eq("action", "gift_card_design_asset_reviewed").eq("result", "success")
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        .order("occurred_at", { ascending: false }).limit(1).maybeSingle();
       if (reviewResult.error) throw new Error("Independent artwork review could not be verified.");
       if (!reviewResult.data || reviewResult.data.metadata?.decision !== "approved" ||
           typeof reviewResult.data.metadata?.evidence_reference !== "string" ||
