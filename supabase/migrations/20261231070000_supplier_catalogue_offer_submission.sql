@@ -93,6 +93,17 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM public.currencies WHERE currency_code=v_currency AND is_active=TRUE) THEN
     RAISE EXCEPTION 'Choose an active offer currency.' USING ERRCODE='22023';
   END IF;
+  IF p_stock_status='out_of_stock' AND COALESCE(p_available_quantity,0)>0 THEN
+    RAISE EXCEPTION 'An out-of-stock offer cannot have a positive available quantity.' USING ERRCODE='22023';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM public.supplier_product_offers
+    WHERE supplier_id=p_supplier_id AND product_id=p_product_id
+      AND variant_id IS NOT DISTINCT FROM p_variant_id
+      AND offer_status IN ('submitted','under_review','approved')
+  ) THEN
+    RAISE EXCEPTION 'An active offer for this product and variant already exists in this supplier account.' USING ERRCODE='23505';
+  END IF;
 
   SELECT * INTO v_existing FROM public.supplier_catalogue_requests WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
@@ -207,6 +218,9 @@ BEGIN
   END IF;
   IF v_currency IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.currencies WHERE currency_code=v_currency AND is_active=TRUE) THEN
     RAISE EXCEPTION 'Choose an active proposal currency.' USING ERRCODE='22023';
+  END IF;
+  IF p_supplier_price_minor IS NOT NULL AND v_currency IS NULL THEN
+    RAISE EXCEPTION 'An indicative price requires a currency.' USING ERRCODE='22023';
   END IF;
 
   SELECT * INTO v_existing FROM public.supplier_catalogue_requests WHERE idempotency_key=p_idempotency_key FOR UPDATE;
