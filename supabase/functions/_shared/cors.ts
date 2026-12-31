@@ -45,6 +45,8 @@ const DEFAULT_ALLOWED_HEADERS = [
   "x-evidence-type",
   "x-file-name",
   "x-merchant-id",
+  "x-supplier-id",
+  "x-invoice-id",
   "x-agreement-id",
   "x-agreement-version",
   "x-template-reference",
