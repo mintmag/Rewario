@@ -95,6 +95,12 @@ BEGIN
      OR (v_gift.expires_at IS NOT NULL AND v_gift.expires_at<=clock_timestamp())
   THEN RAISE EXCEPTION 'Gift is unavailable for redemption.' USING ERRCODE='55000'; END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.digital_gift_compositions c
+    WHERE c.gift_id=p_gift_id AND c.route='rewario_credits' AND c.credits_value_minor IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'This gift is not a Rewario Credits gift.' USING ERRCODE='55000';
+  END IF;
   IF v_city IS NULL OR NOT EXISTS(SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE) THEN
     RAISE EXCEPTION 'Choose an active city for merchant collection.' USING ERRCODE='22023';
   END IF;
