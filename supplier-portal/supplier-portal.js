@@ -330,7 +330,7 @@ function renderSupplierFinance(data){
   card.append(title,meta,state);
   const docs=(data.documents||[]).filter(doc=>doc.invoice_id===invoice.id);
   for(const doc of docs){const detail=document.createElement("small");detail.textContent="Supporting PDF "+doc.document_reference+" · "+String(doc.document_status).replaceAll("_"," ")+(doc.review_note?" · "+doc.review_note:"");card.append(detail);}
-  if(!docs.length&&["submitted","under_review"].includes(invoice.invoice_status)&&activeCapabilities.managePrices){
+  if((!docs.length||docs[0].document_status==="rejected")&&["submitted","under_review"].includes(invoice.invoice_status)&&activeCapabilities.managePrices){
    const label=document.createElement("label");label.textContent="Upload supporting invoice PDF (maximum 10 MB)";
    const input=document.createElement("input");input.type="file";input.accept="application/pdf,.pdf";
    const upload=document.createElement("button");upload.type="button";upload.textContent="Upload PDF";upload.addEventListener("click",async()=>{try{await uploadSupplierInvoicePdf(invoice.id,input.files?.[0],upload)}catch(error){message(document.querySelector("#supplier-finance-status"),error instanceof Error?error.message:"Invoice PDF upload failed.");}});
