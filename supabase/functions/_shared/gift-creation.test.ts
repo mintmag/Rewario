@@ -12,10 +12,12 @@ function parseGiftDraftInput(
     recipient_email: "recipient@example.com",
     recipient_whatsapp_phone: "+2348012345678",
     recipient_sms_phone: "+2348098765432",
-    card_design: {
-      theme: "elegant", palette: "champagne", elements: [],
-      heart_placement: "balanced", heart_count: 0, rose_count: 0, rose_scale: 1,
-    },
+    ...(value.design_id ? {} : {
+      card_design: {
+        theme: "elegant", palette: "champagne", elements: [],
+        heart_placement: "balanced", heart_count: 0, rose_count: 0, rose_scale: 1,
+      },
+    }),
     ...value,
   }, nowMs);
 }
