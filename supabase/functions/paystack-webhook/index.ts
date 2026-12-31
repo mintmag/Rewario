@@ -282,7 +282,19 @@ const handler = createEdgeHandler(async (request, context) => {
       return response(context.requestId, 500, "Paystack has not yet confirmed a successful payment. The webhook may be retried.");
     }
 
-    const confirmation = await service.rpc("confirm_paystack_gift_payment", {
+    const compositionResult = await service.from("digital_gift_compositions")
+      .select("route")
+      .eq("gift_id", payment.related_entity_id)
+      .maybeSingle();
+    if (compositionResult.error) {
+      throw new Error("The digital gift composition could not be loaded for payment confirmation.");
+    }
+    const isMerchantProductGift = compositionResult.data?.route === "merchant_product";
+    const confirmation = await service.rpc(
+      isMerchantProductGift
+        ? "confirm_paystack_merchant_product_gift_payment"
+        : "confirm_paystack_gift_payment",
+      {
       p_payment_transaction_id: payment.id,
       p_verified_reference: verified.reference,
       p_verified_amount_minor: verified.amount,
@@ -310,7 +322,9 @@ const handler = createEdgeHandler(async (request, context) => {
         id: payment.id,
         name: payment.merchant_reference,
       },
-      description: "A signed Paystack charge.success webhook was independently verified and gift funding was confirmed atomically.",
+      description: isMerchantProductGift
+        ? "A signed Paystack webhook was independently verified and a merchant collection order was created without issuing Rewario Credits."
+        : "A signed Paystack webhook was independently verified and gift Credits funding was confirmed atomically.",
       request: {
         requestId: context.requestId,
         correlationId: context.requestId,
@@ -336,7 +350,7 @@ const handler = createEdgeHandler(async (request, context) => {
       throw new Error("The Paystack webhook event could not be completed by its current claim.");
     }
 
-    return response(context.requestId, 200, "Paystack payment verified and Rewario gift funded.", {
+    return response(context.requestId, 200, isMerchantProductGift ? "Paystack payment verified and merchant collection order created." : "Paystack payment verified and Rewario Credits gift funded.", {
       processed: true,
       payment_transaction_id: payment.id,
       gift_id: payment.related_entity_id,
