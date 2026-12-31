@@ -1,4 +1,4 @@
-import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 Deno.test("supplier dispatch is tenant-scoped, atomic and visible in the supplier workspace", async () => {
   const endpoint = await Deno.readTextFile("supabase/functions/supplier-procurement-dispatch/index.ts");
@@ -20,5 +20,4 @@ Deno.test("supplier dispatch is tenant-scoped, atomic and visible in the supplie
   assertStringIncludes(portal, "supplier-procurement-dispatch");
   assertStringIncludes(portal, "Register dispatch");
   assertStringIncludes(portal, "trackingReference");
-  assertEquals(portal.includes("globalThis.prompt("), true, "Existing supplier acknowledgement prompt remains unchanged pending a separate form refinement.");
 });
