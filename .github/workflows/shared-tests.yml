@@ -509,6 +509,9 @@ jobs:
       - name: Type-check supplier catalogue endpoints
         run: deno check supabase/functions/supplier-catalogue/index.ts supabase/functions/supplier-catalogue-submit/index.ts
 
+      - name: Type-check Rewario supplier finance administration endpoint
+        run: deno check supabase/functions/admin-supplier-finance/index.ts
+
       - name: Type-check supplier commercial update and admin review endpoints
         run: deno check supabase/functions/supplier-offer-change-request/index.ts supabase/functions/admin-supplier-catalogue/index.ts
       - name: Type-check supplier finance endpoint
