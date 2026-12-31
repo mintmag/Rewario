@@ -14,27 +14,47 @@
 <div id="invite-token-panel" class="supplier-token" hidden><strong>One-time invitation token</strong><p>Copy and send this token privately. It is shown only once.</p><input id="invite-token" readonly><button id="invite-copy" type="button">Copy token</button><button id="invite-token-close" type="button">Close</button></div>
 <h3>Current members</h3><div id="supplier-members" class="supplier-list"></div><h3>Invitations</h3><div id="supplier-invitations" class="supplier-list"></div></section>
 <section class="supplier-panel supplier-offers-panel" aria-labelledby="supplier-offers-title">
-<div class="supplier-heading"><div><p class="supplier-eyebrow">PRODUCTS & COMMERCIAL OFFERS</p><h2 id="supplier-offers-title">Your product offers</h2></div><span class="supplier-coming-soon">Opening soon</span></div>
-<p>When product offers are open, you will be able to present products, confirm supply prices and availability, and respond to Rewario's purchasing enquiries here.</p>
+<div class="supplier-heading"><div><p class="supplier-eyebrow">PRODUCTS & COMMERCIAL OFFERS</p><h2 id="supplier-offers-title">Supplier catalogue</h2></div><button id="supplier-catalogue-refresh" type="button">Refresh catalogue</button></div>
+<p>Submit an offer for an existing Rewario Marketplace product or propose a new product for consideration. Every submission is reviewed by Rewario before it can become an approved purchasing offer or customer-facing product.</p>
+<p id="supplier-catalogue-status" class="supplier-orders-status" role="status" aria-live="polite">Loading your supplier catalogue…</p>
 <div class="supplier-offer-preview">
-<div><strong>Offer an existing Rewario Marketplace product</strong><p>Provide your product reference, variant, supply price, minimum order quantity, stock position and expected supply time.</p></div>
-<div><strong>Suggest a new product</strong><p>Share a product for Rewario to review for possible inclusion in the Marketplace.</p></div>
+<div><strong>Existing Rewario product offer</strong><p>Choose a published product and provide your supply price, minimum order quantity, stock position and expected supply time.</p></div>
+<div><strong>New product proposal</strong><p>Propose a product that is not yet in the Rewario catalogue. Rewario will review and, if approved, create its canonical product record.</p></div>
 </div>
-<div class="supplier-offer-notice" role="status">Product offers and new product suggestions are not open for this account yet. Rewario will let you know when submissions are available.</div>
-<fieldset class="supplier-offer-fields" disabled aria-label="Product offer details">
-<legend>Offer details</legend>
-<label>Product or product reference<input type="text" placeholder="Product name or Rewario reference"></label>
-<label>Variant or model<input type="text" placeholder="Size, colour, model or variant"></label>
-<label>Supplier SKU <span>(optional)</span><input type="text" placeholder="Your internal product code"></label>
-<label>Supply price (NGN)<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-<label>Minimum order quantity<input type="number" min="1" step="1" value="1"></label>
-<label>Stock position<select><option value="">Choose stock position</option><option>In stock</option><option>Low stock</option><option>Out of stock</option><option>Pre-order</option><option>Made to order</option><option>Not yet confirmed</option></select></label>
-<label>Available quantity <span>(optional)</span><input type="number" min="0" step="1" placeholder="Quantity"></label>
-<label>Expected supply time (days)<input type="number" min="0" step="1" placeholder="Number of days"></label>
-<label>Offer valid until <span>(optional)</span><input type="date"></label>
-<label class="supplier-offer-wide">Supply notes <span>(optional)</span><textarea rows="3" maxlength="1000" placeholder="Packaging, warranty, delivery to Rewario and other supply details"></textarea></label>
-<button type="button" disabled>Submit product offer</button>
-</fieldset>
+<div class="supplier-catalogue-forms">
+<form id="supplier-offer-form" class="supplier-catalogue-form">
+<h3>Offer an existing product</h3>
+<label>Rewario Marketplace product<select id="supplier-offer-product" required><option value="">Loading published products…</option></select></label>
+<label>Supplier SKU <span>(optional)</span><input id="supplier-offer-sku" maxlength="100"></label>
+<label>Your product name <span>(optional)</span><input id="supplier-offer-name" maxlength="250"></label>
+<label>Offer currency<select id="supplier-offer-currency" required></select></label>
+<label>Supply price<input id="supplier-offer-price" type="number" min="0.01" step="0.01" required></label>
+<label>Recommended retail price <span>(optional)</span><input id="supplier-offer-retail" type="number" min="0" step="0.01"></label>
+<label>Minimum order quantity<input id="supplier-offer-minimum" type="number" min="1" step="1" value="1" required></label>
+<label>Stock position<select id="supplier-offer-stock" required><option value="unknown">Not yet confirmed</option><option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="out_of_stock">Out of stock</option><option value="preorder">Pre-order</option><option value="made_to_order">Made to order</option></select></label>
+<label>Available quantity <span>(optional)</span><input id="supplier-offer-quantity" type="number" min="0" step="1"></label>
+<label>Expected supply time (days) <span>(optional)</span><input id="supplier-offer-lead" type="number" min="0" step="1"></label>
+<label>Offer valid until <span>(optional)</span><input id="supplier-offer-valid-until" type="date"></label>
+<label class="supplier-offer-wide">Supply notes <span>(optional)</span><textarea id="supplier-offer-description" rows="3" maxlength="4000" placeholder="Packaging, warranty, delivery to Rewario and other supply details"></textarea></label>
+<button type="submit">Submit offer for review</button>
+</form>
+<form id="supplier-product-proposal-form" class="supplier-catalogue-form">
+<h3>Propose a new product</h3>
+<label>Product name<input id="supplier-proposal-name" maxlength="250" required></label>
+<label>Category <span>(optional)</span><select id="supplier-proposal-category"><option value="">Rewario to classify</option></select></label>
+<label>Brand <span>(optional)</span><input id="supplier-proposal-brand" maxlength="150"></label>
+<label>Product type<select id="supplier-proposal-type"><option value="physical">Physical product</option><option value="digital">Digital product</option><option value="voucher">Voucher</option><option value="subscription">Subscription</option><option value="service">Service</option></select></label>
+<label>Supplier SKU <span>(optional)</span><input id="supplier-proposal-sku" maxlength="100"></label>
+<label>Barcode <span>(optional)</span><input id="supplier-proposal-barcode" maxlength="100"></label>
+<label>Indicative supply currency <span>(optional)</span><select id="supplier-proposal-currency"><option value="">Not supplied yet</option></select></label>
+<label>Indicative supply price <span>(optional)</span><input id="supplier-proposal-price" type="number" min="0" step="0.01"></label>
+<label class="supplier-offer-wide">Product description <span>(optional)</span><textarea id="supplier-proposal-description" rows="4" maxlength="4000"></textarea></label>
+<button type="submit">Submit new product proposal</button>
+</form>
+</div>
+<h3>Your submitted offers</h3><div id="supplier-offers-list" class="supplier-list"></div>
+<h3>Your new product proposals</h3><div id="supplier-submissions-list" class="supplier-list"></div>
+<p class="supplier-footnote">Submitting an offer does not publish a product, confirm stock, approve a price or authorise Rewario to place a purchase order. Rewario approval and a separate purchase order are required.</p>
 </section>
 <section class="supplier-panel supplier-purchase-orders" aria-labelledby="supplier-orders-title">
 <div class="supplier-heading"><div><p class="supplier-eyebrow">PURCHASE ORDERS FROM REWARIO</p><h2 id="supplier-orders-title">Your purchase orders</h2></div><button id="supplier-orders-refresh" type="button">Refresh orders</button></div>
