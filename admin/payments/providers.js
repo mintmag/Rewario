@@ -1,6 +1,6 @@
 import { getRuntimeConfig } from "/js/config.js";
 import { getSupabaseClient } from "/js/supabase.js";
-const alertBox=document.querySelector("#payment-alert"),identity=document.querySelector("#payment-identity"),signOut=document.querySelector("#payment-sign-out"),workspace=document.querySelector("#payment-workspace"),routeRoot=document.querySelector("#payment-route-list"),countrySelect=document.querySelector("#payment-country"),registerForm=document.querySelector("#gateway-register-form"),refreshButton=document.querySelector("#payment-refresh");
+const alertBox=document.querySelector("#payment-alert"),identity=document.querySelector("#payment-identity"),signOut=document.querySelector("#payment-sign-out"),workspace=document.querySelector("#payment-workspace"),routeRoot=document.querySelector("#payment-route-list"),countrySelect=document.querySelector("#payment-country"),registerForm=document.querySelector("#gateway-register-form"),refreshButton=document.querySelector("#payment-refresh"),refundRoot=document.querySelector("#refund-request-list"),refundAlert=document.querySelector("#refund-alert"),refundRefresh=document.querySelector("#refund-refresh");
 let client,config,routes=[],providers=[],countries=[];
 function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;}
 function announce(message,kind="info"){alertBox.textContent=message;alertBox.dataset.kind=kind;}
@@ -14,9 +14,72 @@ function renderRoutes(){routeRoot.replaceChildren();if(!routes.length){routeRoot
 const action=node("div","payment-action");const reason=reasonInput();action.append(reason.wrap);const ready=route.adapter_available&&route.credential_secret_configured&&route.provider_active&&!route.provider_maintenance_mode&&route.supports_collections&&!route.maintenance_mode;
 if(!route.is_enabled){const enable=node("button","admin-button admin-button--secondary","Enable route");enable.type="button";enable.disabled=!ready;enable.addEventListener("click",()=>void routeAction(route,"set_enabled",true,reason.input.value,enable));action.append(enable);}else{const disable=node("button","admin-button admin-button--secondary",route.is_primary?"Switch primary first":"Disable route");disable.type="button";disable.disabled=route.is_primary;disable.addEventListener("click",()=>void routeAction(route,"set_enabled",false,reason.input.value,disable));action.append(disable);}
 const primary=node("button","admin-button",route.is_primary?"Current primary":"Make primary");primary.type="button";primary.disabled=route.is_primary||!route.is_enabled||!ready;primary.addEventListener("click",()=>void routeAction(route,"set_primary",true,reason.input.value,primary));action.append(primary);card.append(action);routeRoot.append(card);}}
+async function refundApi(body,method="POST"){
+const response=await fetch(new URL("/functions/v1/admin-digital-gift-product-refunds",config.supabaseUrl),{method,headers:{Authorization:"Bearer "+await token(),Accept:"application/json","Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",credentials:"omit",redirect:"error"});
+let payload;try{payload=await response.json();}catch{throw new Error("The refund review service returned an unreadable response.");}
+if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"The refund review request failed.");return payload.data;
+}
+function refundMoney(amount,currency){return new Intl.NumberFormat("en-NG",{style:"currency",currency:currency||"NGN"}).format(Number(amount||0)/100);}
+function renderRefunds(refunds){
+refundRoot.replaceChildren();
+if(!refunds.length){refundRoot.append(node("p","payment-empty","No merchant product refund requests are currently waiting for review."));return;}
+for(const refund of refunds){
+const card=node("article","payment-refund-card");
+const heading=node("div","payment-route-heading");
+const titleBox=node("div","");
+titleBox.append(node("p","admin-eyebrow",refund.provider_code+" · "+refund.request_reference),node("h3","",refund.product?.product_name||"Merchant product gift refund"),node("p","payment-route-meta",[refund.merchant?.public_display_name,refund.store?.store_name,refund.gift?.gift_reference].filter(Boolean).join(" · ")));
+heading.append(titleBox,node("span","payment-status"+(refund.status==="processed"?" payment-status--primary":refund.status==="manual_review"?" payment-status--off":""),title(refund.status)));
+card.append(heading);
+card.append(node("p","payment-route-meta","Refund amount: "+refundMoney(refund.amount_minor,refund.currency_code)+" · Order: "+title(refund.order_status)+" · Recipient: "+(refund.gift?.recipient_name||"—")));
+card.append(node("p","payment-route-meta","Reason: "+refund.reason));
+card.append(node("p","payment-route-meta","Provider refund capability: "+(refund.provider?.supports_refunds?"enabled":"disabled")+" · Provider status: "+(refund.provider_status||"not submitted")));
+card.append(node("p","payment-route-meta","Internal refund reference: "+refund.request_reference+(refund.external_refund_reference?" · External reference: "+refund.external_refund_reference:"")));
+if(refund.status!=="processed"&&refund.status!=="cancelled"){
+card.append(node("p","payment-footnote","Provider submission is not automated in this release. Complete the refund in the provider dashboard, then record the provider reference and confirm only after evidence shows the refund is complete."));
+const actions=node("div","payment-refund-actions");
+const addAction=(label,action)=>{
+const button=node("button","admin-button admin-button--secondary",label);button.type="button";
+button.addEventListener("click",()=>void processRefundAction(refund,action,button));actions.append(button);
+};
+if(["pending","manual_review","failed"].includes(refund.status)) addAction("Record provider submission","mark_submitted");
+if(refund.status==="submitted") addAction("Mark processing","mark_processing");
+if(["submitted","processing"].includes(refund.status)){
+addAction("Confirm refund processed","confirm_processed");
+addAction("Mark failed","mark_failed");
+addAction("Return to review","return_to_review");
+}
+if(actions.childElementCount) card.append(actions);
+}else if(refund.status==="processed"){
+card.append(node("p","payment-footnote","Refund marked complete after provider evidence was recorded."));
+}
+refundRoot.append(card);
+}
+}
+async function loadRefunds(){
+refundAlert.textContent="Loading merchant product refund requests…";
+const data=await refundApi(null,"GET");
+renderRefunds(data.refunds||[]);
+refundAlert.textContent=(data.refunds||[]).length+" refund request(s) loaded. Provider capability flags are respected; no refund is assumed complete without evidence.";
+}
+async function processRefundAction(refund,action,button){
+let externalReference="",note="";
+if(["mark_submitted","confirm_processed"].includes(action)){
+externalReference=globalThis.prompt(action==="mark_submitted"?"Enter the provider refund reference after submitting the refund in the provider dashboard:":"Enter the provider evidence reference confirming the refund has completed:")?.trim()||"";
+if(externalReference.length<4){refundAlert.textContent="A valid provider or evidence reference is required.";return;}
+}
+note=globalThis.prompt("Enter the administrative review note (at least five characters):")?.trim()||"";
+if(note.length<5){refundAlert.textContent="A review note of at least five characters is required.";return;}
+button.disabled=true;button.textContent="Saving…";
+try{
+await refundApi({refundRequestId:refund.id,action,externalReference,note});
+refundAlert.textContent=action==="confirm_processed"?"Refund marked complete and the gift/order/payment records were reconciled.":"Refund review status updated.";
+await loadRefunds();
+}catch(error){refundAlert.textContent=error.message||"The refund action could not be completed.";button.disabled=false;button.textContent="Retry action";}
+}
 async function load(){const data=await api(null,"GET");providers=data.providers||[];routes=data.routes||[];countries=data.countries||[];renderCountries();renderRoutes();}
 registerForm.addEventListener("submit",async event=>{event.preventDefault();const button=registerForm.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Registering…";const form=new FormData(registerForm);const body={action:"register_gateway_route",provider_code:String(form.get("provider_code")).trim(),provider_name:String(form.get("provider_name")).trim(),provider_description:String(form.get("provider_description")).trim(),country_id:String(form.get("country_id")),currency_code:String(form.get("currency_code")),payment_method:String(form.get("payment_method")),credential_secret_name:String(form.get("credential_secret_name")).trim(),reason:String(form.get("reason")).trim()};try{await api(body);registerForm.reset();announce("Gateway route registered. It remains disabled and non-primary until its adapter and secret are ready.","success");await load();}catch(error){announce(error.message,"error");}finally{button.disabled=false;button.textContent="Register disabled gateway route";}});
-refreshButton.addEventListener("click",()=>void load().then(()=>announce("Gateway registry refreshed.","success")).catch(e=>announce(e.message,"error")));
+refreshButton.addEventListener("click",()=>void Promise.all([load(),loadRefunds()]).then(()=>announce("Gateway registry and refund queue refreshed.","success")).catch(e=>announce(e.message,"error")));
+refundRefresh.addEventListener("click",()=>void loadRefunds().catch(e=>refundAlert.textContent=e.message));
 signOut.addEventListener("click",async()=>{await client.auth.signOut();location.replace("/auth/login.html");});
-async function start(){try{config=getRuntimeConfig();client=getSupabaseClient();const {data}=await client.auth.getUser();if(!data?.user)throw new Error("Sign in to access payment gateway management.");identity.textContent=data.user.email||"Authenticated administrator";signOut.hidden=false;await load();workspace.hidden=false;announce("Payment gateway registry loaded. Changes require the manage payment integrations permission.","success");}catch(error){announce(error.message,"error");identity.textContent="Access not verified";}}
+async function start(){try{config=getRuntimeConfig();client=getSupabaseClient();const {data}=await client.auth.getUser();if(!data?.user)throw new Error("Sign in to access payment gateway management.");identity.textContent=data.user.email||"Authenticated administrator";signOut.hidden=false;await load();await loadRefunds();workspace.hidden=false;announce("Payment gateway registry and refund review queue loaded. Changes require the manage payment integrations permission.","success");}catch(error){announce(error.message,"error");identity.textContent="Access not verified";}}
 void start();
