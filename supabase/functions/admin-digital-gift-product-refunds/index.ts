@@ -86,10 +86,13 @@ const handler = createEdgeHandler(async (request, context) => {
   if(!ACTIONS.has(action)) throw new ValidationError("Choose a valid refund review action.");
   const note=typeof body.note==="string"?body.note.trim():"";
   const externalReference=typeof body.externalReference==="string"?body.externalReference.trim():"";
+  const confirmedAmountMinor=typeof body.confirmedAmountMinor==="string"&&/^\\d+$/.test(body.confirmedAmountMinor)?body.confirmedAmountMinor:null;
   if(note.length<5||note.length>500) throw new ValidationError("A review note of 5–500 characters is required.");
   if(["mark_submitted","confirm_processed"].includes(action)&&(externalReference.length<4||externalReference.length>160)) {
     throw new ValidationError("A provider refund reference or evidence reference is required.");
   }
+
+  if(action==="confirm_processed"&&(!confirmedAmountMinor||!Number.isSafeInteger(Number(confirmedAmountMinor)))) throw new ValidationError("Enter the exact provider-confirmed refund amount in minor currency units.");
 
   const transition=await service.rpc("admin_transition_digital_gift_product_refund",{
     p_refund_request_id:refundRequestId,
@@ -97,6 +100,7 @@ const handler = createEdgeHandler(async (request, context) => {
     p_action:action,
     p_external_reference:externalReference||null,
     p_note:note,
+    p_confirmed_amount_minor:confirmedAmountMinor?Number(confirmedAmountMinor):null,
   });
   if(transition.error||!transition.data){
     const code=(transition.error as {code?:string}|null)?.code;
