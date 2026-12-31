@@ -515,7 +515,7 @@ jobs:
       - name: Type-check supplier commercial update and admin review endpoints
         run: deno check supabase/functions/supplier-offer-change-request/index.ts supabase/functions/admin-supplier-catalogue/index.ts
       - name: Type-check supplier finance endpoint
-        run: deno check supabase/functions/supplier-finance/index.ts
+        run: deno check supabase/functions/supplier-finance/index.ts supabase/functions/supplier-invoice-documents/index.ts
 
       - name: Type-check supplier procurement dispatch
         run: deno check supabase/functions/supplier-procurement-dispatch/index.ts
@@ -581,7 +581,7 @@ jobs:
         run: deno test --allow-read=./tests,./supabase,./supplier-portal,./admin tests/customer/supplier-commercial-review.test.ts
 
       - name: Run supplier finance administrator regression tests
-        run: deno test --allow-read=./tests,./supabase,./admin tests/customer/supplier-finance-admin.test.ts
+        run: deno test --allow-read=./tests,./supabase,./admin,./supplier-portal tests/customer/supplier-finance-admin.test.ts
 
       - name: Run supplier finance regression tests
         run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-finance.test.ts
