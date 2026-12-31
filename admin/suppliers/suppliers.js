@@ -598,6 +598,18 @@ async function financeReviewDocument(documentId,decision,note,button){
   financeMessage("Invoice document review recorded. Refreshing finance queue.");await loadSupplierFinance();
  }catch(error){financeMessage(error instanceof Error?error.message:"Invoice document review failed.","error");button.disabled=false;}
 }
+async function financeReviewPaymentEvidence(evidenceId,decision,note,button){
+ button.disabled=true;
+ try{const response=await fetch(new URL("/functions/v1/supplier-payment-evidence",config.supabaseUrl),{method:"POST",headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json","Content-Type":"application/json","X-Rewario-Action":"review"},body:JSON.stringify({evidence_id:evidenceId,decision,note}),cache:"no-store",credentials:"omit",redirect:"error"});let payload;try{payload=await response.json()}catch{throw new Error("The payment evidence service returned an unreadable response.");}if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Payment evidence review failed.");financeMessage("Payment evidence decision recorded. Refreshing queue.");await loadSupplierFinance();}
+ catch(error){financeMessage(error instanceof Error?error.message:"Payment evidence review failed.","error");button.disabled=false;}
+}
+async function financeUploadPaymentEvidence(invoice,reference,minor,file,button){
+ if(!file)throw new Error("Choose the payment receipt or evidence file.");
+ const mime=file.type;if(!["application/pdf","image/jpeg","image/png","image/webp"].includes(mime)||file.size<8||file.size>10*1024*1024)throw new Error("Choose a PDF, JPEG, PNG or WebP file no larger than 10 MB.");
+ button.disabled=true;
+ try{const response=await fetch(new URL("/functions/v1/supplier-payment-evidence",config.supabaseUrl),{method:"POST",headers:{Authorization:"Bearer "+await getToken(),"X-Rewario-Action":"upload","X-Supplier-Id":invoice.supplier_id,"X-Invoice-Id":invoice.id,"X-External-Reference":reference,"X-Amount-Minor":minor,"X-File-Name":encodeURIComponent(file.name),"Content-Type":mime},body:file,cache:"no-store",credentials:"omit",redirect:"error"});let payload;try{payload=await response.json()}catch{throw new Error("The payment evidence service returned an unreadable response.");}if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Payment evidence upload failed.");financeMessage("Payment evidence uploaded. A different finance reviewer must verify it before payment can be recorded.");await loadSupplierFinance();}
+ catch(error){financeMessage(error instanceof Error?error.message:"Payment evidence upload failed.","error");button.disabled=false;}
+}
 function financeRenderInvoice(invoice,data){
  const supplier=invoice.supplier||{},supplierName=supplier.trading_name||supplier.legal_business_name||supplier.supplier_reference||"Supplier";
  const orderReference=invoice.procurement_order?.procurement_reference||"Purchase order "+invoice.procurement_order_id;
@@ -625,6 +637,37 @@ function financeRenderInvoice(invoice,data){
   }
   if(doc.review_note){const note=document.createElement("p");note.textContent="Reviewer note: "+doc.review_note;line.append(note);}
   card.append(line);
+ }
+ const evidence=(data.payment_evidence||[]).filter(item=>item.invoice_id===invoice.id);
+ const evidenceHeading=document.createElement("h4");evidenceHeading.textContent="Private payment evidence";card.append(evidenceHeading);
+ if(!evidence.length){const empty=document.createElement("p");empty.textContent="No payment evidence has been uploaded for this invoice.";card.append(empty);}
+ for(const item of evidence){
+  const line=document.createElement("div");line.className="supplier-evidence-list";
+  const meta=document.createElement("p");meta.textContent=item.evidence_reference+" · "+item.original_file_name+" · "+item.external_reference+" · "+financeMoney(item.amount_minor,item.currency_code,data.currencies)+" · "+item.evidence_status.replaceAll("_"," ")+" · SHA-256 "+item.sha256_hex;line.append(meta);
+  if(item.download_url){const link=document.createElement("a");link.href=item.download_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open private evidence (60-second link)";line.append(link);}
+  if(item.evidence_status==="pending_review"){
+   const reviewNote=document.createElement("textarea");reviewNote.rows=2;reviewNote.maxLength=2000;reviewNote.placeholder="Review note (required for rejection)";
+   const actions=document.createElement("div");actions.className="supplier-catalogue-review-actions";
+   for(const decision of ["verify","reject"]){const button=document.createElement("button");button.type="button";button.className=decision==="verify"?"admin-button admin-button--primary":"admin-button admin-button--secondary";button.textContent=decision==="verify"?"Verify payment evidence":"Reject evidence";button.addEventListener("click",()=>{const note=reviewNote.value.trim();if(decision==="reject"&&note.length<5){financeMessage("Enter a rejection reason of at least five characters.","error");reviewNote.focus();return;}financeReviewPaymentEvidence(item.id,decision,note,button);});actions.append(button);}
+   line.append(reviewNote,actions);
+  }
+  if(item.review_note){const note=document.createElement("p");note.textContent="Reviewer note: "+item.review_note;line.append(note);}
+  card.append(line);
+ }
+ if(["approved","partially_paid"].includes(invoice.invoice_status)&&BigInt(String(invoice.outstanding_minor))>0n){
+  const evidenceForm=document.createElement("form");evidenceForm.className="supplier-finance-payment-form";
+  const exponent=Number(financeCurrencyMeta(invoice.currency_code,data.currencies).minor_unit_exponent??2);
+  const evidenceRefLabel=document.createElement("label");evidenceRefLabel.textContent="External payment reference (must match payment record)";
+  const evidenceRef=document.createElement("input");evidenceRef.required=true;evidenceRef.minLength=3;evidenceRef.maxLength=120;evidenceRefLabel.append(evidenceRef);
+  const evidenceAmountLabel=document.createElement("label");evidenceAmountLabel.textContent="Evidence amount ("+invoice.currency_code+")";
+  const evidenceAmount=document.createElement("input");evidenceAmount.type="number";evidenceAmount.min="0.01";evidenceAmount.step=exponent?("0."+"0".repeat(Math.max(0,exponent-1))+"1"):"1";evidenceAmount.max=String(Number(BigInt(invoice.outstanding_minor))/10**exponent);evidenceAmount.required=true;evidenceAmountLabel.append(evidenceAmount);
+  const evidenceFileLabel=document.createElement("label");evidenceFileLabel.textContent="Bank receipt / payment evidence (PDF, JPEG, PNG or WebP; maximum 10 MB)";
+  const evidenceFile=document.createElement("input");evidenceFile.type="file";evidenceFile.accept="application/pdf,image/jpeg,image/png,image/webp";evidenceFile.required=true;evidenceFileLabel.append(evidenceFile);
+  const evidenceUpload=document.createElement("button");evidenceUpload.type="submit";evidenceUpload.className="admin-button admin-button--secondary";evidenceUpload.textContent="Upload private payment evidence";
+  evidenceForm.append(evidenceRefLabel,evidenceAmountLabel,evidenceFileLabel,evidenceUpload);
+  evidenceForm.addEventListener("submit",event=>{event.preventDefault();const parts=evidenceAmount.value.trim().split(".");if(parts.length>2||(parts[1]||"").length>exponent){financeMessage("Enter a valid evidence amount.","error");return;}const minor=(BigInt(parts[0]||"0")*10n**BigInt(exponent)+BigInt(((parts[1]||"")+"0".repeat(exponent)).slice(0,exponent)||"0")).toString();if(BigInt(minor)<=0n||BigInt(minor)>BigInt(invoice.outstanding_minor)){financeMessage("Evidence amount must not exceed the outstanding invoice balance.","error");return;}financeUploadPaymentEvidence(invoice,evidenceRef.value.trim(),minor,evidenceFile.files?.[0],evidenceUpload);});
+  const evidenceHint=document.createElement("p");evidenceHint.textContent="Upload first. A different authorised finance reviewer must verify the evidence. Only then can the matching payment reference and amount be recorded in the settlement ledger.";
+  evidenceForm.append(evidenceHint);card.append(evidenceForm);
  }
  if(["submitted","under_review"].includes(invoice.invoice_status)){
   const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Review note (required for rejection)";
