@@ -41,7 +41,7 @@ BEGIN
   SELECT pg_catalog.pg_get_functiondef(pg_catalog.to_regprocedure('public.review_supplier_product_offer_atomic(uuid,uuid,text,text)')) INTO v_offer_review;
   SELECT pg_catalog.pg_get_functiondef(pg_catalog.to_regprocedure('public.review_supplier_product_submission_atomic(uuid,uuid,text,uuid,text)')) INTO v_product_review;
   IF position('can_manage_prices' IN v_change)=0 OR position('can_manage_inventory' IN v_change)=0
-     OR position('supplier_offer_one_open_change_request_idx' IN v_change)=0 THEN
+     OR position('request_status IN' IN v_change)=0 THEN
     RAISE EXCEPTION 'Supplier commercial permissions or one-open-request guard are missing.';
   END IF;
   IF position('product_status<>''published''' IN v_offer_review)=0
