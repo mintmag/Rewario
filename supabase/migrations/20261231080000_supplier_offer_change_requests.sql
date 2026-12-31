@@ -54,8 +54,10 @@ BEGIN
      OR p_changes='{}'::jsonb
      OR EXISTS(SELECT 1 FROM jsonb_object_keys(p_changes) AS k(key)
        WHERE key NOT IN ('supplier_price_minor','stock_status','available_quantity','lead_time_days','valid_until'))
-     OR (p_changes ? 'supplier_price_minor' AND ((p_changes->>'supplier_price_minor') IS NULL OR (p_changes->>'supplier_price_minor') !~ '^[1-9][0-9]{0,12}
-     OR (p_changes ? 'stock_status' AND ((p_changes->>'stock_status') IS NULL OR p_changes->>'stock_status' NOT IN ('in_stock','low_stock','out_of_stock','preorder','made_to_order','unknown')))
+     OR (p_changes ? 'supplier_price_minor' AND (
+       (p_changes->>'supplier_price_minor') IS NULL OR (p_changes->>'supplier_price_minor') !~ '^[1-9][0-9]{0,12}$'))
+     OR (p_changes ? 'stock_status' AND (
+       (p_changes->>'stock_status') IS NULL OR p_changes->>'stock_status' NOT IN ('in_stock','low_stock','out_of_stock','preorder','made_to_order','unknown')))
      OR (p_changes ? 'available_quantity' AND p_changes->>'available_quantity' IS NOT NULL
        AND p_changes->>'available_quantity' !~ '^(0|[1-9][0-9]{0,12})$')
      OR (p_changes ? 'lead_time_days' AND p_changes->>'lead_time_days' IS NOT NULL
