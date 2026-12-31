@@ -19,6 +19,8 @@ Deno.test("Only permitted administrators can reconcile refunds and completion re
   assert(endpoint.includes('"confirm_processed"'), "Refund completion must be an explicit administrator action.");
   assert(migration.includes("p_action='confirm_processed'"), "Only the explicit processed action can reconcile the payment.");
   assert(migration.includes("external_refund_reference"), "The refund must retain an external provider evidence reference.");
+  assert(migration.includes("p_confirmed_amount_minor IS DISTINCT FROM v_request.amount_minor"), "Refund completion must match the exact requested amount.");
+  assert(endpoint.includes("p_confirmed_amount_minor"), "The admin endpoint must pass the provider-confirmed amount.");
   assert(migration.includes("status='refunded'"), "A completed refund must reconcile the gift and collection order.");
 });
 
@@ -28,5 +30,6 @@ Deno.test("Admin payment page exposes the refund review queue without claiming s
   assert(html.includes('id="refund-request-list"'), "The payment admin page must display the refund queue.");
   assert(script.includes("admin-digital-gift-product-refunds"), "The refund queue must use its permission-protected endpoint.");
   assert(script.includes("Confirm refund processed"), "The admin must explicitly confirm completed provider refunds.");
+  assert(script.includes("confirmedAmountMinor"), "The admin must enter the provider-confirmed amount before completion.");
   assert(script.includes("Confirm completion only after evidence") || script.includes("provider dashboard"), "The UI must not equate submission with a completed refund.");
 });
