@@ -4,12 +4,12 @@ import { signOut } from "../js/auth.js";
 const config=getRuntimeConfig(),supabase=getSupabaseClient();
 const status=document.querySelector("#supplier-status"),authPanel=document.querySelector("#supplier-auth"),workspace=document.querySelector("#supplier-workspace"),select=document.querySelector("#supplier-select");
 const teamPanel=document.querySelector("#supplier-team"),membersBox=document.querySelector("#supplier-members"),invitesBox=document.querySelector("#supplier-invitations");
-let activeSupplierId="",teamBusy=false;
+let activeSupplierId="",teamBusy=false,activeCapabilities={dispatch:false};
 async function getToken(){const {data,error}=await supabase.auth.getSession();if(error||!data?.session?.access_token)throw new Error("Your secure session has expired. Sign in again.");return data.session.access_token;}
 function message(node,text){node.textContent=text;}
 async function api(path,options={}){const response=await fetch(new URL(path,config.supabaseUrl),{...options,headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(options.headers||{})},cache:"no-store",credentials:"omit",redirect:"error"});let payload;try{payload=await response.json();}catch{throw new Error("The supplier service returned an unreadable response.");}if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier request failed.");return payload.data;}
 async function loadAccounts(){const data=await api("/functions/v1/supplier-portal-access");select.replaceChildren();for(const membership of data.memberships||[]){const supplier=(data.suppliers||[]).find(x=>x.id===membership.supplier_id);if(!supplier)continue;const option=document.createElement("option");option.value=supplier.id;option.textContent=supplier.trading_name||supplier.legal_business_name;select.append(option);}if(!select.options.length){status.textContent="No active supplier portal membership is linked to this account. A supplier invitation is required.";workspace.hidden=true;return;}activeSupplierId=select.value;await loadSupplier();}
-async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await loadProcurementOrders();if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
+async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await loadProcurementOrders();if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
 
 function formatMoneyMinor(value,currency){
   try{
@@ -51,7 +51,55 @@ function renderPurchaseOrders(orders){
     card.append(table);
     const dates=document.createElement("p");dates.className="supplier-order-dates";
     dates.textContent="Ordered: "+orderDate(order.orderedAt)+" · Confirmed: "+orderDate(order.confirmedAt)+" · Shipped: "+orderDate(order.shippedAt)+" · Received: "+orderDate(order.receivedAt);
-    card.append(dates);list.append(card);
+    card.append(dates);
+
+    const shipments=Array.isArray(order.shipments)?order.shipments:[];
+    if(shipments.length){
+      const shipmentHeading=document.createElement("h4");shipmentHeading.textContent="Shipment records";card.append(shipmentHeading);
+      for(const shipment of shipments){
+        const line=document.createElement("p");line.className="supplier-order-meta";
+        line.textContent=shipment.reference+" · "+shipment.carrier+" · "+shipment.status.replaceAll("_"," ")+" · Tracking "+shipment.trackingReference+" · ETA "+orderDate(shipment.estimatedArrivalAt);
+        card.append(line);
+      }
+    }
+    const awaitingDispatch=(order.status==="acknowledged"||order.status==="confirmed"||order.status==="partially_shipped")&&
+      (order.items||[]).some(item=>Number(item.quantityAcknowledged)>Number(item.quantityShipped));
+    if(activeCapabilities.dispatch&&awaitingDispatch){
+      const form=document.createElement("form");form.className="supplier-dispatch-form";
+      const heading=document.createElement("h4");heading.textContent="Register dispatch";
+      const carrierLabel=document.createElement("label");carrierLabel.textContent="Carrier / delivery company";
+      const carrier=document.createElement("input");carrier.required=true;carrier.maxLength=100;carrier.placeholder="Carrier name";
+      carrierLabel.append(carrier);
+      const trackingLabel=document.createElement("label");trackingLabel.textContent="Tracking reference";
+      const tracking=document.createElement("input");tracking.required=true;tracking.maxLength=120;tracking.placeholder="Shipment tracking number";
+      trackingLabel.append(tracking);
+      const etaLabel=document.createElement("label");etaLabel.textContent="Estimated arrival";
+      const eta=document.createElement("input");eta.type="date";eta.required=true;
+      const today=new Date();const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);eta.min=minDate;
+      etaLabel.append(eta);
+      const notesLabel=document.createElement("label");notesLabel.textContent="Shipment note (optional)";
+      const notes=document.createElement("textarea");notes.rows=2;notes.maxLength=500;notes.placeholder="Optional dispatch note";notesLabel.append(notes);
+      const submit=document.createElement("button");submit.type="submit";submit.textContent="Confirm dispatch";submit.className="supplier-dispatch-submit";
+      form.append(heading,carrierLabel,trackingLabel,etaLabel,notesLabel,submit);
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();if(!eta.value)return;
+        const estimatedArrivalAt=new Date(eta.value+"T12:00:00.000Z");
+        if(Number.isNaN(estimatedArrivalAt.getTime())||estimatedArrivalAt.getTime()<Date.now()){message(document.querySelector("#supplier-orders-status"),"Choose a future estimated arrival date.");return;}
+        submit.disabled=true;message(document.querySelector("#supplier-orders-status"),"Registering shipment securely…");
+        try{
+          const result=await api("/functions/v1/supplier-procurement-dispatch",{method:"POST",headers:{"Content-Type":"application/json"},body:{
+            supplierId:activeSupplierId,orderId:order.id,expectedUpdatedAt:order.updatedAt,
+            idempotencyKey:crypto.randomUUID(),carrierName:carrier.value.trim(),
+            trackingReference:tracking.value.trim(),estimatedArrivalAt:estimatedArrivalAt.toISOString(),
+            notes:notes.value.trim()||null
+          }});
+          message(document.querySelector("#supplier-orders-status"),"Dispatch recorded: "+result.shipment_reference+". Rewario will confirm receipt and inspection.");
+          await loadProcurementOrders();
+        }catch(error){message(document.querySelector("#supplier-orders-status"),error instanceof Error?error.message:"Dispatch could not be registered.");submit.disabled=false;}
+      });
+      card.append(form);
+    }
+    list.append(card);
   }
 }
 async function loadProcurementOrders(){
