@@ -15,8 +15,8 @@ Deno.test("supplier finance records are tenant scoped and invoices require Rewar
  assertStringIncludes(migration,"Payment allocation exceeds the outstanding invoice balance.");
  assertStringIncludes(migration,"supplier_finance_action_requests");
  assertStringIncludes(portal,"supplier-finance");
- assertStringIncludes(portal,"Submit an invoice");
- assertStringIncludes(portal,"Recorded payments");
+ assertStringIncludes(portal,"Submitting invoice securely");
+ assertStringIncludes(portal,"No supplier settlement payments have been recorded.");
 });
 
 Deno.test("supplier settlement records are distinct from customer gift checkout", async () => {
