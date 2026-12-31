@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/**"
+      - "supabase/functions/admin-digital-gift-product-refunds/**"
+      - "admin/payments/**"
       - "supabase/functions/merchant-gift-collection-orders/**"
       - "supabase/functions/issue-gift-collection-pass/**"
       - "supabase/functions/recipient-gift-product-collection-status/**"
@@ -471,6 +473,9 @@ jobs:
       - name: Type-check merchant product collection operations
         run: deno check supabase/functions/merchant-gift-collection-orders/index.ts supabase/functions/issue-gift-collection-pass/index.ts supabase/functions/recipient-gift-product-collection-status/index.ts supabase/functions/reveal-gift/index.ts
 
+      - name: Type-check Super Admin refund review endpoint
+        run: deno check supabase/functions/admin-digital-gift-product-refunds/index.ts
+
       - name: Type-check explicit deferred Edge Function boundaries
         run: deno check supabase/functions/_shared/unavailable-endpoint.ts supabase/functions/admin-actions/index.ts supabase/functions/gift-circle/index.ts supabase/functions/gift-this/index.ts supabase/functions/partner-webhooks/index.ts supabase/functions/process-delivery/index.ts supabase/functions/process-notification-response/index.ts supabase/functions/send-voice-call/index.ts
 
@@ -524,3 +529,6 @@ jobs:
 
       - name: Run merchant product collection operation regression tests
         run: deno test --allow-read=./tests,./js,./supabase,./recipient,./merchant-portal tests/customer/merchant-product-collection-operations.test.ts
+
+      - name: Run merchant product refund review regression tests
+        run: deno test --allow-read=./tests,./js,./supabase,./admin tests/customer/merchant-product-refund-review.test.ts
