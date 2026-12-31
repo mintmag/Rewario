@@ -157,6 +157,7 @@ AS $function$
 DECLARE
   v_request public.supplier_offer_change_requests%ROWTYPE;
   v_offer public.supplier_product_offers%ROWTYPE;
+  v_supplier public.suppliers%ROWTYPE;
   v_note TEXT:=NULLIF(btrim(p_review_note),'');
   v_new_price BIGINT;
 BEGIN
