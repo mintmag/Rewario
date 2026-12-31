@@ -102,8 +102,8 @@ const handler = createEdgeHandler(async (request, context) => {
   const coverageByProduct = new Map<string, Array<{ country: string; state: string | null; city: string; status: string; delivery_supported: boolean; collection_supported: boolean; minimum_delivery_days: number | null; maximum_delivery_days: number | null }>>();
   if (ids.length) {
     // A global catalogue product is not enough to promise a recipient a
-    // collection option. Require a real, approved merchant listing and a
-    // current collection-availability record for at least one active store.
+    // collection option. Require a real, approved merchant listing at an
+    // active store in an active city; store-city coverage is authoritative.
     const listingResult = await service.from("marketplace_merchant_product_listings")
       .select("id,product_id,store_id,retail_price_minor,currency_code,availability_status,fulfilment_modes,gift_order_supported,listing_status,price_checked_at,availability_checked_at,valid_until")
       .in("product_id", ids).eq("listing_status", "published")

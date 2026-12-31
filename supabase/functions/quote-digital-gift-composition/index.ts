@@ -152,6 +152,7 @@ const handler = createEdgeHandler(async (request, context) => {
   };
   assertValidDigitalGiftQuote(quote, now);
   const insert = await service.from("digital_gift_composition_quotes").insert({
+    quote_id: quote.quote_id,
     user_id: user.id,
     composition_version: 1,
     route: route.route,

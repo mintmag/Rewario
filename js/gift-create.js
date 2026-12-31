@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
+import { quoteDigitalGiftComposition, createDigitalGiftDraftFromQuote, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
@@ -14,6 +14,7 @@ const pendingPanel = document.querySelector("#gift-pending-panel");
 const status = document.querySelector("#gift-create-status");
 const PENDING_KEY = "rewario.pending-gift-checkout.v1";
 const DRAFT_KEY = "rewario.gift-draft-idempotency.v1";
+const QUOTE_ID_KEY = "rewario.gift-draft-quote.v1";
 const pendingMediaStatus = document.querySelector("#pending-gift-media-status");
 const retryMediaButton = document.querySelector("#pending-gift-media-retry");
 let pendingMediaGiftId = null;
@@ -232,7 +233,23 @@ if (form) {
       }
       const key = sessionStorage.getItem(DRAFT_KEY) || newGiftDraftIdempotencyKey();
       sessionStorage.setItem(DRAFT_KEY, key);
-      const gift = await createGiftDraft(payload, key);
+      const { amount, ...giftDetails } = payload;
+      let quoteId = sessionStorage.getItem(QUOTE_ID_KEY);
+      if (!quoteId) {
+        const quote = await quoteDigitalGiftComposition({
+          version: 1,
+          route: { route: "rewario_credits", amount },
+        });
+        quoteId = quote.quote_id;
+        if (typeof quoteId !== "string" || !quoteId) {
+          throw new Error("Rewario could not verify the gift quote. Please try again.");
+        }
+        sessionStorage.setItem(QUOTE_ID_KEY, quoteId);
+      }
+      const gift = await createDigitalGiftDraftFromQuote({
+        ...giftDetails,
+        composition_quote_id: quoteId,
+      }, key);
       const pending = {
         giftId: gift.gift_id,
         giftReference: gift.gift_reference,
@@ -242,6 +259,7 @@ if (form) {
       };
       writePending(pending);
       sessionStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(QUOTE_ID_KEY);
       localStorage.removeItem(CARD_DESIGN_KEY);
       showPending(pending);
       if (recipientPortrait.hasPhoto()) {
@@ -272,6 +290,7 @@ if (form) {
       if (error instanceof EdgeFunctionError && error.status >= 400 && error.status < 500 &&
           error.status !== 409 && error.status !== 429) {
         sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(QUOTE_ID_KEY);
       }
       announce(error?.message || "We couldn't save your gift details just now. Please try again or contact Rewario Support.", "error");
       if (submit) submit.disabled = false;

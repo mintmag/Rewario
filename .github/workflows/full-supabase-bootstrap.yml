@@ -269,6 +269,9 @@ jobs:
       - name: Verify unpaid gift drafts are allowed while payment remains launch-gated
         run: supabase db query --file tests/sql/20261230_gift_draft_launch_boundary_smoke.sql --output json
 
+      - name: Verify route-aware digital gift quote and draft boundaries
+        run: supabase db query --file tests/sql/20261231_digital_gift_quote_draft_smoke.sql --output json
+
       - name: Verify physical Surprise merchant product lines and same-state fulfilment
         run: supabase db query --file tests/sql/20261230_surprise_merchant_product_line_items_smoke.sql --output json
 
