@@ -506,23 +506,40 @@ const handler = createEdgeHandler(async (request, context) => {
       if (!parseContexts(design.supported_contexts)) return conflictResponse("Publication blocked: at least one supported gifting context is required.", { requestId: context.requestId });
       const changed = await service.from("gift_card_designs").update({
         publication_status: "published", is_active: true, updated_by: user.id, updated_at: new Date().toISOString(),
-      }).eq("id", body.design_id).select("id").maybeSingle();
-      if (changed.error || !changed.data) throw new Error("The card design could not be published.");
+      }).eq("id", body.design_id).eq("publication_status", design.publication_status)
+        .eq("is_active", design.is_active).select("id").maybeSingle();
+      if (changed.error || !changed.data) {
+        return conflictResponse("The design changed during publication. Refresh the catalogue and review its current state.", { requestId: context.requestId });
+      }
     } else if (action === "pause") {
       const changed = await service.from("gift_card_designs").update({
         is_active: false, updated_by: user.id, updated_at: new Date().toISOString(),
-      }).eq("id", body.design_id).eq("publication_status", "published").select("id").maybeSingle();
-      if (changed.error || !changed.data) return conflictResponse("Only a published card design can be paused.", { requestId: context.requestId });
+      }).eq("id", body.design_id).eq("publication_status", "published").eq("is_active", true).select("id").maybeSingle();
+      if (changed.error || !changed.data) return conflictResponse("Only an active published card design can be paused.", { requestId: context.requestId });
     } else {
       const changed = await service.from("gift_card_designs").update({
         publication_status: "archived", is_active: false, updated_by: user.id, updated_at: new Date().toISOString(),
-      }).eq("id", body.design_id).neq("publication_status", "archived").select("id").maybeSingle();
-      if (changed.error || !changed.data) return conflictResponse("The card design is already archived or could not be archived.", { requestId: context.requestId });
+      }).eq("id", body.design_id).eq("publication_status", design.publication_status)
+        .eq("is_active", design.is_active).select("id").maybeSingle();
+      if (changed.error || !changed.data) return conflictResponse("The design changed during archiving. Refresh the catalogue and try again.", { requestId: context.requestId });
     }
     const logged = await audit(service, user.id, "gift_card_design_" + action, "gift_card_design", body.design_id, context.requestId, {
       reason: body.reason.trim(), supported_contexts: design.supported_contexts,
     });
-    if (logged.error) throw new Error("Catalogue state changed, but the audit record could not be confirmed.");
+    if (logged.error) {
+      const previousStatus = design.publication_status;
+      const previousActive = design.is_active === true;
+      const restore = await service.from("gift_card_designs").update({
+        publication_status: previousStatus, is_active: previousActive,
+        updated_by: user.id, updated_at: new Date().toISOString(),
+      }).eq("id", body.design_id)
+        .eq("publication_status", action === "archive" ? "archived" : "published")
+        .eq("is_active", action === "publish");
+      if (restore.error) {
+        throw new Error("The catalogue audit failed and the previous design state could not be restored automatically. Manual administrator reconciliation is required.");
+      }
+      throw new Error("The catalogue action was rolled back because its audit record could not be confirmed.");
+    }
     return successResponse({ id: body.design_id, status: action }, "Card-design " + action + " action recorded.", {
       requestId: context.requestId, cacheControl: "no-store",
     });
