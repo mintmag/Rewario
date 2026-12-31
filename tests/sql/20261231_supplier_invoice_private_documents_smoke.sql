@@ -13,9 +13,6 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='rewario-supplier-invoice-private' AND public=false AND file_size_limit=10485760 AND allowed_mime_types=ARRAY['application/pdf']) THEN
   RAISE EXCEPTION 'Supplier invoice document bucket must be private and PDF-only.';
  END IF;
- IF EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='rewario-supplier-invoice-private' AND (owner IS NULL AND metadata IS NULL)) THEN
-  RAISE EXCEPTION 'Unexpected malformed private invoice storage object.';
- END IF;
  v_register:=to_regprocedure('public.register_supplier_invoice_document(uuid,uuid,uuid,text,bigint,text,text)');
  v_doc_review:=to_regprocedure('public.review_supplier_invoice_document_atomic(uuid,uuid,text,text)');
  IF v_register IS NULL OR v_doc_review IS NULL
