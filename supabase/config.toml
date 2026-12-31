@@ -190,6 +190,10 @@ verify_jwt = true
 [functions.issue-gift-collection-pass]
 verify_jwt = false
 
+# Reveal-session protected recipient collection status refresh.
+[functions.recipient-gift-product-collection-status]
+verify_jwt = false
+
 # Private supplier governance register and pending supplier onboarding.
 [functions.admin-supplier-governance]
 verify_jwt = true
