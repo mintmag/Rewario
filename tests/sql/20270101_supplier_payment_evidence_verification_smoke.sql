@@ -30,6 +30,12 @@ BEGIN
  IF position('uploaded_by=p_actor_user_id' IN pg_get_functiondef(v_review))=0 THEN
   RAISE EXCEPTION 'Payment evidence maker-checker rule is missing.';
  END IF;
+ IF position('invoice_id=p_invoice_id' IN pg_get_functiondef('public.record_supplier_procurement_payment_atomic(uuid,uuid,uuid,bigint,text,text,text,timestamptz,text,uuid,text)'::regprocedure))=0 THEN
+  RAISE EXCEPTION 'Verified evidence is not bound to the exact invoice receiving payment.';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='supplier_payment_evidence_external_ref_idx' AND indexdef LIKE '%WHERE (evidence_status <> ''rejected''::text)%') THEN
+  RAISE EXCEPTION 'Rejected payment evidence cannot be replaced with the same external reference.';
+ END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.supplier_procurement_payments'::regclass
   AND tgname='supplier_payment_requires_verified_evidence' AND NOT tgisinternal)
  OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.supplier_procurement_payments'::regclass
