@@ -190,6 +190,44 @@ const handler = createEdgeHandler(async (request, context) => {
     return serviceUnavailableResponse("The gift could not be opened securely. Please try again.", { requestId: context.requestId });
   }
 
+  const compositionResult = await service.from("digital_gift_compositions")
+    .select("route")
+    .eq("gift_id", gift.id)
+    .maybeSingle();
+  if (compositionResult.error) throw new Error("The gift composition could not be loaded.");
+
+  let productCollection: Record<string, unknown> | null = null;
+  if (compositionResult.data?.route === "merchant_product") {
+    const orderResult = await service.from("digital_gift_product_collection_orders")
+      .select("id,status,product_id,merchant_store_id,quantity,currency_code,total_price_minor,created_at")
+      .eq("gift_id", gift.id)
+      .maybeSingle();
+    if (orderResult.error || !orderResult.data) {
+      throw new Error("The merchant collection details could not be loaded.");
+    }
+    const [productResult, storeResult] = await Promise.all([
+      service.from("marketplace_products").select("product_name").eq("id", orderResult.data.product_id).maybeSingle(),
+      service.from("marketplace_merchant_stores").select("store_name,address_line_1,city_id").eq("id", orderResult.data.merchant_store_id).maybeSingle(),
+    ]);
+    if (productResult.error || storeResult.error || !productResult.data || !storeResult.data) {
+      throw new Error("The merchant collection location could not be loaded.");
+    }
+    const cityResult = await service.from("cities").select("name").eq("id", storeResult.data.city_id).maybeSingle();
+    if (cityResult.error) throw new Error("The merchant collection city could not be loaded.");
+    productCollection = {
+      order_id: orderResult.data.id,
+      status: orderResult.data.status,
+      product_name: productResult.data.product_name,
+      store_name: storeResult.data.store_name,
+      store_address: storeResult.data.address_line_1,
+      city_name: cityResult.data?.name ?? null,
+      quantity: orderResult.data.quantity,
+      total_price_minor: String(orderResult.data.total_price_minor),
+      currency_code: orderResult.data.currency_code.trim(),
+      collection_code_available: orderResult.data.status === "ready_for_collection",
+    };
+  }
+
   return successResponse({
     access_token: accessToken,
     session_scope: "reveal",
@@ -207,6 +245,8 @@ const handler = createEdgeHandler(async (request, context) => {
       currency_code: gift.currency_code.trim(),
       currency_exponent: gift.currency_exponent,
       status: session.gift_status,
+      composition_route: compositionResult.data?.route ?? 'rewario_credits',
+      product_collection: productCollection,
       expires_at: gift.expires_at,
       envelope,
       card_design: cardDesign,
