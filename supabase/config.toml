@@ -88,6 +88,14 @@ verify_jwt = true
 [functions.list-physical-card-catalogue]
 verify_jwt = false
 
+# Published digital card designs are customer-safe and contain no private catalogue data.
+[functions.list-digital-card-catalogue]
+verify_jwt = false
+
+# Initialising the master digital card collection requires an authenticated Super Admin.
+[functions.admin-seed-digital-card-catalogue]
+verify_jwt = true
+
 # Privileged physical-card catalogue administration requires an authenticated user JWT.
 [functions.admin-physical-card-catalogue]
 verify_jwt = true
