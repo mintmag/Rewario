@@ -80,6 +80,8 @@ on:
       - "tests/sql/20261231_supplier_finance_admin_controls_smoke.sql"
       - "supabase/migrations/20261231100000_supplier_finance_admin_controls.sql"
       - "supabase/migrations/20261231110000_supplier_invoice_private_documents.sql"
+      - "supabase/migrations/20261231120000_supplier_finance_reconciliation_reporting.sql"
+      - "tests/sql/20261231_supplier_finance_reconciliation_reporting_smoke.sql"
       - "tests/sql/20261231_supplier_invoice_private_documents_smoke.sql"
       - "supabase/functions/supplier-invoice-documents/**"
       - "supplier-portal/**"
@@ -314,6 +316,9 @@ jobs:
 
       - name: Verify private supplier invoice PDF storage and approval gate
         run: supabase db query --file tests/sql/20261231_supplier_invoice_private_documents_smoke.sql --output json
+
+      - name: Verify supplier finance full-ledger reconciliation reporting
+        run: supabase db query --file tests/sql/20261231_supplier_finance_reconciliation_reporting_smoke.sql --output json
 
       - name: Verify supplier catalogue offer and product proposal boundaries
         run: supabase db query --file tests/sql/20261231_supplier_catalogue_submission_smoke.sql --output json
