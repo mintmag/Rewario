@@ -22,6 +22,11 @@ const optionSelect = document.querySelector("#redemption_option");
 const optionDescription = document.querySelector("#redemption-option-description");
 const amountInput = document.querySelector("#redemption_amount");
 const detailFields = document.querySelector("#redemption-detail-fields");
+const merchantCreditFields = document.querySelector("#merchant-credit-redemption-fields");
+const merchantCreditCitySelect = document.querySelector("#merchant-credit-redemption-city");
+const merchantCreditProductSelect = document.querySelector("#merchant-credit-redemption-product");
+const merchantCreditProductSummary = document.querySelector("#merchant-credit-redemption-product-summary");
+const redemptionAmountLabel = document.querySelector("#redemption-amount-label");
 const redemptionHistoryPanel = document.querySelector("#gift-redemption-history");
 const redemptionHistoryStatus = document.querySelector("#redemption-history-status");
 const redemptionHistoryList = document.querySelector("#redemption-history-list");
@@ -38,6 +43,8 @@ let currentRemainingValueMinor = "0";
 let redemptionAccessToken = null;
 let revealAccessToken = null;
 let activeRedemptionOptions = [];
+let merchantCreditCities = [];
+let merchantCreditProducts = [];
 let activeCardArtworkUrl = null;
 
 function getTabStorage() {
@@ -370,6 +377,108 @@ function createField(labelText, id, inputType = "text") {
   return { wrapper, input };
 }
 
+async function loadMerchantCreditCities() {
+  if (!redemptionAccessToken || !currentGiftReference || !merchantCreditCitySelect) return;
+  merchantCreditCitySelect.disabled = true;
+  merchantCreditCitySelect.replaceChildren(new Option("Loading available cities…", ""));
+  merchantCreditProductSelect?.replaceChildren(new Option("Choose a collection city first", ""));
+  if (merchantCreditProductSelect) merchantCreditProductSelect.disabled = true;
+  if (merchantCreditProductSummary) merchantCreditProductSummary.textContent = "";
+  try {
+    const result = await invokeFunction("list-merchant-credits-redemption-cities", {
+      gift_reference: currentGiftReference,
+      access_token: redemptionAccessToken,
+    });
+    merchantCreditCities = Array.isArray(result.cities) ? result.cities : [];
+    merchantCreditCitySelect.replaceChildren(new Option(
+      merchantCreditCities.length ? "Choose your collection city" : "No merchant collection cities available",
+      "",
+    ));
+    for (const city of merchantCreditCities) {
+      const option = document.createElement("option");
+      option.value = city.id;
+      option.textContent = city.name;
+      merchantCreditCitySelect.append(option);
+    }
+    merchantCreditCitySelect.disabled = merchantCreditCities.length === 0;
+    if (!merchantCreditCities.length && merchantCreditProductSummary) {
+      merchantCreditProductSummary.textContent = "There are no approved merchant products available for collection at this time. Your gift value remains safe.";
+    }
+  } catch (error) {
+    merchantCreditCitySelect.replaceChildren(new Option("Cities could not be loaded", ""));
+    if (merchantCreditProductSummary) merchantCreditProductSummary.textContent =
+      error instanceof Error ? error.message : "Available collection cities could not be loaded.";
+  }
+}
+
+async function loadMerchantCreditProducts(cityId) {
+  if (!redemptionAccessToken || !currentGiftReference || !cityId || !merchantCreditProductSelect) return;
+  merchantCreditProductSelect.disabled = true;
+  merchantCreditProductSelect.replaceChildren(new Option("Loading current products…", ""));
+  if (merchantCreditProductSummary) merchantCreditProductSummary.textContent = "";
+  try {
+    const result = await invokeFunction("list-merchant-credits-redemption-products", {
+      gift_reference: currentGiftReference,
+      access_token: redemptionAccessToken,
+      city_id: cityId,
+    });
+    merchantCreditProducts = Array.isArray(result.products) ? result.products : [];
+    merchantCreditProductSelect.replaceChildren(new Option(
+      merchantCreditProducts.length ? "Choose a product and store" : "No eligible products in this city",
+      "",
+    ));
+    for (const product of merchantCreditProducts) {
+      const option = document.createElement("option");
+      option.value = product.listing_id;
+      option.textContent = product.product_name + " · " + product.store_name + " · " +
+        formatMinor(product.price_minor, product.currency_code || currentCurrencyCode, currentCurrencyExponent);
+      merchantCreditProductSelect.append(option);
+    }
+    merchantCreditProductSelect.disabled = merchantCreditProducts.length === 0;
+    if (!merchantCreditProducts.length && merchantCreditProductSummary) {
+      merchantCreditProductSummary.textContent = "No currently approved, available product listings were found in this city. Choose another city; no gift value has been reserved.";
+    }
+  } catch (error) {
+    merchantCreditProductSelect.replaceChildren(new Option("Products could not be loaded", ""));
+    if (merchantCreditProductSummary) merchantCreditProductSummary.textContent =
+      error instanceof Error ? error.message : "Current merchant products could not be loaded.";
+  }
+}
+
+function configureMerchantCreditFields(option) {
+  const enabled = option?.option_code === "merchant_voucher_ng";
+  if (merchantCreditFields) merchantCreditFields.hidden = !enabled;
+  if (redemptionAmountLabel) redemptionAmountLabel.hidden = enabled;
+  if (amountInput) {
+    amountInput.hidden = enabled;
+    amountInput.disabled = enabled;
+    amountInput.required = !enabled;
+  }
+  if (enabled) void loadMerchantCreditCities();
+  else {
+    merchantCreditProducts = [];
+    if (merchantCreditCitySelect) merchantCreditCitySelect.value = "";
+    if (merchantCreditProductSelect) {
+      merchantCreditProductSelect.replaceChildren(new Option("Choose a collection city first", ""));
+      merchantCreditProductSelect.disabled = true;
+    }
+    if (merchantCreditProductSummary) merchantCreditProductSummary.textContent = "";
+  }
+}
+
+merchantCreditCitySelect?.addEventListener("change", () => {
+  void loadMerchantCreditProducts(merchantCreditCitySelect.value);
+});
+merchantCreditProductSelect?.addEventListener("change", () => {
+  const selected = merchantCreditProducts.find(item => item.listing_id === merchantCreditProductSelect.value);
+  if (!merchantCreditProductSummary) return;
+  merchantCreditProductSummary.textContent = selected
+    ? [selected.merchant_name, selected.store_name, selected.store_address,
+       "Price: " + formatMinor(selected.price_minor, selected.currency_code || currentCurrencyCode, currentCurrencyExponent)]
+        .filter(Boolean).join(" · ")
+    : "";
+});
+
 function renderOptionFields(option) {
   detailFields.replaceChildren();
   const schema = option.details_schema && typeof option.details_schema === "object" ? option.details_schema : {};
@@ -394,7 +503,7 @@ function renderOptionFields(option) {
     }
     detailFields.append(field.wrapper);
   }
-  if (option.requires_offer) {
+  if (option.requires_offer && option.option_code !== "merchant_voucher_ng") {
     const field = createField("Offer reference", "offer_reference");
     field.input.placeholder = "Enter the offer reference";
     field.input.maxLength = 100;
@@ -432,6 +541,7 @@ function renderOptions(options) {
   optionDescription.textContent = selected.description || "Choose an eligible redemption option.";
   amountInput.placeholder = "Amount in " + currentCurrencyCode;
   renderOptionFields(selected);
+  configureMerchantCreditFields(selected);
 }
 
 function renderRedemptionHistory(orders) {
@@ -612,6 +722,7 @@ optionSelect?.addEventListener("change", () => {
   if (!selected) return;
   optionDescription.textContent = selected.description || "Choose an eligible redemption option.";
   renderOptionFields(selected);
+  configureMerchantCreditFields(selected);
 });
 
 orderForm?.addEventListener("submit", async (event) => {
