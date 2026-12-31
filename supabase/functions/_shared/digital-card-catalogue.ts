@@ -1,10 +1,58 @@
-export const DIGITAL_CARD_CATEGORIES = Object.freeze([
+export const DIGITAL_CARD_CATEGORIES = [
   "birthday", "wedding", "anniversary", "romance", "valentines-day",
   "mothers-day", "fathers-day", "graduation", "congratulations", "thank-you",
   "get-well-soon", "christmas", "eid", "new-baby", "corporate", "just-because",
-]);
+] as const;
 
-const MOTIFS = Object.freeze([
+type DigitalCardCategory = typeof DIGITAL_CARD_CATEGORIES[number];
+type CategoryRow = {
+  id: string;
+  category_code: string;
+  category_name: string;
+  is_active: boolean;
+};
+type DigitalCardSeedRow = {
+  category_id: string;
+  design_code: string;
+  design_name: string;
+  design_description: string;
+  design_type: "corporate" | "standard";
+  supported_contexts: string[];
+  design_version: number;
+  aspect_ratio: string;
+  layout_config: Record<string, string | number>;
+  theme_config: { palette: string };
+  typography_config: Record<string, string>;
+  decoration_config: { elements: string[]; motif_code: string };
+  is_premium: boolean;
+  premium_price_minor: null;
+  currency_code: string;
+  is_featured: boolean;
+  is_active: boolean;
+  publication_status: string;
+  display_order: number;
+};
+type RendererDesign = {
+  layout_config?: Record<string, unknown> | null;
+  theme_config?: Record<string, unknown> | null;
+  decoration_config?: Record<string, unknown> | null;
+};
+type RendererCopy = { message?: string; recipient?: string; sender?: string };
+type RendererInput = {
+  theme: string;
+  palette: string;
+  elements: string[];
+  heartPlacement: string;
+  flowerPlacement: string;
+  heartCount: number;
+  roseCount: number;
+  roseScale: number;
+  message: string;
+  recipient: string;
+  sender: string;
+};
+
+const MOTIFS = [
   ["rose-heart", "Rose & Heart", ["rose", "heart"]],
   ["tulip-ribbon", "Tulip Ribbon", ["tulip", "ribbon"]],
   ["sunflower-leaves", "Sunflower Garden", ["sunflower", "leaves"]],
@@ -25,22 +73,22 @@ const MOTIFS = Object.freeze([
   ["giftbox-stars", "Gift Box Starlight", ["giftbox", "stars"]],
   ["leaves-moon", "Botanical Moon", ["leaves", "moon"]],
   ["heart-ribbon", "Heart & Ribbon", ["heart", "ribbon"]],
-]);
+] as const;
 
-const PALETTES = Object.freeze([
+const PALETTES = [
   "champagne", "burgundy", "emerald", "blush", "ivory",
   "midnight", "crimson", "lavender", "ocean", "sage",
-]);
+] as const;
 
-const FLOWER_PLACEMENTS = Object.freeze([
+const FLOWER_PLACEMENTS = [
   "balanced", "top", "bottom", "upper-left", "upper-right",
   "lower-left", "lower-right",
-]);
-const HEART_PLACEMENTS = Object.freeze([
+] as const;
+const HEART_PLACEMENTS = [
   "balanced", "upper-left", "upper-right", "center",
-]);
+] as const;
 
-const THEME_BY_CATEGORY = Object.freeze({
+const THEME_BY_CATEGORY: Record<DigitalCardCategory, string> = {
   birthday: "birthday",
   wedding: "celebration",
   anniversary: "romantic",
@@ -57,30 +105,36 @@ const THEME_BY_CATEGORY = Object.freeze({
   "new-baby": "celebration",
   corporate: "corporate",
   "just-because": "elegant",
-});
+};
 
-function titleCase(value) {
-  return String(value).split(/[-_ ]+/).map((part) =>
+function titleCase(value: string): string {
+  return value.split(/[-_ ]+/).map((part) =>
     part ? part[0].toUpperCase() + part.slice(1) : ""
   ).join(" ");
 }
 
-export function buildDigitalCardCatalogueRows(categoryRows) {
-  const categories = new Map(
-    (Array.isArray(categoryRows) ? categoryRows : [])
-      .filter((row) => row && DIGITAL_CARD_CATEGORIES.includes(row.category_code) &&
-        typeof row.id === "string" && row.is_active === true)
-      .map((row) => [row.category_code, row]),
-  );
+function isOneOf<T extends readonly string[]>(values: T, value: unknown): value is T[number] {
+  return typeof value === "string" && values.includes(value as T[number]);
+}
+
+export function buildDigitalCardCatalogueRows(categoryRows: CategoryRow[]): DigitalCardSeedRow[] {
+  const categories = new Map<DigitalCardCategory, CategoryRow>();
+  for (const row of Array.isArray(categoryRows) ? categoryRows : []) {
+    if (row && isOneOf(DIGITAL_CARD_CATEGORIES, row.category_code) &&
+        typeof row.id === "string" && row.is_active === true) {
+      categories.set(row.category_code, row);
+    }
+  }
   const missing = DIGITAL_CARD_CATEGORIES.filter((code) => !categories.has(code));
   if (missing.length) {
     throw new Error("The digital card catalogue is missing active categories: " + missing.join(", "));
   }
 
-  const rows = [];
+  const rows: DigitalCardSeedRow[] = [];
   for (let categoryIndex = 0; categoryIndex < DIGITAL_CARD_CATEGORIES.length; categoryIndex++) {
     const categoryCode = DIGITAL_CARD_CATEGORIES[categoryIndex];
     const category = categories.get(categoryCode);
+    if (!category) throw new Error("An active digital card category could not be resolved.");
     for (let motifIndex = 0; motifIndex < MOTIFS.length; motifIndex++) {
       const [motifCode, motifName, elements] = MOTIFS[motifIndex];
       const palette = PALETTES[(motifIndex + categoryIndex * 3) % PALETTES.length];
@@ -101,11 +155,11 @@ export function buildDigitalCardCatalogueRows(categoryRows) {
         design_version: 1,
         aspect_ratio: "portrait",
         layout_config: {
-          theme: THEME_BY_CATEGORY[categoryCode] || "elegant",
+          theme: THEME_BY_CATEGORY[categoryCode],
           heart_placement: heartPlacement,
           flower_placement: flowerPlacement,
           heart_count: elements.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
-          rose_count: elements.some((item) => ["rose", "tulip", "sunflower", "lily"].includes(item))
+          rose_count: elements.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
             ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
           rose_scale: [0.82, 0.94, 1, 1.12, 1.24][(motifIndex + categoryIndex) % 5],
         },
@@ -133,21 +187,28 @@ export function buildDigitalCardCatalogueRows(categoryRows) {
   return rows;
 }
 
-export function digitalCardDesignToRendererInput(row, copy = {}) {
+export function digitalCardDesignToRendererInput(
+  row: RendererDesign,
+  copy: RendererCopy = {},
+): RendererInput {
   const layout = row?.layout_config && typeof row.layout_config === "object" ? row.layout_config : {};
   const theme = row?.theme_config && typeof row.theme_config === "object" ? row.theme_config : {};
   const decoration = row?.decoration_config && typeof row.decoration_config === "object" ? row.decoration_config : {};
-  const elements = Array.isArray(decoration.elements) ? decoration.elements.filter((item) =>
-    MOTIFS.some((motif) => motif[2].includes(item))
-  ) : [];
+  const rawElements = Array.isArray(decoration.elements) ? decoration.elements : [];
+  const elements = rawElements.filter((item): item is string =>
+    typeof item === "string" && MOTIFS.some((motif) => (motif[2] as readonly string[]).includes(item))
+  );
+  const palette = isOneOf(PALETTES, theme.palette) ? theme.palette : "champagne";
+  const heartPlacement = isOneOf(HEART_PLACEMENTS, layout.heart_placement) ? layout.heart_placement : "balanced";
+  const flowerPlacement = isOneOf(FLOWER_PLACEMENTS, layout.flower_placement) ? layout.flower_placement : "balanced";
   return {
     theme: typeof layout.theme === "string" ? layout.theme : "elegant",
-    palette: typeof theme.palette === "string" && PALETTES.includes(theme.palette) ? theme.palette : "champagne",
+    palette,
     elements,
-    heartPlacement: HEART_PLACEMENTS.includes(layout.heart_placement) ? layout.heart_placement : "balanced",
-    flowerPlacement: FLOWER_PLACEMENTS.includes(layout.flower_placement) ? layout.flower_placement : "balanced",
-    heartCount: Number.isInteger(layout.heart_count) ? Math.max(0, Math.min(8, layout.heart_count)) : 2,
-    roseCount: Number.isInteger(layout.rose_count) ? Math.max(0, Math.min(8, layout.rose_count)) : 2,
+    heartPlacement,
+    flowerPlacement,
+    heartCount: Number.isInteger(layout.heart_count) ? Math.max(0, Math.min(8, layout.heart_count as number)) : 2,
+    roseCount: Number.isInteger(layout.rose_count) ? Math.max(0, Math.min(8, layout.rose_count as number)) : 2,
     roseScale: typeof layout.rose_scale === "number" ? Math.max(0.65, Math.min(1.8, layout.rose_scale)) : 1,
     message: typeof copy.message === "string" ? copy.message : "",
     recipient: typeof copy.recipient === "string" ? copy.recipient : "",
