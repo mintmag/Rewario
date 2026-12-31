@@ -96,6 +96,22 @@ async function loadCatalogue(service: ReturnType<typeof createSupabaseServiceRol
       .order("updated_at", { ascending: false }).limit(200),
   ]);
   if (categoryResult.error || designResult.error) throw new Error("The Rewario card-design library could not be loaded.");
+  const assetIds = (designResult.data ?? []).flatMap((row: any) => (row.assets ?? []).map((asset: any) => asset.id)).filter((id: unknown): id is string => typeof id === "string");
+  const assetAudits = assetIds.length
+    ? await service.from("audit_logs").select("target_id,action,actor_user_id,metadata,created_at")
+      .eq("target_type", "gift_design_asset")
+      .in("target_id", assetIds)
+      .in("action", ["gift_card_design_asset_uploaded", "gift_card_design_asset_reviewed"])
+      .eq("result", "success")
+      .order("created_at", { ascending: true })
+    : { data: [], error: null };
+  if (assetAudits.error) throw new Error("Artwork review records could not be loaded.");
+  const auditsByAsset = new Map<string, any[]>();
+  for (const entry of assetAudits.data ?? []) {
+    const rows = auditsByAsset.get(entry.target_id) ?? [];
+    rows.push(entry);
+    auditsByAsset.set(entry.target_id, rows);
+  }
   const designs = [];
   for (const row of designResult.data ?? []) {
     let previewUrl: string | null = null;
@@ -103,8 +119,17 @@ async function loadCatalogue(service: ReturnType<typeof createSupabaseServiceRol
       const signed = await service.storage.from(row.preview_bucket).createSignedUrl(row.preview_storage_path, 300);
       if (!signed.error) previewUrl = signed.data?.signedUrl ?? null;
     }
+    const assets = (row.assets ?? []).map((asset: any) => {
+      const records = auditsByAsset.get(asset.id) ?? [];
+      const upload = records.find((entry) => entry.action === "gift_card_design_asset_uploaded");
+      const reviews = records.filter((entry) => entry.action === "gift_card_design_asset_reviewed");
+      const latestReview = reviews[reviews.length - 1] ?? null;
+      return { ...asset, uploaded_by: upload?.actor_user_id ?? null,
+        review_status: latestReview?.metadata?.decision === "approved" || latestReview?.metadata?.decision === "rejected" ? latestReview.metadata.decision : "pending",
+        reviewed_by: latestReview?.actor_user_id ?? null };
+    });
     const { preview_bucket: _bucket, preview_storage_path: _path, ...safeRow } = row;
-    designs.push({ ...safeRow, preview_url: previewUrl });
+    designs.push({ ...safeRow, assets, preview_url: previewUrl });
   }
   return {
     categories: categoryResult.data ?? [],
@@ -342,6 +367,42 @@ const handler = createEdgeHandler(async (request, context) => {
     return successResponse({ id: body.design_id }, "Card-design draft updated.", { requestId: context.requestId, cacheControl: "no-store" });
   }
 
+  if (action === "review_asset") {
+    if (Object.keys(body).some((key) => !["action","asset_id","decision","reason"].includes(key)) ||
+        typeof body.asset_id !== "string" || !UUID.test(body.asset_id) ||
+        !["approved","rejected"].includes(String(body.decision)) ||
+        typeof body.reason !== "string" || body.reason.trim().length < 20 || body.reason.trim().length > 2000) {
+      return jsonError("A valid artwork asset, review decision and reason of at least 20 characters are required.", context.requestId);
+    }
+    const assetResult = await service.from("gift_design_assets").select("id,design_id,asset_role,is_active")
+      .eq("id", body.asset_id).maybeSingle();
+    if (assetResult.error || !assetResult.data || !assetResult.data.is_active || assetResult.data.asset_role !== "preview") {
+      return conflictResponse("The selected active preview artwork could not be found.", { requestId: context.requestId });
+    }
+    const uploadAudit = await service.from("audit_logs").select("actor_user_id,metadata")
+      .eq("target_type", "gift_design_asset").eq("target_id", body.asset_id)
+      .eq("action", "gift_card_design_asset_uploaded").eq("result", "success")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (uploadAudit.error || !uploadAudit.data) throw new Error("The original artwork upload and rights record could not be verified.");
+    if (uploadAudit.data.actor_user_id === user.id) {
+      return conflictResponse("Independent review required: the artwork uploader cannot approve their own asset.", { requestId: context.requestId });
+    }
+    const rights = uploadAudit.data.metadata?.rights_provenance;
+    if (!isRecord(rights) || !RIGHTS_BASES.has(String(rights.rights_basis)) || rights.commercial_use_confirmed !== true ||
+        typeof rights.licensor !== "string" || !rights.licensor.trim() ||
+        typeof rights.license_name !== "string" || !rights.license_name.trim()) {
+      return conflictResponse("The artwork has incomplete commercial-rights evidence and cannot be reviewed as approved.", { requestId: context.requestId });
+    }
+    const logged = await audit(service, user.id, "gift_card_design_asset_reviewed", "gift_design_asset", body.asset_id, context.requestId, {
+      design_id: assetResult.data.design_id, decision: body.decision, reason: body.reason.trim(),
+      uploader_user_id: uploadAudit.data.actor_user_id, rights_basis: rights.rights_basis,
+    });
+    if (logged.error) throw new Error("The artwork review could not be recorded.");
+    return successResponse({ asset_id: body.asset_id, decision: body.decision }, "Artwork review recorded.", {
+      requestId: context.requestId, cacheControl: "no-store",
+    });
+  }
+
   if (action === "publish" || action === "pause" || action === "archive") {
     if (Object.keys(body).some((key) => !["action","design_id","reason"].includes(key)) ||
         typeof body.design_id !== "string" || !UUID.test(body.design_id) ||
@@ -378,14 +439,23 @@ const handler = createEdgeHandler(async (request, context) => {
         .eq("result", "success")
         .order("created_at", { ascending: false }).limit(5);
       if (rightsResult.error) throw new Error("Commercial-rights evidence could not be verified.");
-      const hasRights = (rightsResult.data ?? []).some((entry: any) => {
+      const verifiedUpload = (rightsResult.data ?? []).find((entry: any) => {
         const rights = entry.metadata?.rights_provenance;
         return isRecord(rights) && RIGHTS_BASES.has(String(rights.rights_basis)) &&
           rights.commercial_use_confirmed === true && typeof rights.licensor === "string" &&
           rights.licensor.trim().length > 0 && typeof rights.license_name === "string" &&
           rights.license_name.trim().length > 0;
       });
-      if (!hasRights) return conflictResponse("Publication blocked: no verified commercial-use provenance is recorded for the preview artwork.", { requestId: context.requestId });
+      if (!verifiedUpload) return conflictResponse("Publication blocked: no recorded commercial-use provenance exists for the preview artwork.", { requestId: context.requestId });
+      const reviewResult = await service.from("audit_logs").select("actor_user_id,metadata")
+        .eq("target_type", "gift_design_asset").eq("target_id", preview.data.id)
+        .eq("action", "gift_card_design_asset_reviewed").eq("result", "success")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (reviewResult.error) throw new Error("Independent artwork review could not be verified.");
+      if (!reviewResult.data || reviewResult.data.metadata?.decision !== "approved" ||
+          reviewResult.data.actor_user_id === verifiedUpload.actor_user_id) {
+        return conflictResponse("Publication blocked: the preview artwork needs an independent administrator's approval after upload.", { requestId: context.requestId });
+      }
       if (!parseContexts(design.supported_contexts)) return conflictResponse("Publication blocked: at least one supported gifting context is required.", { requestId: context.requestId });
       const changed = await service.from("gift_card_designs").update({
         publication_status: "published", is_active: true, updated_by: user.id, updated_at: new Date().toISOString(),

@@ -24,3 +24,14 @@ Deno.test("card-design audit records the permission checked instead of assuming 
   assert(endpoint.includes('actor_role_snapshot: null'), "Audit must not falsely label every permitted actor as global admin.");
   assert(endpoint.includes('permission: "manage_gift_operations"'), "Audit must retain the permission used to authorise the action.");
 });
+
+Deno.test("card artwork publication requires an independent rights review", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(endpoint.includes('action === "review_asset"'), "A separate artwork review action must exist.");
+  assert(endpoint.includes("uploadAudit.data.actor_user_id === user.id"), "An uploader must not approve their own artwork.");
+  assert(endpoint.includes("gift_card_design_asset_reviewed"), "Publication must rely on a durable review audit record.");
+  assert(endpoint.includes("independent administrator's approval"), "Publication must fail closed until an independent review is approved.");
+  assert(page.includes("Review preview rights"), "Administrators must have a distinct review control.");
+  assert(page.includes("asset.uploaded_by === currentUserId"), "The UI must prevent self-approval.");
+});

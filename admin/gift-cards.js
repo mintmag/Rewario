@@ -14,6 +14,7 @@ const uploadForm = $("#gc-upload-form");
 let supabase;
 let catalogue = { categories: [], designs: [] };
 let busy = false;
+let currentUserId = null;
 
 function announce(message, error = false) {
   statusBox.textContent = message;
@@ -97,10 +98,21 @@ function render() {
     addText(body, "p", design.category?.category_name || "Uncategorised", "gc-muted");
     addText(body, "p", (design.supported_contexts || []).map((item) => item === "digital_gift" ? "Digital Gifts" : "Surprises").join(" · "), "gc-design-card__contexts");
     addText(body, "p", (design.is_active ? "Active" : "Inactive") + " · " + design.publication_status, "gc-design-card__status");
-    const assetSummary = (design.assets || []).filter((asset) => asset.is_active).map((asset) => asset.asset_role).join(", ");
+    const activeAssets = (design.assets || []).filter((asset) => asset.is_active);
+    const assetSummary = activeAssets.map((asset) => asset.asset_role + (asset.asset_role === "preview" ? " · rights review: " + (asset.review_status || "pending") : "")).join(", ");
     addText(body, "p", assetSummary ? "Assets: " + assetSummary : "No active artwork assets", "gc-muted");
     const actions = document.createElement("div");
     actions.className = "gc-design-card__actions";
+    activeAssets.filter((asset) => asset.asset_role === "preview" && asset.review_status !== "approved").forEach((asset) => {
+      const reviewButton = document.createElement("button");
+      reviewButton.type = "button";
+      reviewButton.className = "gc-action";
+      reviewButton.textContent = asset.review_status === "rejected" ? "Review rejected artwork again" : "Review preview rights";
+      reviewButton.disabled = asset.uploaded_by === currentUserId;
+      reviewButton.title = reviewButton.disabled ? "The uploader cannot review their own artwork." : "Independently review the recorded commercial-use rights.";
+      reviewButton.addEventListener("click", () => reviewAsset(asset));
+      actions.append(reviewButton);
+    });
     if (design.publication_status === "draft" || (design.publication_status === "published" && !design.is_active)) {
       actions.append(makeAction(design.publication_status === "draft" ? "Publish" : "Resume", "publish", design, !design.preview_url));
     }
@@ -124,6 +136,19 @@ async function load() {
   } finally {
     busy = false;
     $("#gc-refresh").disabled = false;
+  }
+}
+async function reviewAsset(asset) {
+  const reason = globalThis.prompt("Record the independent rights review and evidence checked (at least 20 characters).");
+  if (reason === null) return;
+  if (reason.trim().length < 20) return announce("A review reason of at least 20 characters is required.", true);
+  if (!globalThis.confirm("Approve this preview artwork's recorded commercial-use rights? The review will be audited.")) return;
+  try {
+    await request({ method: "POST", body: JSON.stringify({ action: "review_asset", asset_id: asset.id, decision: "approved", reason: reason.trim() }) });
+    announce("Independent artwork review recorded. Publication remains a separate action.");
+    await load();
+  } catch (error) {
+    announce(error instanceof Error ? error.message : "The artwork review could not be confirmed.", true);
   }
 }
 async function mutate(action, designId) {
@@ -197,6 +222,7 @@ async function start() {
       announce("Sign in with an authorised card-catalogue administrator account.", true);
       return;
     }
+    currentUserId = data.user.id;
     identity.textContent = data.user.email || "Authenticated administrator";
     signOutButton.hidden = false;
     await load();
