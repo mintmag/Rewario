@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4D0818">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>Security & Fraud Command Centre | Rewario</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/admin/security/security.css">
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#security-main">Skip to security command centre</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">WORKSPACE</p>
+      <a class="admin-nav-link" href="/admin/"><span>◈</span> Service controls</a>
+      <a class="admin-nav-link" href="/admin/overview.html"><span>▦</span> Overview</a>
+      <a class="admin-nav-link" href="/admin/digital-envelopes/"><span>◇</span> Digital envelope designs</a>
+    </div>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">OPERATIONS</p>
+      <a class="admin-nav-link" href="/admin/payments/"><span>₦</span> Payment gateways</a>
+      <a class="admin-nav-link" href="/admin/staff/"><span>♧</span> Staff & permissions</a>
+      <a class="admin-nav-link" href="/admin/support/"><span>✉</span> Customer support</a>
+    </div>
+    <div class="admin-sidebar__section">
+      <p class="admin-sidebar__label">GOVERNANCE</p>
+      <a class="admin-nav-link" href="/admin/reports/"><span>▧</span> Reports & audit</a>
+      <a class="admin-nav-link admin-nav-link--active" href="/admin/security/" aria-current="page"><span>⛨</span> Security & fraud</a>
+    </div>
+    <div class="admin-sidebar__footer"><span class="admin-secure-dot"></span><span>Global Super Admin only</span></div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar">
+      <div><p class="admin-breadcrumb">GOVERNANCE / SECURITY</p><h1>Security & fraud command centre</h1></div>
+      <div class="admin-account"><span id="security-identity" class="admin-account__identity">Verifying access…</span><button id="security-sign-out" class="admin-button admin-button--quiet" type="button" hidden>Sign out</button></div>
+    </header>
+    <main id="security-main" class="admin-main">
+      <section class="admin-intro security-intro">
+        <div><p class="admin-eyebrow">SUPER ADMIN SECURITY INTELLIGENCE</p><h2>See suspicious activity before it becomes a loss.</h2><p>Review failed access, privilege escalation, unusual administrator activity, rate-limit attacks and payment-webhook anomalies. High-risk events are queued for the global Super Admin.</p></div>
+        <div class="admin-intro__seal" aria-hidden="true">⛨</div>
+      </section>
+      <div id="security-alert-banner" class="security-alert-banner" role="status" aria-live="polite" hidden></div>
+      <div id="security-status" class="admin-alert" role="status" aria-live="polite">Verifying your global Super Admin access.</div>
+      <section id="security-workspace" hidden>
+        <div class="security-toolbar">
+          <div><p class="admin-eyebrow">LIVE MONITORING</p><h2>Security overview</h2><p id="security-last-updated">Waiting for the first secure event scan.</p></div>
+          <div class="security-toolbar-actions"><button id="security-enable-notifications" class="admin-button admin-button--secondary" type="button">Enable browser alerts</button><button id="security-refresh" class="admin-button admin-button--primary" type="button">Refresh now</button></div>
+        </div>
+        <div id="security-metrics" class="admin-metric-grid security-metrics"></div>
+        <section class="admin-panel security-filter-panel">
+          <label for="security-severity-filter">Severity
+            <select id="security-severity-filter"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low / info</option></select>
+          </label>
+          <label for="security-search">Search events
+            <input id="security-search" type="search" placeholder="IP, user, event, location or request ID" autocomplete="off">
+          </label>
+          <span id="security-event-count" class="security-event-count"></span>
+        </section>
+        <section class="security-events-section">
+          <div class="security-section-heading"><div><p class="admin-eyebrow">INVESTIGATION QUEUE</p><h2>Security events</h2><p>Newest events appear first. Review records are append-only; the original evidence is never overwritten.</p></div></div>
+          <div id="security-events" class="security-events-list"><p class="security-empty">Loading security events…</p></div>
+        </section>
+        <section class="security-location-note"><strong>Location and attribution limits</strong><p>IP address, country, and sometimes city or region are shown when supplied by the hosting network. This is an approximate network location, not GPS or proof of a person's identity. VPNs, mobile networks and proxies can affect accuracy. A missing actor means the request was unauthenticated or the identity could not be verified.</p></section>
+      </section>
+    </main>
+    <footer class="admin-footer"><span>© 2026 Rewario</span><span>Security records are restricted and append-only.</span></footer>
+  </div>
+  <script type="module" src="/admin/security/security.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.footer-network[hidden] { display: none; }
+.footer-network { padding-top: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,.14); }
+.footer-network-heading { margin: 0 0 1.25rem; color: var(--color-gold, #d8bd83); font-size: 1.05rem; letter-spacing: .04em; }
+.footer-network-group + .footer-network-group { margin-top: 1.25rem; }
+.footer-network-group h3 { margin: 0 0 .65rem; color: rgba(255,255,255,.72); font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.footer-network-logos { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+.footer-network-logos a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; }
+.footer-network-logo { display: block; width: auto; max-width: 116px; height: 36px; object-fit: contain; filter: grayscale(1); opacity: .86; }
+.footer-network-logos a:hover .footer-network-logo { filter: none; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .footer-network-logo { transition: filter .18s ease, opacity .18s ease; }
+}

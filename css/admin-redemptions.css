@@ -1,0 +1,45 @@
+.admin-redemptions-page{background:#faf7f2;color:#171114;min-height:100vh}
+.admin-redemptions-shell{width:min(1120px,calc(100% - 2rem));margin-inline:auto}
+.admin-redemptions-header{background:#fff;border-bottom:1px solid #eadfd5}
+.admin-redemptions-header>.admin-redemptions-shell{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.admin-redemptions-header__actions{display:flex;align-items:center;gap:1rem;color:#71696b;font-size:.82rem}
+.admin-button{min-height:42px;padding:.6rem .9rem;border:1px solid transparent;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.admin-button:disabled{opacity:.55;cursor:not-allowed}
+.admin-button--primary{background:#720d25;color:#fff}
+.admin-button--secondary{background:#fff;border-color:#dfd2c5;color:#720d25}
+.admin-button--quiet{background:transparent;border-color:#dfd2c5;color:#720d25}
+.admin-redemptions-main{padding:1.5rem 0 4rem}
+.admin-back-link{color:#720d25;text-decoration:none;font-weight:700;font-size:.85rem}
+.admin-redemptions-intro{max-width:760px;margin:1.8rem 0}
+.admin-eyebrow,.admin-redemption-card__eyebrow{margin:0 0 .45rem;color:#720d25;font-size:.7rem;font-weight:850;letter-spacing:.14em}
+.admin-redemptions-intro h1{margin:0;font-size:clamp(1.8rem,5vw,2.7rem)}
+.admin-redemptions-intro>p:last-child{color:#655d5f;line-height:1.65}
+.admin-redemptions-alert{margin:1rem 0;padding:.85rem 1rem;border:1px solid #e5d8ca;border-radius:12px;background:#fff;color:#51494b}
+.admin-redemptions-alert[data-kind=error]{border-color:#e6b9bd;background:#fff3f3;color:#8a1826}
+.admin-redemptions-controls{display:flex;align-items:center;gap:.75rem;margin:1.5rem 0}
+.admin-redemptions-controls label{font-weight:700;font-size:.85rem}
+.admin-redemptions-controls select{min-height:42px;padding:.55rem .75rem;border:1px solid #dfd2c5;border-radius:10px;background:#fff;font:inherit}
+.admin-redemptions-list{display:grid;gap:1rem}
+.admin-redemption-card{padding:1.1rem;border:1px solid #e9e0d7;border-radius:16px;background:#fff;box-shadow:0 5px 20px #17111408}
+.admin-redemption-card__header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.admin-redemption-card__eyebrow{font-size:.64rem}
+.admin-redemption-card__reference{margin:0;color:#720d25;font-size:1.1rem;overflow-wrap:anywhere}
+.admin-redemption-card__status{padding:.35rem .7rem;border-radius:999px;background:#f3eee8;color:#51494b;font-size:.75rem;font-weight:750;text-transform:capitalize}
+.admin-redemption-card__summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.1rem 0}
+.admin-redemption-card__summary>div{min-width:0;padding:.75rem;border-radius:10px;background:#fffcf8}
+.admin-redemption-card__summary dt{margin-bottom:.25rem;color:#71696b;font-size:.7rem}
+.admin-redemption-card__summary dd{margin:0;font-size:.88rem;font-weight:700;overflow-wrap:anywhere}
+.admin-redemption-card__details{padding:.8rem;border:1px solid #eee6dd;border-radius:10px;background:#fffdf9}
+.admin-redemption-card__details h3{margin:0 0 .5rem;font-size:.85rem}
+.admin-redemption-card__details p,.admin-redemption-card__meta{margin:.3rem 0;color:#655d5f;font-size:.8rem;overflow-wrap:anywhere}
+.admin-redemption-card__actions{display:grid;gap:.8rem;margin-top:1rem;padding-top:1rem;border-top:1px solid #eee6dd}
+.admin-redemption-action{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.65rem}
+.admin-redemption-action label{display:grid;gap:.35rem;color:#51494b;font-size:.78rem;font-weight:700}
+.admin-redemption-action__input{width:100%;min-height:42px;padding:.6rem .7rem;border:1px solid #dfd2c5;border-radius:9px;font:inherit;font-weight:400}
+.admin-redemptions-pagination{display:flex;justify-content:center;padding:1.2rem}
+.admin-redemptions-empty{padding:2rem;text-align:center;color:#71696b;background:#fff;border:1px solid #e9e0d7;border-radius:14px}
+.admin-redemptions-guidance{margin-top:2rem;padding:1.1rem 1.2rem;border-left:4px solid #d4af68;background:#fff}
+.admin-redemptions-guidance h2{margin:0 0 .5rem;font-size:1rem}
+.admin-redemptions-guidance p{margin:.45rem 0;color:#655d5f;line-height:1.6;font-size:.85rem}
+.admin-redemptions-page button:focus-visible,.admin-redemptions-page select:focus-visible,.admin-redemptions-page input:focus-visible{outline:3px solid #d4af68;outline-offset:2px}
+@media(max-width:680px){.admin-redemptions-header>.admin-redemptions-shell{align-items:flex-start;flex-direction:column;padding:.8rem 0}.admin-redemptions-header__actions{width:100%;justify-content:space-between}.admin-redemptions-controls{align-items:stretch;flex-wrap:wrap}.admin-redemptions-controls select{flex:1}.admin-redemption-card__summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-redemption-action{grid-template-columns:1fr}.admin-redemption-action .admin-button{width:100%}}

@@ -1,0 +1,27 @@
+.purchase-history-main { max-width: 900px; }
+.purchase-history-list { display:grid; gap:.8rem; margin:1rem 0; }
+.purchase-history-item { padding:1.1rem 1.2rem; border:1px solid var(--rw-line); border-radius:15px; background:#fff; box-shadow:var(--rw-shadow); }
+.purchase-history-item-top,.purchase-history-item-bottom { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.purchase-history-item h2 { margin:0; color:var(--rw-burgundy); font-size:1.08rem; }
+.purchase-history-detail { margin:.55rem 0; color:var(--rw-muted); }
+.purchase-history-item-bottom { padding-top:.7rem; border-top:1px solid var(--rw-line); }
+.purchase-history-item-bottom strong { color:var(--rw-ink); font-size:1.1rem; }
+.purchase-history-item-bottom time { color:var(--rw-muted); font-size:.86rem; }
+.purchase-status { display:inline-flex; align-items:center; padding:.32rem .65rem; border-radius:99px; background:#f2f0ed; color:#514b43; font-size:.78rem; font-weight:700; }
+.purchase-status-succeeded { background:#e8f5ec; color:#17653b; }
+.purchase-status-processing,.purchase-status-reserved,.purchase-status-unknown { background:#fff4df; color:#865b10; }
+.purchase-status-refunded { background:#f0edf8; color:#594080; }
+.purchase-history-pagination { display:flex; align-items:center; justify-content:center; gap:1rem; margin:1.4rem 0; }
+.purchase-history-pagination span { color:var(--rw-muted); font-size:.9rem; }
+.purchase-history-help { text-align:center; color:var(--rw-muted); }
+.purchase-history-help a { color:var(--rw-burgundy); font-weight:700; }
+.purchase-history-empty { text-align:center; }
+@media(max-width:560px) { .purchase-history-item-top,.purchase-history-item-bottom { align-items:flex-start; flex-direction:column; gap:.4rem; } .purchase-history-pagination { gap:.6rem; } }
+
+.purchase-history-toolbar { display:flex; align-items:center; gap:.8rem; justify-content:space-between; }
+.purchase-history-toolbar .account-service-notice { flex:1; }
+.purchase-history-state-copy { margin:.55rem 0 0; color:var(--rw-muted); font-size:.88rem; line-height:1.5; }
+.purchase-history-reference { color:var(--rw-muted); font-size:.78rem; overflow-wrap:anywhere; }
+.purchase-history-completed { margin:.45rem 0 0; color:var(--rw-muted); font-size:.82rem; }
+.purchase-history-check { margin-top:.8rem; }
+@media(max-width:560px) { .purchase-history-toolbar { align-items:stretch; flex-direction:column; } }

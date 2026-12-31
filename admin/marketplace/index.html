@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4D0818">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>Marketplace Catalogue | Rewario Administration</title>
+  <link rel="icon" href="/assets/images/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/marketplace/marketplace.css">
+  <script type="module" src="/admin/marketplace/marketplace.js"></script>
+</head>
+<body class="admin-shell">
+  <a class="skip-link" href="#marketplace-admin-main">Skip to marketplace administration</a>
+  <aside class="admin-sidebar" aria-label="Administration navigation">
+    <a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p>
+      <a class="admin-nav-link" href="/admin/">Service controls</a>
+      <a class="admin-nav-link" href="/admin/overview.html">Overview</a>
+    </div>
+    <div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p>
+      <a class="admin-nav-link admin-nav-link--active" href="/admin/marketplace/" aria-current="page">Marketplace catalogue</a>
+      <a class="admin-nav-link" href="/admin/support/">Customer support</a>
+    </div>
+    <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+  </aside>
+  <div class="admin-workspace">
+    <header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS / MARKETPLACE</p><h1>Marketplace catalogue</h1></div><div class="admin-account"><span id="marketplace-admin-identity" class="admin-account__identity">Verifying access…</span><button id="marketplace-admin-signout" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+    <main id="marketplace-admin-main" class="admin-main">
+      <section class="admin-intro"><div><p class="admin-eyebrow">PRODUCT GOVERNANCE</p><h2>Review the Rewario collection.</h2><p>Inspect canonical products and their publication states. Supplier identities, procurement offers and internal costs are handled in a separate restricted workspace.</p></div><div class="admin-intro__seal" aria-hidden="true">✦</div></section>
+      <div id="marketplace-admin-status" class="admin-alert" role="status" aria-live="polite">Checking your marketplace permissions…</div>
+      <section id="marketplace-admin-content" class="admin-panel" hidden>
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">CATALOGUE REGISTER</p><h2>Product records</h2></div><button id="marketplace-admin-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
+        <label class="marketplace-admin-filter" for="marketplace-admin-status-filter">Publication status
+          <select id="marketplace-admin-status-filter"><option value="all">All statuses</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="published">Published</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select>
+        </label>
+        <div class="marketplace-admin-table-wrap"><table class="marketplace-admin-table"><thead><tr><th>Product</th><th>Category</th><th>Type</th><th>Status</th><th>Last updated</th></tr></thead><tbody id="marketplace-admin-rows"></tbody></table></div>
+        <div class="marketplace-admin-pagination"><span id="marketplace-admin-page"></span><button id="marketplace-admin-more" class="admin-button admin-button--secondary" type="button" hidden>Load more</button></div>
+        <p class="admin-footnote">This first catalogue workspace is read-only. Editing, review decisions, publishing, supplier offers and inventory updates will be added through separately authorised and audited actions.</p>
+      </section>
+      <section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Permission boundary</strong><p>Every request requires the server-verified manage_marketplace permission. Browser visibility does not grant administrative authority.</p></div></section>
+    </main>
+    <footer class="admin-footer"><span>© 2026 Rewario</span><span>Administration actions are audited.</span></footer>
+  </div>
+</body>
+</html>

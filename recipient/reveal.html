@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#720D25">
+  <meta name="description" content="Reveal your Rewario digital gift with the gift reference and reveal PIN sent by the sender.">
+  <title>Reveal Your Rewario Gift</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/gift-reveal.css?v=20261224-message-clarity-223">
+  <script type="module" src="/js/gift-reveal.js"></script>
+  <link rel="stylesheet" href="/css/premium-experience.css">
+</head>
+<body class="reveal-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><nav aria-label="Recipient help"><a class="button button-secondary" href="/customer/support/help.html">Gift help</a><a class="button button-secondary" href="/">Home</a></nav></div></header>
+  <main class="container reveal-main">
+    <section class="reveal-intro">
+      <p class="eyebrow">A GIFT IS WAITING FOR YOU</p>
+      <h1>Open your Rewario gift.</h1>
+      <p>Enter the gift reference and the eight-digit reveal PIN shared by the sender. You do not need a Rewario account to reveal your gift.</p>
+    </section>
+    <p id="gift-reveal-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+    <section id="gift-reveal-form-panel" class="reveal-card">
+      <img class="reveal-envelope-art" src="/assets/images/brand/signature-envelope-closed.svg" alt="A sealed Rewario signature envelope in burgundy and champagne gold, bearing the integrated ribbon-R seal" width="1000" height="680">
+      <form id="gift-reveal-form">
+        <label for="gift_reference">Gift reference</label>
+        <input id="gift_reference" name="gift_reference" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="RW…" required>
+        <label for="reveal_pin">Reveal PIN</label>
+        <input id="reveal_pin" name="reveal_pin" type="password" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" minlength="8" maxlength="8" placeholder="8 digits" required>
+        <button class="button button-primary button-full" type="submit">Reveal my gift</button>
+      </form>
+      <p class="reveal-note">Your reveal PIN only opens the gift. A separate redemption secret is required later to redeem its value. Never share either credential publicly.</p>
+    </section>
+    <section id="gift-revealed-panel" class="reveal-card revealed-card" hidden>
+      <p class="eyebrow">YOUR GIFT HAS BEEN REVEALED</p>
+      <p id="revealed-recipient" class="revealed-recipient"></p>
+      <div id="envelope-opening-stage" class="envelope-opening-stage" role="img" aria-label="Your sealed Rewario envelope is opening">
+        <div class="animated-envelope">
+          <div class="animated-envelope__back"></div>
+                  <article id="portrait-gift-card" class="portrait-gift-card">
+          <img class="portrait-gift-card__artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="600" height="840">
+          <div class="portrait-gift-card__content">
+            <p class="portrait-gift-card__kicker">A THOUGHT FOR YOU</p>
+            <p class="revealed-sender-label">A message from</p>
+            <h2 id="revealed-sender"></h2>
+            <blockquote id="revealed-message" class="revealed-message"></blockquote>
+            <div class="revealed-values">
+              <div><span>Gift value</span><strong id="revealed-value"></strong></div>
+              <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+            </div>
+            <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
+            <p id="revealed-state" class="revealed-state"></p>
+          </div>
+        </article>
+          <div class="animated-envelope__pocket"></div>
+          <div class="animated-envelope__flap"></div>
+          <div class="animated-envelope__seal"><img src="/assets/images/brand/envelope-seal.svg" alt="" width="100" height="100"></div>
+          <img class="animated-envelope__decoration" alt="" hidden>
+        </div>
+        <p class="envelope-opening-caption">Your card is being lifted from its envelope</p>
+      </div>
+      <div class="portrait-card-scene" aria-label="Your Rewario portrait greeting card" aria-hidden="true"></div>
+      <section id="revealed-media-messages" class="revealed-media-messages" hidden aria-labelledby="revealed-media-title">
+        <div class="revealed-media-heading">
+          <div><p class="eyebrow">A MESSAGE JUST FOR YOU</p><h2 id="revealed-media-title">Voice and video messages</h2></div>
+          <button id="refresh-gift-media" class="button button-secondary" type="button">Refresh</button>
+        </div>
+        <p id="revealed-media-status" class="reveal-note" role="status" aria-live="polite"></p>
+        <div id="revealed-media-list" class="revealed-media-list"></div>
+      </section>
+      <p class="reveal-note">You did not need an account to reveal this gift. Keep the separate redemption secret private; it is not shown on this page.</p>
+      <a class="button button-secondary button-full" href="/">Return to Rewario</a>
+    </section>
+    <section id="gift-redemption-panel" class="reveal-card redemption-card" hidden>
+      <p class="eyebrow">A SEPARATE SECURITY STEP</p>
+      <h2>Unlock your gift value</h2>
+      <p>Enter the separate 20-character redemption secret shared by the sender. It is different from your reveal PIN.</p>
+      <form id="gift-redemption-form">
+        <label for="redemption_secret">Redemption secret</label>
+        <input id="redemption_secret" name="redemption_secret" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" minlength="20" maxlength="20" pattern="[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}" required>
+        <button class="button button-primary button-full" type="submit">Verify redemption secret</button>
+      </form>
+      <p id="gift-redemption-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+      <button id="retry-redemption-options" class="button button-secondary button-full" type="button" hidden>Load redemption options</button>
+      <section id="gift-redemption-order-panel" class="redemption-order-panel" hidden>
+        <h3>Choose how to use your gift value</h3>
+        <p id="redemption-option-description" class="reveal-note"></p>
+        <form id="gift-redemption-order-form">
+          <label for="redemption_option">Redemption option</label>
+          <select id="redemption_option" name="redemption_option" required></select>
+          <label for="redemption_amount">Amount</label>
+          <input id="redemption_amount" name="redemption_amount" type="text" inputmode="decimal" placeholder="e.g. 500.00" required>
+          <div id="redemption-detail-fields" class="redemption-detail-fields"></div>
+          <button class="button button-primary button-full" type="submit">Reserve this amount</button>
+        </form>
+        <p id="gift-redemption-order-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section id="gift-redemption-history" class="redemption-history" hidden aria-labelledby="redemption-history-title">
+        <div class="redemption-history-heading">
+          <div><h3 id="redemption-history-title">Your redemption requests</h3><p class="reveal-note">Track the status of requests made with this gift.</p></div>
+          <button id="refresh-redemption-history" class="button button-secondary" type="button">Refresh</button>
+        </div>
+        <p id="redemption-history-status" class="reveal-status" role="status" aria-live="polite" hidden></p>
+        <div id="redemption-history-list" class="redemption-history-list"></div>
+      </section>
+      <p class="reveal-note">When you request a redemption, the selected amount is set aside. It is deducted from your gift only when the redemption is completed. If a request is unsuccessful or cancelled, the amount is returned to your available gift value.</p>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

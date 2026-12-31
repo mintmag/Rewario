@@ -1,0 +1,47 @@
+name: Rewario SEO Baseline Tests
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "robots.txt"
+      - "manifest.json"
+      - "recipient/**"
+      - "auth/**"
+      - "customer/**"
+      - "admin/**"
+      - "tests/seo/**"
+      - ".github/workflows/seo-baseline-tests.yml"
+  push:
+    branches:
+      - main
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "index.html"
+      - "robots.txt"
+      - "manifest.json"
+      - "recipient/**"
+      - "auth/**"
+      - "customer/**"
+      - "admin/**"
+      - "tests/seo/**"
+      - ".github/workflows/seo-baseline-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  seo-baseline:
+    name: Public and private page indexing safeguards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run SEO baseline regression tests
+        run: deno test --allow-read=./ tests/seo/seo-baseline.test.ts

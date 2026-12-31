@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Airtime & Data History | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/customer/account/account-services.css">
+  <link rel="stylesheet" href="/customer/account/value-transactions.css">
+  <script type="module" src="/customer/account/value-transactions.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="value-nav" aria-label="Account navigation">
+      <a href="/customer/dashboard.html">Dashboard</a>
+      <a href="/customer/value-services/">Airtime & data</a>
+      <a href="/customer/account/wallet.html">Rewario Credit</a>
+      <a href="/customer/support/">Support</a>
+    </nav>
+  </div></header>
+  <main class="container account-services-main purchase-history-main">
+    <p class="eyebrow">YOUR ACCOUNT</p>
+    <h1>Airtime & data history</h1>
+    <p class="account-services-intro">Keep track of your airtime top-ups and data purchases in one place.</p>
+    <div class="purchase-history-toolbar"><div id="purchase-history-status" class="account-service-notice" role="status" aria-live="polite">Loading your purchases…</div><button id="purchase-history-refresh" class="button button-secondary" type="button">Refresh history</button></div>
+    <section id="purchase-history-list" class="purchase-history-list" aria-label="Your airtime and data purchases"></section>
+    <div class="purchase-history-pagination">
+      <button id="purchase-history-previous" class="button button-secondary" type="button" disabled>Previous</button>
+      <span id="purchase-history-page" aria-live="polite">Page 1</span>
+      <button id="purchase-history-next" class="button button-secondary" type="button" disabled>Next</button>
+    </div>
+    <p class="purchase-history-help">Need help with a purchase? <a href="/customer/support/">Contact Rewario Support</a>.</p>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+name: Rewario Landing Reveal Visual Browser Tests
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "css/premium-experience.css"
+      - "tests/customer/landing-reveal-animation-regression.test.ts"
+      - "tests/browser/landing-reveal.visual.mjs"
+      - ".github/workflows/landing-reveal-visual.yml"
+  push:
+    branches:
+      - "feature/rewario-architecture-continuation"
+    paths:
+      - "index.html"
+      - "css/premium-experience.css"
+      - "tests/customer/landing-reveal-animation-regression.test.ts"
+      - "tests/browser/landing-reveal.visual.mjs"
+      - ".github/workflows/landing-reveal-visual.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  landing-reveal-browser:
+    name: Desktop, mobile and reduced-motion visual checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local static site
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/rewario-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/rewario-http.log
+          exit 1
+      - name: Verify the actual animation in Chromium
+        run: node tests/browser/landing-reveal.visual.mjs
+      - name: Upload visual checkpoints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewario-landing-reveal-visual-checkpoints
+          path: artifacts/landing-reveal/
+          if-no-files-found: ignore

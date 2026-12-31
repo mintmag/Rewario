@@ -1,0 +1,40 @@
+name: Rewario Customer Profile Tests
+
+on:
+  pull_request:
+    paths:
+      - "js/profile-service.test.js"
+      - "js/services/profile.service.js"
+      - "js/validation.js"
+      - ".github/workflows/profile-tests.yml"
+  push:
+    branches:
+      - main
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "js/profile-service.test.js"
+      - "js/services/profile.service.js"
+      - "js/validation.js"
+      - ".github/workflows/profile-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-tests:
+    name: Customer profile service regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check profile service and tests
+        run: deno check js/services/profile.service.js js/profile-service.test.js
+
+      - name: Run profile service tests
+        run: deno test js/profile-service.test.js

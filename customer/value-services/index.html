@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Airtime & Data | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/customer/value-services/value-services.css">
+  <script type="module" src="/customer/value-services/value-services.js"></script>
+</head>
+<body class="dashboard-page value-services-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="value-nav" aria-label="Customer navigation">
+      <a href="/customer/dashboard.html">Dashboard</a>
+      <a href="/customer/account/value-transactions.html">Purchase history</a>
+      <a href="/customer/value-services/bills.html">Bill payments</a>
+      <a href="/customer/marketplace/">Marketplace</a>
+      <a href="/customer/support/">Support</a>
+    </nav>
+  </div></header>
+  <main class="container value-main">
+    <section class="value-hero">
+      <p class="eyebrow">EVERYDAY VALUE, THE REWARIO WAY</p>
+      <h1>Airtime & <em>data.</em></h1>
+      <p>Explore the airtime and data journey. You can prepare a request preview while provider approval and transaction testing are completed.</p>
+    </section>
+    <div class="value-notice" role="status"><strong>Preview mode — purchases are not enabled</strong><span>Review your details before the service launches. No provider is contacted, no payment is collected and no airtime or data is delivered from this preview.</span></div>
+    <section class="value-tabs" aria-label="Choose a service">
+      <button type="button" class="value-tab is-active" data-mode="airtime" aria-pressed="true">Airtime</button>
+      <button type="button" class="value-tab" data-mode="data" aria-pressed="false">Data bundle</button>
+    </section>
+    <form id="value-service-form" class="value-form" novalidate>
+      <div class="value-field"><label for="value-network">Mobile network</label><select id="value-network" name="network" required><option value="">Choose network</option><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="9mobile">9mobile</option></select></div>
+      <div class="value-field"><label for="value-phone">Recipient mobile number</label><input id="value-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="08012345678" required><small>Enter a Nigerian mobile number. You can top up your own number or someone else's.</small></div>
+      <div id="airtime-fields" class="value-field"><label for="value-amount">Airtime amount (NGN)</label><input id="value-amount" name="amount" type="number" inputmode="numeric" min="50" max="500000" step="1" placeholder="e.g. 1000"><small>Minimum ₦50. Maximum ₦500,000.</small></div>
+      <div id="data-fields" class="value-field" hidden><label for="value-bundle">Data bundle</label><select id="value-bundle" name="bundleCode" disabled><option value="">Choose a data bundle</option></select><small id="value-bundle-status" role="status" aria-live="polite">Choose a network to load its current data bundles.</small></div>
+      <div class="value-summary"><span>Service fee</span><strong>To be confirmed</strong><span>Total</span><strong>Shown before payment</strong></div>
+      <button class="button button-primary value-submit" id="value-preview-submit" type="submit">Preview request</button>
+      <div id="value-request-preview" class="bill-preview" hidden aria-live="polite"></div>
+      <p id="value-form-status" class="value-form-status" role="status" aria-live="polite"></p>
+    </form>
+    <section class="value-assurance"><h2>What happens when purchases launch</h2><ol><li>Choose the mobile network.</li><li>Enter the number you want to top up.</li><li>Select an airtime amount or data bundle and review the total.</li><li>Pay securely and receive your transaction confirmation.</li></ol></section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

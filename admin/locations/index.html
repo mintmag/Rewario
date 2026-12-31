@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#4D0818">
+<title>Regional Support | Rewario Admin</title>
+<link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/admin/locations/locations.css">
+<script type="module" src="/admin/locations/locations.js"></script>
+</head>
+<body class="admin-shell">
+<aside class="admin-sidebar" aria-label="Administration navigation">
+<a class="admin-brand" href="/admin/"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/">Service controls</a><a class="admin-nav-link" href="/admin/overview.html">Overview</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/support/">Customer support</a><a class="admin-nav-link" href="/admin/marketplace/">Marketplace catalogue</a><a class="admin-nav-link" href="/admin/suppliers/">Suppliers & procurement</a></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">GOVERNANCE</p><a class="admin-nav-link" href="/admin/pricing/">Pricing configuration</a><a class="admin-nav-link admin-nav-link--active" href="/admin/locations/" aria-current="page">Regional support</a></div>
+<div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div>
+</aside>
+<div class="admin-workspace">
+<header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / OPERATIONS</p><h1>Regional support</h1></div><div class="admin-account"><span id="locations-identity" class="admin-account__identity">Checking secure session…</span><button id="locations-sign-out" class="admin-button admin-button--quiet" type="button">Sign out</button></div></header>
+<main class="admin-main">
+<section class="admin-intro"><div><p class="admin-eyebrow">CUSTOMER CARE NETWORK</p><h2>See where Rewario support is available.</h2><p>Review active service regions, regional customer-care channels and published support contacts.</p></div></section>
+<div id="locations-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<section id="locations-summary" class="locations-summary" hidden></section>
+<section class="admin-panel locations-panel"><div class="locations-heading"><div><p class="admin-eyebrow">REGIONAL COVERAGE</p><h2>Operating regions</h2></div><button id="locations-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div><div id="locations-regions" class="locations-list"><p class="admin-empty">Loading regional settings…</p></div></section>
+<section class="admin-panel locations-panel"><p class="admin-eyebrow">CONTACT DIRECTORY</p><h2>Support channels</h2><div id="locations-contacts" class="locations-list"><p class="admin-empty">Loading support contacts…</p></div></section>
+<p class="locations-note">This page is read-only. Changes to regional operating status and support contacts must be made through the audited regional administration workflow.</p>
+</main>
+<footer class="admin-footer"><span>© 2026 Rewario</span><span>Regional support data is permission-controlled.</span></footer>
+</div>
+<script type="module" src="/js/pwa.js"></script>
+</body></html>

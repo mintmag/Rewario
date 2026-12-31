@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#720D25">
+  <title>Rewario Rewards | Your points</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/customer/account/account-services.css">
+  <script type="module" src="/customer/account/rewards.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header"><div class="container dashboard-header-inner">
+    <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+    <nav class="value-nav" aria-label="Account navigation"><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/account/wallet.html">Rewario Credit</a><a href="/customer/support/">Support</a></nav>
+  </div></header>
+  <main class="container account-services-main">
+    <p class="eyebrow">REWARIO REWARDS</p>
+    <h1>Your activity should count.</h1>
+    <p class="account-services-intro">Earn points through eligible Rewario activity. Points are a loyalty unit, not cash, wallet credit or gift redemption value. Your points do not expire or automatically decay.</p>
+    <div id="rewards-status" class="account-service-notice" role="status" aria-live="polite">Checking your rewards account…</div>
+    <section class="account-service-grid">
+      <article class="account-service-card">
+        <p class="eyebrow">AVAILABLE POINTS</p>
+        <h2>Rewards balance</h2>
+        <p id="rewards-balance" class="account-value-unavailable">Loading points…</p>
+        <p id="rewards-account-state">Your available Rewario Rewards points.</p>
+      </article>
+      <article class="account-service-card">
+        <p class="eyebrow">LIFETIME ACTIVITY</p>
+        <h2>Your points journey</h2>
+        <p>Earned: <strong id="rewards-earned">—</strong></p>
+        <p>Redeemed: <strong id="rewards-redeemed">—</strong></p>
+        <p>Points remain yours; they are not reduced by time.</p>
+      </article>
+    </section>
+    <section class="account-service-card account-service-history">
+      <h2>Points activity</h2>
+      <p>Review points earned and redeemed. Points are not cash and cannot be treated as naira.</p>
+      <ul id="rewards-activity" class="wallet-transaction-list" aria-live="polite">
+        <li>Loading your rewards activity…</li>
+      </ul>
+      <button id="rewards-load-more" class="button button-secondary" type="button" hidden>Load more</button>
+    </section>
+    <section class="account-service-card account-service-history">
+      <h2>Rewards catalogue</h2>
+      <p>Explore rewards and see whether your current points balance and account status meet the basic checks. This is an information preview only; no points can be spent yet.</p>
+      <div id="rewards-catalogue-status" class="account-service-notice" role="status" aria-live="polite">Loading available rewards…</div>
+      <div id="rewards-catalogue" class="account-service-grid" aria-live="polite">
+        <p>Loading the Rewards catalogue…</p>
+      </div>
+    </section>
+    <section class="account-service-card">
+      <h2>Use your points</h2>
+      <p>Rewards redemption will be enabled after eligible catalogue items, fulfilment and reversal controls are ready.</p>
+      <button class="button button-secondary" type="button" disabled aria-disabled="true">Redemption coming soon</button>
+    </section>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

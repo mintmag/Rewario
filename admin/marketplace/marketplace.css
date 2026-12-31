@@ -1,0 +1,15 @@
+.marketplace-admin-filter{display:grid;gap:.4rem;max-width:320px;margin:1.2rem 0;color:#625558;font-size:.78rem;font-weight:750}
+.marketplace-admin-filter select{min-height:42px;padding:.6rem .75rem;border:1px solid #ded4ce;border-radius:9px;background:#fff;color:#2a1d21;font:inherit;font-weight:500}
+.marketplace-admin-table-wrap{overflow-x:auto;border:1px solid #e9e1d9;border-radius:12px}
+.marketplace-admin-table{width:100%;border-collapse:collapse;background:#fff;text-align:left;font-size:.78rem}
+.marketplace-admin-table th,.marketplace-admin-table td{padding:.85rem .9rem;border-bottom:1px solid #f0eae5;white-space:nowrap}
+.marketplace-admin-table th{background:#faf7f3;color:#827477;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase}
+.marketplace-admin-table td:first-child{min-width:210px;white-space:normal}
+.marketplace-admin-table td strong,.marketplace-admin-table td small{display:block}
+.marketplace-admin-table td small{margin-top:.25rem;color:#9a8c8d;font-size:.68rem}
+.marketplace-admin-state{display:inline-flex;padding:.3rem .55rem;border-radius:999px;background:#f3eee9;color:#65575a;font-size:.67rem;font-weight:800;text-transform:capitalize}
+.marketplace-admin-state[data-state=published]{background:#e8f5ed;color:#17663d}
+.marketplace-admin-state[data-state=under_review]{background:#edf1fa;color:#425b8d}
+.marketplace-admin-state[data-state=suspended],.marketplace-admin-state[data-state=rejected]{background:#fff0f0;color:#9a1c2b}
+.marketplace-admin-pagination{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;color:#8a7d7f;font-size:.75rem}
+@media(max-width:600px){.marketplace-admin-table{min-width:680px}.marketplace-admin-pagination{align-items:flex-start;flex-direction:column}}

@@ -1,0 +1,196 @@
+name: Rewario Recipient Notification Delivery Controls Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/038_recipient_notification_delivery_controls.sql"
+      - "supabase/migrations/039_recipient_notification_optout_tokens.sql"
+      - "supabase/migrations/040_recipient_notification_provider_routing.sql"
+      - "supabase/migrations/041_single_primary_notification_route.sql"
+      - "supabase/migrations/042_recipient_notification_provider_delivery_events.sql"
+      - "supabase/migrations/043_notification_inbox_write_boundaries.sql"
+      - "tests/sql/043_notification_inbox_write_boundaries.sql"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "tests/sql/042_recipient_notification_provider_callbacks.sql"
+      - "supabase/functions/recipient-notification-preferences/**"
+      - "supabase/functions/send-recipient-notification/**"
+      - "supabase/config.toml"
+      - "tests/sql/037_gift_notification_consent_fixture.sql"
+      - "tests/sql/038_recipient_notification_*.sql"
+      - ".github/workflows/recipient-notification-delivery-tests.yml"
+  push:
+    branches:
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/migrations/038_recipient_notification_delivery_controls.sql"
+      - "supabase/migrations/039_recipient_notification_optout_tokens.sql"
+      - "supabase/migrations/040_recipient_notification_provider_routing.sql"
+      - "supabase/migrations/041_single_primary_notification_route.sql"
+      - "supabase/migrations/042_recipient_notification_provider_delivery_events.sql"
+      - "supabase/migrations/043_notification_inbox_write_boundaries.sql"
+      - "tests/sql/043_notification_inbox_write_boundaries.sql"
+      - "supabase/functions/recipient-notification-provider-webhooks/**"
+      - "tests/sql/042_recipient_notification_provider_callbacks.sql"
+      - "supabase/functions/recipient-notification-preferences/**"
+      - "supabase/functions/send-recipient-notification/**"
+      - "supabase/config.toml"
+      - "tests/sql/037_gift_notification_consent_fixture.sql"
+      - "tests/sql/038_recipient_notification_*.sql"
+      - ".github/workflows/recipient-notification-delivery-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-recipient-notification-controls:
+    name: PostgreSQL recipient notification leasing and suppression
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: rewario_ci_only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rewario_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Prepare isolated notification schema
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/037_gift_notification_consent_fixture.sql
+
+      - name: Apply prerequisite migration 037
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/037_gift_notification_consent_and_queue.sql
+
+      - name: Apply migration 038
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/038_recipient_notification_delivery_controls.sql
+
+      - name: Verify migration 038 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/038_recipient_notification_delivery_controls.sql
+
+      - name: Apply migration 039
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/039_recipient_notification_optout_tokens.sql
+
+      - name: Verify migration 039 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/039_recipient_notification_optout_tokens.sql
+
+      - name: Apply migration 040
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/040_recipient_notification_provider_routing.sql
+
+      - name: Verify migration 040 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/040_recipient_notification_provider_routing.sql
+
+      - name: Apply migration 041
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/041_single_primary_notification_route.sql
+
+      - name: Verify migration 041 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/041_single_primary_notification_route.sql
+
+
+      - name: Apply migration 042
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
+
+      - name: Verify migration 042 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/042_recipient_notification_provider_delivery_events.sql
+
+      - name: Apply migration 043
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/043_notification_inbox_write_boundaries.sql
+
+      - name: Verify migration 043 idempotency
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/043_notification_inbox_write_boundaries.sql
+
+      - name: Test inbox write boundaries
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/043_notification_inbox_write_boundaries.sql
+
+      - name: Seed consented notification jobs
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/037_gift_notification_consent_smoke.sql
+
+      - name: Test leases, claim tokens, suppression and consent withdrawal
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/038_recipient_notification_delivery_smoke.sql
+
+      - name: Test provider delivery callbacks and monotonic status
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/042_recipient_notification_provider_callbacks.sql

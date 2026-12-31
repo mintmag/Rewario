@@ -1,0 +1,66 @@
+name: Rewario Secure Gift Activation Tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/034_secure_paid_gift_activation.sql"
+      - "tests/sql/034_secure_gift_activation_*.sql"
+      - ".github/workflows/secure-gift-activation-tests.yml"
+  push:
+    branches:
+      - "fix/stage-9-5-22-shared-compatibility"
+    paths:
+      - "supabase/migrations/034_secure_paid_gift_activation.sql"
+      - "tests/sql/034_secure_gift_activation_*.sql"
+      - ".github/workflows/secure-gift-activation-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-secure-gift-activation:
+    name: PostgreSQL secure paid-gift activation integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: rewario_ci_only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rewario_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Prepare isolated activation contract fixture
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/034_secure_gift_activation_fixture.sql
+
+      - name: Apply migration 034
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/034_secure_paid_gift_activation.sql
+
+      - name: Test activation, provider funding proof, replay and immutable encrypted outbox
+        env:
+          PGPASSWORD: rewario_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d rewario_test -v ON_ERROR_STOP=1 \
+            -f tests/sql/034_secure_gift_activation_smoke.sql

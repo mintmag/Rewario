@@ -1,0 +1,112 @@
+import { requireAuthenticatedUser } from "../_shared/auth.ts";
+import { createEdgeHandler } from "../_shared/edge-handler.ts";
+import { getUserRateLimitIdentifier, requireRateLimit } from "../_shared/rate-limit.ts";
+import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
+import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
+import { jsonResponse } from "../_shared/response.ts";
+
+const POLICY = { name: "admin-partner-services-directory", limit: 20, windowSeconds: 900 };
+const forbidden = (requestId: string) => new Response(JSON.stringify({
+  success: false,
+  message: "Only the global Super Admin can view partner integration governance.",
+  request_id: requestId,
+}), { status: 403, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+
+const handler = createEdgeHandler(async (request, context) => {
+  const user = await requireAuthenticatedUser(request, createSupabaseUserClient(request));
+  const service = createSupabaseServiceRoleClient();
+  await requireRateLimit({
+    policy: POLICY,
+    identifier: getUserRateLimitIdentifier(user.id),
+    store: createSupabaseRateLimitStore(service),
+  });
+  const { data: ownRole, error: roleError } = await service.from("user_roles")
+    .select("role_key")
+    .eq("user_id", user.id)
+    .eq("role_key", "super_admin")
+    .eq("scope_type", "global")
+    .eq("scope_id", "*")
+    .maybeSingle();
+  if (roleError) throw new Error("Partner service permissions could not be verified.");
+  if (!ownRole) return forbidden(context.requestId);
+
+  const [providerResult, categoryResult, integrationResult, agreementResult, offerResult] = await Promise.all([
+    service.from("partner_service_providers")
+      .select("id,provider_code,provider_name,provider_type,registration_country_code,website_url,public_description,provider_status,verification_status,approved_at,created_at,updated_at")
+      .order("provider_name").limit(500),
+    service.from("partner_service_categories")
+      .select("id,category_code,category_name,parent_category_id,service_type,description,display_order,is_active")
+      .order("display_order").limit(500),
+    service.from("partner_service_integrations")
+      .select("id,provider_id,integration_name,integration_type,environment,authentication_method,supported_operations,integration_status,updated_at,last_successful_request_at,last_failed_request_at,last_health_check_at,health_status,timeout_seconds,retry_limit,rate_limit_per_minute,credential_secret_name,webhook_secret_name")
+      .order("provider_id").limit(1000),
+    service.from("partner_service_agreements")
+      .select("id,provider_id,agreement_reference,agreement_type,agreement_status,effective_from,effective_until,approved_at")
+      .order("provider_id").limit(1000),
+    service.from("partner_service_offers")
+      .select("id,provider_id,category_id,offer_code,offer_name,fulfilment_type,booking_mode,currency_code,offer_status,updated_at,requires_customer_details,requires_identity_verification,requires_provider_confirmation,cancellation_supported,refund_supported,published_at")
+      .order("provider_id").limit(1000),
+  ]);
+  if ([providerResult,categoryResult,integrationResult,agreementResult,offerResult].some(result => result.error)) {
+    throw Object.assign(new Error("Partner service governance data could not be loaded."), { status: 503, code: "PARTNER_SERVICE_DIRECTORY_UNAVAILABLE" });
+  }
+  const offerIds = (offerResult.data ?? []).map(offer => offer.id);
+  const availabilityResult = offerIds.length
+    ? await service.from("partner_service_offer_availability")
+      .select("offer_id,country_code,state_code,city_code,availability_status,available_from,available_until")
+      .in("offer_id", offerIds)
+    : { data: [], error: null };
+  if (availabilityResult.error) {
+    throw Object.assign(new Error("Partner offer availability could not be loaded."), { status: 503, code: "PARTNER_SERVICE_AVAILABILITY_UNAVAILABLE" });
+  }
+
+  const integrations = (integrationResult.data ?? []).map(item => ({
+    id: item.id,
+    provider_id: item.provider_id,
+    integration_name: item.integration_name,
+    integration_type: item.integration_type,
+    environment: item.environment,
+    authentication_method: item.authentication_method,
+    supported_operations: item.supported_operations,
+    integration_status: item.integration_status,
+    health_status: item.health_status,
+    last_health_check_at: item.last_health_check_at,
+    last_successful_request_at: item.last_successful_request_at,
+    last_failed_request_at: item.last_failed_request_at,
+    timeout_seconds: item.timeout_seconds,
+    retry_limit: item.retry_limit,
+    rate_limit_per_minute: item.rate_limit_per_minute,
+    credentials_configured: Boolean(item.credential_secret_name),
+    webhook_secret_configured: Boolean(item.webhook_secret_name),
+  }));
+  const providers = (providerResult.data ?? []).map(provider => ({
+    ...provider,
+    integrations: integrations.filter(item => item.provider_id === provider.id),
+    agreements: (agreementResult.data ?? []).filter(item => item.provider_id === provider.id),
+    offers: (offerResult.data ?? []).filter(item => item.provider_id === provider.id).map(offer => ({
+      ...offer,
+      availability: (availabilityResult.data ?? []).filter(item => item.offer_id === offer.id),
+    })),
+  }));
+  return jsonResponse({
+    success: true,
+    message: "Partner service governance directory loaded.",
+    data: {
+      providers,
+      categories: categoryResult.data ?? [],
+      summary: {
+        provider_count: providers.length,
+        active_provider_count: providers.filter(item => item.provider_status === "active").length,
+        approved_provider_count: providers.filter(item => item.provider_status === "approved" || item.provider_status === "active").length,
+        integration_count: integrations.length,
+        active_integration_count: integrations.filter(item => item.integration_status === "active").length,
+        healthy_integration_count: integrations.filter(item => item.health_status === "healthy").length,
+        offer_count: (offerResult.data ?? []).length,
+        published_offer_count: (offerResult.data ?? []).filter(item => item.offer_status === "published").length,
+      },
+    },
+    requestId: context.requestId,
+  }, { status: 200, requestId: context.requestId });
+}, { functionName: "admin-partner-services-directory", allowedMethods: ["POST"] });
+
+Deno.serve(handler);
