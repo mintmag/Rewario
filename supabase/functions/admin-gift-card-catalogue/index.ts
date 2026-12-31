@@ -432,7 +432,7 @@ const handler = createEdgeHandler(async (request, context) => {
         return conflictResponse("Publication blocked: upload an active preview image to this draft first.", { requestId: context.requestId });
       }
       const rightsResult = await service.from("audit_logs")
-        .select("metadata")
+        .select("metadata,actor_user_id")
         .eq("target_type", "gift_design_asset")
         .eq("target_id", preview.data.id)
         .eq("action", "gift_card_design_asset_uploaded")
