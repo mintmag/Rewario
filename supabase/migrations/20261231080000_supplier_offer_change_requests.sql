@@ -204,10 +204,10 @@ BEGIN
       valid_until=CASE WHEN v_request.proposed_changes ? 'valid_until' THEN NULLIF(v_request.proposed_changes->>'valid_until','')::TIMESTAMPTZ ELSE valid_until END,
       last_stock_update_at=CASE WHEN v_request.proposed_changes ? 'stock_status' OR v_request.proposed_changes ? 'available_quantity' THEN clock_timestamp() ELSE last_stock_update_at END
     WHERE id=v_offer.id RETURNING * INTO v_offer;
-    UPDATE public.supplier_offer_change_requests SET request_status='approved',reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=v_note
+    UPDATE public.supplier_offer_change_requests SET request_status='approved',reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=v_note,updated_at=clock_timestamp()
     WHERE id=v_request.id RETURNING * INTO v_request;
   ELSE
-    UPDATE public.supplier_offer_change_requests SET request_status='rejected',reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=v_note
+    UPDATE public.supplier_offer_change_requests SET request_status='rejected',reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=v_note,updated_at=clock_timestamp()
     WHERE id=v_request.id RETURNING * INTO v_request;
   END IF;
 
