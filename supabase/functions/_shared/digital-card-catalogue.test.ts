@@ -1,0 +1,51 @@
+import {
+  buildDigitalCardCatalogueRows,
+  digitalCardDesignToRendererInput,
+  DIGITAL_CARD_CATEGORIES,
+} from "./digital-card-catalogue.ts";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function categoryRows() {
+  return DIGITAL_CARD_CATEGORIES.map((category_code, index) => ({
+    id: "10000000-0000-4000-8000-" + String(index + 1).padStart(12, "0"),
+    category_code,
+    category_name: category_code,
+    is_active: true,
+  }));
+}
+
+Deno.test("digital catalogue generator creates exactly 320 unique, published digital designs", () => {
+  const rows = buildDigitalCardCatalogueRows(categoryRows());
+  assert(rows.length === 320, "Expected 320 designs.");
+  assert(new Set(rows.map((row) => row.design_code)).size === 320, "Design codes must be unique.");
+  assert(rows.every((row) => row.publication_status === "published" && row.is_active), "All seed designs should be publishable.");
+  assert(rows.every((row) => row.supported_contexts.length === 1 && row.supported_contexts[0] === "digital_gift"), "Digital designs must not silently become physical print designs.");
+  assert(rows.every((row) => row.is_premium === false && row.premium_price_minor === null), "No unapproved design fees may be invented.");
+  assert(rows.every((row) => !("size_tier" in row) && !("paper_weight_gsm" in row)), "Digital designs must not have physical print selectors.");
+});
+
+Deno.test("digital catalogue requires every approved active category", () => {
+  const rows = categoryRows().slice(0, -1);
+  let failed = false;
+  try {
+    buildDigitalCardCatalogueRows(rows);
+  } catch (error) {
+    failed = error instanceof Error && error.message.includes("missing active categories");
+  }
+  assert(failed, "Missing categories must fail closed rather than seed a partial catalogue.");
+});
+
+Deno.test("renderer projection accepts only known catalogue motifs and supported layout values", () => {
+  const row = buildDigitalCardCatalogueRows(categoryRows())[0];
+  const rendered = digitalCardDesignToRendererInput(row, {
+    message: "Happy birthday",
+    recipient: "Ada",
+    sender: "Chika",
+  });
+  assert(rendered.palette === row.theme_config.palette, "Palette should match the stored design.");
+  assert(rendered.elements.length === 2, "The two authored motif elements should be retained.");
+  assert(rendered.message === "Happy birthday" && rendered.recipient === "Ada" && rendered.sender === "Chika", "Customer copy should remain independent of the artwork.");
+});
