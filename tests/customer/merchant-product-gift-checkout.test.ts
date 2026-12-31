@@ -10,9 +10,10 @@ Deno.test("Merchant-product payment confirmation routes to collection orders, no
 
   assert(migration.includes("digital_gift_product_collection_orders"), "A dedicated merchant collection order table is required.");
   assert(migration.includes("merchant_attention_required"), "A paid order whose listing changed must be routed for merchant attention, not marked available.");
-  assert(migration.includes("credits_value_minor IS DISTINCT FROM v_payment.amount_minor") === false, "Product purchase total must not be treated as Credits value.");
   assert(migration.includes("funded',FALSE"), "Merchant product confirmation must explicitly report that no Credits were issued.");
   assert(migration.includes("private.merchant_gift_listing_is_current"), "The listing must be revalidated before payment reservation.");
+  const confirmation = migration.slice(migration.indexOf("CREATE OR REPLACE FUNCTION private.confirm_merchant_product_gift_payment"), migration.indexOf("REVOKE ALL ON FUNCTION private.confirm_merchant_product_gift_payment"));
+  assert(!confirmation.includes("gift_value_ledger_entries"), "Merchant product payment confirmation must not post a Credits ledger entry.");
   assert(verify.includes("confirm_paystack_merchant_product_gift_payment"), "Customer verification must use the merchant-product Paystack confirmation RPC.");
   assert(verify.includes("confirm_flutterwave_merchant_product_gift_payment"), "Customer verification must use the merchant-product Flutterwave confirmation RPC.");
   assert(paystack.includes("confirm_paystack_merchant_product_gift_payment"), "Paystack webhooks must use the merchant-product confirmation RPC.");
