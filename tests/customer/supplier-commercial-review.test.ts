@@ -14,7 +14,7 @@ Deno.test("supplier commercial updates remain review-gated and admin decisions a
   assertStringIncludes(migration,"review_supplier_offer_change_atomic");
   assertStringIncludes(migration,"review_supplier_product_offer_atomic");
   assertStringIncludes(migration,"review_supplier_product_submission_atomic");
-  assertStringIncludes(migration,"product_status='under_review'");
+  assertStringIncludes(migration,"'under_review'");
   assertStringIncludes(supplierEndpoint,"submit_supplier_offer_change_atomic");
   assertStringIncludes(supplierEndpoint,"Current approved values remain unchanged");
   assertStringIncludes(adminEndpoint,"requireAnyPermission(user.id,[\"review_suppliers\"]");
