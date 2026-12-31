@@ -8,6 +8,8 @@ Deno.test("Digital gift composer obtains a server quote before creating a draft"
   assert(script.includes("quoteDigitalGiftComposition"), "Customer composer must request a trusted quote.");
   assert(script.includes('route: { route: "rewario_credits", amount }'), "The current amount-based composer must explicitly identify the Credits route.");
   assert(script.includes("createDigitalGiftDraftFromQuote"), "Customer composer must create its draft from the quote.");
+  assert(script.includes('const QUOTE_ID_KEY = "rewario.gift-draft-quote.v1"'), "Customer composer must persist the quote ID across retries.");
+  assert(script.includes("sessionStorage.getItem(QUOTE_ID_KEY)"), "Retries must reuse the same quote with the same idempotency key.");
   assert(!script.includes("createGiftDraft(payload, key)"), "The legacy unquoted draft path must not remain in the customer submit flow.");
   assert(service.includes('"quote-digital-gift-composition"'), "Quote service must call the authenticated quote endpoint.");
   assert(service.includes('"create-digital-gift-draft-from-quote"'), "Draft service must call the atomic quote-consumption endpoint.");
