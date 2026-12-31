@@ -464,3 +464,89 @@ document.querySelector("#supplier-team-copy").addEventListener("click",async()=>
 document.querySelector("#supplier-team-token-close").addEventListener("click",()=>{document.querySelector("#supplier-team-token").value="";document.querySelector("#supplier-team-token-panel").hidden=true;});
 document.querySelector("#supplier-team-close").addEventListener("click",()=>{supplierTeamPanel.hidden=true;activeTeamSupplierId="";supplierTeamMembers.replaceChildren();supplierTeamInvitations.replaceChildren();});
 document.querySelector("#supplier-team-refresh").addEventListener("click",loadSupplierTeam);
+
+
+const supplierCataloguePanel=document.querySelector("#supplier-catalogue-review-panel");
+const supplierCatalogueReviewStatus=document.querySelector("#supplier-catalogue-review-status");
+const supplierOfferReviewList=document.querySelector("#supplier-offer-review-list");
+const supplierProductReviewList=document.querySelector("#supplier-product-review-list");
+const supplierChangeReviewList=document.querySelector("#supplier-change-review-list");
+let supplierReviewBusy=false;
+function supplierReviewMessage(value,kind="info"){supplierCatalogueReviewStatus.textContent=value;supplierCatalogueReviewStatus.dataset.kind=kind;}
+function supplierReviewCard(title,meta){
+ const card=document.createElement("article");card.className="supplier-catalogue-review-card";
+ const heading=document.createElement("div");heading.className="supplier-catalogue-review-heading";
+ const name=document.createElement("strong");name.textContent=title;
+ const detail=document.createElement("p");detail.textContent=meta;
+ heading.append(name);card.append(heading,detail);return card;
+}
+function supplierReviewActions(card,action,targetId,categorySelect=null){
+ const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Review note (required when rejecting)";
+ const actions=document.createElement("div");actions.className="supplier-catalogue-review-actions";
+ for(const decision of ["approve","reject"]){
+  const button=document.createElement("button");button.type="button";button.className=decision==="approve"?"admin-button admin-button--primary":"admin-button admin-button--secondary";button.textContent=decision==="approve"?"Approve":"Reject";
+  button.addEventListener("click",async()=>{
+   const reviewNote=note.value.trim();
+   if(decision==="reject"&&reviewNote.length<5){supplierReviewMessage("Enter a clear rejection reason of at least five characters.","error");note.focus();return;}
+   if(action==="review_product"&&decision==="approve"&&!categorySelect?.value){supplierReviewMessage("Select a Rewario category before approving this product proposal.","error");categorySelect?.focus();return;}
+   button.disabled=true;
+   try{
+    const response=await fetch(new URL("/functions/v1/admin-supplier-catalogue",config.supabaseUrl),{
+     method:"POST",headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json","Content-Type":"application/json"},
+     body:JSON.stringify({action,target_id:targetId,decision,review_note:reviewNote||null,category_id:categorySelect?.value||null}),
+     cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    const payload=await response.json();
+    if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier catalogue decision could not be saved.");
+    supplierReviewMessage("Decision recorded. The supplier queue has been refreshed.");
+    await loadSupplierCatalogueReview();
+   }catch(error){supplierReviewMessage(error instanceof Error?error.message:"Supplier review failed.","error");button.disabled=false;}
+  });
+  actions.append(button);
+ }
+ card.append(note,actions);
+}
+async function loadSupplierCatalogueReview(){
+ if(supplierReviewBusy)return;supplierReviewBusy=true;
+ supplierReviewMessage("Loading supplier offers and product proposals…");
+ try{
+  const response=await fetch(new URL("/functions/v1/admin-supplier-catalogue",config.supabaseUrl),{
+   headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  const payload=await response.json();
+  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier catalogue review access is unavailable.");
+  const data=payload.data,supplierMap=new Map((data.suppliers||[]).map(x=>[x.id,x])),productMap=new Map((data.products||[]).map(x=>[x.id,x])),offerMap=new Map((data.referenced_offers||[]).map(x=>[x.id,x]));
+  supplierCataloguePanel.hidden=false;
+  supplierOfferReviewList.replaceChildren();
+  for(const offer of data.offers||[]){
+   const supplier=supplierMap.get(offer.supplier_id),product=productMap.get(offer.product_id);
+   const card=supplierReviewCard(offer.offer_reference,(supplier?.trading_name||supplier?.legal_business_name||supplier?.supplier_reference||"Supplier")+" · "+(product?.product_name||"Product")+" · "+offer.currency_code+" "+offer.supplier_price_minor+" minor units · "+String(offer.stock_status).replaceAll("_"," ")+" · MOQ "+offer.minimum_order_quantity);
+   supplierReviewActions(card,"review_offer",offer.id);supplierOfferReviewList.append(card);
+  }
+  if(!supplierOfferReviewList.children.length)supplierOfferReviewList.textContent="No supplier offers are awaiting review.";
+  supplierProductReviewList.replaceChildren();
+  for(const item of data.submissions||[]){
+   const supplier=supplierMap.get(item.supplier_id);
+   const card=supplierReviewCard(item.submission_reference,(supplier?.trading_name||supplier?.legal_business_name||"Supplier")+" · "+item.proposed_product_name+" · "+String(item.proposed_product_type).replaceAll("_"," ")+" · "+(item.proposed_brand_name||"No brand supplied"));
+   const category=document.createElement("select");category.setAttribute("aria-label","Rewario product category");
+   category.append(new Option("Choose Rewario category", ""));
+   for(const itemCategory of data.categories||[]){const option=new Option(itemCategory.category_name,itemCategory.id);if(itemCategory.id===item.proposed_category_id)option.selected=true;category.append(option);}
+   card.append(category);supplierReviewActions(card,"review_product",item.id,category);supplierProductReviewList.append(card);
+  }
+  if(!supplierProductReviewList.children.length)supplierProductReviewList.textContent="No new product proposals are awaiting review.";
+  supplierChangeReviewList.replaceChildren();
+  for(const request of data.change_requests||[]){
+   const supplier=supplierMap.get(request.supplier_id),offer=offerMap.get(request.offer_id);
+   const changes=Object.entries(request.proposed_changes||{}).map(([key,value])=>key.replaceAll("_"," ")+": "+String(value??"not specified")).join(" · ");
+   const card=supplierReviewCard(request.request_reference,(supplier?.trading_name||supplier?.legal_business_name||"Supplier")+" · "+(offer?.offer_reference||"Offer")+" · "+changes);
+   supplierReviewActions(card,"review_change",request.id);supplierChangeReviewList.append(card);
+  }
+  if(!supplierChangeReviewList.children.length)supplierChangeReviewList.textContent="No supplier price or stock updates are awaiting review.";
+  supplierReviewMessage("Supplier catalogue review queue loaded.");
+ }catch(error){
+  supplierCataloguePanel.hidden=true;
+  supplierReviewMessage(error instanceof Error?error.message:"Supplier catalogue review queue could not be loaded.","error");
+ }finally{supplierReviewBusy=false;}
+}
+document.querySelector("#supplier-catalogue-review-refresh")?.addEventListener("click",loadSupplierCatalogueReview);
+await loadSupplierCatalogueReview();
