@@ -96,13 +96,13 @@ BEGIN
   WHERE l.id=p_listing_id FOR SHARE;
   IF NOT FOUND OR v_listing.listing_status<>'published'
      OR NOT v_listing.gift_order_supported
-     OR v_listing.availability_status NOT IN ('available','limited')
+     OR v_listing.availability_status<>'available'
      OR NOT ('collection'=ANY(v_listing.fulfilment_modes))
-     OR (v_listing.valid_until IS NOT NULL AND v_listing.valid_until<=clock_timestamp())
-     OR v_listing.price_checked_at IS NULL OR v_listing.price_checked_at<clock_timestamp()-INTERVAL '24 hours'
-     OR v_listing.availability_checked_at IS NULL OR v_listing.availability_checked_at<clock_timestamp()-INTERVAL '2 hours'
+     OR v_listing.valid_until IS NULL OR v_listing.valid_until<=clock_timestamp()
+     OR v_listing.price_checked_at IS NULL OR v_listing.price_checked_at<clock_timestamp()-INTERVAL '15 minutes'
+     OR v_listing.availability_checked_at IS NULL OR v_listing.availability_checked_at<clock_timestamp()-INTERVAL '15 minutes'
      OR v_listing.retail_price_minor<>p_amount_minor
-     OR v_listing.currency_code<>v_gift.currency_code
+     OR v_listing.currency_code<>'NGN' OR v_listing.currency_code<>v_gift.currency_code
   THEN RAISE EXCEPTION 'The selected merchant product is no longer available at the quoted price.' USING ERRCODE='55000'; END IF;
 
   SELECT * INTO v_store FROM public.marketplace_merchant_stores s
@@ -113,10 +113,11 @@ BEGIN
   WHERE p.id=v_listing.product_id FOR SHARE;
 
   IF v_store.store_status<>'active' OR v_store.city_id<>v_city
+     OR NOT EXISTS (SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE)
      OR v_merchant.merchant_status<>'active'
      OR v_merchant.verification_status<>'verified'
      OR v_merchant.agreement_status<>'signed'
-     OR v_product.product_status<>'active'
+     OR v_product.product_status<>'published'
      OR NOT v_product.is_marketplace_eligible
      OR NOT v_product.is_gift_eligible
   THEN RAISE EXCEPTION 'The merchant, store or product is not eligible for this recipient.' USING ERRCODE='55000'; END IF;
