@@ -2,7 +2,7 @@
 
 ## Implemented
 - Added a distinct merchant-side order record linked to the existing gift-value reservation ledger.
-- Recipient reservation validates the redemption session, exact current listing price, published gift-eligible product, merchant verification/agreement, active store, current availability/price checks and recipient city.
+- Recipient reservation validates the redemption session, exact current listing price, published gift-eligible product, merchant verification/agreement, active store, current availability/price checks and the recipient-selected collection city.
 - Gift value is reserved at request time. It is not debited when a merchant accepts or marks an item ready.
 - Merchant actions are revalidated inside atomic database RPCs against active merchant membership and eligible account state.
 - Declines release the reserved gift value. Collection requires a separate one-time, expiring recipient code; only verified collection calls the existing ledger fulfilment RPC and posts the debit.
