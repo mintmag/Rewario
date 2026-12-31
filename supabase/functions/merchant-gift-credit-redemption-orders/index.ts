@@ -4,7 +4,7 @@ import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createSupabaseServiceRoleClient, createSupabaseUserClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
-import { hashGiftCredential } from "../_shared/gift-credentials.ts";
+import { hashMerchantGiftCollectionPass } from "../_shared/gift-credentials.ts";
 import { parseJsonRequest, assertObject, requiredUuid, ValidationError } from "../_shared/validation.ts";
 import { badRequestResponse, conflictResponse, successResponse } from "../_shared/response.ts";
 
@@ -60,7 +60,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   if(row.error||!row.data) return badRequestResponse("The redemption order was not found for this merchant.",{requestId:context.requestId});
   const redemption=await service.from("gift_redemption_orders").select("gift_id").eq("id",row.data.gift_redemption_order_id).maybeSingle();
   if(redemption.error||!redemption.data) return badRequestResponse("The redemption voucher could not be verified.",{requestId:context.requestId});
-  passHash=await hashGiftCredential(redemption.data.gift_id,"collection",code,pepper());
+  passHash=await hashMerchantGiftCollectionPass(redemption.data.gift_id,orderId,code,pepper());
  }
  const result=await service.rpc("merchant_transition_gift_credit_redemption_atomic",{
   p_order_id:orderId,p_merchant_id:merchantId,p_actor_user_id:user.id,
