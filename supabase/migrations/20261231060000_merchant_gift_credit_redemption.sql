@@ -65,6 +65,7 @@ CREATE OR REPLACE FUNCTION public.create_merchant_gift_credit_redemption_atomic(
   p_gift_id UUID,
   p_access_token_hash TEXT,
   p_listing_id UUID,
+  p_recipient_city_id UUID,
   p_amount_minor BIGINT,
   p_idempotency_key TEXT
 ) RETURNS JSONB
@@ -76,7 +77,7 @@ DECLARE
   v_store public.marketplace_merchant_stores%ROWTYPE;
   v_merchant public.marketplace_merchants%ROWTYPE;
   v_product public.marketplace_products%ROWTYPE;
-  v_city UUID;
+  v_city UUID:=p_recipient_city_id;
   v_option public.gift_redemption_options%ROWTYPE;
   v_reserved JSONB;
   v_redemption_id UUID;
@@ -94,11 +95,8 @@ BEGIN
      OR (v_gift.expires_at IS NOT NULL AND v_gift.expires_at<=clock_timestamp())
   THEN RAISE EXCEPTION 'Gift is unavailable for redemption.' USING ERRCODE='55000'; END IF;
 
-  SELECT c.recipient_city_id INTO v_city
-  FROM public.digital_gift_compositions c
-  WHERE c.gift_id=p_gift_id AND c.route='rewario_credits';
-  IF v_city IS NULL THEN
-    RAISE EXCEPTION 'This gift is not configured for merchant Credits redemption.' USING ERRCODE='55000';
+  IF v_city IS NULL OR NOT EXISTS(SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE) THEN
+    RAISE EXCEPTION 'Choose an active city for merchant collection.' USING ERRCODE='22023';
   END IF;
 
   SELECT * INTO v_listing
@@ -175,7 +173,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.create_merchant_gift_credit_redemption_atomic(UUID,TEXT,UUID,BIGINT,TEXT)
+REVOKE ALL ON FUNCTION public.create_merchant_gift_credit_redemption_atomic(UUID,TEXT,UUID,UUID,BIGINT,TEXT)
   FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.create_merchant_gift_credit_redemption_atomic(UUID,TEXT,UUID,BIGINT,TEXT)
   TO service_role;
