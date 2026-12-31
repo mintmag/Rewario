@@ -47,3 +47,15 @@ export async function listDigitalCardCatalogue() {
   }
   return data.data.designs;
 }
+
+/** Obtain a trusted server-side quote for one digital gift composition. */
+export async function quoteDigitalGiftComposition(composition) {
+  if (!composition || typeof composition !== "object") throw new TypeError("A digital gift composition is required.");
+  return invokeAuthenticatedFunction("quote-digital-gift-composition", { composition });
+}
+
+/** Create an unfunded draft and consume its quote atomically on the server. */
+export async function createDigitalGiftDraftFromQuote(payload, idempotencyKey) {
+  if (!idempotencyKey) throw new TypeError("A gift draft idempotency key is required.");
+  return invokeAuthenticatedFunction("create-digital-gift-draft-from-quote", payload, idempotencyKey);
+}
