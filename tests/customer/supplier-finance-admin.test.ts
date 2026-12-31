@@ -68,7 +68,9 @@ Deno.test("supplier portal requires and uploads a supporting PDF with tenant-sco
   assertStringIncludes(supplierPortal, "data.documents");
 });
 
-Deno.test("supplier invoice PDF upload headers are permitted by shared CORS preflight", () => {
+Deno.test("supplier portal finance module has one complete loader and permitted upload headers", () => {
+  assertEquals(supplierPortal.split("async function loadSupplierFinance(){").length - 1, 1);
+  assertEquals(supplierPortal.includes("currencySelect=document.querySelector"), false);
   assertStringIncludes(cors, '"x-supplier-id"');
   assertStringIncludes(cors, '"x-invoice-id"');
   assertStringIncludes(cors, '"x-file-name"');
