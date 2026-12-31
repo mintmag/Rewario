@@ -81,9 +81,7 @@ BEGIN
  END IF;
  SELECT * INTO v_invoice FROM public.supplier_procurement_invoices
  WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
- IF NOT FOUND OR v_invoice.invoice_status NOT IN('approved','partially_paid') OR v_invoice.currency_code<>(
-  SELECT currency_code FROM public.supplier_procurement_invoices WHERE id=p_invoice_id
- ) THEN RAISE EXCEPTION 'Evidence must reference an approved invoice for this supplier.' USING ERRCODE='55000'; END IF;
+ IF NOT FOUND OR v_invoice.invoice_status NOT IN('approved','partially_paid') THEN RAISE EXCEPTION 'Evidence must reference an approved invoice for this supplier.' USING ERRCODE='55000'; END IF;
  INSERT INTO public.supplier_procurement_payment_evidence(
   supplier_id,invoice_id,evidence_reference,external_reference,amount_minor,currency_code,
   original_file_name,mime_type,file_size_bytes,sha256_hex,storage_object_path,uploaded_by
