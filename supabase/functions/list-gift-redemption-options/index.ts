@@ -45,6 +45,13 @@ const handler = createEdgeHandler(async (request, context) => {
     return notFoundResponse("The gift or redemption session is unavailable.", { requestId: context.requestId });
   }
 
+  const compositionResult = await service.from("digital_gift_compositions")
+    .select("route")
+    .eq("gift_id", gift.id)
+    .maybeSingle();
+  if (compositionResult.error) throw new Error("Gift redemption route could not be checked.");
+  const isRewarioCreditsGift = compositionResult.data?.route === "rewario_credits";
+
   const optionsResult = await service.from("gift_redemption_options")
     .select("id,option_code,display_name,description,redemption_type,country_code,currency_code,minimum_amount_minor,maximum_amount_minor,requires_phone,requires_network,requires_offer,details_schema,display_order")
     .eq("is_enabled", true)
@@ -63,7 +70,7 @@ const handler = createEdgeHandler(async (request, context) => {
     remaining_value_minor: String(gift.remaining_value_minor),
     currency_code: gift.currency_code,
     currency_exponent: gift.currency_exponent,
-    options: optionsResult.data ?? [],
+    options: (optionsResult.data ?? []).filter(option => option.option_code !== "merchant_voucher_ng" || isRewarioCreditsGift),
   }, "Available gift redemption options loaded.", { requestId: context.requestId });
 }, { functionName: "list-gift-redemption-options", allowedMethods: ["POST"] });
 
