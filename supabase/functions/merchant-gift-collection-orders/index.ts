@@ -31,12 +31,11 @@ async function getMembership(service: ReturnType<typeof createSupabaseServiceRol
       .select("id,merchant_status,verification_status,agreement_status")
       .eq("id",merchantId).maybeSingle(),
   ]);
-  if (membershipResult.error || !membershipResult.data || merchantResult.error || !merchantResult.data) {
-    throw new Error("You do not have active access to this merchant account.");
-  }
+  if (membershipResult.error || merchantResult.error) throw new Error("Merchant access could not be verified.");
+  if (!membershipResult.data || !merchantResult.data) return null;
   const merchant=merchantResult.data;
   if (merchant.merchant_status!=="active" || merchant.verification_status!=="verified" || merchant.agreement_status!=="signed") {
-    throw new Error("This merchant account is not currently eligible for collection operations.");
+    return null;
   }
   return { membership:membershipResult.data, merchant };
 }
@@ -55,7 +54,9 @@ const handler = createEdgeHandler(async (request, context) => {
     const url=new URL(request.url);
     const merchantId=url.searchParams.get("merchantId")??"";
     if(!/^[0-9a-f-]{36}$/i.test(merchantId)) return badRequestResponse("Select a valid merchant account.",{requestId:context.requestId});
-    const {membership}=await getMembership(service,merchantId,user.id);
+    const access=await getMembership(service,merchantId,user.id);
+    if(!access) return badRequestResponse("You do not have active access to this merchant account.",{requestId:context.requestId});
+    const {membership}=access;
     const ordersResult=await service.from("digital_gift_product_collection_orders")
       .select("id,gift_id,product_id,merchant_store_id,quantity,currency_code,total_price_minor,status,created_at,merchant_response_note,ready_for_collection_at")
       .eq("merchant_id",merchantId)
@@ -98,7 +99,9 @@ const handler = createEdgeHandler(async (request, context) => {
   if(!ACTIONS.has(action)) throw new ValidationError("Choose a valid collection-order action.");
   const note=typeof body.note==="string"?body.note.trim():"";
   if(note.length>500 || (action==="decline" && note.length<5)) throw new ValidationError("A decline reason of at least five characters is required.");
-  const {membership}=await getMembership(service,merchantId,user.id);
+  const access=await getMembership(service,merchantId,user.id);
+  if(!access) return badRequestResponse("You do not have active access to this merchant account.",{requestId:context.requestId});
+  const {membership}=access;
   if(!OPERATOR_ROLES.has(String(membership.member_role))) return badRequestResponse("Your merchant role cannot process collection orders.",{requestId:context.requestId});
 
   let passHash:string|null=null;
