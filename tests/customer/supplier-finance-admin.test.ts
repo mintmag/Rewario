@@ -115,6 +115,7 @@ Deno.test("supplier payments require independently verified private evidence", (
   assertStringIncludes(paymentEvidenceMigration, "Matching independently verified payment evidence for this invoice is required.");
   assertStringIncludes(paymentEvidenceEndpoint, "requireAnyPermission(user.id,[\"review_suppliers\"]");
   assertStringIncludes(paymentEvidenceEndpoint, "createSignedUrl");
+  assertStringIncludes(paymentEvidenceEndpoint, "bytes[0]===0x89");
   assertStringIncludes(paymentEvidenceEndpoint, "payment_evidence_access_link_issued");
   assertStringIncludes(cors, '"x-external-reference"');
   assertStringIncludes(cors, '"x-amount-minor"');
