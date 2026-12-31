@@ -2,7 +2,7 @@ import { getVerifiedUser } from "./auth.js";
 import { getSupabaseClient } from "./supabase.js";
 import { watchForSignOut } from "./session-guard.js";
 import { EdgeFunctionError } from "./services/edge-functions.js";
-import { createGiftDraft, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
+import { quoteDigitalGiftComposition, createDigitalGiftDraftFromQuote, newGiftDraftIdempotencyKey } from "./services/gift.service.js";
 import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
@@ -232,7 +232,7 @@ if (form) {
       }
       const key = sessionStorage.getItem(DRAFT_KEY) || newGiftDraftIdempotencyKey();
       sessionStorage.setItem(DRAFT_KEY, key);
-      const gift = await createGiftDraft(payload, key);
+      const { amount, ...giftDetails } = payload;\n      const quote = await quoteDigitalGiftComposition({\n        version: 1,\n        route: { route: "rewario_credits", amount },\n      });\n      const gift = await createDigitalGiftDraftFromQuote({\n        ...giftDetails,\n        composition_quote_id: quote.quote_id,\n      }, key);
       const pending = {
         giftId: gift.gift_id,
         giftReference: gift.gift_reference,
