@@ -121,6 +121,15 @@ BEGIN
     RAISE EXCEPTION 'Merchant account is not currently eligible for collection operations.' USING ERRCODE = '55000';
   END IF;
 
+  IF p_action <> 'decline' AND NOT EXISTS (
+    SELECT 1 FROM public.marketplace_merchant_stores s
+    WHERE s.id = v_order.merchant_store_id
+      AND s.merchant_id = v_order.merchant_id
+      AND s.store_status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'The collection store is not currently active.' USING ERRCODE = '55000';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.payment_transactions p
     WHERE p.id = v_order.payment_transaction_id
