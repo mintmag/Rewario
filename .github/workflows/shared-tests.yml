@@ -220,6 +220,7 @@ on:
       - "tests/customer/supplier-finance-admin.test.ts"
       - "supabase/functions/admin-supplier-finance/**"
       - "supabase/migrations/20261231100000_supplier_finance_admin_controls.sql"
+      - "supabase/migrations/20261231120000_supplier_finance_reconciliation_reporting.sql"
       - "tests/sql/20261231_supplier_finance_admin_controls_smoke.sql"
       - "admin/suppliers/**"
       - "supabase/migrations/20261231090000_supplier_invoice_and_settlement_ledger.sql"
