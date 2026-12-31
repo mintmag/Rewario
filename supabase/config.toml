@@ -482,3 +482,11 @@ verify_jwt = true
 
 [functions.supplier-catalogue-submit]
 verify_jwt = true
+
+# Supplier commercial updates and Rewario catalogue review are authenticated
+# operations with server-side tenant and global review permission checks.
+[functions.supplier-offer-change-request]
+verify_jwt = true
+
+[functions.admin-supplier-catalogue]
+verify_jwt = true
