@@ -79,6 +79,10 @@ on:
       - "supabase/migrations/20261231090000_supplier_invoice_and_settlement_ledger.sql"
       - "tests/sql/20261231_supplier_finance_admin_controls_smoke.sql"
       - "supabase/migrations/20261231100000_supplier_finance_admin_controls.sql"
+      - "supabase/migrations/20261231110000_supplier_invoice_private_documents.sql"
+      - "tests/sql/20261231_supplier_invoice_private_documents_smoke.sql"
+      - "supabase/functions/supplier-invoice-documents/**"
+      - "supplier-portal/**"
       - "supabase/functions/admin-supplier-finance/**"
       - "tests/customer/supplier-finance-admin.test.ts"
       - "admin/suppliers/**"
@@ -307,6 +311,9 @@ jobs:
 
       - name: Verify supplier finance administrator permission and idempotency boundaries
         run: supabase db query --file tests/sql/20261231_supplier_finance_admin_controls_smoke.sql --output json
+
+      - name: Verify private supplier invoice PDF storage and approval gate
+        run: supabase db query --file tests/sql/20261231_supplier_invoice_private_documents_smoke.sql --output json
 
       - name: Verify supplier catalogue offer and product proposal boundaries
         run: supabase db query --file tests/sql/20261231_supplier_catalogue_submission_smoke.sql --output json
