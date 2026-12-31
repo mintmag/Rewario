@@ -240,3 +240,33 @@ export async function decryptGiftCredentialPayload(
   }
   return payload as unknown as DecryptedGiftCredentialPayload;
 }
+
+
+/** Hash a merchant collection code against both its gift and its individual order. */
+export async function hashMerchantGiftCollectionPass(
+  giftId: string,
+  merchantOrderId: string,
+  value: string,
+  pepper: string,
+): Promise<string> {
+  if (new TextEncoder().encode(pepper).length < 32) {
+    throw new Error("Gift credential hash pepper must contain at least 32 bytes.");
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(giftId) ||
+      !/^[0-9a-f-]{36}$/i.test(merchantOrderId) ||
+      !/^\\d{8}$/.test(value)) {
+    throw new Error("Merchant collection pass verification input is invalid.");
+  }
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(pepper),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const message = new TextEncoder().encode(
+    `rewario:merchant-credits-collection:v1:${giftId}:${merchantOrderId}:${value}`,
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  return toHex(digest);
+}
