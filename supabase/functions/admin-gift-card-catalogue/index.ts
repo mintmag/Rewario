@@ -223,6 +223,17 @@ const handler = createEdgeHandler(async (request, context) => {
 
     const previousPreviewBucket = design.data.preview_bucket;
     const previousPreviewPath = design.data.preview_storage_path;
+    const previousActivePreviews = role === "preview"
+      ? await service.from("gift_design_assets").select("id")
+        .eq("design_id", designId).eq("asset_role", "preview").eq("is_active", true)
+      : { data: [], error: null };
+    if (previousActivePreviews.error) {
+      await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
+      await service.storage.from(BUCKET).remove([path]);
+      throw new Error("Existing preview versions could not be checked; replacement was cancelled.");
+    }
+    const supersededAssetIds = (previousActivePreviews.data ?? [])
+      .map((asset: { id: string }) => asset.id).filter((id: string) => id !== inserted.data.id);
     if (role === "preview") {
       const updated = await service.from("gift_card_designs")
         .update({ preview_bucket: BUCKET, preview_storage_path: path, updated_by: user.id, updated_at: new Date().toISOString() })
@@ -231,6 +242,17 @@ const handler = createEdgeHandler(async (request, context) => {
         await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
         await service.storage.from(BUCKET).remove([path]);
         throw new Error("The design preview could not be linked; the upload was rolled back.");
+      }
+      if (supersededAssetIds.length) {
+        const retired = await service.from("gift_design_assets").update({ is_active: false })
+          .in("id", supersededAssetIds).eq("design_id", designId).eq("asset_role", "preview");
+        if (retired.error) {
+          await service.from("gift_card_designs").update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath })
+            .eq("id", designId).eq("publication_status", "draft");
+          await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
+          await service.storage.from(BUCKET).remove([path]);
+          throw new Error("The previous preview could not be safely retired; replacement was rolled back.");
+        }
       }
     }
 
@@ -247,13 +269,20 @@ const handler = createEdgeHandler(async (request, context) => {
       modifications_allowed: modificationsAllowed,
       mime_type: mime,
       size_bytes: file.size,
+      supersedes_asset_ids: role === "preview" ? supersededAssetIds : [],
     };
     const logged = await audit(service, user.id, "gift_card_design_asset_uploaded", "gift_design_asset", inserted.data.id, context.requestId, {
       design_id: designId, reason, rights_provenance: rights,
     });
     if (logged.error) {
       if (role === "preview") {
-        await service.from("gift_card_designs").update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath }).eq("id", designId);
+        await service.from("gift_card_designs").update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath })
+          .eq("id", designId).eq("publication_status", "draft");
+        if (supersededAssetIds.length) {
+          const restored = await service.from("gift_design_assets").update({ is_active: true })
+            .in("id", supersededAssetIds).eq("design_id", designId).eq("asset_role", "preview");
+          if (restored.error) throw new Error("The rights audit failed and the previous preview could not be restored automatically. Manual administrator reconciliation is required.");
+        }
       }
       await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
       await service.storage.from(BUCKET).remove([path]);
