@@ -46,3 +46,9 @@ Deno.test("Quote endpoint persists the public quote ID used for one-time consump
   assert(migration.includes("digital_gift_composition_quotes_public_id_uidx"), "Public quote IDs must be unique.");
   assert(migration.includes("consumed_at = pg_catalog.clock_timestamp(), gift_id = v_gift.id"), "Quote consumption must commit with the gift.");
 });
+
+Deno.test("Digital gift draft validation requires the sender's personal message", async () => {
+  const parser = await Deno.readTextFile("supabase/functions/_shared/gift-creation.ts");
+  assert(parser.includes('senderMessage: string;'), "Gift draft input must model the message as required.");
+  assert(parser.includes('requiredString(value, "sender_message"'), "Gift draft validation must reject an empty or missing message.");
+});
