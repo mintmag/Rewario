@@ -50,7 +50,7 @@ BEGIN
   SELECT pg_catalog.pg_get_functiondef('public.issue_digital_gift_collection_pass_atomic(uuid,text,text,timestamp with time zone)'::regprocedure)
     INTO v_definition;
   IF position('gift_access_sessions' IN v_definition)=0
-     OR position('session_scope = ''reveal''' IN v_definition)=0
+     OR position('session_scope=''reveal''' IN v_definition)=0
      OR position('ready_for_collection' IN v_definition)=0
      OR position('collection_pass_hash' IN v_definition)=0 THEN
     RAISE EXCEPTION 'Collection pass must require a live reveal session and a ready order.';
