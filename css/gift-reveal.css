@@ -121,3 +121,8 @@
 .product-collection-panel { margin-top: 1.25rem; }
 .product-collection-code { display: block; margin: .75rem 0; padding: 1rem; border: 1px dashed currentColor; border-radius: .75rem; font-size: clamp(1.75rem, 8vw, 2.5rem); letter-spacing: .22em; text-align: center; font-variant-numeric: tabular-nums; }
 .product-collection-panel [hidden] { display: none !important; }
+
+.merchant-credit-redemption-fields{display:grid;gap:.7rem;margin:1rem 0;padding:1rem;border:1px solid rgba(190,153,105,.42);border-radius:14px;background:linear-gradient(145deg,#fffdf9,#fbf6ef)}
+.merchant-credit-redemption-fields[hidden]{display:none}
+.merchant-credit-redemption-fields select{width:100%;min-height:46px;padding:.7rem .8rem;border:1px solid #ded3d7;border-radius:10px;background:#fff;color:#392c30;font:inherit}
+.merchant-credit-redemption-fields label{font-weight:600;font-size:.9rem}
