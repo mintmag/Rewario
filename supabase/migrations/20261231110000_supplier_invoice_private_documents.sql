@@ -11,7 +11,7 @@ ALTER TABLE public.supplier_activity_events ADD CONSTRAINT supplier_activity_eve
  'verification_evidence_uploaded','verification_evidence_reviewed',
  'procurement_order_acknowledged','procurement_order_dispatched',
  'invoice_submitted','invoice_reviewed','payment_recorded',
- 'invoice_document_uploaded','invoice_document_reviewed'
+ 'invoice_document_uploaded','invoice_document_reviewed','invoice_document_access_link_issued'
 ));
 
 CREATE TABLE public.supplier_procurement_invoice_documents (
