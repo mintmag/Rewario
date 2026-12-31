@@ -8,6 +8,7 @@ const documentMigration = await Deno.readTextFile("supabase/migrations/202612311
 const documentEndpoint = await Deno.readTextFile("supabase/functions/supplier-invoice-documents/index.ts");
 const supplierPortal = await Deno.readTextFile("supplier-portal/supplier-portal.js");
 const supplierPage = await Deno.readTextFile("supplier-portal/index.html");
+const cors = await Deno.readTextFile("supabase/functions/_shared/cors.ts");
 
 Deno.test("supplier finance writes enforce current global permission in PostgreSQL", () => {
   assertStringIncludes(migration, "assert_global_supplier_finance_admin");
@@ -65,6 +66,12 @@ Deno.test("supplier portal requires and uploads a supporting PDF with tenant-sco
   assertStringIncludes(supplierPortal, "X-Supplier-Id");
   assertStringIncludes(supplierPortal, "X-Invoice-Id");
   assertStringIncludes(supplierPortal, "data.documents");
+});
+
+Deno.test("supplier invoice PDF upload headers are permitted by shared CORS preflight", () => {
+  assertStringIncludes(cors, '"x-supplier-id"');
+  assertStringIncludes(cors, '"x-invoice-id"');
+  assertStringIncludes(cors, '"x-file-name"');
 });
 
 Deno.test("finance reviewers receive short-lived private PDF links and document decisions", () => {
