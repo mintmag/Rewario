@@ -176,6 +176,7 @@ BEGIN
       confirmed_at = CASE WHEN p_action = 'accept' THEN pg_catalog.clock_timestamp() ELSE confirmed_at END,
       ready_for_collection_at = CASE WHEN p_action = 'mark_ready' THEN pg_catalog.clock_timestamp() ELSE ready_for_collection_at END,
       collected_at = CASE WHEN p_action = 'collect' THEN pg_catalog.clock_timestamp() ELSE collected_at END,
+      collection_pass_hash = CASE WHEN p_action = 'collect' THEN NULL ELSE collection_pass_hash END,
       collection_pass_used_at = CASE WHEN p_action = 'collect' THEN pg_catalog.clock_timestamp() ELSE collection_pass_used_at END,
       updated_at = pg_catalog.clock_timestamp()
   WHERE id = v_order.id;
