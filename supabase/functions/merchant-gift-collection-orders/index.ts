@@ -128,17 +128,22 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const result=transition.data as Record<string,unknown>;
+  // The collection-order event is committed atomically by the database RPC.
+  // The central audit stream is an additional record and must not turn a
+  // completed merchant action into an apparent failure if that secondary write is unavailable.
   const audit=createAuditService(service);
-  await audit.record({
-    category:"merchant",
-    action:"updated",
-    outcome:"success",
-    actor:{type:"merchant",id:user.id},
-    resource:{type:"order",id:orderId},
-    description:"An authorised merchant team member updated a Rewario digital gift product collection order.",
-    request:{requestId:context.requestId,correlationId:context.requestId,method:request.method,path:new URL(request.url).pathname},
-    metadata:{merchant_id:merchantId,action,status:result.status},
-  });
+  try {
+    await audit.record({
+      category:"merchant",
+      action:"updated",
+      outcome:"success",
+      actor:{type:"merchant",id:user.id},
+      resource:{type:"order",id:orderId},
+      description:"An authorised merchant team member updated a Rewario digital gift product collection order.",
+      request:{requestId:context.requestId,correlationId:context.requestId,method:request.method,path:new URL(request.url).pathname},
+      metadata:{merchant_id:merchantId,action,status:result.status},
+    });
+  } catch { /* The immutable order event remains the source-of-truth audit record. */ }
   return successResponse(result,"The collection order has been updated.",{requestId:context.requestId,cacheControl:"no-store"});
 },{functionName:"merchant-gift-collection-orders",allowedMethods:["GET","POST"]});
 
