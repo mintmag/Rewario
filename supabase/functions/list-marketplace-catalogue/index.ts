@@ -23,7 +23,7 @@ type ProductRow = {
   category: CategoryRow | CategoryRow[] | null;
 };
 type MediaRow = { id: string; product_id: string; storage_bucket: string; storage_path: string; mime_type: string; alt_text: string | null; display_order: number; is_primary: boolean };
-type AvailabilityRow = { product_id: string; country_code: string; state_code: string | null; city_code: string | null; availability_status: string; delivery_supported: boolean; collection_supported: boolean; minimum_delivery_days: number | null; maximum_delivery_days: number | null };
+type AvailabilityRow = { product_id: string; country_code: string; state_code: string | null; city_code: string | null; availability_status: string; delivery_supported: boolean; collection_supported: boolean; gift_order_supported: boolean; minimum_delivery_days: number | null; maximum_delivery_days: number | null; available_from: string | null; available_until: string | null };
 type ListingRow = { id: string; product_id: string; store_id: string; retail_price_minor: number | string; currency_code: string; availability_status: string; fulfilment_modes: string[]; gift_order_supported: boolean; listing_status: string; price_checked_at: string | null; availability_checked_at: string | null; valid_until: string | null };
 type StoreRow = { id: string; merchant_id: string; city_id: string; store_status: string };
 type MerchantRow = { id: string; merchant_status: string; verification_status: string; agreement_status: string };
