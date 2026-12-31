@@ -76,7 +76,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const city = cityResult.data;
     if (!listing || !store || !city || city.is_active !== true ||
         listing.store_id !== store.id || store.city_id !== city.id ||
-        store.store_status !== "active" || listing.listing_status !== "active" ||
+        store.store_status !== "active" || listing.listing_status !== "published" ||
         listing.availability_status !== "available" || listing.gift_order_supported !== true ||
         !Array.isArray(listing.fulfilment_modes) || !listing.fulfilment_modes.includes("collection") ||
         String(listing.currency_code).trim() !== "NGN" ||
@@ -107,7 +107,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const availabilityFrom = availability?.available_from ? Date.parse(availability.available_from) : Number.NEGATIVE_INFINITY;
     const availabilityUntil = availability?.available_until ? Date.parse(availability.available_until) : Number.POSITIVE_INFINITY;
     if (merchantResult.error || availabilityResult.error || !merchant || !availability ||
-        merchant.verification_status !== "verified" || merchant.agreement_status !== "active" ||
+        merchant.verification_status !== "verified" || merchant.agreement_status !== "signed" ||
         merchant.merchant_status !== "active" ||
         !priceChecked || now - priceChecked > FRESHNESS_MS ||
         !availabilityChecked || now - availabilityChecked > FRESHNESS_MS ||
