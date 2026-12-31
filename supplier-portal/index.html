@@ -52,6 +52,18 @@
 <button type="submit">Submit new product proposal</button>
 </form>
 </div>
+<form id="supplier-offer-change-form" class="supplier-catalogue-form supplier-offer-change-form">
+<h3>Request a price or stock update</h3>
+<p class="supplier-form-help">Choose one of your offers and enter only the values you want to change. Rewario reviews every commercial update before it replaces the currently approved offer.</p>
+<label>Supplier offer<select id="supplier-change-offer" required><option value="">Choose your offer</option></select></label>
+<label>New supply price <span>(optional)</span><input id="supplier-change-price" type="number" min="0.01" step="0.01" placeholder="Leave blank to keep current price"></label>
+<label>New stock position <span>(optional)</span><select id="supplier-change-stock"><option value="">Keep current stock position</option><option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="out_of_stock">Out of stock</option><option value="preorder">Pre-order</option><option value="made_to_order">Made to order</option><option value="unknown">Not yet confirmed</option></select></label>
+<label>New available quantity <span>(optional)</span><input id="supplier-change-quantity" type="number" min="0" step="1" placeholder="Leave blank to keep current quantity"></label>
+<label>New expected supply time (days) <span>(optional)</span><input id="supplier-change-lead" type="number" min="0" step="1" placeholder="Leave blank to keep current lead time"></label>
+<label>New offer expiry <span>(optional)</span><input id="supplier-change-valid-until" type="date"></label>
+<button type="submit">Submit update for review</button>
+</form>
+<h3>Your price and stock update requests</h3><div id="supplier-change-requests-list" class="supplier-list"></div>
 <h3>Your submitted offers</h3><div id="supplier-offers-list" class="supplier-list"></div>
 <h3>Your new product proposals</h3><div id="supplier-submissions-list" class="supplier-list"></div>
 <p class="supplier-footnote">Submitting an offer does not publish a product, confirm stock, approve a price or authorise Rewario to place a purchase order. Rewario approval and a separate purchase order are required.</p>
