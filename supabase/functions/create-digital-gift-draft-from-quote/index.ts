@@ -215,7 +215,7 @@ const handler = createEdgeHandler(async (request, context) => {
         composition_route: quote.route,
         quote_id: quoteId,
         purchase_total_minor: String(gift.original_value_minor),
-        credits_value_minor: gift.credits_value_minor === null ? null : String(gift.credits_value_minor),
+        credits_value_minor: quote.route === "rewario_credits" ? String(quote.subtotal_minor) : null,
         gift_status: gift.status,
         recipient_notification_consent: input.recipientNotificationConsent,
       },
