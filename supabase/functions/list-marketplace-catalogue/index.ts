@@ -99,7 +99,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const ids = pageRows.map((row) => row.id);
   let mediaRows: MediaRow[] = [];
   let eligibleRows: ProductRow[] = [];
-  const coverageByProduct = new Map<string, Array<{ country: string; city: string; collection_supported: boolean }>>();
+  const coverageByProduct = new Map<string, Array<{ country: string; state: string | null; city: string; status: string; delivery_supported: boolean; collection_supported: boolean; minimum_delivery_days: number | null; maximum_delivery_days: number | null }>>();
   if (ids.length) {
     // A global catalogue product is not enough to promise a recipient a
     // collection option. Require a real, approved merchant listing and a
@@ -161,7 +161,11 @@ const handler = createEdgeHandler(async (request, context) => {
           priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff || validUntil <= now) continue;
       const coverage = coverageByProduct.get(listing.product_id) ?? [];
       if (!coverage.some((item) => item.city === city.slug)) {
-        coverage.push({ country: "NG", city: city.slug, collection_supported: true });
+        coverage.push({
+          country: "NG", state: null, city: city.slug, status: "available",
+          delivery_supported: listing.fulfilment_modes.includes("delivery"),
+          collection_supported: true, minimum_delivery_days: null, maximum_delivery_days: null,
+        });
       }
       coverageByProduct.set(listing.product_id, coverage);
     }
@@ -190,7 +194,7 @@ const handler = createEdgeHandler(async (request, context) => {
       warranty: row.warranty_information,
       category: category ? { slug: category.category_slug, name: category.category_name } : null,
       images: media, availability,
-      availability_summary: "recipient_city_reconfirmed_at_checkout",
+      availability_summary: "location_dependent",
     });
   }
 
