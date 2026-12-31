@@ -9,6 +9,7 @@ const documentEndpoint = await Deno.readTextFile("supabase/functions/supplier-in
 const supplierPortal = await Deno.readTextFile("supplier-portal/supplier-portal.js");
 const supplierPage = await Deno.readTextFile("supplier-portal/index.html");
 const cors = await Deno.readTextFile("supabase/functions/_shared/cors.ts");
+const reportingMigration = await Deno.readTextFile("supabase/migrations/20261231120000_supplier_finance_reconciliation_reporting.sql");
 
 Deno.test("supplier finance writes enforce current global permission in PostgreSQL", () => {
   assertStringIncludes(migration, "assert_global_supplier_finance_admin");
@@ -83,4 +84,17 @@ Deno.test("finance reviewers receive short-lived private PDF links and document 
   assertStringIncludes(portal, "Verify PDF");
   assertStringIncludes(portal, "Reject PDF");
   assertStringIncludes(portal, "download_url");
+});
+
+Deno.test("supplier finance reports aggregate the full ledger and expose reconciliation exceptions", () => {
+  assertStringIncludes(reportingMigration, "get_supplier_finance_reconciliation_report");
+  assertStringIncludes(reportingMigration, "assert_global_supplier_finance_admin");
+  assertStringIncludes(reportingMigration, "outstanding_minor");
+  assertStringIncludes(reportingMigration, "overdue_minor");
+  assertStringIncludes(reportingMigration, "payment_allocation_mismatch");
+  assertStringIncludes(reportingMigration, "invoice_status_balance_mismatch");
+  assertStringIncludes(reportingMigration, "is_exception_list_truncated");
+  assertStringIncludes(endpoint, "get_supplier_finance_reconciliation_report");
+  assertStringIncludes(portal, "financeRenderReport");
+  assertStringIncludes(page, "supplier-finance-report");
 });
