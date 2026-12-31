@@ -183,6 +183,9 @@ verify_jwt = true
 verify_jwt = true
 
 # Merchant-side digital gift collection operations.
+[functions.list-merchant-credits-redemption-cities]
+verify_jwt = false
+
 [functions.list-merchant-credits-redemption-products]
 verify_jwt = false
 
