@@ -104,7 +104,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'This gift is not a Rewario Credits gift.' USING ERRCODE='55000';
   END IF;
-  IF v_city IS NULL OR NOT EXISTS(SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE) THEN
+  IF v_city IS NULL OR NOT EXISTS(SELECT 1 FROM public.cities city JOIN public.states state ON state.id=city.state_id WHERE city.id=v_city AND city.is_active=TRUE AND state.is_active=TRUE AND state.country_id=v_gift.country_id) THEN
     RAISE EXCEPTION 'Choose an active city for merchant collection.' USING ERRCODE='22023';
   END IF;
 
@@ -161,7 +161,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'The selected Rewario product is unavailable.' USING ERRCODE='55000'; END IF;
 
   IF v_store.store_status<>'active' OR v_store.city_id<>v_city
-     OR NOT EXISTS (SELECT 1 FROM public.cities city WHERE city.id=v_city AND city.is_active=TRUE)
+     OR NOT EXISTS (SELECT 1 FROM public.cities city JOIN public.states state ON state.id=city.state_id WHERE city.id=v_city AND city.is_active=TRUE AND state.is_active=TRUE AND state.country_id=v_gift.country_id)
      OR v_merchant.merchant_status<>'active'
      OR v_merchant.verification_status<>'verified'
      OR v_merchant.agreement_status<>'signed'
