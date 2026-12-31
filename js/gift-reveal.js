@@ -733,6 +733,44 @@ orderForm?.addEventListener("submit", async (event) => {
   try {
     const option = activeRedemptionOptions.find((item) => item.option_code === optionSelect.value);
     if (!option) throw new Error("Choose an available redemption option.");
+    if (option.option_code === "merchant_voucher_ng") {
+      const cityId = merchantCreditCitySelect?.value || "";
+      const product = merchantCreditProducts.find(item => item.listing_id === merchantCreditProductSelect?.value);
+      if (!cityId || !product) throw new Error("Choose an available merchant product and its collection city.");
+      const amountMinor = String(product.price_minor);
+      if (BigInt(amountMinor) > BigInt(currentRemainingValueMinor)) {
+        throw new Error("This product costs more than the available gift value. Choose another eligible product; no top-up will be charged.");
+      }
+      const details = { city_id: cityId, listing_id: product.listing_id };
+      const fingerprint = await createOrderFingerprint({
+        giftReference: currentGiftReference,
+        optionCode: option.option_code,
+        amountMinor,
+        details,
+      });
+      const tabStorage = getTabStorage();
+      const idempotencyKey = getOrCreateOrderIdempotencyKey(tabStorage, currentGiftReference, fingerprint);
+      const result = await invokeFunction("create-merchant-gift-credit-redemption", {
+        gift_reference: currentGiftReference,
+        access_token: redemptionAccessToken,
+        listing_id: product.listing_id,
+        city_id: cityId,
+        amount_minor: Number(amountMinor),
+        idempotency_key: idempotencyKey,
+      });
+      currentRemainingValueMinor = String(result.available_value_minor ?? currentRemainingValueMinor);
+      const remaining = document.querySelector("#revealed-remaining");
+      if (remaining) remaining.textContent = formatMinor(currentRemainingValueMinor, currentCurrencyCode, currentCurrencyExponent);
+      announceOrder(
+        "Your request for " + product.product_name + " at " + product.store_name +
+        " has been sent to the merchant. " + formatMinor(amountMinor, product.currency_code || currentCurrencyCode, currentCurrencyExponent) +
+        " is reserved, not spent. Your Rewario Credits will be deducted only after you collect the product and the merchant verifies your one-time code.",
+        "success",
+      );
+      clearOrderIdempotencyKey(tabStorage, currentGiftReference);
+      await loadRedemptionOrderHistory();
+      return;
+    }
     const amountMinor = parseMajorToMinor(amountInput.value, currentCurrencyExponent);
     const minimum = BigInt(String(option.minimum_amount_minor));
     const maximum = option.maximum_amount_minor == null ? null : BigInt(String(option.maximum_amount_minor));
