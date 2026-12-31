@@ -38,5 +38,8 @@ BEGIN
   AND position('invoice_document_access_link_issued' IN pg_get_constraintdef(oid))>0) THEN
   RAISE EXCEPTION 'Supplier invoice document audit event constraint is missing.';
  END IF;
+ IF position('uploaded_by=p_actor_user_id' IN pg_get_functiondef(v_doc_review))=0 THEN
+  RAISE EXCEPTION 'Invoice document uploader must not review their own upload.';
+ END IF;
 END;
 $test$;
