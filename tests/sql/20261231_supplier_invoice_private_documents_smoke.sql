@@ -29,7 +29,8 @@ BEGIN
  END IF;
  SELECT pg_get_functiondef('public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text,uuid,text)'::regprocedure) INTO v_review;
  IF position('supplier_procurement_invoice_documents' IN v_review)=0
- OR position('document_status<>'||quote_literal('verified') IN v_review)=0
+ OR position($needle$document_status='verified'$needle$ IN v_review)=0
+ OR position('latest.uploaded_at DESC' IN v_review)=0
  OR position('assert_global_supplier_finance_admin' IN v_review)=0 THEN
   RAISE EXCEPTION 'Invoice approval is not gated on verified supporting documents and current finance permission.';
  END IF;
