@@ -173,6 +173,9 @@ function buildPayload() {
 
   const selectedDesignId = String(data.get("design_id") || "").trim();
   const selectedDesign = selectedDesignId ? { design_id: selectedDesignId } : readSavedCardDesign();
+  if (!selectedDesign.design_id && !selectedDesign.card_design) {
+    throw new Error("Choose a Rewario card design, or create a custom design in Card Studio, before saving your gift.");
+  }
   const payload = {
     amount,
     ...(message ? { sender_message: message } : {}),
