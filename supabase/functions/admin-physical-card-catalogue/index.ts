@@ -23,8 +23,8 @@ function isHttpsEvidenceUrl(value: string): boolean {
 async function recordCreationAudit(service: any, actor: string, action: string, targetType: string, targetId: string, reason: string, requestId: string, metadata: Record<string, unknown>) {
   return service.from("audit_logs").insert({
     event_category: "administration", action, action_description: "Physical card supplier specification administration",
-    actor_type: "admin", actor_user_id: actor, actor_role_snapshot: "global_admin",
-    actor_scope_snapshot: { scope_type: "global", scope_id: "*" }, target_type: targetType,
+    actor_type: "admin", actor_user_id: actor, actor_role_snapshot: null,
+    actor_scope_snapshot: { permission: "manage_physical_card_catalogue", scope_type: "global", scope_id: "*" }, target_type: targetType,
     target_id: targetId, result: "success", request_id: requestId, metadata: { reason, ...metadata },
   });
 }
