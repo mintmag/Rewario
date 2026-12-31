@@ -219,8 +219,11 @@ on:
       - "tests/customer/supplier-finance.test.ts"
       - "tests/customer/supplier-finance-admin.test.ts"
       - "supabase/functions/admin-supplier-finance/**"
+      - "supabase/functions/supplier-payment-evidence/**"
       - "supabase/migrations/20261231100000_supplier_finance_admin_controls.sql"
       - "supabase/migrations/20261231120000_supplier_finance_reconciliation_reporting.sql"
+      - "supabase/migrations/20270101010000_supplier_payment_evidence_verification.sql"
+      - "tests/sql/20270101_supplier_payment_evidence_verification_smoke.sql"
       - "tests/sql/20261231_supplier_finance_admin_controls_smoke.sql"
       - "admin/suppliers/**"
       - "supabase/migrations/20261231090000_supplier_invoice_and_settlement_ledger.sql"
@@ -516,7 +519,7 @@ jobs:
       - name: Type-check supplier commercial update and admin review endpoints
         run: deno check supabase/functions/supplier-offer-change-request/index.ts supabase/functions/admin-supplier-catalogue/index.ts
       - name: Type-check supplier finance endpoint
-        run: deno check supabase/functions/supplier-finance/index.ts supabase/functions/supplier-invoice-documents/index.ts
+        run: deno check supabase/functions/supplier-finance/index.ts supabase/functions/supplier-invoice-documents/index.ts supabase/functions/supplier-payment-evidence/index.ts
 
       - name: Type-check supplier procurement dispatch
         run: deno check supabase/functions/supplier-procurement-dispatch/index.ts
