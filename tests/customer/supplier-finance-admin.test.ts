@@ -49,7 +49,7 @@ Deno.test("supplier invoice PDFs use private storage and verified-document appro
   assertStringIncludes(documentMigration, "sha256_hex");
   assertStringIncludes(documentMigration, "review_supplier_invoice_document_atomic");
   assertStringIncludes(documentMigration, "invoice_document_access_link_issued");
-  assertStringIncludes(documentMigration, "document_status<>'verified'");
+  assertStringIncludes(documentMigration, "latest.uploaded_at DESC");
   assertStringIncludes(documentEndpoint, "requireAuthenticatedUser");
   assertStringIncludes(documentEndpoint, "X-Supplier-Id");
   assertStringIncludes(documentEndpoint, "X-Invoice-Id");
