@@ -474,3 +474,11 @@ verify_jwt = true
 # Authenticated customer creation of a route-aware digital gift draft from a server quote.
 [functions.create-digital-gift-draft-from-quote]
 verify_jwt = true
+
+# Authenticated supplier catalogue reads and submissions; every request also
+# performs server-side supplier tenant and capability checks.
+[functions.supplier-catalogue]
+verify_jwt = true
+
+[functions.supplier-catalogue-submit]
+verify_jwt = true
