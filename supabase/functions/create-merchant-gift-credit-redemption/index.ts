@@ -46,7 +46,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(!result.data) throw new Error("The merchant redemption reservation could not be recorded.");
  const data=result.data as Record<string,unknown>;
  return data.replayed===true
-  ? createdResponse(data,"Your merchant redemption request is reserved. Your Rewario Credits will be deducted only after collection is confirmed.",{requestId:context.requestId})
+  ? successResponse(data,"Your existing merchant redemption request is still reserved.",{requestId:context.requestId})
   : createdResponse(data,"Your merchant redemption request has been sent to the merchant. Your Rewario Credits remain reserved, not spent, until collection is confirmed.",{requestId:context.requestId});
 },{functionName:"create-merchant-gift-credit-redemption",allowedMethods:["POST"]});
 Deno.serve(handler);
