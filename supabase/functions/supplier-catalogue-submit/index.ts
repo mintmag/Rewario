@@ -17,7 +17,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  const allowed=["action","supplier_id","product_id","variant_id","supplier_sku","supplier_product_name","supplier_description","currency_code","supplier_price_minor","recommended_retail_price_minor","minimum_order_quantity","available_quantity","stock_status","lead_time_days","valid_until","product_name","category_id","brand_name","description","product_type","specifications","barcode","idempotency_key"];
  if(Object.keys(body).some(k=>!allowed.includes(k)))throw new ValidationError("The supplier catalogue request contains unsupported fields.");
  const action=text(body.action,24,true),supplierId=text(body.supplier_id,36,true),idempotencyKey=text(body.idempotency_key,36,true);
- if(!UUID.test(supplierId)||!UUID.test(idempotencyKey))throw new ValidationError("Choose a valid supplier account and retry the submission.");
+ if(supplierId===null||idempotencyKey===null||!UUID.test(supplierId)||!UUID.test(idempotencyKey))throw new ValidationError("Choose a valid supplier account and retry the submission.");
  const service=createSupabaseServiceRoleClient();
  await requireRateLimit({policy:POLICY,identifier:user.id+":"+getRequestIpIdentifier(request),store:createSupabaseRateLimitStore(service)});
  const membership=await service.from("supplier_members").select("member_role,membership_status,can_manage_products").eq("supplier_id",supplierId).eq("user_id",user.id).eq("membership_status","active").maybeSingle();
@@ -38,7 +38,7 @@ const handler=createEdgeHandler(async(request,context)=>{
   const lead=integer(body.lead_time_days,0,3650,true);
   const stock=text(body.stock_status,24,true);
   const validUntil=text(body.valid_until,40);
-  if(!UUID.test(productId)||(variantId&&!UUID.test(variantId)))throw new ValidationError("Choose a valid published Rewario product and variant.");
+  if(productId===null||!UUID.test(productId)||(variantId!==null&&!UUID.test(variantId)))throw new ValidationError("Choose a valid published Rewario product and variant.");
   if(!["in_stock","low_stock","out_of_stock","preorder","made_to_order","unknown"].includes(stock??""))throw new ValidationError("Choose a valid stock position.");
   const until=validUntil?new Date(validUntil):null;if(until&&(!Number.isFinite(until.getTime())||until.getTime()<=Date.now()))throw new ValidationError("Offer validity must be a future date.");
   const {data,error}=await service.rpc("submit_supplier_catalogue_offer_atomic",{
