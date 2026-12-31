@@ -15,14 +15,15 @@ const KEY=/^[A-Za-z0-9_-]{16,100}$/;
 
 const handler=createEdgeHandler(async(request,context)=>{
  const body=await parseJsonRequest(request,2048);assertObject(body);
- if(Object.keys(body).some(k=>!["gift_reference","access_token","listing_id","amount_minor","idempotency_key"].includes(k)))
+ if(Object.keys(body).some(k=>!["gift_reference","access_token","listing_id","city_id","amount_minor","idempotency_key"].includes(k)))
   throw new ValidationError("The merchant redemption request contains unsupported fields.");
  const giftReference=typeof body.gift_reference==="string"?body.gift_reference.trim().toUpperCase():"";
  const accessToken=typeof body.access_token==="string"?body.access_token.trim():"";
  const listingId=typeof body.listing_id==="string"?body.listing_id.trim():"";
+ const cityId=typeof body.city_id==="string"?body.city_id.trim():"";
  const amount=typeof body.amount_minor==="number"?body.amount_minor:Number.NaN;
  const idempotencyKey=typeof body.idempotency_key==="string"?body.idempotency_key.trim():"";
- if(!/^RW[A-Z0-9]{8,98}$/.test(giftReference)||!TOKEN.test(accessToken)||!UUID.test(listingId)||
+ if(!/^RW[A-Z0-9]{8,98}$/.test(giftReference)||!TOKEN.test(accessToken)||!UUID.test(listingId)||!UUID.test(cityId)||
     !Number.isSafeInteger(amount)||amount<=0||!KEY.test(idempotencyKey))
   throw new ValidationError("Check the gift session, selected merchant product and amount.");
  const service=createSupabaseServiceRoleClient();
@@ -34,7 +35,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(!gift.data) return notFoundResponse("The gift or redemption session is unavailable.",{requestId:context.requestId});
  const result=await service.rpc("create_merchant_gift_credit_redemption_atomic",{
   p_gift_id:gift.data.id,p_access_token_hash:await sha256Hex(accessToken),
-  p_listing_id:listingId,p_amount_minor:amount,p_idempotency_key:idempotencyKey,
+  p_listing_id:listingId,p_recipient_city_id:cityId,p_amount_minor:amount,p_idempotency_key:idempotencyKey,
  });
  if(result.error){
   const code=(result.error as {code?:string}).code;
