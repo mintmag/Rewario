@@ -47,6 +47,8 @@ const DEFAULT_ALLOWED_HEADERS = [
   "x-merchant-id",
   "x-supplier-id",
   "x-invoice-id",
+  "x-external-reference",
+  "x-amount-minor",
   "x-agreement-id",
   "x-agreement-version",
   "x-template-reference",
