@@ -20,9 +20,9 @@ BEGIN
     OR pg_catalog.to_regprocedure('public.issue_merchant_gift_credit_collection_pass_atomic(uuid,uuid,text,text,timestamp with time zone)') IS NULL THEN
   RAISE EXCEPTION 'A merchant Credits redemption RPC is missing.';
  END IF;
- IF NOT pg_catalog.has_function_privilege('service_role','public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,bigint,text)','EXECUTE')
-    OR pg_catalog.has_function_privilege('authenticated','public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,bigint,text)','EXECUTE')
-    OR pg_catalog.has_function_privilege('anon','public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,bigint,text)','EXECUTE') THEN
+ IF NOT pg_catalog.has_function_privilege('service_role','public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,uuid,bigint,text)','EXECUTE')
+    OR pg_catalog.has_function_privilege('authenticated','public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,uuid,bigint,text)','EXECUTE')
+    OR pg_catalog.has_function_privilege('anon','public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,uuid,bigint,text)','EXECUTE') THEN
   RAISE EXCEPTION 'Merchant Credits reservation RPC must be service-role-only.';
  END IF;
  IF NOT pg_catalog.has_function_privilege('service_role','public.merchant_transition_gift_credit_redemption_atomic(uuid,uuid,uuid,text,text,text)','EXECUTE')
@@ -35,8 +35,10 @@ BEGIN
     OR pg_catalog.has_function_privilege('anon','public.issue_merchant_gift_credit_collection_pass_atomic(uuid,uuid,text,text,timestamp with time zone)','EXECUTE') THEN
   RAISE EXCEPTION 'Recipient collection-pass RPC must be service-role-only.';
  END IF;
+ SELECT pg_catalog.pg_get_functiondef('public.create_merchant_gift_credit_redemption_atomic(uuid,text,uuid,uuid,bigint,text)'::regprocedure) INTO v_def;
+ IF position('p_recipient_city_id' IN v_def)=0 THEN RAISE EXCEPTION 'Recipient city must be bound to the reservation.'; END IF;
  SELECT pg_catalog.pg_get_functiondef('public.merchant_transition_gift_credit_redemption_atomic(uuid,uuid,uuid,text,text,text)'::regprocedure) INTO v_def;
- IF position('p_recipient_city_id' IN v_def)=0 OR position('release_gift_redemption_order' IN v_def)=0 OR position('fulfill_gift_redemption_order' IN v_def)=0
+ IF position('release_gift_redemption_order' IN v_def)=0 OR position('fulfill_gift_redemption_order' IN v_def)=0
     OR position('membership_status' IN v_def)=0 OR position('collection_pass_expires_at' IN v_def)=0 THEN
   RAISE EXCEPTION 'Merchant decline, collection, tenant or expiry checks are missing.';
  END IF;
