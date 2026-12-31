@@ -177,17 +177,61 @@ export function parseDigitalGiftComposition(value: unknown): DigitalGiftComposit
   throw new DigitalGiftCompositionError("Choose one supported digital gift route.");
 }
 
-/** Guard a trusted quote against arithmetic or currency inconsistencies. */
-export function assertValidDigitalGiftQuote(quote: DigitalGiftServerQuote): void {
-  if (quote.composition_version !== 1 || quote.currency_code !== "NGN" ||
-      !/^\d+$/.test(quote.subtotal_minor) || !/^\d+$/.test(quote.fees_minor) ||
-      !/^\d+$/.test(quote.total_minor)) {
+/** Guard a trusted quote against arithmetic, route, line-item and expiry inconsistencies. */
+export function assertValidDigitalGiftQuote(
+  quote: DigitalGiftServerQuote,
+  nowMs = Date.now(),
+): void {
+  const minorUnits = (value: unknown): value is string =>
+    typeof value === "string" && /^(?:0|[1-9]\d{0,17})$/.test(value);
+
+  if (
+    !quote || quote.composition_version !== 1 ||
+    !["rewario_credits", "merchant_product", "electronic_service"].includes(quote.route) ||
+    quote.currency_code !== "NGN" ||
+    typeof quote.quote_id !== "string" ||
+    !/^quote_[A-Za-z0-9_-]{16,80}$/.test(quote.quote_id) ||
+    !minorUnits(quote.subtotal_minor) ||
+    !minorUnits(quote.fees_minor) ||
+    !minorUnits(quote.total_minor) ||
+    !Array.isArray(quote.lines) || quote.lines.length < 1 ||
+    quote.lines.length > 20
+  ) {
     throw new DigitalGiftCompositionError("The server quote is invalid.");
   }
-  if (BigInt(quote.subtotal_minor) + BigInt(quote.fees_minor) !== BigInt(quote.total_minor)) {
+
+  const subtotal = BigInt(quote.subtotal_minor);
+  const fees = BigInt(quote.fees_minor);
+  const total = BigInt(quote.total_minor);
+  const max = 9_223_372_036_854_775_807n;
+  if (subtotal <= 0n || total <= 0n || fees > max ||
+      subtotal > max || total > max || subtotal + fees !== total) {
     throw new DigitalGiftCompositionError("The server quote totals do not reconcile.");
   }
-  if (!Number.isFinite(Date.parse(quote.expires_at))) {
-    throw new DigitalGiftCompositionError("The server quote expiry is invalid.");
+
+  let lineTotal = 0n;
+  for (const line of quote.lines) {
+    if (
+      !line || typeof line.code !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(line.code) ||
+      typeof line.description !== "string" ||
+      line.description.trim().length < 1 || line.description.length > 240 ||
+      line.currency_code !== "NGN" || !minorUnits(line.amount_minor) ||
+      BigInt(line.amount_minor) <= 0n
+    ) {
+      throw new DigitalGiftCompositionError("The server quote contains an invalid line item.");
+    }
+    lineTotal += BigInt(line.amount_minor);
+    if (lineTotal > max) {
+      throw new DigitalGiftCompositionError("The server quote line items exceed the permitted amount.");
+    }
+  }
+  if (lineTotal !== subtotal) {
+    throw new DigitalGiftCompositionError("The server quote line items do not match the subtotal.");
+  }
+
+  const expiry = Date.parse(quote.expires_at);
+  if (!Number.isFinite(expiry) || expiry <= nowMs || expiry > nowMs + 30 * 60 * 1000) {
+    throw new DigitalGiftCompositionError("The server quote is expired or has an invalid lifetime.");
   }
 }
