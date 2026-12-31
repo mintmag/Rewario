@@ -50,17 +50,18 @@ BEGIN
     RAISE EXCEPTION 'Merchant decline must atomically create its refund request.';
   END IF;
 
-  IF has_function_privilege('anon','public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text)','EXECUTE')
-     OR has_function_privilege('authenticated','public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text)','EXECUTE') THEN
+  IF has_function_privilege('anon','public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text,bigint)','EXECUTE')
+     OR has_function_privilege('authenticated','public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text,bigint)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'Admin refund transition RPC must be service-role-only.';
   END IF;
 
-  SELECT pg_catalog.pg_get_functiondef('public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text)'::regprocedure)
+  SELECT pg_catalog.pg_get_functiondef('public.admin_transition_digital_gift_product_refund(uuid,uuid,text,text,text,bigint)'::regprocedure)
     INTO v_definition;
   IF position('refunded_amount_minor' IN v_definition)=0
      OR position('status=''refunded''' IN v_definition)=0
      OR position('external_refund_reference' IN v_definition)=0
+     OR position('confirmed_amount_minor' IN v_definition)=0
      OR position('digital_gift_product_refund_events' IN v_definition)=0 THEN
     RAISE EXCEPTION 'Refund completion must reconcile payment, gift, order and immutable evidence.';
   END IF;
