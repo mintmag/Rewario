@@ -62,6 +62,107 @@ async function loadAccounts() {
   merchantSelect.value = memberships.some((item) => item.merchant_id === selected) ? selected : memberships[0].merchant_id;
   await loadMerchant(merchantSelect.value);
 }
+function renderCollectionOrders(orders) {
+  const host = document.querySelector("#portal-collection-orders");
+  host.replaceChildren();
+  if (!Array.isArray(orders) || orders.length === 0) {
+    host.textContent = "No digital gift product collection orders are waiting for your merchant account.";
+    return;
+  }
+  for (const order of orders) {
+    const card = document.createElement("article"); card.className = "merchant-portal-store";
+    const title = document.createElement("strong");
+    title.textContent = order.product?.product_name || "Rewario gift product";
+    const details = document.createElement("p");
+    details.textContent = [
+      order.store?.store_name,
+      order.store?.address_line_1,
+      order.gift?.recipient_name ? "Recipient: " + order.gift.recipient_name : "",
+      order.gift?.gift_reference ? "Gift: " + order.gift.gift_reference : "",
+      order.currency_code + " " + (Number(order.total_price_minor) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 }),
+      "Status: " + String(order.status).replaceAll("_", " "),
+    ].filter(Boolean).join(" · ");
+    card.append(title, details);
+    const actions = document.createElement("div"); actions.className = "merchant-portal-order-actions";
+    const addAction = (label, action) => {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "merchant-portal-secondary"; button.textContent = label;
+      button.addEventListener("click", () => processCollectionOrder(order, action, button));
+      actions.append(button);
+    };
+    if (order.status === "awaiting_merchant_confirmation") {
+      addAction("Accept order", "accept");
+      addAction("Decline order", "decline");
+    } else if (order.status === "confirmed") {
+      addAction("Mark ready for collection", "mark_ready");
+    } else if (order.status === "ready_for_collection") {
+      addAction("Verify code and complete collection", "collect");
+    } else if (order.status === "merchant_attention_required") {
+      const note = document.createElement("p"); note.className = "merchant-portal-status";
+      note.textContent = "This order needs Rewario review. Do not promise collection until it is resolved.";
+      actions.append(note);
+    } else if (order.status === "refund_pending") {
+      const note = document.createElement("p"); note.className = "merchant-portal-status";
+      note.textContent = "This order is in the refund-review queue. No collection is permitted.";
+      actions.append(note);
+    }
+    if (actions.childElementCount) card.append(actions);
+    host.append(card);
+  }
+}
+
+async function loadCollectionOrders() {
+  const panel = document.querySelector("#portal-collection-panel");
+  const message = document.querySelector("#portal-collection-status");
+  if (!panel || !currentMerchant) return;
+  panel.hidden = !["merchant_owner","merchant_admin","store_manager"].includes(String(currentMembership?.member_role));
+  if (panel.hidden) return;
+  message.textContent = "Loading collection orders…";
+  try {
+    const result = await api("/functions/v1/merchant-gift-collection-orders?merchantId=" + encodeURIComponent(currentMerchant.id));
+    renderCollectionOrders(result.orders || []);
+    message.textContent = "Only confirmed, paid Rewario product gifts appear here. Collection orders are recorded against this merchant account.";
+  } catch (error) {
+    message.textContent = error instanceof Error ? error.message : "Collection orders could not be loaded.";
+  }
+}
+
+async function processCollectionOrder(order, action, button) {
+  let note = "", collectionCode = "";
+  if (action === "decline") {
+    note = globalThis.prompt("Enter the reason this store cannot fulfil the order:")?.trim() || "";
+    if (note.length < 5) {
+      document.querySelector("#portal-collection-status").textContent = "A clear decline reason of at least five characters is required.";
+      return;
+    }
+  }
+  if (action === "collect") {
+    collectionCode = globalThis.prompt("Enter the recipient's eight-digit one-time collection code:")?.trim() || "";
+    if (!/^\\d{8}$/.test(collectionCode)) {
+      document.querySelector("#portal-collection-status").textContent = "Enter the eight-digit code shown by the recipient.";
+      return;
+    }
+  }
+  button.disabled = true;
+  try {
+    await api("/functions/v1/merchant-gift-collection-orders", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({merchantId:currentMerchant.id,orderId:order.id,action,note,collectionCode}),
+    });
+    document.querySelector("#portal-collection-status").textContent = action === "decline"
+      ? "The order has been declined and moved to the refund-review queue."
+      : action === "collect"
+        ? "Collection verified. The order is complete."
+        : action === "mark_ready"
+          ? "The order is now ready for recipient collection."
+          : "The order has been accepted.";
+    await loadCollectionOrders();
+  } catch (error) {
+    document.querySelector("#portal-collection-status").textContent = error instanceof Error ? error.message : "The collection action could not be completed.";
+  } finally { button.disabled = false; }
+}
+
 async function loadMerchant(merchantId) {
   announce("Loading merchant workspace…");
   const result = await api("/functions/v1/merchant-portal-access?merchantId=" + encodeURIComponent(merchantId));
@@ -106,6 +207,7 @@ async function loadMerchant(merchantId) {
   teamPanel.hidden = !result.capabilities?.manageTeam;
   if (result.capabilities?.manageTeam) await loadTeam();
   await loadSubmissionOptions();
+  await loadCollectionOrders();
   announce("Merchant workspace loaded. Your store and listing submissions remain subject to Rewario review; merchant accounts cannot approve or publish their own records.");
 }
 function fillSelect(select, entries, placeholder, valueField = "id", labelField = "name") {
