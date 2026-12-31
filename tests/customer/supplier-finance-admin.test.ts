@@ -4,6 +4,10 @@ const migration = await Deno.readTextFile("supabase/migrations/20261231100000_su
 const endpoint = await Deno.readTextFile("supabase/functions/admin-supplier-finance/index.ts");
 const page = await Deno.readTextFile("admin/suppliers/index.html");
 const portal = await Deno.readTextFile("admin/suppliers/suppliers.js");
+const documentMigration = await Deno.readTextFile("supabase/migrations/20261231110000_supplier_invoice_private_documents.sql");
+const documentEndpoint = await Deno.readTextFile("supabase/functions/supplier-invoice-documents/index.ts");
+const supplierPortal = await Deno.readTextFile("supplier-portal/supplier-portal.js");
+const supplierPage = await Deno.readTextFile("supplier-portal/index.html");
 
 Deno.test("supplier finance writes enforce current global permission in PostgreSQL", () => {
   assertStringIncludes(migration, "assert_global_supplier_finance_admin");
@@ -36,4 +40,35 @@ Deno.test("supplier finance administration exposes review and actual-payment wor
 Deno.test("supplier finance UI does not fabricate partner or invoice records", () => {
   assertStringIncludes(portal, "No supplier invoices have been submitted.");
   assertEquals(portal.includes("INSERT INTO"), false);
+});
+
+Deno.test("supplier invoice PDFs use private storage and verified-document approval gate", () => {
+  assertStringIncludes(documentMigration, "rewario-supplier-invoice-private");
+  assertStringIncludes(documentMigration, "public=false");
+  assertStringIncludes(documentMigration, "file_size_bytes BETWEEN 1 AND 10485760");
+  assertStringIncludes(documentMigration, "sha256_hex");
+  assertStringIncludes(documentMigration, "review_supplier_invoice_document_atomic");
+  assertStringIncludes(documentMigration, "document_status<>'verified'");
+  assertStringIncludes(documentEndpoint, "requireAuthenticatedUser");
+  assertStringIncludes(documentEndpoint, "X-Supplier-Id");
+  assertStringIncludes(documentEndpoint, "X-Invoice-Id");
+  assertStringIncludes(documentEndpoint, "createSignedUrl");
+  assertStringIncludes(documentEndpoint, "review_supplier_invoice_document_atomic");
+});
+
+Deno.test("supplier portal requires and uploads a supporting PDF with tenant-scoped invoice identifiers", () => {
+  assertStringIncludes(supplierPage, 'id="supplier-invoice-pdf"');
+  assertStringIncludes(supplierPortal, "uploadSupplierInvoicePdf");
+  assertStringIncludes(supplierPortal, "/functions/v1/supplier-invoice-documents");
+  assertStringIncludes(supplierPortal, "X-Supplier-Id");
+  assertStringIncludes(supplierPortal, "X-Invoice-Id");
+  assertStringIncludes(supplierPortal, "data.documents");
+});
+
+Deno.test("finance reviewers receive short-lived private PDF links and document decisions", () => {
+  assertStringIncludes(endpoint, "supplier_procurement_invoice_documents");
+  assertStringIncludes(endpoint, "createSignedUrl");
+  assertStringIncludes(portal, "Verify PDF");
+  assertStringIncludes(portal, "Reject PDF");
+  assertStringIncludes(portal, "download_url");
 });
