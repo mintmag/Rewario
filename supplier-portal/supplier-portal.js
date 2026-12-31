@@ -372,7 +372,7 @@ async function loadSupplierFinance(){
 }
 document.querySelector("#supplier-invoice-order").addEventListener("change",event=>{const option=event.currentTarget.selectedOptions[0];if(option?.dataset.currency)document.querySelector("#supplier-invoice-currency").value=option.dataset.currency;});
 document.querySelector("#supplier-invoice-form").addEventListener("submit",async event=>{
- event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');let submittedInvoice=false;
  try{const orderId=document.querySelector("#supplier-invoice-order").value,order=supplierFinanceOrders.find(x=>x.id===orderId);if(!order)throw new Error("Choose a Rewario purchase order.");
  const date=document.querySelector("#supplier-invoice-date").value,due=document.querySelector("#supplier-invoice-due-date").value;
  const invoicePdf=document.querySelector("#supplier-invoice-pdf").files?.[0];if(!invoicePdf)throw new Error("Attach the supporting supplier invoice PDF before submitting.");
@@ -382,9 +382,13 @@ document.querySelector("#supplier-invoice-form").addEventListener("submit",async
  button.disabled=true;message(document.querySelector("#supplier-finance-status"),"Submitting invoice securely…");
  const payload={action:"submit_invoice",order_id:orderId,invoice_number:document.querySelector("#supplier-invoice-number").value.trim(),invoice_date:date,due_date:due||null,currency_code:order.currency_code,total_minor:total,note:document.querySelector("#supplier-invoice-note").value.trim()||null,idempotency_key:crypto.randomUUID()};
  const data=await api("/functions/v1/supplier-finance?supplierId="+encodeURIComponent(activeSupplierId),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ submittedInvoice=true;
  await uploadSupplierInvoicePdf(data.invoice_id,invoicePdf,button);
  form.reset();message(document.querySelector("#supplier-finance-status"),"Invoice "+data.invoice_reference+" and its supporting PDF were submitted for Rewario review.");await loadSupplierFinance();
- }catch(error){message(document.querySelector("#supplier-finance-status"),error instanceof Error?error.message:"Invoice submission failed.");}
+ }catch(error){
+  if(submittedInvoice){await loadSupplierFinance();message(document.querySelector("#supplier-finance-status"),"Invoice was created, but its PDF upload did not complete. Use Upload PDF on the invoice below to retry. "+(error instanceof Error?error.message:""));}
+  else message(document.querySelector("#supplier-finance-status"),error instanceof Error?error.message:"Invoice submission failed.");
+ }
  finally{button.disabled=!activeCapabilities.managePrices;}
 });
 document.querySelector("#supplier-finance-refresh")?.addEventListener("click",loadSupplierFinance);
