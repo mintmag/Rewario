@@ -76,6 +76,14 @@ export function parseDesignInstruction(instruction,previous=null){
  if(/\b(smaller|reduce|shrink)\b/.test(text)&&/\b(rose|roses|flower|flowers|tulip|tulips|sunflower|sunflowers|lily|lilies)\b/.test(text))design.roseScale=Math.max(.65,design.roseScale-.2);
  if(/\b(minimal|minimalist|less decoration|simpler)\b/.test(text))design.elements=design.elements.filter(item=>["rose","ribbon"].includes(item));
  design.elements=[...new Set(design.elements)].filter(item=>ELEMENTS.has(item));
+ const hasSupportedSignal =
+  styles.some(([, pattern]) => pattern.test(text)) ||
+  palettes.some(([, pattern]) => pattern.test(text)) ||
+  rules.some(([, pattern]) => pattern.test(text)) ||
+  /\\b(romantic|love|lover|valentine|anniversary|birthday|born day|corporate|company|business|professional|celebration|congratulations|wedding|graduation|minimal|minimalist|simple|clean|luxury|elegant|premium|classy|bigger|larger|increase|enlarge|smaller|reduce|shrink|more|additional|extra|fewer|less|many|lots of|one|two|three|four|five|six|seven|eight|upper|lower|top|bottom|center|middle|balanced|right|left|remove|exclude|without|take out|add|change|make|move|put|place|keep|no)\\b/.test(text);
+ if (!hasSupportedSignal) {
+  throw new TypeError("This request includes artwork the current Card Studio cannot create yet. Try describing a supported colour, flower, heart, ribbon, celebration motif or design style.");
+ }
  return Object.freeze({...design,elements:Object.freeze(design.elements)});
 }
 export function updateCardCopy(design,fields={}){

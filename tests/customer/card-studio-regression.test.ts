@@ -132,3 +132,16 @@ Deno.test("custom Card Studio designs persist through gift creation and recipien
   assertStringIncludes(revealGift, "card_design: cardDesign");
   assertStringIncludes(recipient, "composeGiftCardSvg({");
 });
+
+
+Deno.test("Card Studio does not silently claim unsupported artwork prompts were created", () => {
+  let rejected = false;
+  try {
+    parseDesignInstruction("Create a photorealistic elephant riding a motorcycle in a rainforest.");
+  } catch (error) {
+    rejected = error instanceof TypeError && error.message.includes("cannot create yet");
+  }
+  assert(rejected, "Unsupported image-generation requests must be clearly identified instead of rendering an unrelated default card.");
+  const supported = parseDesignInstruction("Create an elegant emerald card with roses and a ribbon.");
+  assert(supported.elements.includes("rose") && supported.elements.includes("ribbon"));
+});
