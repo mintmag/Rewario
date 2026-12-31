@@ -4,12 +4,12 @@ import { signOut } from "../js/auth.js";
 const config=getRuntimeConfig(),supabase=getSupabaseClient();
 const status=document.querySelector("#supplier-status"),authPanel=document.querySelector("#supplier-auth"),workspace=document.querySelector("#supplier-workspace"),select=document.querySelector("#supplier-select");
 const teamPanel=document.querySelector("#supplier-team"),membersBox=document.querySelector("#supplier-members"),invitesBox=document.querySelector("#supplier-invitations");
-let activeSupplierId="",teamBusy=false,activeCapabilities={dispatch:false,manageProducts:false},supplierCurrencies=[],offerSubmissionFingerprint="",offerSubmissionKey="",proposalSubmissionFingerprint="",proposalSubmissionKey="";
+let activeSupplierId="",teamBusy=false,activeCapabilities={dispatch:false,manageProducts:false,managePrices:false,manageInventory:false},supplierCurrencies=[],offerSubmissionFingerprint="",offerSubmissionKey="",proposalSubmissionFingerprint="",proposalSubmissionKey="",changeFingerprint="",changeKey="";
 async function getToken(){const {data,error}=await supabase.auth.getSession();if(error||!data?.session?.access_token)throw new Error("Your secure session has expired. Sign in again.");return data.session.access_token;}
 function message(node,text){node.textContent=text;}
 async function api(path,options={}){const response=await fetch(new URL(path,config.supabaseUrl),{...options,headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(options.headers||{})},cache:"no-store",credentials:"omit",redirect:"error"});let payload;try{payload=await response.json();}catch{throw new Error("The supplier service returned an unreadable response.");}if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier request failed.");return payload.data;}
 async function loadAccounts(){const data=await api("/functions/v1/supplier-portal-access");select.replaceChildren();for(const membership of data.memberships||[]){const supplier=(data.suppliers||[]).find(x=>x.id===membership.supplier_id);if(!supplier)continue;const option=document.createElement("option");option.value=supplier.id;option.textContent=supplier.trading_name||supplier.legal_business_name;select.append(option);}if(!select.options.length){status.textContent="No active supplier portal membership is linked to this account. A supplier invitation is required.";workspace.hidden=true;return;}activeSupplierId=select.value;await loadSupplier();}
-async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true,manageProducts:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_products===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await Promise.all([loadProcurementOrders(),loadSupplierCatalogue()]);if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
+async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true,manageProducts:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_products===true,managePrices:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_prices===true,manageInventory:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await Promise.all([loadProcurementOrders(),loadSupplierCatalogue()]);if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
 
 function formatMoneyMinor(value,currency){
   try{
@@ -141,6 +141,22 @@ function renderSupplierCatalogue(data){
     if(currencies.some(x=>x.currency_code==="NGN"))node.value="NGN";
   }
   fillSelect(document.querySelector("#supplier-proposal-category"),data.categories||[],"Rewario to classify",x=>x.category_name);
+  const changeOffer=document.querySelector("#supplier-change-offer");
+  fillSelect(changeOffer,data.offers||[],"Choose your supplier offer",offer=>(offer.product?.product_name||"Product offer")+" · "+offer.offer_reference);
+  const changeForm=document.querySelector("#supplier-offer-change-form");
+  document.querySelector("#supplier-change-price").disabled=!activeCapabilities.managePrices;
+  for(const id of ["#supplier-change-stock","#supplier-change-quantity","#supplier-change-lead","#supplier-change-valid-until"])document.querySelector(id).disabled=!activeCapabilities.manageInventory;
+  for(const control of changeForm.elements)if(control.type==="submit")control.disabled=!(activeCapabilities.managePrices||activeCapabilities.manageInventory);
+  const changeList=document.querySelector("#supplier-change-requests-list");changeList.replaceChildren();
+  for(const request of data.change_requests||[]){
+    const card=document.createElement("article");card.className="supplier-list-card";
+    const title=document.createElement("strong");title.textContent=request.request_reference;
+    const details=document.createElement("small");details.textContent=Object.entries(request.proposed_changes||{}).map(([key,value])=>key.replaceAll("_"," ")+": "+String(value??"not specified")).join(" · ");
+    const state=document.createElement("span");state.className="supplier-order-state";state.textContent=String(request.request_status).replaceAll("_"," ");
+    card.append(title,details,state);changeList.append(card);
+  }
+  if(!changeList.children.length){const empty=document.createElement("p");empty.textContent="No price or stock update requests have been submitted.";changeList.append(empty);}
+  window.__rewarioSupplierOffers=data.offers||[];
   const offers=document.querySelector("#supplier-offers-list");offers.replaceChildren();
   for(const offer of data.offers||[]){
     const card=document.createElement("article");card.className="supplier-list-card";
@@ -193,7 +209,38 @@ async function submitSupplierCatalogue(action,payload,form,button){
   }catch(error){message(document.querySelector("#supplier-catalogue-status"),error instanceof Error?error.message:"Your supplier submission could not be completed.");}
   finally{button.disabled=!activeCapabilities.manageProducts;}
 }
-function bindSupplierCatalogueForms(){
+function bindSupplierCatalogueForms(){document.querySelector("#supplier-offer-change-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+  try{
+    const offer=(window.__rewarioSupplierOffers||[]).find(item=>item.id===document.querySelector("#supplier-change-offer").value);
+    if(!offer)throw new Error("Choose one of your supplier offers.");
+    const changes={};
+    const price=document.querySelector("#supplier-change-price").value;
+    const stock=document.querySelector("#supplier-change-stock").value;
+    const quantity=document.querySelector("#supplier-change-quantity").value;
+    const lead=document.querySelector("#supplier-change-lead").value;
+    const valid=document.querySelector("#supplier-change-valid-until").value;
+    if(price!=="")changes.supplier_price_minor=toMinorUnits(price,offer.currency_code);
+    if(stock!=="")changes.stock_status=stock;
+    if(quantity!=="")changes.available_quantity=Number(quantity);
+    if(lead!=="")changes.lead_time_days=Number(lead);
+    if(valid!=="")changes.valid_until=new Date(valid).toISOString();
+    if(!Object.keys(changes).length)throw new Error("Enter at least one price or stock change.");
+    if(Object.hasOwn(changes,"supplier_price_minor")&&!activeCapabilities.managePrices)throw new Error("Your role does not include price management.");
+    if(Object.keys(changes).some(key=>key!=="supplier_price_minor")&&!activeCapabilities.manageInventory)throw new Error("Your role does not include inventory management.");
+    const fingerprint=JSON.stringify({offer_id:offer.id,changes});
+    if(fingerprint!==changeFingerprint){changeFingerprint=fingerprint;changeKey=crypto.randomUUID();}
+    button.disabled=true;
+    message(document.querySelector("#supplier-catalogue-status"),"Submitting your commercial update for Rewario review…");
+    const result=await api("/functions/v1/supplier-offer-change-request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({supplier_id:activeSupplierId,offer_id:offer.id,changes,idempotency_key:changeKey})});
+    changeFingerprint="";changeKey="";form.reset();
+    message(document.querySelector("#supplier-catalogue-status"),result.request_reference+" submitted. Current approved values remain unchanged until Rewario approves the update.");
+    await loadSupplierCatalogue();
+  }catch(error){message(document.querySelector("#supplier-catalogue-status"),error instanceof Error?error.message:"The supplier update could not be submitted.");}
+  finally{button.disabled=!(activeCapabilities.managePrices||activeCapabilities.manageInventory);}
+});
+
   document.querySelector("#supplier-offer-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
     try{
