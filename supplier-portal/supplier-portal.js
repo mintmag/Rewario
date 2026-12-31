@@ -352,13 +352,6 @@ async function loadSupplierFinance(){
  catch(error){state.textContent=error instanceof Error?error.message:"Supplier finance records could not be loaded.";}
  finally{if(refresh)refresh.disabled=false;}
 }
-async function loadSupplierFinance(){
- const state=document.querySelector("#supplier-finance-status"),refresh=document.querySelector("#supplier-finance-refresh");if(!state||!activeSupplierId)return;
- if(refresh)refresh.disabled=true;state.textContent="Loading invoices and settlement history…";
- try{const data=await api("/functions/v1/supplier-finance?supplierId="+encodeURIComponent(activeSupplierId));renderSupplierFinance(data);state.textContent="Invoice and settlement records are up to date.";}
- catch(error){state.textContent=error instanceof Error?error.message:"Supplier finance records could not be loaded.";}
- finally{if(refresh)refresh.disabled=false;}
-}
 document.querySelector("#supplier-invoice-order").addEventListener("change",event=>{const option=event.currentTarget.selectedOptions[0];if(option?.dataset.currency)document.querySelector("#supplier-invoice-currency").value=option.dataset.currency;});
 document.querySelector("#supplier-invoice-form").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');let submittedInvoice=false;
