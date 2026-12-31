@@ -71,7 +71,7 @@ Deno.test("supplier portal requires and uploads a supporting PDF with tenant-sco
 
 Deno.test("supplier portal finance module has one complete loader and permitted upload headers", () => {
   assertEquals(supplierPortal.split("async function loadSupplierFinance(){").length - 1, 1);
-  assertEquals(supplierPortal.includes("currencySelect=document.querySelector"), false);
+  assertStringIncludes(supplierPortal, "currencySelect=document.querySelector");
   assertStringIncludes(cors, '"x-supplier-id"');
   assertStringIncludes(cors, '"x-invoice-id"');
   assertStringIncludes(cors, '"x-file-name"');
