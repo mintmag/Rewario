@@ -288,3 +288,32 @@ Deno.test("digital gift design retains flower placement independently from heart
   assert(parsed.cardDesign?.flowerPlacement === "top", "Flower placement was not retained.");
   assert(parsed.cardDesign.heartPlacement === "upper-right", "Heart placement was changed.");
 });
+
+
+Deno.test("gift draft accepts a published digital card catalogue identifier", () => {
+  const designId = "123e4567-e89b-42d3-a456-426614174000";
+  const parsed = parseGiftDraftInput({
+    amount: "2500",
+    sender_message: "A thoughtful gift.",
+    design_id: designId,
+  });
+  assert(parsed.designId === designId, "Selected catalogue design ID was not retained.");
+  assert(parsed.cardDesign === undefined, "A catalogue selection must not be converted into a custom Card Studio design.");
+});
+
+Deno.test("gift draft rejects mixing a catalogue design with a custom Card Studio design", () => {
+  assertThrows(() => parseGiftDraftInput({
+    amount: "2500",
+    sender_message: "A thoughtful gift.",
+    design_id: "123e4567-e89b-42d3-a456-426614174000",
+    card_design: {
+      theme: "birthday",
+      palette: "champagne",
+      elements: ["cake", "stars"],
+      heart_placement: "balanced",
+      heart_count: 0,
+      rose_count: 0,
+      rose_scale: 1,
+    },
+  }), "A gift draft must use one design source at a time.");
+});
