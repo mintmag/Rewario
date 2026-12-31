@@ -60,7 +60,7 @@ BEGIN
      OR p_recommended_retail_price_minor IS NOT NULL AND p_recommended_retail_price_minor<p_supplier_price_minor
      OR p_minimum_order_quantity IS NULL OR p_minimum_order_quantity NOT BETWEEN 1 AND 1000000
      OR p_available_quantity IS NOT NULL AND p_available_quantity<0
-     OR p_stock_status NOT IN ('in_stock','low_stock','out_of_stock','preorder','made_to_order','unknown')
+     OR p_stock_status IS NULL OR p_stock_status NOT IN ('in_stock','low_stock','out_of_stock','preorder','made_to_order','unknown')
      OR p_lead_time_days IS NOT NULL AND p_lead_time_days NOT BETWEEN 0 AND 3650
      OR p_valid_until IS NOT NULL AND p_valid_until<=clock_timestamp()
      OR (v_sku IS NOT NULL AND length(v_sku)>100)
@@ -181,7 +181,7 @@ BEGIN
      OR length(v_name) NOT BETWEEN 2 AND 250
      OR (v_brand IS NOT NULL AND length(v_brand)>150)
      OR (v_description IS NOT NULL AND length(v_description)>4000)
-     OR p_product_type NOT IN ('physical','digital','voucher','subscription','service')
+     OR p_product_type IS NULL OR p_product_type NOT IN ('physical','digital','voucher','subscription','service')
      OR p_specifications IS NULL OR jsonb_typeof(p_specifications)<>'object' OR octet_length(p_specifications::TEXT)>12000
      OR (v_sku IS NOT NULL AND length(v_sku)>100)
      OR (v_barcode IS NOT NULL AND length(v_barcode)>100)
