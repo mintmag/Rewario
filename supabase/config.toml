@@ -434,3 +434,9 @@ verify_jwt = true
 # authenticated domain functions using the same user token.
 [functions.rewario-intelligence-customer]
 verify_jwt = true
+
+# Authenticated server-side pricing and eligibility quote for digital gift compositions.
+# Quotes expire quickly and are revalidated before any payment or credit reservation.
+[functions.quote-digital-gift-composition]
+verify_jwt = true
+
