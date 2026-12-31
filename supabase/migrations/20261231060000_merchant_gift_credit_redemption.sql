@@ -321,6 +321,15 @@ BEGIN
       collection_pass_expires_at=p_expires_at,
       collection_pass_used_at=NULL
   WHERE id=p_order_id;
+
+  INSERT INTO public.gift_events(
+    gift_id,event_type,actor_type,actor_user_id,event_visibility,event_source,description,metadata
+  ) VALUES (
+    p_gift_id,'gift_redemption_collection_pass_issued','recipient',v_session.recipient_user_id,
+    'internal','edge_function',
+    'A short-lived merchant collection pass was issued to the verified recipient.',
+    jsonb_build_object('merchant_order_id',p_order_id,'expires_at',p_expires_at)
+  );
   RETURN jsonb_build_object('order_id',p_order_id,'expires_at',p_expires_at);
 END;
 $function$;
