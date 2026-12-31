@@ -22,6 +22,7 @@ Deno.test("Route-aware draft endpoint never trusts a client-supplied amount", as
   assert(endpoint.includes('service.rpc("create_digital_gift_draft_from_quote"'), "Gift and quote must be committed through one database function.");
   assert(endpoint.includes("quote.consumed_at !== null"), "Already-consumed quotes must be rejected.");
   assert(endpoint.includes("quote.user_id !== user.id"), "Quotes must be owned by the authenticated sender.");
+  assert(endpoint.includes("priorGift.data"), "A consumed quote may only be replayed for the same gift reference.");
 });
 
 Deno.test("Digital composition schema separates purchase total from Rewario Credits value", async () => {
