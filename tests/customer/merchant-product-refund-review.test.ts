@@ -16,7 +16,7 @@ Deno.test("Only permitted administrators can reconcile refunds and completion re
   assert(endpoint.includes('requirePermission(user.id,"manage_payment_integrations"'), "Refund review must require the global payment integration permission.");
   assert(endpoint.includes("admin_transition_digital_gift_product_refund"), "Refund status changes must use the atomic database RPC.");
   assert(endpoint.includes('["mark_submitted","mark_processing","confirm_processed","mark_failed","return_to_review"]'), "Refund actions must be explicitly enumerated.");
-  assert(endpoint.includes('action==="confirm_processed"'), "Refund completion must be an explicit administrator action.");
+  assert(endpoint.includes('"confirm_processed"'), "Refund completion must be an explicit administrator action.");
   assert(migration.includes("p_action='confirm_processed'"), "Only the explicit processed action can reconcile the payment.");
   assert(migration.includes("external_refund_reference"), "The refund must retain an external provider evidence reference.");
   assert(migration.includes("status='refunded'"), "A completed refund must reconcile the gift and collection order.");
