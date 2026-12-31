@@ -74,8 +74,9 @@ const handler = createEdgeHandler(async (request, context) => {
         .in("id", merchantIds).eq("merchant_status", "active").eq("verification_status", "verified").eq("agreement_status", "signed"),
       service.from("marketplace_merchant_product_listings")
         .select("id,store_id,retail_price_minor,currency_code,availability_status,fulfilment_modes,gift_order_supported,price_checked_at,availability_checked_at,valid_until")
-        .eq("product_id", productId).in("store_id", storeIds).eq("currency_code", "NGN").eq("listing_status", "published")
-        .in("availability_status", ["available", "limited", "preorder", "made_to_order"]).limit(500),
+        .eq("product_id", productId).in("store_id", storeIds).eq("currency_code", "NGN")
+        .eq("listing_status", "published").eq("availability_status", "available")
+        .eq("gift_order_supported", true).contains("fulfilment_modes", ["collection"]).limit(500),
     ]);
     if (merchantResult.error || listingResult.error) throw new Error("Merchant listings could not be loaded.");
     merchants = merchantResult.data ?? [];
@@ -105,7 +106,10 @@ const handler = createEdgeHandler(async (request, context) => {
     const priceChecked = item.price_checked_at ? Date.parse(item.price_checked_at) : 0;
     const availabilityChecked = item.availability_checked_at ? Date.parse(item.availability_checked_at) : 0;
     const freshnessCutoff = Date.now() - 24 * 60 * 60 * 1000;
-    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff;
+    const now = Date.now();
+    const store = storeById.get(item.store.id);
+    const locationAvailable = Boolean(store && cityById.has(store.city_id));
+    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff && locationAvailable;
   }).sort((a, b) => {
     const left = BigInt(a.price.amount_minor);
     const right = BigInt(b.price.amount_minor);

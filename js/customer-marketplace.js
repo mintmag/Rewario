@@ -259,8 +259,17 @@ async function load({ append = false } = {}) {
     hasMore = data.page?.has_more === true;
     offset += data.products.length;
     loadMore.hidden = !hasMore;
-    if (!data.products.length && !append) setStatus("No products match this selection yet. Try another search or collection.");
-    else setStatus(data.products.length ? `${offset} products loaded. Final availability is confirmed for the recipient's location.` : "You have reached the end of this collection.");
+    if (!data.products.length && !append) {
+      if (data.empty_state_code === "NO_APPROVED_COLLECTION_OPTIONS") {
+        setStatus("Merchant collection options will appear here after Rewario approves its first merchant partners, active stores and eligible product listings. No merchant products are currently available for collection.");
+      } else {
+        setStatus("No products match this selection yet. Try another search or collection.");
+      }
+    } else {
+      setStatus(data.products.length
+        ? `${offset} products loaded. Final availability is confirmed for the recipient's location.`
+        : "You have reached the end of this collection.");
+    }
   } catch (error) {
     setStatus("We couldn't load the collection just now. Please try again.", "error");
     if (!append) grid.replaceChildren();

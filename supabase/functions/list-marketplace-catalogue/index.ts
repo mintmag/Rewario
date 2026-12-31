@@ -23,7 +23,11 @@ type ProductRow = {
   category: CategoryRow | CategoryRow[] | null;
 };
 type MediaRow = { id: string; product_id: string; storage_bucket: string; storage_path: string; mime_type: string; alt_text: string | null; display_order: number; is_primary: boolean };
-type AvailabilityRow = { product_id: string; country_code: string; state_code: string | null; city_code: string | null; availability_status: string; delivery_supported: boolean; collection_supported: boolean; minimum_delivery_days: number | null; maximum_delivery_days: number | null };
+type ListingRow = { id: string; product_id: string; store_id: string; retail_price_minor: number | string; currency_code: string; availability_status: string; fulfilment_modes: string[]; gift_order_supported: boolean; listing_status: string; price_checked_at: string | null; availability_checked_at: string | null; valid_until: string | null };
+type StoreRow = { id: string; merchant_id: string; city_id: string; store_status: string };
+type MerchantRow = { id: string; merchant_status: string; verification_status: string; agreement_status: string };
+type CityRow = { id: string; slug: string; is_active: boolean };
+
 
 function relationOne<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? value[0] ?? null : value;
@@ -94,28 +98,83 @@ const handler = createEdgeHandler(async (request, context) => {
   const pageRows = rows.slice(0, MAX_PAGE_SIZE);
   const ids = pageRows.map((row) => row.id);
   let mediaRows: MediaRow[] = [];
-  let availabilityRows: AvailabilityRow[] = [];
+  let eligibleRows: ProductRow[] = [];
+  const coverageByProduct = new Map<string, Array<{ country: string; state: string | null; city: string; status: string; delivery_supported: boolean; collection_supported: boolean; minimum_delivery_days: number | null; maximum_delivery_days: number | null }>>();
   if (ids.length) {
-    const [mediaResult, availabilityResult] = await Promise.all([
-      service.from("marketplace_product_media")
-        .select("id,product_id,storage_bucket,storage_path,mime_type,alt_text,display_order,is_primary")
-        .in("product_id", ids).eq("is_published", true).eq("media_type", "image")
-        .order("is_primary", { ascending: false }).order("display_order", { ascending: true }),
-      service.from("marketplace_product_availability")
-        .select("product_id,country_code,state_code,city_code,availability_status,delivery_supported,collection_supported,minimum_delivery_days,maximum_delivery_days")
-        .in("product_id", ids).eq("country_code", "NG").eq("is_active", true),
-    ]);
-    if (mediaResult.error || availabilityResult.error) {
-      return serviceUnavailableResponse("Product details could not be loaded. Please try again.", {
+    // A global catalogue product is not enough to promise a recipient a
+    // collection option. Require a real, approved merchant listing and a
+    // current collection-availability record for at least one active store.
+    const listingResult = await service.from("marketplace_merchant_product_listings")
+      .select("id,product_id,store_id,retail_price_minor,currency_code,availability_status,fulfilment_modes,gift_order_supported,listing_status,price_checked_at,availability_checked_at,valid_until")
+      .in("product_id", ids).eq("listing_status", "published")
+      .eq("availability_status", "available").eq("currency_code", "NGN")
+      .eq("gift_order_supported", true).contains("fulfilment_modes", ["collection"]).limit(1000);
+    if (listingResult.error) {
+      return serviceUnavailableResponse("Partner collection availability could not be verified.", {
+        requestId: context.requestId, cacheControl: "no-store",
+      });
+    }
+    const listings = (listingResult.data ?? []) as ListingRow[];
+    const storeIds = [...new Set(listings.map((item) => item.store_id))];
+    const storeResult = storeIds.length
+      ? await service.from("marketplace_merchant_stores").select("id,merchant_id,city_id,store_status")
+          .in("id", storeIds).eq("store_status", "active")
+      : { data: [], error: null };
+    const stores = (storeResult.data ?? []) as StoreRow[];
+    const merchantIds = [...new Set(stores.map((item) => item.merchant_id))];
+    const merchantResult = merchantIds.length
+      ? await service.from("marketplace_merchants").select("id,merchant_status,verification_status,agreement_status")
+          .in("id", merchantIds).eq("merchant_status", "active")
+          .eq("verification_status", "verified").eq("agreement_status", "signed")
+      : { data: [], error: null };
+    const merchants = (merchantResult.data ?? []) as MerchantRow[];
+    const cityIds = [...new Set(stores.map((item) => item.city_id))];
+    const cityResult = cityIds.length
+      ? await service.from("cities").select("id,slug,is_active").in("id", cityIds).eq("is_active", true)
+      : { data: [], error: null };
+    const cities = (cityResult.data ?? []) as CityRow[];
+    const mediaResult = await service.from("marketplace_product_media")
+      .select("id,product_id,storage_bucket,storage_path,mime_type,alt_text,display_order,is_primary")
+      .in("product_id", ids).eq("is_published", true).eq("media_type", "image")
+      .order("is_primary", { ascending: false }).order("display_order", { ascending: true });
+    if (storeResult.error || merchantResult.error || cityResult.error || mediaResult.error) {
+      return serviceUnavailableResponse("Product details and partner listings could not be loaded.", {
         requestId: context.requestId, cacheControl: "no-store",
       });
     }
     mediaRows = (mediaResult.data ?? []) as MediaRow[];
-    availabilityRows = (availabilityResult.data ?? []) as AvailabilityRow[];
+    const approvedMerchantIds = new Set(merchants.map((item) => item.id));
+    const cityById = new Map(cities.map((item) => [item.id, item]));
+    const activeStores = new Map(stores.filter((item) => approvedMerchantIds.has(item.merchant_id))
+      .map((item) => [item.id, item]));
+    const now = Date.now();
+    const freshnessCutoff = now - 24 * 60 * 60 * 1000;
+    for (const listing of listings) {
+      const store = activeStores.get(listing.store_id);
+      const city = store ? cityById.get(store.city_id) : null;
+      const priceChecked = listing.price_checked_at ? Date.parse(listing.price_checked_at) : 0;
+      const availabilityChecked = listing.availability_checked_at ? Date.parse(listing.availability_checked_at) : 0;
+      const validUntil = listing.valid_until ? Date.parse(listing.valid_until) : 0;
+      if (!store || !city || listing.availability_status !== "available" ||
+          listing.currency_code.trim() !== "NGN" || listing.gift_order_supported !== true ||
+          !listing.fulfilment_modes.includes("collection") ||
+          priceChecked < freshnessCutoff || availabilityChecked < freshnessCutoff || validUntil <= now) continue;
+      const coverage = coverageByProduct.get(listing.product_id) ?? [];
+      if (!coverage.some((item) => item.city === city.slug)) {
+        coverage.push({
+          country: "NG", state: null, city: city.slug, status: "available",
+          delivery_supported: listing.fulfilment_modes.includes("delivery"),
+          collection_supported: true, minimum_delivery_days: null, maximum_delivery_days: null,
+        });
+      }
+      coverageByProduct.set(listing.product_id, coverage);
+    }
+    eligibleRows = pageRows.filter((row) => row.is_gift_eligible &&
+      (coverageByProduct.get(row.id)?.length ?? 0) > 0);
   }
 
   const products = [];
-  for (const row of pageRows) {
+  for (const row of eligibleRows) {
     const category = relationOne(row.category);
     const media = [];
     for (const asset of mediaRows.filter((item) => item.product_id === row.id).slice(0, 5)) {
@@ -126,12 +185,7 @@ const handler = createEdgeHandler(async (request, context) => {
           mime_type: asset.mime_type, primary: asset.is_primary, expires_in_seconds: SIGNED_URL_TTL_SECONDS });
       }
     }
-    const availability = availabilityRows.filter((item) => item.product_id === row.id).map((item) => ({
-      country: item.country_code, state: item.state_code, city: item.city_code,
-      status: item.availability_status, delivery_supported: item.delivery_supported,
-      collection_supported: item.collection_supported, minimum_delivery_days: item.minimum_delivery_days,
-      maximum_delivery_days: item.maximum_delivery_days,
-    }));
+    const availability = coverageByProduct.get(row.id) ?? [];
     products.push({
       id: row.id, name: row.product_name, slug: row.product_slug,
       brand: row.brand_name, short_description: row.short_description, description: row.full_description,
@@ -140,7 +194,7 @@ const handler = createEdgeHandler(async (request, context) => {
       warranty: row.warranty_information,
       category: category ? { slug: category.category_slug, name: category.category_name } : null,
       images: media, availability,
-      availability_summary: availability.length ? "location_dependent" : "confirm_at_checkout",
+      availability_summary: "location_dependent",
     });
   }
 
@@ -151,7 +205,10 @@ const handler = createEdgeHandler(async (request, context) => {
       description: item.description, icon: item.icon_name })),
     products,
     page: { offset, limit: MAX_PAGE_SIZE, has_more: hasMore },
-    availability_note: "Stock and fulfilment availability must be reconfirmed for the recipient's delivery location before an order is accepted.",
+    partner_coverage_available: products.length > 0,
+    empty_state_code: products.length === 0 && !hasMore && !search && !categorySlug && offset === 0
+      ? "NO_APPROVED_COLLECTION_OPTIONS" : null,
+    availability_note: "Only products with an approved merchant, an active collection store and a recently confirmed merchant listing are displayed. The recipient's selected city and the listing are revalidated before checkout.",
   }, "Marketplace collection loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "list-marketplace-catalogue", allowedMethods: ["GET"] });
 
