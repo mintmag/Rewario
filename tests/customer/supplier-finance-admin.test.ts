@@ -48,6 +48,7 @@ Deno.test("supplier invoice PDFs use private storage and verified-document appro
   assertStringIncludes(documentMigration, "file_size_bytes BETWEEN 1 AND 10485760");
   assertStringIncludes(documentMigration, "sha256_hex");
   assertStringIncludes(documentMigration, "review_supplier_invoice_document_atomic");
+  assertStringIncludes(documentMigration, "invoice_document_access_link_issued");
   assertStringIncludes(documentMigration, "document_status<>'verified'");
   assertStringIncludes(documentEndpoint, "requireAuthenticatedUser");
   assertStringIncludes(documentEndpoint, "X-Supplier-Id");
@@ -68,6 +69,7 @@ Deno.test("supplier portal requires and uploads a supporting PDF with tenant-sco
 Deno.test("finance reviewers receive short-lived private PDF links and document decisions", () => {
   assertStringIncludes(endpoint, "supplier_procurement_invoice_documents");
   assertStringIncludes(endpoint, "createSignedUrl");
+  assertStringIncludes(endpoint, "invoice_document_access_link_issued");
   assertStringIncludes(portal, "Verify PDF");
   assertStringIncludes(portal, "Reject PDF");
   assertStringIncludes(portal, "download_url");
