@@ -54,10 +54,16 @@ const handler = createEdgeHandler(async (request, context) => {
   }>);
 
   const seedResult = await service.from("gift_card_designs")
-    .upsert(rows, { onConflict: "design_code" })
+    .upsert(rows, { onConflict: "design_code", ignoreDuplicates: true })
     .select("id");
-  if (seedResult.error || !Array.isArray(seedResult.data) || seedResult.data.length !== 320) {
-    throw new Error("The 320-design Rewario digital card collection could not be initialised completely.");
+  if (seedResult.error) {
+    throw new Error("The Rewario digital card collection could not be initialised.");
+  }
+  const verification = await service.from("gift_card_designs")
+    .select("id,design_code")
+    .in("design_code", rows.map((row) => row.design_code));
+  if (verification.error || !Array.isArray(verification.data) || verification.data.length !== 320) {
+    throw new Error("The 320-design Rewario digital card collection could not be verified completely.");
   }
 
   const audit = createAuditService(service);
@@ -80,7 +86,8 @@ const handler = createEdgeHandler(async (request, context) => {
   return createdResponse({
     design_count: 320,
     category_count: DIGITAL_CARD_CATEGORIES.length,
-    updated_or_created: seedResult.data.length,
+    newly_created: Array.isArray(seedResult.data) ? seedResult.data.length : 0,
+    verified_total: verification.data.length,
     catalogue_version: "digital-gift-card-catalogue-v1",
   }, "The Rewario digital card collection is ready.", { requestId: context.requestId });
 }, { functionName: "admin-seed-digital-card-catalogue", allowedMethods: ["POST"] });
