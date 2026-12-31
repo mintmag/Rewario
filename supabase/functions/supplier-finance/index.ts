@@ -27,8 +27,8 @@ const handler=createEdgeHandler(async(request,context)=>{
    service.from("supplier_procurement_payments").select("id,payment_reference,currency_code,amount_minor,payment_method,external_reference,paid_at").eq("supplier_id",supplierId).order("paid_at",{ascending:false}).limit(100)
   ]);
   if(orders.error||invoices.error||payments.error)throw new Error("Supplier invoice and settlement records could not be loaded.");
-  const invoiceIds=(invoices.data||[]).map(x=>x.id);
-  const documents=invoiceIds.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,document_reference,original_file_name,file_size_bytes,document_status,uploaded_at,review_note").in("invoice_id",invoiceIds).order("uploaded_at",{ascending:false}):{data:[],error:null};
+  const documentInvoiceIds=(invoices.data||[]).map(x=>x.id);
+  const documents=documentInvoiceIds.length?await service.from("supplier_procurement_invoice_documents").select("id,invoice_id,document_reference,original_file_name,file_size_bytes,document_status,uploaded_at,review_note").in("invoice_id",documentInvoiceIds).order("uploaded_at",{ascending:false}):{data:[],error:null};
   if(documents.error)throw new Error("Supplier invoice document statuses could not be loaded.");
   const invoiceIds=(invoices.data||[]).map(x=>x.id);
   const allocations=invoiceIds.length?await service.from("supplier_procurement_payment_allocations").select("invoice_id,amount_minor,payment_id").in("invoice_id",invoiceIds):{data:[],error:null};
