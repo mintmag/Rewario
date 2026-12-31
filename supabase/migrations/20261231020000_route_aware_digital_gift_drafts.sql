@@ -527,4 +527,42 @@ REVOKE ALL ON FUNCTION public.reserve_digital_gift_payment(UUID, UUID, UUID, TEX
 GRANT EXECUTE ON FUNCTION public.reserve_digital_gift_payment(UUID, UUID, UUID, TEXT, TEXT, TEXT)
   TO service_role;
 
+
+-- Defence in depth: a non-Credits composition cannot enter the legacy
+-- value-gift lifecycle until its dedicated payment/collection activation path
+-- is implemented. The reservation guard above blocks normal checkout; this
+-- trigger also blocks alternate status-changing paths.
+CREATE OR REPLACE FUNCTION private.guard_digital_gift_route_activation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND NEW.status IN (
+       'paid','activated','delivered','scheduled','opened',
+       'partially_redeemed','redeemed'
+     )
+     AND EXISTS (
+       SELECT 1 FROM public.digital_gift_compositions c
+       WHERE c.gift_id = NEW.id AND c.route <> 'rewario_credits'
+     )
+  THEN
+    RAISE EXCEPTION 'This digital gift route requires its dedicated payment and fulfilment workflow.'
+      USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.guard_digital_gift_route_activation()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS guard_digital_gift_route_activation ON public.digital_gifts;
+CREATE TRIGGER guard_digital_gift_route_activation
+BEFORE UPDATE OF status ON public.digital_gifts
+FOR EACH ROW
+EXECUTE FUNCTION private.guard_digital_gift_route_activation();
+
 COMMIT;
