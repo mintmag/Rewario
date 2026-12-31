@@ -3,7 +3,7 @@ import { createEdgeHandler } from "../_shared/edge-handler.ts";
 import { createSupabaseServiceRoleClient } from "../_shared/supabase.ts";
 import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "../_shared/rate-limit.ts";
-import { hashGiftCredential } from "../_shared/gift-credentials.ts";
+import { hashMerchantGiftCollectionPass } from "../_shared/gift-credentials.ts";
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest, assertObject, ValidationError } from "../_shared/validation.ts";
 import { badRequestResponse, successResponse } from "../_shared/response.ts";
@@ -35,7 +35,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  const value=code(),expiresAt=new Date(Date.now()+10*60*1000).toISOString();
  const result=await service.rpc("issue_merchant_gift_credit_collection_pass_atomic",{
   p_order_id:orderId,p_gift_id:gift.data.id,p_access_token_hash:await sha256Hex(token),
-  p_collection_pass_hash:await hashGiftCredential(gift.data.id,"collection",value,pepper()),p_expires_at:expiresAt,
+  p_collection_pass_hash:await hashMerchantGiftCollectionPass(gift.data.id,orderId,value,pepper()),p_expires_at:expiresAt,
  });
  if(result.error||!result.data){
   const codeValue=(result.error as {code?:string}|null)?.code;
