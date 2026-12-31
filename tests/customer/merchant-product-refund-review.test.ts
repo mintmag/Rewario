@@ -29,10 +29,11 @@ Deno.test("Only permitted administrators can reconcile refunds and completion re
 Deno.test("Admin payment page exposes the refund review queue without claiming submitted means refunded", async () => {
   const html = await Deno.readTextFile("admin/payments/index.html");
   const script = await Deno.readTextFile("admin/payments/providers.js");
+  const recipientScript = await Deno.readTextFile("js/gift-reveal.js");
   assert(html.includes('id="refund-request-list"'), "The payment admin page must display the refund queue.");
   assert(script.includes("admin-digital-gift-product-refunds"), "The refund queue must use its permission-protected endpoint.");
   assert(script.includes("Confirm refund processed"), "The admin must explicitly confirm completed provider refunds.");
   assert(script.includes("confirmedAmountMinor"), "The admin must enter the provider-confirmed amount before completion.");
-  assert(script.includes('state === "refunded"'), "The recipient must see when the refund is complete.");
+  assert(recipientScript.includes('state === "refunded"'), "The recipient must see when the refund is complete.");
   assert(script.includes("Confirm completion only after evidence") || script.includes("provider dashboard"), "The UI must not equate submission with a completed refund.");
 });
