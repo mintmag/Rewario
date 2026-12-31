@@ -204,24 +204,29 @@ BEGIN
   FROM public.payment_transactions p
   WHERE p.id=v_request.payment_transaction_id
   FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Refund payment transaction was not found.'; END IF;
+
   SELECT * INTO v_order
   FROM public.digital_gift_product_collection_orders o
   WHERE o.id=v_request.collection_order_id
   FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Refund collection order was not found.'; END IF;
+
   SELECT * INTO v_gift
   FROM public.digital_gifts g
   WHERE g.id=v_request.gift_id
   FOR UPDATE;
-
-  IF NOT FOUND OR v_payment.status NOT IN ('succeeded','partially_refunded')
-     OR v_payment.amount_minor-v_payment.refunded_amount_minor < v_request.amount_minor
-     OR v_order.status NOT IN ('refund_pending','refunded')
-  THEN
-    RAISE EXCEPTION 'Refund request no longer matches the payment and collection order.' USING ERRCODE='55000';
-  END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Refund gift was not found.'; END IF;
 
   IF v_request.status='processed' AND p_action='confirm_processed' THEN
     RETURN pg_catalog.jsonb_build_object('refund_request_id',v_request.id,'status','processed','replayed',TRUE);
+  END IF;
+
+  IF v_payment.status NOT IN ('succeeded','partially_refunded')
+     OR v_payment.amount_minor-v_payment.refunded_amount_minor < v_request.amount_minor
+     OR v_order.status <> 'refund_pending'
+  THEN
+    RAISE EXCEPTION 'Refund request no longer matches the payment and collection order.' USING ERRCODE='55000';
   END IF;
 
   IF p_action='mark_submitted' THEN
