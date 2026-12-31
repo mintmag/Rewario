@@ -123,18 +123,18 @@ const handler = createEdgeHandler(async (request, context) => {
     if(code==="42501") return badRequestResponse("Your merchant membership does not permit this action.",{requestId:context.requestId});
     if(code==="P0002") return badRequestResponse("The collection order was not found.",{requestId:context.requestId});
     if(code==="22023") return badRequestResponse(action==="collect"?"The recipient collection code is invalid or expired.":"The merchant collection action is invalid.",{requestId:context.requestId});
-    if(code==="55000") return conflictResponse((transition.error as {message?:string}).message??"The collection order cannot move to that status.",{requestId:context.requestId});
+    if(code==="55000") return conflictResponse("The collection order cannot move to that status. Refresh the order and check its current state.",{requestId:context.requestId});
     throw new Error("The merchant collection order could not be updated.");
   }
 
   const result=transition.data as Record<string,unknown>;
   const audit=createAuditService(service);
   await audit.record({
-    category:"marketplace",
-    action:"merchant_gift_collection_"+action,
+    category:"merchant",
+    action:"updated",
     outcome:"success",
-    actor:{type:"customer",id:user.id},
-    resource:{type:"merchant_gift_collection_order",id:orderId},
+    actor:{type:"merchant",id:user.id},
+    resource:{type:"order",id:orderId},
     description:"An authorised merchant team member updated a Rewario digital gift product collection order.",
     request:{requestId:context.requestId,correlationId:context.requestId,method:request.method,path:new URL(request.url).pathname},
     metadata:{merchant_id:merchantId,action,status:result.status},
