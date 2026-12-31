@@ -629,7 +629,9 @@ function financeRenderInvoice(invoice,data){
  if(["submitted","under_review"].includes(invoice.invoice_status)){
   const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Review note (required for rejection)";
   const actions=document.createElement("div");actions.className="supplier-catalogue-review-actions";
+  const documentsVerified=docs.length>0&&docs.every(doc=>doc.document_status==="verified");
   for(const decision of ["approve","reject"]){const button=document.createElement("button");button.type="button";button.className=decision==="approve"?"admin-button admin-button--primary":"admin-button admin-button--secondary";button.textContent=decision==="approve"?"Approve invoice":"Reject invoice";
+   if(decision==="approve"&&!documentsVerified){button.disabled=true;button.title="All supporting invoice PDFs must be verified first.";}
    button.addEventListener("click",()=>{const value=note.value.trim();if(decision==="reject"&&value.length<5){financeMessage("Enter a rejection reason of at least five characters.","error");note.focus();return;}financeSubmit({action:"review_invoice",invoice_id:invoice.id,decision,note:value},button);});
    actions.append(button);
   }
