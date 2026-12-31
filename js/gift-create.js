@@ -171,10 +171,12 @@ function buildPayload() {
   const consent = data.get("recipient_notification_consent") === "on";
   if (!whatsapp || !sms) throw new Error("Enter both the recipient WhatsApp number and SMS phone number.");
 
+  const selectedDesignId = String(data.get("design_id") || "").trim();
+  const selectedDesign = selectedDesignId ? { design_id: selectedDesignId } : readSavedCardDesign();
   const payload = {
     amount,
     ...(message ? { sender_message: message } : {}),
-    ...readSavedCardDesign(),
+    ...selectedDesign,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
     ...optional(data, "recipient_name"),
