@@ -40,6 +40,9 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const option = optionResult.data;
+  if (option.option_code === "merchant_voucher_ng") {
+    return conflictResponse("Choose an eligible merchant product and store. Merchant Credits redemptions must use the verified listing checkout.", { requestId: context.requestId });
+  }
   if ((option.requires_phone && !input.details.phone_number) ||
       (option.requires_network && !input.details.network) ||
       (option.requires_offer && !input.details.offer_reference)) {
