@@ -98,6 +98,7 @@ BEGIN
 END
 $function$;
 
+REVOKE ALL ON FUNCTION public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text,uuid,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text,uuid,text) TO service_role;
 
 -- Payment recording remains a ledger entry for an externally completed payment.
