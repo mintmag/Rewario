@@ -206,7 +206,7 @@ const handler = createEdgeHandler(async (request, context) => {
     products,
     page: { offset, limit: MAX_PAGE_SIZE, has_more: hasMore },
     partner_coverage_available: products.length > 0,
-    empty_state_code: products.length === 0 ? "NO_APPROVED_COLLECTION_PARTNERS" : null,
+    empty_state_code: products.length === 0 ? "NO_APPROVED_COLLECTION_OPTIONS" : null,
     availability_note: "Only products with an approved merchant, an active collection store and a recently confirmed merchant listing are displayed. The recipient's selected city and the listing are revalidated before checkout.",
   }, "Marketplace collection loaded.", { requestId: context.requestId, cacheControl: "no-store" });
 }, { functionName: "list-marketplace-catalogue", allowedMethods: ["GET"] });
