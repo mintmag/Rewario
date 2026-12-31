@@ -220,6 +220,7 @@ on:
       - "supabase/functions/supplier-catalogue-submit/**"
       - "supabase/migrations/20261231070000_supplier_catalogue_offer_submission.sql"
       - "tests/customer/supplier-catalogue-submissions.test.ts"
+      - "tests/sql/20261231_supplier_catalogue_submission_smoke.sql"
       - "supabase/migrations/20261231050000_supplier_dispatch_operations.sql"
       - "tests/sql/20261231_supplier_dispatch_operations_smoke.sql"
       - "tests/customer/supplier-dispatch-operations.test.ts"
@@ -551,6 +552,9 @@ jobs:
 
       - name: Run trusted digital gift quote-to-draft regression tests
         run: deno test --allow-read=./tests,./js,./supabase,./recipient,./merchant-portal tests/customer/digital-gift-quote-draft.test.ts tests/customer/merchant-product-gift-checkout.test.ts
+
+      - name: Run supplier catalogue portal regression tests
+        run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-catalogue-submissions.test.ts
 
       - name: Run supplier dispatch portal regression tests
         run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-dispatch-operations.test.ts
