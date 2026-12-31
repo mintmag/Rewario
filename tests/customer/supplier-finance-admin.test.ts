@@ -98,3 +98,22 @@ Deno.test("supplier finance reports aggregate the full ledger and expose reconci
   assertStringIncludes(portal, "financeRenderReport");
   assertStringIncludes(page, "supplier-finance-report");
 });
+
+const paymentEvidenceMigration = await Deno.readTextFile("supabase/migrations/20270101010000_supplier_payment_evidence_verification.sql");
+const paymentEvidenceEndpoint = await Deno.readTextFile("supabase/functions/supplier-payment-evidence/index.ts");
+
+Deno.test("supplier payments require independently verified private evidence", () => {
+  assertStringIncludes(paymentEvidenceMigration, "rewario-supplier-payment-evidence-private");
+  assertStringIncludes(paymentEvidenceMigration, "public=false");
+  assertStringIncludes(paymentEvidenceMigration, "register_supplier_payment_evidence");
+  assertStringIncludes(paymentEvidenceMigration, "review_supplier_payment_evidence_atomic");
+  assertStringIncludes(paymentEvidenceMigration, "The payment evidence uploader cannot review their own upload.");
+  assertStringIncludes(paymentEvidenceMigration, "supplier_payment_requires_verified_evidence");
+  assertStringIncludes(paymentEvidenceMigration, "evidence_status='verified'");
+  assertStringIncludes(paymentEvidenceEndpoint, "requireAnyPermission(user.id,[\"review_suppliers\"]");
+  assertStringIncludes(paymentEvidenceEndpoint, "createSignedUrl");
+  assertStringIncludes(paymentEvidenceEndpoint, "payment_evidence_access_link_issued");
+  assertStringIncludes(portal, "Upload private payment evidence");
+  assertStringIncludes(portal, "Verify payment evidence");
+  assertStringIncludes(portal, "supplier-payment-evidence");
+});
