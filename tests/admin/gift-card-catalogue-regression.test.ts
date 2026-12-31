@@ -86,3 +86,17 @@ Deno.test("preview replacement uses compare-and-set to prevent concurrent pointe
   assert(endpoint.includes('previewUpdate.eq("preview_storage_path", previousPreviewPath)'), "A non-empty preview path must match the previously read value.");
   assert(endpoint.includes("The design preview could not be linked; the upload was rolled back."), "A stale concurrent replacement must fail closed.");
 });
+
+
+Deno.test("administrator artwork history exposes immutable upload and review audit events", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(endpoint.includes("version_history:"), "The admin API must return a version-specific audit timeline.");
+  assert(endpoint.includes("rights_provenance: upload.metadata?.rights_provenance"), "The upload's recorded rights provenance must remain visible in its history.");
+  assert(endpoint.includes("evidence_reference: entry.metadata?.evidence_reference"), "Every review event must retain its evidence reference.");
+  assert(endpoint.includes("occurred_at: entry.occurred_at"), "Every history event must expose its recorded timestamp.");
+  assert(page.includes("gc-asset-history"), "Administrators must be able to expand artwork version history.");
+  assert(page.includes("entry.reason"), "The interface must show the reason for each upload or review.");
+  assert(page.includes("entry.evidence_reference"), "The interface must show the review evidence reference.");
+  assert(page.includes("retained version"), "Retired artwork must be explicitly labelled as retained, not deleted.");
+});
