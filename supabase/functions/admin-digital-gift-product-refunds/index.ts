@@ -108,6 +108,7 @@ const handler = createEdgeHandler(async (request, context) => {
     if(code==="P0002") return notFoundResponse("The refund request could not be found.",{requestId:context.requestId});
     if(code==="22023") return badRequestResponse("The refund review details are invalid.",{requestId:context.requestId});
     if(code==="55000") return conflictResponse("The refund request has changed or cannot move to that status. Refresh the queue and review its current state.",{requestId:context.requestId});
+    if(code==="23505") return conflictResponse("That external provider refund reference is already attached to another refund request.",{requestId:context.requestId});
     throw new Error("The refund review action could not be saved.");
   }
 
