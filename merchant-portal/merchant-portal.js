@@ -138,7 +138,7 @@ async function processCollectionOrder(order, action, button) {
   }
   if (action === "collect") {
     collectionCode = globalThis.prompt("Enter the recipient's eight-digit one-time collection code:")?.trim() || "";
-    if (!/^\\d{8}$/.test(collectionCode)) {
+    if (!/^\d{8}$/.test(collectionCode)) {
       document.querySelector("#portal-collection-status").textContent = "Enter the eight-digit code shown by the recipient.";
       return;
     }
