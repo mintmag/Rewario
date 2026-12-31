@@ -74,6 +74,8 @@ on:
       - "tests/sql/20261231_merchant_product_collection_operations_smoke.sql"
       - "tests/sql/20261231_merchant_gift_credit_redemption_smoke.sql"
       - "tests/sql/20261231_supplier_catalogue_submission_smoke.sql"
+      - "tests/sql/20261231_supplier_offer_change_review_smoke.sql"
+      - "supabase/migrations/20261231080000_supplier_offer_change_requests.sql"
       - "supabase/migrations/20261231070000_supplier_catalogue_offer_submission.sql"
       - "supabase/migrations/20261231060000_merchant_gift_credit_redemption.sql"
       - "supabase/migrations/20261231060000_merchant_gift_credit_redemption.sql"
@@ -289,6 +291,9 @@ jobs:
 
       - name: Verify supplier procurement dispatch boundaries
         run: supabase db query --file tests/sql/20261231_supplier_dispatch_operations_smoke.sql --output json
+
+      - name: Verify supplier commercial change and review boundaries
+        run: supabase db query --file tests/sql/20261231_supplier_offer_change_review_smoke.sql --output json
 
       - name: Verify supplier catalogue offer and product proposal boundaries
         run: supabase db query --file tests/sql/20261231_supplier_catalogue_submission_smoke.sql --output json
