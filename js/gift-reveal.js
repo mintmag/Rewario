@@ -223,6 +223,8 @@ function renderProductCollection(collection) {
     announce(productCollectionStatus, "The partner could not confirm this product. Your payment is in the refund-review queue; this is not yet a completed refund.", "warning");
   } else if (state === "collected") {
     announce(productCollectionStatus, "Your product has been collected successfully. This gift is complete.", "success");
+  } else if (state === "refunded") {
+    announce(productCollectionStatus, "The refund has been confirmed and the gift is closed. No collection code can be used.", "success");
   } else {
     announce(productCollectionStatus, "Your merchant collection status is being checked.");
   }
@@ -281,7 +283,9 @@ function renderGift(payload) {
   const envelopeAnimation = applyEnvelopeDesign(gift.envelope);
   const isMerchantProduct = gift.composition_route === "merchant_product";
   state.textContent = isMerchantProduct
-    ? "Your selected product is being handled by the approved partner store."
+    ? gift.status === "refunded"
+      ? "This gift has been refunded to the sender and is now closed."
+      : "Your selected product is being handled by the approved partner store."
     : gift.status === "redeemed"
       ? "This gift has already been fully redeemed."
       : gift.status === "partially_redeemed"
