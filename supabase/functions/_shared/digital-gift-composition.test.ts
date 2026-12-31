@@ -129,7 +129,7 @@ Deno.test("server quote totals must reconcile and use NGN", () => {
     total_minor: "10250",
     lines: [{ code: "credits", amount_minor: "10000", currency_code: "NGN", description: "Rewario Credits" }],
     expires_at: "2027-01-01T00:00:00.000Z",
-  });
+  }, Date.parse("2026-12-31T23:50:00.000Z"));
   rejects(() => assertValidDigitalGiftQuote({
     quote_id: "quote_1234567890123456",
     composition_version: 1,
