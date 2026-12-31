@@ -12,6 +12,7 @@ import { getUserRateLimitIdentifier, requireRateLimit, type RateLimitPolicy } fr
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import {
+  assertMarketplaceGiftProductEligible,
   assertValidDigitalGiftQuote,
   parseDigitalGiftComposition,
   type DigitalGiftQuoteLine,
@@ -89,11 +90,14 @@ const handler = createEdgeHandler(async (request, context) => {
       .select("id,product_name,product_status,is_gift_eligible,is_marketplace_eligible")
       .eq("id", listing.product_id)
       .maybeSingle();
-    const product = productResult.data;
-    if (productResult.error || !product ||
-        product.product_status !== "published" ||
-        product.is_gift_eligible !== true ||
-        product.is_marketplace_eligible !== true) {
+    if (productResult.error) {
+      throw new Error("The merchant product catalogue could not be verified.");
+    }
+    let product: { product_name: string };
+    try {
+      assertMarketplaceGiftProductEligible(productResult.data);
+      product = productResult.data;
+    } catch {
       throw new ValidationError("This product is not approved for Rewario gifting at the moment.");
     }
     const [merchantResult, availabilityResult] = await Promise.all([
