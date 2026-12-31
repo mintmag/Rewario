@@ -137,6 +137,7 @@ export function buildDigitalCardCatalogueRows(categoryRows: CategoryRow[]): Digi
     if (!category) throw new Error("An active digital card category could not be resolved.");
     for (let motifIndex = 0; motifIndex < MOTIFS.length; motifIndex++) {
       const [motifCode, motifName, elements] = MOTIFS[motifIndex];
+      const elementList: readonly string[] = elements;
       const palette = PALETTES[(motifIndex + categoryIndex * 3) % PALETTES.length];
       const flowerPlacement = FLOWER_PLACEMENTS[(motifIndex + categoryIndex) % FLOWER_PLACEMENTS.length];
       const heartPlacement = HEART_PLACEMENTS[(motifIndex + categoryIndex) % HEART_PLACEMENTS.length];
@@ -158,8 +159,8 @@ export function buildDigitalCardCatalogueRows(categoryRows: CategoryRow[]): Digi
           theme: THEME_BY_CATEGORY[categoryCode],
           heart_placement: heartPlacement,
           flower_placement: flowerPlacement,
-          heart_count: elements.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
-          rose_count: elements.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
+          heart_count: elementList.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
+          rose_count: elementList.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
             ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
           rose_scale: [0.82, 0.94, 1, 1.12, 1.24][(motifIndex + categoryIndex) % 5],
         },
