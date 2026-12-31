@@ -50,6 +50,7 @@ Deno.test("supplier invoice PDFs use private storage and verified-document appro
   assertStringIncludes(documentMigration, "review_supplier_invoice_document_atomic");
   assertStringIncludes(documentMigration, "invoice_document_access_link_issued");
   assertStringIncludes(documentMigration, "latest.uploaded_at DESC");
+  assertStringIncludes(documentMigration, "The invoice document uploader cannot verify or reject their own upload.");
   assertStringIncludes(documentEndpoint, "requireAuthenticatedUser");
   assertStringIncludes(documentEndpoint, "X-Supplier-Id");
   assertStringIncludes(documentEndpoint, "X-Invoice-Id");
