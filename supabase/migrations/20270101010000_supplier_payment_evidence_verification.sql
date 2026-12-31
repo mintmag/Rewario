@@ -44,7 +44,7 @@ CREATE TABLE public.supplier_procurement_payment_evidence(
 );
 CREATE INDEX supplier_payment_evidence_invoice_idx ON public.supplier_procurement_payment_evidence(invoice_id,uploaded_at DESC);
 CREATE INDEX supplier_payment_evidence_payment_idx ON public.supplier_procurement_payment_evidence(payment_id) WHERE payment_id IS NOT NULL;
-CREATE UNIQUE INDEX supplier_payment_evidence_external_ref_idx ON public.supplier_procurement_payment_evidence(supplier_id,external_reference);
+CREATE UNIQUE INDEX supplier_payment_evidence_external_ref_idx ON public.supplier_procurement_payment_evidence(supplier_id,external_reference) WHERE evidence_status<>'rejected';
 ALTER TABLE public.supplier_procurement_payment_evidence ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.supplier_procurement_payment_evidence FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT ON public.supplier_procurement_payment_evidence TO service_role;
@@ -276,7 +276,50 @@ DECLARE
  v_paid bigint; v_remaining bigint; v_result jsonb;
 BEGIN
  IF p_actor_user_id IS NULL OR p_supplier_id IS NULL OR p_invoice_id IS NULL OR p_amount_minor IS NULL OR p_amount_minor<=0
- OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_method NOT IN ('bank_transfer','cash','other')
+ OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3}
+ OR p_external_reference IS NULL OR length(btrim(p_external_reference)) NOT BETWEEN 3 AND 120
+ OR p_paid_at IS NULL OR p_paid_at>now()+interval '5 minutes' OR p_idempotency_key IS NULL
+ OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$' OR length(COALESCE(p_note,''))>2000 THEN
+  RAISE EXCEPTION 'Supplier payment details are invalid.' USING ERRCODE='22023';
+ END IF;
+ SELECT * INTO v_invoice FROM public.supplier_procurement_invoices WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
+ IF NOT FOUND OR v_invoice.invoice_status NOT IN ('approved','partially_paid') OR v_invoice.currency_code<>p_currency_code THEN
+  RAISE EXCEPTION 'Only an approved invoice in the same currency can receive a payment allocation.' USING ERRCODE='55000';
+ END IF;
+ SELECT * INTO v_existing FROM public.supplier_finance_action_requests WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+ IF FOUND THEN
+  IF v_existing.supplier_id<>p_supplier_id OR v_existing.actor_user_id<>p_actor_user_id OR v_existing.action_type<>'record_payment' OR v_existing.payload_hash<>p_payload_hash THEN
+   RAISE EXCEPTION 'Payment idempotency key conflicts with another action.' USING ERRCODE='23505';
+  END IF;
+  RETURN v_existing.result||jsonb_build_object('replayed',true);
+ END IF;
+ SELECT COALESCE(sum(amount_minor),0) INTO v_paid FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
+ v_remaining:=v_invoice.invoice_total_minor-v_paid;
+ IF p_amount_minor>v_remaining THEN RAISE EXCEPTION 'Payment allocation exceeds the outstanding invoice balance.' USING ERRCODE='22023'; END IF;
+ SELECT * INTO v_evidence FROM public.supplier_procurement_payment_evidence
+ WHERE supplier_id=p_supplier_id AND invoice_id=p_invoice_id AND external_reference=btrim(p_external_reference)
+  AND amount_minor=p_amount_minor AND currency_code=p_currency_code AND evidence_status='verified' AND payment_id IS NULL
+ FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Matching independently verified payment evidence for this invoice is required.' USING ERRCODE='55000'; END IF;
+ INSERT INTO public.supplier_procurement_payments(payment_reference,supplier_id,currency_code,amount_minor,payment_method,external_reference,paid_at,recorded_by,payment_note)
+ VALUES('RWP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)),p_supplier_id,p_currency_code,p_amount_minor,p_method,btrim(p_external_reference),p_paid_at,p_actor_user_id,NULLIF(btrim(p_note),''))
+ RETURNING * INTO v_payment;
+ INSERT INTO public.supplier_procurement_payment_allocations(payment_id,invoice_id,supplier_id,amount_minor)
+ VALUES(v_payment.id,p_invoice_id,p_supplier_id,p_amount_minor);
+ SELECT COALESCE(sum(amount_minor),0) INTO v_paid FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
+ UPDATE public.supplier_procurement_invoices SET invoice_status=CASE WHEN v_paid>=invoice_total_minor THEN 'paid' ELSE 'partially_paid' END,updated_at=clock_timestamp()
+ WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+ v_result:=jsonb_build_object('payment_id',v_payment.id,'payment_reference',v_payment.payment_reference,'invoice_id',v_invoice.id,'invoice_status',v_invoice.invoice_status,'paid_minor',v_paid,'outstanding_minor',v_invoice.invoice_total_minor-v_paid);
+ INSERT INTO public.supplier_finance_action_requests VALUES(p_idempotency_key,p_supplier_id,p_actor_user_id,'record_payment',p_payload_hash,v_result,now());
+ INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+ VALUES(p_supplier_id,p_actor_user_id,'payment_recorded','procurement_invoice',v_invoice.id,
+  jsonb_build_object('invoice_reference',v_invoice.invoice_reference,'payment_reference',v_payment.payment_reference,'amount_minor',p_amount_minor,'currency',p_currency_code,'external_reference',p_external_reference,'evidence_id',v_evidence.id));
+ RETURN v_result;
+END
+$function$;
+
+COMMIT;
+ OR p_method IS NULL OR p_method NOT IN ('bank_transfer','cash','other')
  OR p_external_reference IS NULL OR length(btrim(p_external_reference)) NOT BETWEEN 3 AND 120
  OR p_paid_at IS NULL OR p_paid_at>now()+interval '5 minutes' OR p_idempotency_key IS NULL
  OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$' OR length(COALESCE(p_note,''))>2000 THEN
