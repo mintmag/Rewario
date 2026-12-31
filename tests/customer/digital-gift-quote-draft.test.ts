@@ -36,6 +36,7 @@ Deno.test("Legacy value-gift payment reservation rejects merchant product compos
   const migration = await Deno.readTextFile("supabase/migrations/20261231020000_route_aware_digital_gift_drafts.sql");
   assert(migration.includes("This digital gift route requires its dedicated checkout and fulfilment workflow."), "Non-Credits gifts must not enter the legacy value-gift checkout.");
   assert(migration.includes("c.route <> 'rewario_credits'"), "Only Credits compositions may use legacy gift payment reservation.");
+  assert(migration.includes("guard_digital_gift_route_activation"), "Non-Credits gifts must be blocked from legacy activation states.");
 });
 
 Deno.test("Quote endpoint persists the public quote ID used for one-time consumption", async () => {
