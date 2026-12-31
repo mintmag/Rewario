@@ -107,8 +107,16 @@
         <form id="gift-redemption-order-form">
           <label for="redemption_option">Redemption option</label>
           <select id="redemption_option" name="redemption_option" required></select>
-          <label for="redemption_amount">Amount</label>
+          <label id="redemption-amount-label" for="redemption_amount">Amount</label>
           <input id="redemption_amount" name="redemption_amount" type="text" inputmode="decimal" placeholder="e.g. 500.00" required>
+          <section id="merchant-credit-redemption-fields" class="merchant-credit-redemption-fields" hidden>
+            <p class="reveal-note">Choose the city where you want to collect your item. Only approved stores with current product availability are shown. Your gift value is reserved now and deducted only after you collect the product.</p>
+            <label for="merchant-credit-redemption-city">Collection city</label>
+            <select id="merchant-credit-redemption-city"><option value="">Loading available cities…</option></select>
+            <label for="merchant-credit-redemption-product">Available merchant product</label>
+            <select id="merchant-credit-redemption-product" disabled><option value="">Choose a collection city first</option></select>
+            <p id="merchant-credit-redemption-product-summary" class="reveal-note" role="status" aria-live="polite"></p>
+          </section>
           <div id="redemption-detail-fields" class="redemption-detail-fields"></div>
           <button class="button button-primary button-full" type="submit">Reserve this amount</button>
         </form>

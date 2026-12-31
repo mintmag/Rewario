@@ -37,6 +37,62 @@ async function loadAccounts(){
  if(memberships.length){merchantId=memberships[0].merchant_id;accountSelect.value=merchantId;await loadWorkspace();}
  else announce("No active merchant account is linked to this sign-in. Accept an invitation to continue.");
 }
+async function loadCreditRedemptions(){
+ const panel=document.querySelector("#merchant-credit-redemption-panel");
+ const host=document.querySelector("#merchant-credit-redemption-orders");
+ const message=document.querySelector("#merchant-credit-redemption-status");
+ if(!panel||!merchantId)return;
+ panel.hidden=!["merchant_owner","merchant_admin","store_manager","viewer"].includes(String(workspaceData?.membership?.member_role));
+ if(panel.hidden)return;
+ message.textContent="Loading recipient voucher redemptions…";host.replaceChildren();
+ try{
+  const data=await request("merchant-gift-credit-redemption-orders",{body:{merchantId}});
+  const orders=data.orders||[];
+  if(!orders.length){host.append(el("p","No Rewario Credits product redemptions are waiting for this merchant account.","merchant-muted"));message.textContent="Your redemption queue is clear.";return;}
+  for(const order of orders){
+   const card=el("article",undefined,"merchant-credit-redemption-card");
+   const head=el("div",undefined,"merchant-credit-redemption-card__head");
+   const name=el("strong",order.product_name_snapshot||"Rewario Credits redemption");
+   const state=el("span",String(order.status).replaceAll("_"," "),"merchant-state");state.dataset.state=order.status;
+   head.append(name,state);
+   const details=el("p",[
+    order.store_name_snapshot,
+    order.store_address_snapshot,
+    order.currency_code+" "+(Number(order.amount_minor)/100).toLocaleString("en-NG",{minimumFractionDigits:2}),
+    "Voucher order "+String(order.id).slice(0,8).toUpperCase(),
+    "Submitted "+new Date(order.created_at).toLocaleString("en-NG")
+   ].filter(Boolean).join(" · "));
+   card.append(head,details);
+   if(order.merchant_response_note)card.append(el("p","Merchant note: "+order.merchant_response_note,"merchant-muted"));
+   const actions=el("div",undefined,"merchant-credit-redemption-actions");
+   const add=(label,action)=>{
+    const button=el("button",label,"admin-button admin-button--secondary");button.type="button";
+    button.addEventListener("click",async()=>{
+     let note="",collectionCode="";
+     if(action==="decline"){note=globalThis.prompt("Enter the reason this store cannot fulfil the voucher:")?.trim()||"";if(note.length<5){message.textContent="A clear decline reason of at least five characters is required.";return;}}
+     if(action==="collect"){collectionCode=globalThis.prompt("Enter the recipient's eight-digit one-time collection code:")?.trim()||"";if(!/^\\d{8}$/.test(collectionCode)){message.textContent="Enter the eight-digit code shown by the recipient.";return;}}
+     button.disabled=true;message.textContent="Updating the redemption securely…";
+     try{
+      await request("merchant-gift-credit-redemption-orders",{method:"POST",body:{merchantId,orderId:order.id,action,note,collectionCode}});
+      message.textContent=action==="collect"?"Collection verified. The reserved Rewario Credits have now been debited.":"The voucher redemption order has been updated.";
+      await loadCreditRedemptions();
+     }catch(error){message.textContent=error.message||"The redemption action could not be completed.";button.disabled=false;}
+    });
+    actions.append(button);
+   };
+   if(data.can_process){
+    if(order.status==="awaiting_merchant_confirmation"){add("Accept voucher","accept");add("Decline","decline");}
+    else if(order.status==="confirmed")add("Mark ready for collection","mark_ready");
+    else if(order.status==="ready_for_collection")add("Verify code and complete collection","collect");
+   }
+   if(actions.childElementCount)card.append(actions);
+   host.append(card);
+  }
+  message.textContent="Showing "+orders.length+" merchant-scoped Rewario Credits redemption order(s). No recipient wallet balance or private gift credentials are exposed.";
+ }catch(error){message.textContent=error.message||"The voucher redemption queue could not be loaded.";}
+}
+document.querySelector("#merchant-credit-redemption-refresh")?.addEventListener("click",()=>void loadCreditRedemptions());
+
 async function loadWorkspace(){
  merchantId=accountSelect.value;if(!merchantId)return;
  announce("Loading your merchant workspace…");workspace.hidden=true;
@@ -66,6 +122,7 @@ async function loadWorkspace(){
  });
  storeForm.hidden=!data.capabilities.manageStores;listingForm.hidden=!data.capabilities.editCatalogue;
  await loadSubmissionOptions();
+ await loadCreditRedemptions();
  workspace.hidden=false;announce("Your merchant workspace is ready.");
 }
 async function loadSubmissionOptions(){

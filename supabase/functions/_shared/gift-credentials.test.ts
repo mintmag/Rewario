@@ -3,6 +3,7 @@ import {
   assertGiftCredentialSecrets,
   createGiftCredentialBundle,
   hashGiftCredential,
+  hashMerchantGiftCollectionPass,
   decryptGiftCredentialPayload,
   type GiftCredentialSecrets,
 } from "./gift-credentials.ts";
@@ -104,4 +105,17 @@ Deno.test("gift payment preflight validates all activation secrets without issui
     }
     assert(rejected);
   }
+});
+
+
+Deno.test("merchant collection passes are order-bound and reject malformed codes", async () => {
+  const orderA = "40000000-0000-4000-8000-000000000021";
+  const orderB = "40000000-0000-4000-8000-000000000022";
+  const hashA = await hashMerchantGiftCollectionPass(giftId, orderA, "12345678", secrets.hashPepper);
+  const replayA = await hashMerchantGiftCollectionPass(giftId, orderA, "12345678", secrets.hashPepper);
+  const hashB = await hashMerchantGiftCollectionPass(giftId, orderB, "12345678", secrets.hashPepper);
+  assertEquals(hashA, replayA);
+  assertNotEquals(hashA, hashB);
+  await assertRejects(() => hashMerchantGiftCollectionPass(giftId, orderA, "1234", secrets.hashPepper));
+  await assertRejects(() => hashMerchantGiftCollectionPass(giftId, orderA, "12345678", "short"));
 });

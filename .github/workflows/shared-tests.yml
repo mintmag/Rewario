@@ -219,6 +219,18 @@ on:
       - "supabase/migrations/20261231050000_supplier_dispatch_operations.sql"
       - "tests/sql/20261231_supplier_dispatch_operations_smoke.sql"
       - "tests/customer/supplier-dispatch-operations.test.ts"
+      - "supabase/functions/list-merchant-credits-redemption-cities/**"
+      - "supabase/functions/list-merchant-credits-redemption-products/**"
+      - "supabase/functions/create-merchant-gift-credit-redemption/**"
+      - "supabase/functions/issue-merchant-gift-credit-collection-pass/**"
+      - "supabase/functions/merchant-gift-credit-redemption-orders/**"
+      - "tests/customer/merchant-gift-credit-redemption.test.ts"
+      - "tests/sql/20261231_merchant_gift_credit_redemption_smoke.sql"
+      - "supabase/migrations/20261231060000_merchant_gift_credit_redemption.sql"
+      - "merchant/**"
+      - "recipient/reveal.html"
+      - "js/gift-reveal.js"
+      - "css/gift-reveal.css"
       - "supabase/functions/upload-gift-media/**"
       - "supabase/functions/upload-recipient-portrait/**"
       - "supabase/functions/admin-recipient-portrait-moderation/**"
@@ -480,6 +492,9 @@ jobs:
       - name: Type-check merchant product collection operations
         run: deno check supabase/functions/merchant-gift-collection-orders/index.ts supabase/functions/issue-gift-collection-pass/index.ts supabase/functions/recipient-gift-product-collection-status/index.ts supabase/functions/reveal-gift/index.ts
 
+      - name: Type-check merchant Credits voucher redemption
+        run: deno check supabase/functions/list-merchant-credits-redemption-cities/index.ts supabase/functions/list-merchant-credits-redemption-products/index.ts supabase/functions/create-merchant-gift-credit-redemption/index.ts supabase/functions/issue-merchant-gift-credit-collection-pass/index.ts supabase/functions/merchant-gift-credit-redemption-orders/index.ts supabase/functions/create-gift-redemption-order/index.ts
+
       - name: Type-check explicit deferred Edge Function boundaries
         run: deno check supabase/functions/_shared/unavailable-endpoint.ts supabase/functions/admin-actions/index.ts supabase/functions/gift-circle/index.ts supabase/functions/gift-this/index.ts supabase/functions/partner-webhooks/index.ts supabase/functions/process-delivery/index.ts supabase/functions/process-notification-response/index.ts supabase/functions/send-voice-call/index.ts
 
@@ -536,3 +551,6 @@ jobs:
 
       - name: Run merchant product collection operation regression tests
         run: deno test --allow-read=./tests,./js,./supabase,./recipient,./merchant-portal tests/customer/merchant-product-collection-operations.test.ts
+
+      - name: Run merchant Credits voucher redemption regression tests
+        run: deno test --allow-read=./tests,./supabase,./merchant,./recipient,./js,./css tests/customer/merchant-gift-credit-redemption.test.ts
