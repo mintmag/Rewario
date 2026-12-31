@@ -521,7 +521,7 @@ async function loadSupplierCatalogueReview(){
   supplierOfferReviewList.replaceChildren();
   for(const offer of data.offers||[]){
    const supplier=supplierMap.get(offer.supplier_id),product=productMap.get(offer.product_id);
-   const card=supplierReviewCard(offer.offer_reference,(supplier?.trading_name||supplier?.legal_business_name||supplier?.supplier_reference||"Supplier")+" · "+(product?.product_name||"Product")+" · "+supplierReviewMoney(offer.supplier_price_minor,offer.currency_code,data.currencies) · "+String(offer.stock_status).replaceAll("_"," ")+" · MOQ "+offer.minimum_order_quantity);
+   const card=supplierReviewCard(offer.offer_reference,(supplier?.trading_name||supplier?.legal_business_name||supplier?.supplier_reference||"Supplier")+" · "+(product?.product_name||"Product")+" · "+supplierReviewMoney(offer.supplier_price_minor,offer.currency_code,data.currencies)+" · "+String(offer.stock_status).replaceAll("_"," ")+" · MOQ "+offer.minimum_order_quantity);
    supplierReviewActions(card,"review_offer",offer.id);supplierOfferReviewList.append(card);
   }
   if(!supplierOfferReviewList.children.length)supplierOfferReviewList.textContent="No supplier offers are awaiting review.";
