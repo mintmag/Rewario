@@ -325,10 +325,8 @@ DECLARE
   v_session public.gift_access_sessions%ROWTYPE;
 BEGIN
   IF p_order_id IS NULL OR p_gift_id IS NULL
-     OR p_access_token_hash IS NULL OR p_access_token_hash !~ '^[a-f0-9]{64}
-
-     OR p_collection_pass_hash IS NULL OR p_collection_pass_hash !~ '^[a-f0-9]{64}
-
+     OR p_access_token_hash IS NULL OR p_access_token_hash !~ '^[a-f0-9]{64}$'
+     OR p_collection_pass_hash IS NULL OR p_collection_pass_hash !~ '^[a-f0-9]{64}$'
      OR p_expires_at IS NULL OR p_expires_at<=clock_timestamp()
      OR p_expires_at>clock_timestamp()+INTERVAL '10 minutes'
   THEN RAISE EXCEPTION 'Collection pass request is invalid.' USING ERRCODE='22023'; END IF;
