@@ -153,9 +153,9 @@ BEGIN
  IF v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
   RAISE EXCEPTION 'Invoice is not awaiting review.' USING ERRCODE='55000';
  END IF;
- IF p_decision='approve' AND NOT EXISTS(
-  SELECT 1 FROM public.supplier_procurement_invoice_documents d
-  WHERE d.invoice_id=v_invoice.id AND d.document_status='verified'
+ IF p_decision='approve' AND (
+  NOT EXISTS(SELECT 1 FROM public.supplier_procurement_invoice_documents d WHERE d.invoice_id=v_invoice.id AND d.document_status='verified')
+  OR EXISTS(SELECT 1 FROM public.supplier_procurement_invoice_documents d WHERE d.invoice_id=v_invoice.id AND d.document_status<>'verified')
  ) THEN
   RAISE EXCEPTION 'A verified supplier invoice PDF is required before approval.' USING ERRCODE='55000';
  END IF;
