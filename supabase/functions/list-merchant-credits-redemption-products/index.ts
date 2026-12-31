@@ -25,6 +25,9 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(gift.error)throw new Error("The gift redemption session could not be checked.");
  if(!gift.data||!["opened","partially_redeemed"].includes(gift.data.status)||(gift.data.expires_at&&Date.parse(gift.data.expires_at)<=Date.now()))
   return notFoundResponse("The gift or redemption session is unavailable.",{requestId:context.requestId});
+ const composition=await service.from("digital_gift_compositions").select("gift_id")
+  .eq("gift_id",gift.data.id).eq("route","rewario_credits").not("credits_value_minor","is",null).maybeSingle();
+ if(composition.error||!composition.data)return badRequestResponse("This gift does not support Rewario Credits merchant redemption.",{requestId:context.requestId});
  const session=await service.from("gift_access_sessions").select("id")
   .eq("gift_id",gift.data.id).eq("access_token_hash",await sha256Hex(accessToken))
   .eq("session_scope","redemption").eq("session_status","active").is("revoked_at",null)
