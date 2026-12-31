@@ -59,6 +59,15 @@ const handler = createEdgeHandler(async (request, context) => {
   const orders = ordersResult.data ?? [];
   const orderIds = orders.map((order) => order.id);
   let items: Record<string, unknown>[] = [];
+  let shipments: Record<string, unknown>[] = [];
+  if (orderIds.length) {
+    const shipmentResult = await service.from("surprise_supplier_shipments")
+      .select("id,procurement_order_id,shipment_reference,supplier_tracking_reference,carrier_name,shipment_status,shipped_at,estimated_arrival_at,arrived_at")
+      .in("procurement_order_id", orderIds)
+      .order("created_at", { ascending: false });
+    if (shipmentResult.error) throw new Error("Supplier shipment records could not be loaded.");
+    shipments = (shipmentResult.data ?? []) as Record<string, unknown>[];
+  }
 
   if (orderIds.length) {
     const itemResult = await service.from("surprise_procurement_order_items")
@@ -68,6 +77,23 @@ const handler = createEdgeHandler(async (request, context) => {
 
     if (itemResult.error) throw new Error("Supplier purchase order items could not be loaded.");
     items = (itemResult.data ?? []) as Record<string, unknown>[];
+  }
+
+  const shipmentsByOrder = new Map<string, Record<string, unknown>[]>();
+  for (const shipment of shipments) {
+    const key = String(shipment.procurement_order_id);
+    const current = shipmentsByOrder.get(key) ?? [];
+    current.push({
+      id: shipment.id,
+      reference: shipment.shipment_reference,
+      trackingReference: shipment.supplier_tracking_reference,
+      carrier: shipment.carrier_name,
+      status: shipment.shipment_status,
+      shippedAt: shipment.shipped_at,
+      estimatedArrivalAt: shipment.estimated_arrival_at,
+      arrivedAt: shipment.arrived_at,
+    });
+    shipmentsByOrder.set(key, current);
   }
 
   const itemsByOrder = new Map<string, Record<string, unknown>[]>();
@@ -106,6 +132,7 @@ const handler = createEdgeHandler(async (request, context) => {
       createdAt: order.created_at,
       updatedAt: order.updated_at,
       items: itemsByOrder.get(order.id) ?? [],
+      shipments: shipmentsByOrder.get(order.id) ?? [],
     })),
     hasMore: orders.length === 50,
   }, "Supplier purchase orders loaded.", {
