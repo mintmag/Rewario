@@ -1,4 +1,5 @@
 import {
+  assertMarketplaceGiftProductEligible,
   assertValidDigitalGiftQuote,
   DigitalGiftCompositionError,
   parseDigitalGiftComposition,
@@ -19,6 +20,34 @@ function rejects(operation: () => unknown, message: string): void {
 const listingId = "123e4567-e89b-42d3-a456-426614174000";
 const storeId = "123e4567-e89b-42d3-a456-426614174001";
 const cityId = "123e4567-e89b-42d3-a456-426614174002";
+
+Deno.test("marketplace product must be published and approved for gifting", () => {
+  assertMarketplaceGiftProductEligible({
+    product_name: "Premium Gift Hamper",
+    product_status: "published",
+    is_gift_eligible: true,
+    is_marketplace_eligible: true,
+  });
+  rejects(() => assertMarketplaceGiftProductEligible({
+    product_name: "Suspended Product",
+    product_status: "suspended",
+    is_gift_eligible: true,
+    is_marketplace_eligible: true,
+  }), "Suspended catalogue product must not be quotable.");
+  rejects(() => assertMarketplaceGiftProductEligible({
+    product_name: "Not a Gift",
+    product_status: "published",
+    is_gift_eligible: false,
+    is_marketplace_eligible: true,
+  }), "Product without gifting approval must not be quotable.");
+  rejects(() => assertMarketplaceGiftProductEligible({
+    product_name: "Private Product",
+    product_status: "published",
+    is_gift_eligible: true,
+    is_marketplace_eligible: false,
+  }), "Product outside marketplace must not be quotable.");
+  rejects(() => assertMarketplaceGiftProductEligible(null), "Missing catalogue product must not be quotable.");
+});
 
 Deno.test("Rewario Credits route accepts a positive exact NGN amount", () => {
   const parsed = parseDigitalGiftComposition({
