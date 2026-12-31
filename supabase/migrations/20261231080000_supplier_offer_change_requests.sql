@@ -212,6 +212,125 @@ REVOKE ALL ON FUNCTION public.review_supplier_offer_change_atomic(UUID,UUID,TEXT
 GRANT EXECUTE ON FUNCTION public.review_supplier_offer_change_atomic(UUID,UUID,TEXT,TEXT,TEXT)
   TO service_role;
 
+
+CREATE OR REPLACE FUNCTION public.review_supplier_product_offer_atomic(
+  p_actor_user_id UUID,p_offer_id UUID,p_decision TEXT,p_review_note TEXT DEFAULT NULL
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $function$
+DECLARE
+  v_offer public.supplier_product_offers%ROWTYPE;
+  v_supplier public.suppliers%ROWTYPE;
+  v_product public.marketplace_products%ROWTYPE;
+  v_note TEXT:=NULLIF(btrim(p_review_note),'');
+BEGIN
+  IF p_actor_user_id IS NULL OR p_offer_id IS NULL OR p_decision IS NULL
+     OR p_decision NOT IN ('approve','reject')
+     OR (p_decision='reject' AND (v_note IS NULL OR length(v_note)<5))
+     OR (v_note IS NOT NULL AND length(v_note)>2000) THEN
+    RAISE EXCEPTION 'Supplier product offer review details are invalid.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_offer FROM public.supplier_product_offers WHERE id=p_offer_id FOR UPDATE;
+  IF NOT FOUND OR v_offer.offer_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'This supplier offer is no longer awaiting review.' USING ERRCODE='55000';
+  END IF;
+  SELECT * INTO v_supplier FROM public.suppliers WHERE id=v_offer.supplier_id FOR SHARE;
+  SELECT * INTO v_product FROM public.marketplace_products WHERE id=v_offer.product_id FOR SHARE;
+  IF p_decision='approve' THEN
+    IF v_supplier.supplier_status<>'active' OR v_supplier.verification_status<>'verified'
+       OR v_supplier.agreement_status<>'signed' OR v_product.product_status<>'published'
+       OR NOT v_product.is_marketplace_eligible THEN
+      RAISE EXCEPTION 'Only eligible suppliers and published Marketplace products can have approved offers.' USING ERRCODE='55000';
+    END IF;
+    UPDATE public.supplier_product_offers SET offer_status='approved',approved_by=p_actor_user_id,
+      approved_at=clock_timestamp(),rejection_reason=NULL WHERE id=v_offer.id RETURNING * INTO v_offer;
+  ELSE
+    UPDATE public.supplier_product_offers SET offer_status='rejected',approved_by=NULL,
+      approved_at=NULL,rejection_reason=v_note WHERE id=v_offer.id RETURNING * INTO v_offer;
+  END IF;
+  INSERT INTO public.supplier_activity_events(
+    supplier_id,actor_user_id,event_type,target_type,target_id,details
+  ) VALUES(
+    v_offer.supplier_id,p_actor_user_id,'offer_reviewed','offer',v_offer.id,
+    jsonb_build_object('decision',p_decision,'offer_status',v_offer.offer_status,'review_note',v_note)
+  );
+  RETURN jsonb_build_object('offer_id',v_offer.id,'offer_reference',v_offer.offer_reference,'status',v_offer.offer_status);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.review_supplier_product_offer_atomic(UUID,UUID,TEXT,TEXT)
+  FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_product_offer_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_product_submission_atomic(
+  p_actor_user_id UUID,p_submission_id UUID,p_decision TEXT,p_category_id UUID DEFAULT NULL,
+  p_review_note TEXT DEFAULT NULL
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $function$
+DECLARE
+  v_submission public.supplier_product_submissions%ROWTYPE;
+  v_category public.marketplace_categories%ROWTYPE;
+  v_product public.marketplace_products%ROWTYPE;
+  v_note TEXT:=NULLIF(btrim(p_review_note),'');
+  v_category_id UUID;
+  v_slug TEXT;
+BEGIN
+  IF p_actor_user_id IS NULL OR p_submission_id IS NULL OR p_decision IS NULL
+     OR p_decision NOT IN ('approve','reject')
+     OR (p_decision='reject' AND (v_note IS NULL OR length(v_note)<5))
+     OR (v_note IS NOT NULL AND length(v_note)>2000) THEN
+    RAISE EXCEPTION 'Supplier product proposal review details are invalid.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_submission FROM public.supplier_product_submissions WHERE id=p_submission_id FOR UPDATE;
+  IF NOT FOUND OR v_submission.submission_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'This supplier product proposal is no longer awaiting review.' USING ERRCODE='55000';
+  END IF;
+  IF p_decision='approve' THEN
+    v_category_id:=COALESCE(p_category_id,v_submission.proposed_category_id);
+    IF v_category_id IS NULL THEN RAISE EXCEPTION 'Choose a Rewario category before approving this product proposal.' USING ERRCODE='22023'; END IF;
+    SELECT * INTO v_category FROM public.marketplace_categories WHERE id=v_category_id AND is_active=TRUE FOR SHARE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'The selected Marketplace category is not active.' USING ERRCODE='22023'; END IF;
+    v_slug:=trim(both '-' from regexp_replace(lower(v_submission.proposed_product_name),'[^a-z0-9]+','-','g'));
+    IF v_slug='' THEN v_slug:='product'; END IF;
+    v_slug:=left(v_slug,120)||'-'||lower(substr(replace(gen_random_uuid()::text,'-',''),1,10));
+    INSERT INTO public.marketplace_products(
+      product_reference,category_id,product_name,product_slug,brand_name,short_description,full_description,
+      product_type,product_status,is_gift_eligible,is_marketplace_eligible,requires_procurement,requires_delivery,
+      specifications,created_by
+    ) VALUES(
+      'RWP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,14)),v_category_id,
+      v_submission.proposed_product_name,v_slug,v_submission.proposed_brand_name,
+      left(COALESCE(v_submission.proposed_description,''),250),v_submission.proposed_description,
+      v_submission.proposed_product_type,'under_review',TRUE,TRUE,
+      v_submission.proposed_product_type='physical',v_submission.proposed_product_type='physical',
+      v_submission.proposed_specifications,p_actor_user_id
+    ) RETURNING * INTO v_product;
+    UPDATE public.supplier_product_submissions SET submission_status='approved',
+      resulting_product_id=v_product.id,reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),
+      review_notes=v_note,rejection_reason=NULL WHERE id=v_submission.id RETURNING * INTO v_submission;
+  ELSE
+    UPDATE public.supplier_product_submissions SET submission_status='rejected',
+      reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_notes=v_note,
+      rejection_reason=v_note WHERE id=v_submission.id RETURNING * INTO v_submission;
+  END IF;
+  INSERT INTO public.supplier_activity_events(
+    supplier_id,actor_user_id,event_type,target_type,target_id,details
+  ) VALUES(
+    v_submission.supplier_id,p_actor_user_id,'product_reviewed','product',v_submission.id,
+    jsonb_build_object('submission_reference',v_submission.submission_reference,
+      'decision',p_decision,'submission_status',v_submission.submission_status,
+      'resulting_product_id',v_submission.resulting_product_id)
+  );
+  RETURN jsonb_build_object('submission_id',v_submission.id,'submission_reference',v_submission.submission_reference,
+    'status',v_submission.submission_status,'product_id',v_submission.resulting_product_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.review_supplier_product_submission_atomic(UUID,UUID,TEXT,UUID,TEXT)
+  FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_product_submission_atomic(UUID,UUID,TEXT,UUID,TEXT) TO service_role;
+
 COMMIT;
 ))
      OR (p_changes ? 'stock_status' AND p_changes->>'stock_status' NOT IN ('in_stock','low_stock','out_of_stock','preorder','made_to_order','unknown'))
