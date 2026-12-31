@@ -24,18 +24,21 @@ const handler=createEdgeHandler(async(request,context)=>{
   if(invoices.error||payments.error||currencies.error)throw new Error("Supplier finance records could not be loaded.");
   const supplierIds=[...new Set([...(invoices.data||[]).map(x=>x.supplier_id),...(payments.data||[]).map(x=>x.supplier_id)])];
   const invoiceIds=(invoices.data||[]).map(x=>x.id);
-  const [suppliers,allocations]=await Promise.all([
+  const orderIds=[...new Set((invoices.data||[]).map(x=>x.procurement_order_id))];
+  const [suppliers,allocations,orders]=await Promise.all([
    supplierIds.length?service.from("suppliers").select("id,supplier_reference,legal_business_name,trading_name,supplier_status,verification_status,agreement_status").in("id",supplierIds):{data:[],error:null},
-   invoiceIds.length?service.from("supplier_procurement_payment_allocations").select("invoice_id,payment_id,amount_minor").in("invoice_id",invoiceIds):{data:[],error:null}
+   invoiceIds.length?service.from("supplier_procurement_payment_allocations").select("invoice_id,payment_id,amount_minor").in("invoice_id",invoiceIds):{data:[],error:null},
+   orderIds.length?service.from("surprise_procurement_orders").select("id,procurement_reference,currency_code,total_cost_minor,procurement_status").in("id",orderIds):{data:[],error:null}
   ]);
-  if(suppliers.error||allocations.error)throw new Error("Supplier finance references could not be loaded.");
+  if(suppliers.error||allocations.error||orders.error)throw new Error("Supplier finance references could not be loaded.");
+  const orderMap=new Map((orders.data||[]).map(x=>[x.id,x]));
   const paid=new Map<string,bigint>();
   for(const row of allocations.data||[])paid.set(row.invoice_id,(paid.get(row.invoice_id)||0n)+BigInt(String(row.amount_minor)));
   const supplierMap=new Map((suppliers.data||[]).map(x=>[x.id,x]));
   return successResponse({
-   invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null})),
+   invoices:(invoices.data||[]).map(row=>({...row,paid_minor:String(paid.get(row.id)||0n),outstanding_minor:String(BigInt(String(row.invoice_total_minor))-(paid.get(row.id)||0n)),supplier:supplierMap.get(row.supplier_id)||null,procurement_order:orderMap.get(row.procurement_order_id)||null})),
    payments:(payments.data||[]).map(row=>({...row,supplier:supplierMap.get(row.supplier_id)||null})),
-   allocations:allocations.data||[],currencies:currencies.data||[]
+   allocations:allocations.data||[],orders:orders.data||[],currencies:currencies.data||[]
   },"Supplier finance queue loaded.",{requestId:context.requestId,cacheControl:"no-store"});
  }
  const body=await parseJsonRequest(request,8192);assertObject(body);
