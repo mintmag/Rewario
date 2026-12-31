@@ -254,7 +254,7 @@ export async function hashMerchantGiftCollectionPass(
   }
   if (!/^[0-9a-f-]{36}$/i.test(giftId) ||
       !/^[0-9a-f-]{36}$/i.test(merchantOrderId) ||
-      !/^\\d{8}$/.test(value)) {
+      !/^\d{8}$/.test(value)) {
     throw new Error("Merchant collection pass verification input is invalid.");
   }
   const key = await crypto.subtle.importKey(
