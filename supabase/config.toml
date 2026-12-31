@@ -299,6 +299,9 @@ verify_jwt = true
 verify_jwt = true
 
 # Supplier owner/manager acknowledgement of their own purchase orders.
+[functions.supplier-procurement-dispatch]
+verify_jwt = true
+
 [functions.supplier-procurement-acknowledge]
 verify_jwt = true
 
