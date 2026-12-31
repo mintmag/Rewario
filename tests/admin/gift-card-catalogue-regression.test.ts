@@ -77,3 +77,12 @@ Deno.test("replacement approval is bound to the exact active preview asset", asy
   assert(endpoint.includes('.eq("is_active", true)'), "Publication must reject superseded inactive preview versions.");
   assert(endpoint.includes('.eq("target_id", preview.data.id)'), "Rights and review records must be scoped to the exact preview asset ID.");
 });
+
+Deno.test("preview replacement uses compare-and-set to prevent concurrent pointer swaps", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes('previewUpdate.is("preview_bucket", null)'), "A previously empty preview bucket must be matched explicitly.");
+  assert(endpoint.includes('previewUpdate.eq("preview_bucket", previousPreviewBucket)'), "A non-empty preview bucket must match the previously read value.");
+  assert(endpoint.includes('previewUpdate.is("preview_storage_path", null)'), "A previously empty preview path must be matched explicitly.");
+  assert(endpoint.includes('previewUpdate.eq("preview_storage_path", previousPreviewPath)'), "A non-empty preview path must match the previously read value.");
+  assert(endpoint.includes("The design preview could not be linked; the upload was rolled back."), "A stale concurrent replacement must fail closed.");
+});
