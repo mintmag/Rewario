@@ -263,6 +263,9 @@ export function parseGiftDraftInput(
     }
     cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, flowerPlacement, heartCount, roseCount, roseScale };
   }
+  if (!designId && !cardDesign) {
+    throw new ValidationError("Choose a Rewario card design or create a custom design in Card Studio before saving the gift.");
+  }
 
   return {
     amount,
