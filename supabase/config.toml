@@ -440,3 +440,7 @@ verify_jwt = true
 [functions.quote-digital-gift-composition]
 verify_jwt = true
 
+
+# Authenticated customer creation of a route-aware digital gift draft from a server quote.
+[functions.create-digital-gift-draft-from-quote]
+verify_jwt = true
