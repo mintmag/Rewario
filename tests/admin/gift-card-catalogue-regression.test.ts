@@ -10,7 +10,7 @@ Deno.test("card-design administration enforces commercial rights and private sto
   assert(endpoint.includes('const BUCKET = "rewario-gift-designs-private"'), "Card artwork must use the dedicated private bucket.");
   assert(endpoint.includes("commercial_use_confirmed"), "Every upload must record commercial-use confirmation.");
   assert(endpoint.includes("rights_provenance"), "Rights basis, licensor and licence metadata must be audited against the uploaded asset.");
-  assert(endpoint.includes("Publication blocked: no verified commercial-use provenance"), "Publication must fail closed without rights evidence.");
+  assert(endpoint.includes("Publication blocked: no recorded commercial-use provenance"), "Publication must fail closed without rights evidence.");
   assert(endpoint.includes('publication_status: "published", is_active: true'), "Publication must activate only through the audited admin action.");
   assert(endpoint.includes('is_active: false, updated_by: user.id'), "The admin workflow must support pausing a published design.");
   assert(page.includes('id="gc-upload-form"'), "The admin page must include the artwork upload workflow.");
@@ -32,7 +32,7 @@ Deno.test("card artwork publication requires an independent rights review", asyn
   assert(endpoint.includes("uploadAudit.data.actor_user_id === user.id"), "An uploader must not approve their own artwork.");
   assert(endpoint.includes("gift_card_design_asset_reviewed"), "Publication must rely on a durable review audit record.");
   assert(endpoint.includes("independent administrator's approval"), "Publication must fail closed until an independent review is approved.");
-  assert(page.includes("Review preview rights"), "Administrators must have a distinct review control.");
+  assert(page.includes("Approve preview rights") && page.includes("Reject artwork"), "Administrators must have distinct approval and rejection controls.");
   assert(page.includes("asset.uploaded_by === currentUserId"), "The UI must prevent self-approval.");
 });
 
