@@ -101,14 +101,27 @@ const handler = createEdgeHandler(async (request, context) => {
 
   try {
     const quoteResult = await service.from("digital_gift_composition_quotes")
-      .select("user_id,route,composition,quote_snapshot,subtotal_minor,fees_minor,total_minor,currency_code,expires_at,consumed_at")
+      .select("user_id,route,composition,quote_snapshot,subtotal_minor,fees_minor,total_minor,currency_code,expires_at,consumed_at,gift_id")
       .eq("quote_id", quoteId)
       .maybeSingle();
     if (quoteResult.error || !quoteResult.data) throw new ValidationError("The digital gift quote could not be found.");
     const quote = quoteResult.data;
-    if (quote.user_id !== user.id || quote.currency_code.trim() !== "NGN" ||
-        quote.consumed_at !== null || Date.parse(quote.expires_at) <= Date.now()) {
-      throw new ValidationError("This quote has expired or is no longer available. Please review your gift and request a new quote.");
+    if (quote.user_id !== user.id || quote.currency_code.trim() !== "NGN") {
+      throw new ValidationError("This quote is not available to this sender.");
+    }
+    if (quote.consumed_at !== null) {
+      const priorGift = quote.gift_id
+        ? await service.from("digital_gifts").select("id")
+          .eq("id", quote.gift_id).eq("sender_user_id", user.id)
+          .eq("gift_reference", giftReference).maybeSingle()
+        : { data: null, error: null };
+      if (priorGift.error || !priorGift.data) {
+        throw new ValidationError("This quote has already been used for another gift. Please request a new quote.");
+      }
+      // Permit the same idempotency key to recover the gift if the original
+      // response was lost after the atomic quote-consume transaction committed.
+    } else if (Date.parse(quote.expires_at) <= Date.now()) {
+      throw new ValidationError("This quote has expired. Please review your gift and request a new quote.");
     }
     if (quote.route !== "rewario_credits" && quote.route !== "merchant_product") {
       throw new ValidationError("This digital gift route is not ready for draft creation.");
