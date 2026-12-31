@@ -68,11 +68,11 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const audit = createAuditService(service);
   await audit.record({
-    category: "catalogue",
-    action: "digital_card_catalogue_seeded",
+    category: "administration",
+    action: "data_imported",
     outcome: "success",
     actor: { type: "admin", id: user.id },
-    resource: { type: "gift_card_catalogue", id: "digital-gift-card-catalogue-v1", name: "Rewario Digital Card Collection" },
+    resource: { type: "other", id: "digital-gift-card-catalogue-v1", name: "Rewario Digital Card Collection" },
     description: "Global Super Admin initialised the 320-design digital card collection.",
     request: {
       requestId: context.requestId,
