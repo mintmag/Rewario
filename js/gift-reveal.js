@@ -7,6 +7,10 @@ const revealFormPanel = document.querySelector("#gift-reveal-form-panel");
 const giftPanel = document.querySelector("#gift-revealed-panel");
 const revealStatus = document.querySelector("#gift-reveal-status");
 const redemptionPanel = document.querySelector("#gift-redemption-panel");
+const productCollectionPanel = document.querySelector("#gift-product-collection-panel");
+const productCollectionStatus = document.querySelector("#product-collection-status");
+const productCollectionCodePanel = document.querySelector("#product-collection-code-panel");
+const refreshProductCollectionCodeButton = document.querySelector("#refresh-product-collection-code");
 const redemptionForm = document.querySelector("#gift-redemption-form");
 const redemptionStatus = document.querySelector("#gift-redemption-status");
 const retryOptionsButton = document.querySelector("#retry-redemption-options");
@@ -151,6 +155,59 @@ function applyEnvelopeDesign(envelope) {
   return { enabled, durationMs: Math.max(500, durationMs) };
 }
 
+async function issueProductCollectionCode() {
+  if (!revealAccessToken || !currentGiftReference || !productCollectionCodePanel) return;
+  if (refreshProductCollectionCodeButton) refreshProductCollectionCodeButton.disabled = true;
+  productCollectionCodePanel.hidden = true;
+  announce(productCollectionStatus, "Preparing a secure one-time collection code…");
+  try {
+    const result = await invokeFunction("issue-gift-collection-pass", {
+      gift_reference: currentGiftReference,
+      access_token: revealAccessToken,
+    });
+    document.querySelector("#product-collection-code").textContent = result.collection_code;
+    const expiry = result.expires_at ? new Date(result.expires_at) : null;
+    document.querySelector("#product-collection-code-expiry").textContent =
+      expiry && Number.isFinite(expiry.getTime()) ? "Expires " + expiry.toLocaleTimeString("en-NG") : "This code expires in 10 minutes.";
+    productCollectionCodePanel.hidden = false;
+    announce(productCollectionStatus, "Your product is ready. Show the one-time code to staff at the partner store.", "success");
+  } catch (error) {
+    announce(productCollectionStatus, error instanceof Error ? error.message : "A collection code could not be issued.", "error");
+  } finally {
+    if (refreshProductCollectionCodeButton) refreshProductCollectionCodeButton.disabled = false;
+  }
+}
+
+refreshProductCollectionCodeButton?.addEventListener("click", () => void issueProductCollectionCode());
+
+function renderProductCollection(collection) {
+  if (!productCollectionPanel) return;
+  productCollectionPanel.hidden = false;
+  productCollectionCodePanel.hidden = true;
+  document.querySelector("#product-collection-product").textContent =
+    (collection?.product_name || "Your selected product") + " · Quantity " + String(collection?.quantity ?? 1);
+  document.querySelector("#product-collection-store").textContent =
+    [collection?.store_name, collection?.store_address, collection?.city_name].filter(Boolean).join(", ") || "Partner store details are being confirmed.";
+  document.querySelector("#product-collection-price").textContent =
+    collection?.total_price_minor ? "Paid total: " + formatMinor(collection.total_price_minor, collection.currency_code || currentCurrencyCode, currentCurrencyExponent) : "";
+  const state = String(collection?.status || "unknown");
+  if (state === "ready_for_collection") {
+    void issueProductCollectionCode();
+  } else if (state === "awaiting_merchant_confirmation") {
+    announce(productCollectionStatus, "Your selected product is awaiting confirmation from the partner store. Collection instructions will appear here once confirmed.");
+  } else if (state === "confirmed") {
+    announce(productCollectionStatus, "The partner store has confirmed your product and is preparing it for collection.");
+  } else if (state === "merchant_attention_required") {
+    announce(productCollectionStatus, "The partner listing needs a further check. Please wait for Rewario to confirm the collection arrangements.", "warning");
+  } else if (state === "refund_pending") {
+    announce(productCollectionStatus, "The partner could not confirm this product. Your payment is in the refund-review queue; this is not yet a completed refund.", "warning");
+  } else if (state === "collected") {
+    announce(productCollectionStatus, "Your product has been collected successfully. This gift is complete.", "success");
+  } else {
+    announce(productCollectionStatus, "Your merchant collection status is being checked.");
+  }
+}
+
 function renderGift(payload) {
   const gift = payload?.gift;
   if (payload?.session_scope !== "reveal" || typeof payload?.access_token !== "string" ||
@@ -202,11 +259,14 @@ function renderGift(payload) {
 
   const state = document.querySelector("#revealed-state");
   const envelopeAnimation = applyEnvelopeDesign(gift.envelope);
-  state.textContent = gift.status === "redeemed"
-    ? "This gift has already been fully redeemed."
-    : gift.status === "partially_redeemed"
-      ? "Part of this gift has been used. The remaining value is shown above."
-      : "Your gift has been revealed. The redemption secret is separate from this reveal PIN.";
+  const isMerchantProduct = gift.composition_route === "merchant_product";
+  state.textContent = isMerchantProduct
+    ? "Your selected product is being handled by the approved partner store."
+    : gift.status === "redeemed"
+      ? "This gift has already been fully redeemed."
+      : gift.status === "partially_redeemed"
+        ? "Part of this gift has been used. The remaining value is shown above."
+        : "Your gift has been revealed. The redemption secret is separate from this reveal PIN.";
 
   currentGiftReference = gift.gift_reference;
   currentCurrencyCode = gift.currency_code;
@@ -260,8 +320,16 @@ function renderGift(payload) {
 
   const canRedeem = (gift.status === "opened" || gift.status === "partially_redeemed") &&
     BigInt(gift.remaining_value_minor) > 0n;
-  redemptionPanel.hidden = false;
-  void restoreRedemptionSession(canRedeem);
+  if (isMerchantProduct) {
+    const values = document.querySelector(".revealed-values");
+    if (values) values.hidden = true;
+    redemptionPanel.hidden = true;
+    renderProductCollection(gift.product_collection);
+  } else {
+    productCollectionPanel.hidden = true;
+    redemptionPanel.hidden = false;
+    void restoreRedemptionSession(canRedeem);
+  }
   void loadGiftMediaMessages();
 }
 
