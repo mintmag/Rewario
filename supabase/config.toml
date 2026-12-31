@@ -456,3 +456,8 @@ verify_jwt = true
 # Authenticated customer creation of a route-aware digital gift draft from a server quote.
 [functions.create-digital-gift-draft-from-quote]
 verify_jwt = true
+
+
+# Permission-protected Super Admin merchant product refund review.
+[functions.admin-digital-gift-product-refunds]
+verify_jwt = true
