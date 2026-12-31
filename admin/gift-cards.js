@@ -101,6 +101,10 @@ function render() {
     const activeAssets = (design.assets || []).filter((asset) => asset.is_active);
     const assetSummary = activeAssets.map((asset) => asset.asset_role + (asset.asset_role === "preview" ? " · rights review: " + (asset.review_status || "pending") : "")).join(", ");
     addText(body, "p", assetSummary ? "Assets: " + assetSummary : "No active artwork assets", "gc-muted");
+    const retiredPreviews = (design.assets || []).filter((asset) => asset.asset_role === "preview" && !asset.is_active);
+    if (retiredPreviews.length) {
+      addText(body, "p", "Previous preview versions: " + retiredPreviews.length + " (retained for audit; not publishable)", "gc-muted");
+    }
     const actions = document.createElement("div");
     actions.className = "gc-design-card__actions";
     activeAssets.filter((asset) => asset.asset_role === "preview" && asset.review_status !== "approved").forEach((asset) => {
