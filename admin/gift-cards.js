@@ -139,12 +139,15 @@ async function load() {
   }
 }
 async function reviewAsset(asset) {
-  const reason = globalThis.prompt("Record the independent rights review and evidence checked (at least 20 characters).");
+  const evidenceReference = globalThis.prompt("Enter the contract, licence, ownership proof or internal approval reference you checked (at least 8 characters).");
+  if (evidenceReference === null) return;
+  if (evidenceReference.trim().length < 8) return announce("A review evidence reference of at least 8 characters is required.", true);
+  const reason = globalThis.prompt("Record the independent review findings and decision (at least 20 characters).");
   if (reason === null) return;
   if (reason.trim().length < 20) return announce("A review reason of at least 20 characters is required.", true);
-  if (!globalThis.confirm("Approve this preview artwork's recorded commercial-use rights? The review will be audited.")) return;
+  if (!globalThis.confirm("Approve this preview artwork's recorded commercial-use rights? The review and evidence reference will be audited.")) return;
   try {
-    await request({ method: "POST", body: JSON.stringify({ action: "review_asset", asset_id: asset.id, decision: "approved", reason: reason.trim() }) });
+    await request({ method: "POST", body: JSON.stringify({ action: "review_asset", asset_id: asset.id, decision: "approved", reason: reason.trim(), evidence_reference: evidenceReference.trim() }) });
     announce("Independent artwork review recorded. Publication remains a separate action.");
     await load();
   } catch (error) {

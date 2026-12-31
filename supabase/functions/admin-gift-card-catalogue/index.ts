@@ -368,15 +368,17 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   if (action === "review_asset") {
-    if (Object.keys(body).some((key) => !["action","asset_id","decision","reason"].includes(key)) ||
+    if (Object.keys(body).some((key) => !["action","asset_id","decision","reason","evidence_reference"].includes(key)) ||
         typeof body.asset_id !== "string" || !UUID.test(body.asset_id) ||
         !["approved","rejected"].includes(String(body.decision)) ||
-        typeof body.reason !== "string" || body.reason.trim().length < 20 || body.reason.trim().length > 2000) {
+        typeof body.reason !== "string" || body.reason.trim().length < 20 || body.reason.trim().length > 2000 ||
+        typeof body.evidence_reference !== "string" || body.evidence_reference.trim().length < 8 || body.evidence_reference.trim().length > 512) {
       return jsonError("A valid artwork asset, review decision and reason of at least 20 characters are required.", context.requestId);
     }
-    const assetResult = await service.from("gift_design_assets").select("id,design_id,asset_role,is_active")
+    const assetResult = await service.from("gift_design_assets").select("id,design_id,asset_role,is_active,design:gift_card_designs!inner(publication_status)")
       .eq("id", body.asset_id).maybeSingle();
-    if (assetResult.error || !assetResult.data || !assetResult.data.is_active || assetResult.data.asset_role !== "preview") {
+    const assetDesign = Array.isArray(assetResult.data?.design) ? assetResult.data.design[0] : assetResult.data?.design;
+    if (assetResult.error || !assetResult.data || !assetResult.data.is_active || assetResult.data.asset_role !== "preview" || assetDesign?.publication_status !== "draft") {
       return conflictResponse("The selected active preview artwork could not be found.", { requestId: context.requestId });
     }
     const uploadAudit = await service.from("audit_logs").select("actor_user_id,metadata")
@@ -394,7 +396,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return conflictResponse("The artwork has incomplete commercial-rights evidence and cannot be reviewed as approved.", { requestId: context.requestId });
     }
     const logged = await audit(service, user.id, "gift_card_design_asset_reviewed", "gift_design_asset", body.asset_id, context.requestId, {
-      design_id: assetResult.data.design_id, decision: body.decision, reason: body.reason.trim(),
+      design_id: assetResult.data.design_id, decision: body.decision, reason: body.reason.trim(), evidence_reference: body.evidence_reference.trim(),
       uploader_user_id: uploadAudit.data.actor_user_id, rights_basis: rights.rights_basis,
     });
     if (logged.error) throw new Error("The artwork review could not be recorded.");
@@ -453,6 +455,8 @@ const handler = createEdgeHandler(async (request, context) => {
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (reviewResult.error) throw new Error("Independent artwork review could not be verified.");
       if (!reviewResult.data || reviewResult.data.metadata?.decision !== "approved" ||
+          typeof reviewResult.data.metadata?.evidence_reference !== "string" ||
+          reviewResult.data.metadata.evidence_reference.trim().length < 8 ||
           reviewResult.data.actor_user_id === verifiedUpload.actor_user_id) {
         return conflictResponse("Publication blocked: the preview artwork needs an independent administrator's approval after upload.", { requestId: context.requestId });
       }

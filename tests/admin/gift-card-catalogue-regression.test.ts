@@ -35,3 +35,12 @@ Deno.test("card artwork publication requires an independent rights review", asyn
   assert(page.includes("Review preview rights"), "Administrators must have a distinct review control.");
   assert(page.includes("asset.uploaded_by === currentUserId"), "The UI must prevent self-approval.");
 });
+
+Deno.test("artwork approval requires a separate reviewer and an evidence reference", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(endpoint.includes('body.evidence_reference.trim().length < 8'), "Review must cite evidence actually checked.");
+  assert(endpoint.includes('assetDesign?.publication_status !== "draft"'), "Only draft preview assets may enter review.");
+  assert(endpoint.includes('reviewResult.data.metadata.evidence_reference.trim().length < 8'), "Publication must fail closed without reviewer evidence.");
+  assert(page.includes("contract, licence, ownership proof or internal approval reference"), "The admin UI must ask the reviewer for evidence.");
+});
