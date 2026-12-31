@@ -215,6 +215,10 @@ on:
       - "supabase/functions/supplier-portal-access/**"
       - "supabase/functions/supplier-procurement-dispatch/**"
       - "supabase/functions/supplier-procurement-orders/**"
+      - "supabase/functions/supplier-finance/**"
+      - "tests/customer/supplier-finance.test.ts"
+      - "supabase/migrations/20261231090000_supplier_invoice_and_settlement_ledger.sql"
+      - "tests/sql/20261231_supplier_finance_smoke.sql"
       - "supplier-portal/**"
       - "supabase/functions/supplier-catalogue/**"
       - "supabase/functions/supplier-catalogue-submit/**"
@@ -502,6 +506,9 @@ jobs:
 
       - name: Type-check supplier commercial update and admin review endpoints
         run: deno check supabase/functions/supplier-offer-change-request/index.ts supabase/functions/admin-supplier-catalogue/index.ts
+      - name: Type-check supplier finance endpoint
+        run: deno check supabase/functions/supplier-finance/index.ts
+
       - name: Type-check supplier procurement dispatch
         run: deno check supabase/functions/supplier-procurement-dispatch/index.ts
 
@@ -564,6 +571,9 @@ jobs:
 
       - name: Run supplier commercial review regression tests
         run: deno test --allow-read=./tests,./supabase,./supplier-portal,./admin tests/customer/supplier-commercial-review.test.ts
+
+      - name: Run supplier finance regression tests
+        run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-finance.test.ts
 
       - name: Run supplier catalogue portal regression tests
         run: deno test --allow-read=./tests,./supabase,./supplier-portal tests/customer/supplier-catalogue-submissions.test.ts
