@@ -106,10 +106,9 @@ const handler = createEdgeHandler(async (request, context) => {
     const priceChecked = item.price_checked_at ? Date.parse(item.price_checked_at) : 0;
     const availabilityChecked = item.availability_checked_at ? Date.parse(item.availability_checked_at) : 0;
     const freshnessCutoff = Date.now() - 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    const store = storeById.get(item.store.id);
-    const locationAvailable = Boolean(store && cityById.has(store.city_id));
-    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff && locationAvailable;
+    // Store and city eligibility were already enforced while constructing
+    // this result; the public store summary intentionally omits internal IDs.
+    return priceChecked >= freshnessCutoff && availabilityChecked >= freshnessCutoff;
   }).sort((a, b) => {
     const left = BigInt(a.price.amount_minor);
     const right = BigInt(b.price.amount_minor);
