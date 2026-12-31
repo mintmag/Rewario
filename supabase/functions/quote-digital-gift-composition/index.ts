@@ -100,37 +100,21 @@ const handler = createEdgeHandler(async (request, context) => {
     } catch {
       throw new ValidationError("This product is not approved for Rewario gifting at the moment.");
     }
-    const [merchantResult, availabilityResult] = await Promise.all([
-      service.from("marketplace_merchants")
-        .select("id,public_display_name,verification_status,agreement_status,merchant_status")
-        .eq("id", store.merchant_id).maybeSingle(),
-      service.from("marketplace_product_availability")
-        .select("id,availability_status,collection_supported,gift_order_supported,is_active,available_from,available_until")
-        .eq("product_id", listing.product_id)
-        .eq("city_code", city.slug)
-        .eq("country_code", "NG")
-        .eq("availability_status", "available")
-        .eq("collection_supported", true)
-        .eq("gift_order_supported", true)
-        .eq("is_active", true)
-        .limit(1),
-    ]);
+    const merchantResult = await service.from("marketplace_merchants")
+      .select("id,public_display_name,verification_status,agreement_status,merchant_status")
+      .eq("id", store.merchant_id).maybeSingle();
     const merchant = merchantResult.data;
-    const availability = availabilityResult.data?.[0];
     const now = Date.now();
     const priceChecked = listing.price_checked_at ? Date.parse(listing.price_checked_at) : 0;
     const availabilityChecked = listing.availability_checked_at ? Date.parse(listing.availability_checked_at) : 0;
     const listingValidUntil = listing.valid_until ? Date.parse(listing.valid_until) : 0;
-    const availabilityFrom = availability?.available_from ? Date.parse(availability.available_from) : Number.NEGATIVE_INFINITY;
-    const availabilityUntil = availability?.available_until ? Date.parse(availability.available_until) : Number.POSITIVE_INFINITY;
-    if (merchantResult.error || availabilityResult.error || !merchant || !availability ||
+    if (merchantResult.error || !merchant ||
         merchant.verification_status !== "verified" || merchant.agreement_status !== "signed" ||
         merchant.merchant_status !== "active" ||
         !priceChecked || now - priceChecked > FRESHNESS_MS ||
         !availabilityChecked || now - availabilityChecked > FRESHNESS_MS ||
-        !listingValidUntil || listingValidUntil <= now ||
-        availabilityFrom > now || availabilityUntil <= now) {
-      throw new ValidationError("This merchant product or collection location needs a fresh availability confirmation before checkout.");
+        !listingValidUntil || listingValidUntil <= now) {
+      throw new ValidationError("This merchant listing or collection location needs a fresh confirmation before checkout.");
     }
     subtotal = BigInt(String(listing.retail_price_minor));
     if (subtotal <= 0n || subtotal > 9_223_372_036_854_775_807n) {
