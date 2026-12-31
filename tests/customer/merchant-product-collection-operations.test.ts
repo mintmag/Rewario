@@ -10,7 +10,7 @@ Deno.test("Recipient collection pass is session-bound, short-lived and one-time"
   assert(migration.includes("gift_access_sessions"), "Collection code issuance must require a valid reveal session.");
   assert(migration.includes("collection_pass_expires_at"), "Collection code must expire.");
   assert(migration.includes("collection_pass_used_at"), "Collection code must be single-use.");
-  assert(migration.includes("collection_pass_hash = p_collection_pass_hash"), "Only a code hash may be persisted.");
+  assert(migration.includes("collection_pass_hash=p_collection_pass_hash"), "Only a code hash may be persisted.");
   assert(issue.includes('hashGiftCredential(giftResult.data.id,"collection",code'), "Collection codes must use a purpose-separated HMAC.");
   assert(issue.includes("issue_digital_gift_collection_pass_atomic"), "Pass issuance must be atomic.");
   assert(status.includes("gift_access_sessions"), "Recipient status refresh must require an active reveal session.");
