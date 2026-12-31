@@ -11,6 +11,7 @@ const productCollectionPanel = document.querySelector("#gift-product-collection-
 const productCollectionStatus = document.querySelector("#product-collection-status");
 const productCollectionCodePanel = document.querySelector("#product-collection-code-panel");
 const refreshProductCollectionCodeButton = document.querySelector("#refresh-product-collection-code");
+const refreshProductCollectionStatusButton = document.querySelector("#refresh-product-collection-status");
 const redemptionForm = document.querySelector("#gift-redemption-form");
 const redemptionStatus = document.querySelector("#gift-redemption-status");
 const retryOptionsButton = document.querySelector("#retry-redemption-options");
@@ -179,6 +180,25 @@ async function issueProductCollectionCode() {
 }
 
 refreshProductCollectionCodeButton?.addEventListener("click", () => void issueProductCollectionCode());
+
+async function refreshProductCollectionStatus() {
+  if (!revealAccessToken || !currentGiftReference || !refreshProductCollectionStatusButton) return;
+  refreshProductCollectionStatusButton.disabled = true;
+  announce(productCollectionStatus, "Refreshing your partner collection status…");
+  try {
+    const result = await invokeFunction("recipient-gift-product-collection-status", {
+      gift_reference: currentGiftReference,
+      access_token: revealAccessToken,
+    });
+    renderProductCollection(result);
+  } catch (error) {
+    announce(productCollectionStatus, error instanceof Error ? error.message : "Your collection status could not be refreshed.", "error");
+  } finally {
+    refreshProductCollectionStatusButton.disabled = false;
+  }
+}
+
+refreshProductCollectionStatusButton?.addEventListener("click", () => void refreshProductCollectionStatus());
 
 function renderProductCollection(collection) {
   if (!productCollectionPanel) return;
