@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.digital_gift_product_refund_requests (
   provider_id UUID NOT NULL REFERENCES public.payment_providers(id) ON DELETE RESTRICT,
   provider_code TEXT NOT NULL CHECK (provider_code ~ '^[a-z0-9][a-z0-9_-]{1,39}
   amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
+  confirmed_amount_minor BIGINT CHECK (confirmed_amount_minor IS NULL OR confirmed_amount_minor > 0),
   currency_code CHAR(3) NOT NULL CHECK (currency_code = 'NGN'),
   request_reference TEXT NOT NULL UNIQUE CHECK (request_reference ~ '^RWREF-[A-F0-9]{32}$'),
   status TEXT NOT NULL CHECK (status IN (
@@ -173,7 +174,8 @@ CREATE OR REPLACE FUNCTION public.admin_transition_digital_gift_product_refund(
   p_actor_user_id UUID,
   p_action TEXT,
   p_external_reference TEXT DEFAULT NULL,
-  p_note TEXT DEFAULT NULL
+  p_note TEXT DEFAULT NULL,
+  p_confirmed_amount_minor BIGINT DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -193,6 +195,7 @@ BEGIN
      OR p_action NOT IN ('mark_submitted','mark_processing','confirm_processed','mark_failed','return_to_review')
      OR p_note IS NULL OR pg_catalog.length(pg_catalog.btrim(p_note)) NOT BETWEEN 5 AND 500
      OR (p_external_reference IS NOT NULL AND pg_catalog.length(pg_catalog.btrim(p_external_reference)) NOT BETWEEN 4 AND 160)
+     OR (p_confirmed_amount_minor IS NOT NULL AND p_confirmed_amount_minor <= 0)
   THEN
     RAISE EXCEPTION 'Refund review action is invalid.' USING ERRCODE='22023';
   END IF;
@@ -241,8 +244,9 @@ BEGIN
     IF v_request.status<>'submitted' THEN RAISE EXCEPTION 'Only submitted refunds can enter processing.' USING ERRCODE='55000'; END IF;
     v_next_status:='processing'; v_event_type:='marked_processing';
   ELSIF p_action='confirm_processed' THEN
-    IF v_request.status NOT IN ('submitted','processing') OR p_external_reference IS NULL THEN
-      RAISE EXCEPTION 'A submitted refund with external evidence is required.' USING ERRCODE='55000';
+    IF v_request.status NOT IN ('submitted','processing') OR p_external_reference IS NULL
+       OR p_confirmed_amount_minor IS DISTINCT FROM v_request.amount_minor THEN
+      RAISE EXCEPTION 'A submitted refund with matching amount and external evidence is required.' USING ERRCODE='55000';
     END IF;
     v_next_status:='processed'; v_event_type:='marked_processed';
   ELSIF p_action='mark_failed' THEN
@@ -258,6 +262,7 @@ BEGIN
       external_refund_reference=COALESCE(NULLIF(pg_catalog.btrim(p_external_reference),''),external_refund_reference),
       provider_status=CASE WHEN p_action='confirm_processed' THEN 'processed' WHEN p_action='mark_failed' THEN 'failed' ELSE provider_status END,
       admin_note=pg_catalog.btrim(p_note),
+      confirmed_amount_minor=CASE WHEN p_action='confirm_processed' THEN p_confirmed_amount_minor ELSE confirmed_amount_minor END,
       reviewed_by=p_actor_user_id,
       reviewed_at=pg_catalog.clock_timestamp(),
       submitted_at=CASE WHEN p_action='mark_submitted' THEN pg_catalog.clock_timestamp() ELSE submitted_at END,
@@ -311,9 +316,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.admin_transition_digital_gift_product_refund(UUID,UUID,TEXT,TEXT,TEXT)
+REVOKE ALL ON FUNCTION public.admin_transition_digital_gift_product_refund(UUID,UUID,TEXT,TEXT,TEXT,BIGINT)
   FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_transition_digital_gift_product_refund(UUID,UUID,TEXT,TEXT,TEXT)
+GRANT EXECUTE ON FUNCTION public.admin_transition_digital_gift_product_refund(UUID,UUID,TEXT,TEXT,TEXT,BIGINT)
   TO service_role;
 
 COMMIT;
