@@ -534,8 +534,8 @@ const handler = createEdgeHandler(async (request, context) => {
         updated_by: user.id, updated_at: new Date().toISOString(),
       }).eq("id", body.design_id)
         .eq("publication_status", action === "archive" ? "archived" : "published")
-        .eq("is_active", action === "publish");
-      if (restore.error) {
+        .eq("is_active", action === "publish").select("id").maybeSingle();
+      if (restore.error || !restore.data) {
         throw new Error("The catalogue audit failed and the previous design state could not be restored automatically. Manual administrator reconciliation is required.");
       }
       throw new Error("The catalogue action was rolled back because its audit record could not be confirmed.");
