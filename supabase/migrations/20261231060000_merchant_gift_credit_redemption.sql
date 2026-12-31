@@ -261,4 +261,56 @@ REVOKE ALL ON FUNCTION public.merchant_transition_gift_credit_redemption_atomic(
 GRANT EXECUTE ON FUNCTION public.merchant_transition_gift_credit_redemption_atomic(UUID,UUID,UUID,TEXT,TEXT,TEXT)
   TO service_role;
 
+
+CREATE OR REPLACE FUNCTION public.issue_merchant_gift_credit_collection_pass_atomic(
+  p_order_id UUID,
+  p_gift_id UUID,
+  p_access_token_hash TEXT,
+  p_collection_pass_hash TEXT,
+  p_expires_at TIMESTAMPTZ
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_order public.merchant_gift_credit_redemption_orders%ROWTYPE;
+  v_session public.gift_access_sessions%ROWTYPE;
+BEGIN
+  IF p_order_id IS NULL OR p_gift_id IS NULL
+     OR p_access_token_hash IS NULL OR p_access_token_hash !~ '^[a-f0-9]{64}
+
+     OR p_collection_pass_hash IS NULL OR p_collection_pass_hash !~ '^[a-f0-9]{64}
+
+     OR p_expires_at IS NULL OR p_expires_at<=clock_timestamp()
+     OR p_expires_at>clock_timestamp()+INTERVAL '10 minutes'
+  THEN RAISE EXCEPTION 'Collection pass request is invalid.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order
+  FROM public.merchant_gift_credit_redemption_orders o
+  JOIN public.gift_redemption_orders r ON r.id=o.gift_redemption_order_id
+  WHERE o.id=p_order_id AND r.gift_id=p_gift_id
+  FOR UPDATE OF o;
+  IF NOT FOUND OR v_order.status<>'ready_for_collection'
+  THEN RAISE EXCEPTION 'This redemption is not ready for collection.' USING ERRCODE='55000'; END IF;
+
+  SELECT * INTO v_session FROM public.gift_access_sessions s
+  WHERE s.gift_id=p_gift_id AND s.access_token_hash=p_access_token_hash
+    AND s.session_scope='redemption' AND s.session_status='active'
+    AND s.expires_at>clock_timestamp() AND s.revoked_at IS NULL
+  FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Redemption session is invalid or expired.' USING ERRCODE='42501'; END IF;
+
+  UPDATE public.merchant_gift_credit_redemption_orders
+  SET collection_pass_hash=p_collection_pass_hash,
+      collection_pass_expires_at=p_expires_at,
+      collection_pass_used_at=NULL
+  WHERE id=p_order_id;
+  RETURN jsonb_build_object('order_id',p_order_id,'expires_at',p_expires_at);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.issue_merchant_gift_credit_collection_pass_atomic(UUID,UUID,TEXT,TEXT,TIMESTAMPTZ)
+  FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.issue_merchant_gift_credit_collection_pass_atomic(UUID,UUID,TEXT,TEXT,TIMESTAMPTZ)
+  TO service_role;
+
 COMMIT;
