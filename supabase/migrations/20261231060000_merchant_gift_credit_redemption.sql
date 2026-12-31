@@ -50,6 +50,16 @@ GRANT SELECT,INSERT,UPDATE ON TABLE public.merchant_gift_credit_redemption_order
 COMMENT ON TABLE public.merchant_gift_credit_redemption_orders IS
 'Merchant-scoped collection workflow for recipient-initiated Rewario Credits redemptions. Does not expose a gift balance or sender credentials to merchants. Separate from sender-paid digital product collection and supplier procurement.';
 
+UPDATE public.gift_redemption_options
+SET is_enabled=TRUE,
+    fulfillment_mode='manual',
+    details_schema=jsonb_build_object(
+      'required',jsonb_build_array('offer_reference','merchant_listing_id','merchant_store_id'),
+      'fulfilment_mode','collection'
+    ),
+    updated_at=clock_timestamp()
+WHERE option_code='merchant_voucher_ng';
+
 -- Atomically reserve gift value and bind the reservation to a current merchant listing.
 CREATE OR REPLACE FUNCTION public.create_merchant_gift_credit_redemption_atomic(
   p_gift_id UUID,
