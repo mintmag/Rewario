@@ -10,6 +10,8 @@ Deno.test("merchant Credits voucher redemption is isolated from paid product col
  const generic=await Deno.readTextFile("supabase/functions/create-gift-redemption-order/index.ts");
  const portal=await Deno.readTextFile("merchant/merchant.js");
  const html=await Deno.readTextFile("merchant/index.html");
+ const recipientHtml=await Deno.readTextFile("recipient/reveal.html");
+ const recipientUi=await Deno.readTextFile("js/gift-reveal.js");
  assertStringIncludes(migration,"reserve_gift_redemption_order");
  assertStringIncludes(migration,"recipient_city_id");
  assertStringIncludes(migration,"merchant_transition_gift_credit_redemption_atomic");
@@ -29,4 +31,7 @@ Deno.test("merchant Credits voucher redemption is isolated from paid product col
  assertStringIncludes(portal,"merchant-gift-credit-redemption-orders");
  assertStringIncludes(portal,"recipient voucher redemptions");
  assertStringIncludes(html,"merchant-credit-redemption-panel");
+ assertStringIncludes(recipientHtml,"merchant-credit-redemption-city");
+ assertStringIncludes(recipientUi,"create-merchant-gift-credit-redemption");
+ assertStringIncludes(recipientUi,"issue-merchant-gift-credit-collection-pass");
 });
