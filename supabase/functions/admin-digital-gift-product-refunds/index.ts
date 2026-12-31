@@ -111,7 +111,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const audit=createAuditService(service);
   try {
     await audit.record({
-      category:"payments",
+      category:"payment",
       action:"updated",
       outcome:"success",
       actor:{type:"admin",id:user.id},
