@@ -235,9 +235,16 @@ const handler = createEdgeHandler(async (request, context) => {
     const supersededAssetIds = (previousActivePreviews.data ?? [])
       .map((asset: { id: string }) => asset.id).filter((id: string) => id !== inserted.data.id);
     if (role === "preview") {
-      const updated = await service.from("gift_card_designs")
+      let previewUpdate = service.from("gift_card_designs")
         .update({ preview_bucket: BUCKET, preview_storage_path: path, updated_by: user.id, updated_at: new Date().toISOString() })
-        .eq("id", designId).eq("publication_status", "draft").select("id").maybeSingle();
+        .eq("id", designId).eq("publication_status", "draft");
+      previewUpdate = previousPreviewBucket === null
+        ? previewUpdate.is("preview_bucket", null)
+        : previewUpdate.eq("preview_bucket", previousPreviewBucket);
+      previewUpdate = previousPreviewPath === null
+        ? previewUpdate.is("preview_storage_path", null)
+        : previewUpdate.eq("preview_storage_path", previousPreviewPath);
+      const updated = await previewUpdate.select("id").maybeSingle();
       if (updated.error || !updated.data) {
         await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
         await service.storage.from(BUCKET).remove([path]);
