@@ -17,7 +17,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(!/^RW[A-Z0-9]{8,98}$/.test(reference)||!TOKEN.test(token))throw new ValidationError("Verify the recipient redemption session first.");
  const service=createSupabaseServiceRoleClient();
  await requireRateLimit({policy:POLICY,identifier:getRequestIpIdentifier(request)+":gift:"+reference,store:createSupabaseRateLimitStore(service)});
- const gift=await service.from("digital_gifts").select("id,status,currency_code,expires_at").eq("gift_reference",reference).maybeSingle();
+ const gift=await service.from("digital_gifts").select("id,status,currency_code,expires_at,country_id").eq("gift_reference",reference).maybeSingle();
  if(gift.error)throw new Error("The gift redemption session could not be checked.");
  if(!gift.data||!["opened","partially_redeemed"].includes(gift.data.status)||(gift.data.expires_at&&Date.parse(gift.data.expires_at)<=Date.now()))
   return notFoundResponse("The gift or redemption session is unavailable.",{requestId:context.requestId});
@@ -50,6 +50,11 @@ const handler=createEdgeHandler(async(request,context)=>{
  const cityIds=[...new Set(eligible.filter(x=>productSet.has(x.product_id)).map(x=>storeMap.get(x.store_id)!.city_id))];
  const cities=cityIds.length?await service.from("cities").select("id,name,state_id").in("id",cityIds).eq("is_active",true).order("name").limit(500):{data:[],error:null};
  if(cities.error)throw new Error("Merchant collection city names could not be loaded.");
- return successResponse({cities:cities.data??[]},"Cities with current eligible merchant collection listings loaded.",{requestId:context.requestId,cacheControl:"no-store"});
+ const stateIds=[...new Set((cities.data??[]).map(x=>x.state_id))];
+ const states=stateIds.length?await service.from("states").select("id,name").in("id",stateIds).eq("country_id",gift.data.country_id).eq("is_active",true).limit(500):{data:[],error:null};
+ if(states.error)throw new Error("Merchant collection state names could not be loaded.");
+ const stateMap=new Map((states.data??[]).map(x=>[x.id,x.name]));
+ const countryCities=(cities.data??[]).filter(x=>stateMap.has(x.state_id)).map(x=>({...x,state_name:stateMap.get(x.state_id)}));
+ return successResponse({cities:countryCities},"Cities with current eligible merchant collection listings loaded.",{requestId:context.requestId,cacheControl:"no-store"});
 },{functionName:"list-merchant-credits-redemption-cities",allowedMethods:["POST"]});
 Deno.serve(handler);
