@@ -22,6 +22,8 @@ Deno.test("Only permitted administrators can reconcile refunds and completion re
   assert(migration.includes("p_confirmed_amount_minor IS DISTINCT FROM v_request.amount_minor"), "Refund completion must match the exact requested amount.");
   assert(endpoint.includes("p_confirmed_amount_minor"), "The admin endpoint must pass the provider-confirmed amount.");
   assert(migration.includes("status='refunded'"), "A completed refund must reconcile the gift and collection order.");
+  assert(migration.includes("public.create_gift_reveal_session"), "The recipient must retain a read-only reveal path after a refund.");
+  assert(migration.includes("'refunded'"), "Refunded gifts must remain revealable for status visibility.");
 });
 
 Deno.test("Admin payment page exposes the refund review queue without claiming submitted means refunded", async () => {
@@ -31,5 +33,6 @@ Deno.test("Admin payment page exposes the refund review queue without claiming s
   assert(script.includes("admin-digital-gift-product-refunds"), "The refund queue must use its permission-protected endpoint.");
   assert(script.includes("Confirm refund processed"), "The admin must explicitly confirm completed provider refunds.");
   assert(script.includes("confirmedAmountMinor"), "The admin must enter the provider-confirmed amount before completion.");
+  assert(script.includes('state === "refunded"'), "The recipient must see when the refund is complete.");
   assert(script.includes("Confirm completion only after evidence") || script.includes("provider dashboard"), "The UI must not equate submission with a completed refund.");
 });
