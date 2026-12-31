@@ -216,6 +216,10 @@ on:
       - "supabase/functions/supplier-procurement-dispatch/**"
       - "supabase/functions/supplier-procurement-orders/**"
       - "supplier-portal/**"
+      - "supabase/functions/supplier-catalogue/**"
+      - "supabase/functions/supplier-catalogue-submit/**"
+      - "supabase/migrations/20261231070000_supplier_catalogue_offer_submission.sql"
+      - "tests/customer/supplier-catalogue-submissions.test.ts"
       - "supabase/migrations/20261231050000_supplier_dispatch_operations.sql"
       - "tests/sql/20261231_supplier_dispatch_operations_smoke.sql"
       - "tests/customer/supplier-dispatch-operations.test.ts"
@@ -486,6 +490,8 @@ jobs:
       - name: Type-check trusted digital gift quote and draft endpoints
         run: deno check supabase/functions/quote-digital-gift-composition/index.ts supabase/functions/create-digital-gift-draft-from-quote/index.ts
 
+      - name: Type-check supplier catalogue endpoints
+        run: deno check supabase/functions/supplier-catalogue/index.ts supabase/functions/supplier-catalogue-submit/index.ts
       - name: Type-check supplier procurement dispatch
         run: deno check supabase/functions/supplier-procurement-dispatch/index.ts
 
