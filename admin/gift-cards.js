@@ -107,11 +107,19 @@ function render() {
       const reviewButton = document.createElement("button");
       reviewButton.type = "button";
       reviewButton.className = "gc-action";
-      reviewButton.textContent = asset.review_status === "rejected" ? "Review rejected artwork again" : "Review preview rights";
+      reviewButton.textContent = "Approve preview rights";
       reviewButton.disabled = asset.uploaded_by === currentUserId;
       reviewButton.title = reviewButton.disabled ? "The uploader cannot review their own artwork." : "Independently review the recorded commercial-use rights.";
-      reviewButton.addEventListener("click", () => reviewAsset(asset));
+      reviewButton.addEventListener("click", () => reviewAsset(asset, "approved"));
       actions.append(reviewButton);
+      const rejectButton = document.createElement("button");
+      rejectButton.type = "button";
+      rejectButton.className = "gc-action";
+      rejectButton.textContent = "Reject artwork";
+      rejectButton.disabled = asset.uploaded_by === currentUserId;
+      rejectButton.title = rejectButton.disabled ? "The uploader cannot review their own artwork." : "Record a rejection with supporting evidence and reasons.";
+      rejectButton.addEventListener("click", () => reviewAsset(asset, "rejected"));
+      actions.append(rejectButton);
     });
     if (design.publication_status === "draft" || (design.publication_status === "published" && !design.is_active)) {
       actions.append(makeAction(design.publication_status === "draft" ? "Publish" : "Resume", "publish", design, !design.preview_url));
@@ -138,17 +146,18 @@ async function load() {
     $("#gc-refresh").disabled = false;
   }
 }
-async function reviewAsset(asset) {
+async function reviewAsset(asset, decision) {
   const evidenceReference = globalThis.prompt("Enter the contract, licence, ownership proof or internal approval reference you checked (at least 8 characters).");
   if (evidenceReference === null) return;
   if (evidenceReference.trim().length < 8) return announce("A review evidence reference of at least 8 characters is required.", true);
   const reason = globalThis.prompt("Record the independent review findings and decision (at least 20 characters).");
   if (reason === null) return;
   if (reason.trim().length < 20) return announce("A review reason of at least 20 characters is required.", true);
-  if (!globalThis.confirm("Approve this preview artwork's recorded commercial-use rights? The review and evidence reference will be audited.")) return;
+  const verb = decision === "approved" ? "Approve" : "Reject";
+  if (!globalThis.confirm(verb + " this preview artwork? The review, reason and evidence reference will be audited.")) return;
   try {
-    await request({ method: "POST", body: JSON.stringify({ action: "review_asset", asset_id: asset.id, decision: "approved", reason: reason.trim(), evidence_reference: evidenceReference.trim() }) });
-    announce("Independent artwork review recorded. Publication remains a separate action.");
+    await request({ method: "POST", body: JSON.stringify({ action: "review_asset", asset_id: asset.id, decision, reason: reason.trim(), evidence_reference: evidenceReference.trim() }) });
+    announce("Independent artwork " + decision + " decision recorded. Publication remains a separate action.");
     await load();
   } catch (error) {
     announce(error instanceof Error ? error.message : "The artwork review could not be confirmed.", true);
