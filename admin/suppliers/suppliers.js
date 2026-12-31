@@ -588,7 +588,9 @@ async function financeSubmit(payload,button){
 }
 function financeRenderInvoice(invoice,data){
  const supplier=invoice.supplier||{},supplierName=supplier.trading_name||supplier.legal_business_name||supplier.supplier_reference||"Supplier";
- const card=financeCard(invoice.invoice_reference,supplierName+" · Supplier invoice "+invoice.supplier_invoice_number+" · "+invoice.currency_code+" · "+String(invoice.invoice_status).replaceAll("_"," "));
+ const orderReference=invoice.procurement_order?.procurement_reference||"Purchase order "+invoice.procurement_order_id;
+ const card=financeCard(invoice.invoice_reference,supplierName+" · "+orderReference+" · Supplier invoice "+invoice.supplier_invoice_number+" · "+invoice.currency_code+" · "+String(invoice.invoice_status).replaceAll("_"," "));
+ const due=document.createElement("p");due.textContent="Invoice date "+invoice.invoice_date+" · Due "+(invoice.due_date||"Not specified")+(invoice.invoice_note?" · Supplier note: "+invoice.invoice_note:"");card.append(due);
  const totals=document.createElement("p");
  totals.textContent="Invoice "+financeMoney(invoice.invoice_total_minor,invoice.currency_code,data.currencies)+" · Paid "+financeMoney(invoice.paid_minor,invoice.currency_code,data.currencies)+" · Outstanding "+financeMoney(invoice.outstanding_minor,invoice.currency_code,data.currencies)+" · Submitted "+invoice.invoice_date;
  card.append(totals);
