@@ -586,6 +586,18 @@ async function financeSubmit(payload,button){
  try{await financeRequest({...payload,idempotency_key:financeIdempotency()});financeMessage("Finance action recorded. Queue refreshed.");await loadSupplierFinance();}
  catch(error){financeMessage(error instanceof Error?error.message:"Finance action failed.","error");button.disabled=false;}
 }
+async function financeReviewDocument(documentId,decision,note,button){
+ button.disabled=true;
+ try{
+  const response=await fetch(new URL("/functions/v1/supplier-invoice-documents",config.supabaseUrl),{
+   method:"POST",headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json","Content-Type":"application/json"},
+   body:JSON.stringify({document_id:documentId,decision,note}),cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  let payload;try{payload=await response.json()}catch{throw new Error("The invoice document service returned an unreadable response.");}
+  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Invoice document review failed.");
+  financeMessage("Invoice document review recorded. Refreshing finance queue.");await loadSupplierFinance();
+ }catch(error){financeMessage(error instanceof Error?error.message:"Invoice document review failed.","error");button.disabled=false;}
+}
 function financeRenderInvoice(invoice,data){
  const supplier=invoice.supplier||{},supplierName=supplier.trading_name||supplier.legal_business_name||supplier.supplier_reference||"Supplier";
  const orderReference=invoice.procurement_order?.procurement_reference||"Purchase order "+invoice.procurement_order_id;
@@ -594,6 +606,26 @@ function financeRenderInvoice(invoice,data){
  const totals=document.createElement("p");
  totals.textContent="Invoice "+financeMoney(invoice.invoice_total_minor,invoice.currency_code,data.currencies)+" · Paid "+financeMoney(invoice.paid_minor,invoice.currency_code,data.currencies)+" · Outstanding "+financeMoney(invoice.outstanding_minor,invoice.currency_code,data.currencies)+" · Submitted "+invoice.invoice_date;
  card.append(totals);
+ const docs=(data.documents||[]).filter(doc=>doc.invoice_id===invoice.id);
+ const docsHeading=document.createElement("h4");docsHeading.textContent="Supporting invoice documents";card.append(docsHeading);
+ if(!docs.length){const missing=document.createElement("p");missing.textContent="No supporting invoice PDF has been uploaded. Invoice approval is blocked until a PDF is verified.";card.append(missing);}
+ for(const doc of docs){
+  const line=document.createElement("div");line.className="supplier-evidence-list";
+  const meta=document.createElement("p");meta.textContent=doc.document_reference+" · "+doc.original_file_name+" · "+Math.ceil(Number(doc.file_size_bytes)/1024)+" KB · "+doc.document_status.replaceAll("_"," ")+" · SHA-256 "+doc.sha256_hex;
+  line.append(meta);
+  if(doc.download_url){const link=document.createElement("a");link.href=doc.download_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open private PDF (60-second link)";line.append(link);}
+  if(doc.document_status==="pending_review"){
+   const reviewNote=document.createElement("textarea");reviewNote.rows=2;reviewNote.maxLength=2000;reviewNote.placeholder="Verification note (required for rejection)";
+   const actions=document.createElement("div");actions.className="supplier-catalogue-review-actions";
+   for(const decision of ["verify","reject"]){const button=document.createElement("button");button.type="button";button.className=decision==="verify"?"admin-button admin-button--primary":"admin-button admin-button--secondary";button.textContent=decision==="verify"?"Verify PDF":"Reject PDF";
+    button.addEventListener("click",()=>{const note=reviewNote.value.trim();if(decision==="reject"&&note.length<5){financeMessage("Enter a document rejection reason of at least five characters.","error");reviewNote.focus();return;}financeReviewDocument(doc.id,decision,note,button);});
+    actions.append(button);
+   }
+   line.append(reviewNote,actions);
+  }
+  if(doc.review_note){const note=document.createElement("p");note.textContent="Reviewer note: "+doc.review_note;line.append(note);}
+  card.append(line);
+ }
  if(["submitted","under_review"].includes(invoice.invoice_status)){
   const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Review note (required for rejection)";
   const actions=document.createElement("div");actions.className="supplier-catalogue-review-actions";
