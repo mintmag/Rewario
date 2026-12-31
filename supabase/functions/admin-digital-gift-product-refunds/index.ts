@@ -86,7 +86,7 @@ const handler = createEdgeHandler(async (request, context) => {
   if(!ACTIONS.has(action)) throw new ValidationError("Choose a valid refund review action.");
   const note=typeof body.note==="string"?body.note.trim():"";
   const externalReference=typeof body.externalReference==="string"?body.externalReference.trim():"";
-  const confirmedAmountMinor=typeof body.confirmedAmountMinor==="string"&&/^\\d+$/.test(body.confirmedAmountMinor)?body.confirmedAmountMinor:null;
+  const confirmedAmountMinor=typeof body.confirmedAmountMinor==="string"&&/^\d+$/.test(body.confirmedAmountMinor)?body.confirmedAmountMinor:null;
   if(note.length<5||note.length>500) throw new ValidationError("A review note of 5–500 characters is required.");
   if(["mark_submitted","confirm_processed"].includes(action)&&(externalReference.length<4||externalReference.length>160)) {
     throw new ValidationError("A provider refund reference or evidence reference is required.");
