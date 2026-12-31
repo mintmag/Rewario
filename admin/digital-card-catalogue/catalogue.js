@@ -63,6 +63,7 @@ async function initialiseCatalogue() {
   } finally {
     busy = false;
     refreshButton.disabled = false;
+    if (seedButton.textContent !== "All 320 designs are present") seedButton.disabled = false;
   }
 }
 
