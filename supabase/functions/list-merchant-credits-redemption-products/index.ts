@@ -25,6 +25,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  if(gift.error)throw new Error("The gift redemption session could not be checked.");
  if(!gift.data||!["opened","partially_redeemed"].includes(gift.data.status)||(gift.data.expires_at&&Date.parse(gift.data.expires_at)<=Date.now()))
   return notFoundResponse("The gift or redemption session is unavailable.",{requestId:context.requestId});
+ const giftCurrency=gift.data.currency_code;
  const composition=await service.from("digital_gift_compositions").select("gift_id")
   .eq("gift_id",gift.data.id).eq("route","rewario_credits").not("credits_value_minor","is",null).maybeSingle();
  if(composition.error||!composition.data)return badRequestResponse("This gift does not support Rewario Credits merchant redemption.",{requestId:context.requestId});
@@ -55,7 +56,7 @@ const handler=createEdgeHandler(async(request,context)=>{
  const products=productIds.length?await service.from("marketplace_products").select("id,product_name,short_description,product_slug,product_status,is_gift_eligible,is_marketplace_eligible").in("id",productIds).eq("product_status","published").eq("is_gift_eligible",true).eq("is_marketplace_eligible",true).limit(1000):{data:[],error:null};
  if(products.error)throw new Error("Eligible Rewario products could not be loaded.");
  const productMap=new Map((products.data??[]).map(x=>[x.id,x]));
- const result=(eligible).filter(x=>productMap.has(x.product_id)&&x.currency_code===gift.data.currency_code).map(x=>{
+ const result=(eligible).filter(x=>productMap.has(x.product_id)&&x.currency_code===giftCurrency).map(x=>{
   const store=storeMap.get(x.store_id)!,merchant=merchantMap.get(store.merchant_id)!,product=productMap.get(x.product_id)!;
   return {listing_id:x.id,store_id:store.id,product_id:product.id,product_name:product.product_name,
    description:product.short_description,listing_reference:x.listing_reference,price_minor:x.retail_price_minor,
