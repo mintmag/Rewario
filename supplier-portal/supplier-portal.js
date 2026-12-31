@@ -352,17 +352,6 @@ async function loadSupplierFinance(){
  catch(error){state.textContent=error instanceof Error?error.message:"Supplier finance records could not be loaded.";}
  finally{if(refresh)refresh.disabled=false;}
 }
-document.querySelector("#supplier-invoice-order"),currencySelect=document.querySelector("#supplier-invoice-currency");
- orderSelect.replaceChildren(new Option("Choose a Rewario purchase order",""));
- for(const order of supplierFinanceOrders){const option=new Option(order.procurement_reference+" · "+supplierFinanceMoney(order.total_cost_minor,order.currency_code),order.id);option.dataset.currency=order.currency_code;option.dataset.total=String(order.total_cost_minor);orderSelect.append(option);}
- const invoices=document.querySelector("#supplier-invoices-list");invoices.replaceChildren();
- for(const invoice of data.invoices||[]){const card=document.createElement("article");card.className="supplier-list-card";const title=document.createElement("strong");title.textContent=invoice.invoice_reference+" · "+invoice.supplier_invoice_number;const meta=document.createElement("small");meta.textContent=invoice.currency_code+" · "+supplierFinanceMoney(invoice.invoice_total_minor,invoice.currency_code)+" · Paid "+supplierFinanceMoney(invoice.paid_minor,invoice.currency_code)+" · Outstanding "+supplierFinanceMoney(invoice.outstanding_minor,invoice.currency_code);const state=document.createElement("span");state.className="supplier-order-state";state.textContent=String(invoice.invoice_status).replaceAll("_"," ");card.append(title,meta,state);if(invoice.review_note){const note=document.createElement("small");note.textContent="Rewario note: "+invoice.review_note;card.append(note);}invoices.append(card);}
- if(!invoices.children.length)invoices.textContent="No invoices have been submitted for this supplier account.";
- const payments=document.querySelector("#supplier-payments-list");payments.replaceChildren();
- for(const payment of data.payments||[]){const card=document.createElement("article");card.className="supplier-list-card";const title=document.createElement("strong");title.textContent=payment.payment_reference;const meta=document.createElement("small");meta.textContent=payment.currency_code+" · "+supplierFinanceMoney(payment.amount_minor,payment.currency_code)+" · "+payment.payment_method.replaceAll("_"," ")+" · "+payment.external_reference+" · "+orderDate(payment.paid_at);card.append(title,meta);payments.append(card);}
- if(!payments.children.length)payments.textContent="No supplier settlement payments have been recorded.";
- const canSubmit=data.canSubmit===true;for(const control of document.querySelector("#supplier-invoice-form").elements)control.disabled=!canSubmit;
-}
 async function loadSupplierFinance(){
  const state=document.querySelector("#supplier-finance-status"),refresh=document.querySelector("#supplier-finance-refresh");if(!state||!activeSupplierId)return;
  if(refresh)refresh.disabled=true;state.textContent="Loading invoices and settlement history…";
