@@ -201,6 +201,38 @@ const handler = createEdgeHandler(async (request, context) => {
       // Corporate envelope personalisation is handled only by the separate
       // corporate-gifting workflow and cannot be requested through this endpoint.
       const envelopeSnapshot: Record<string, unknown> | null = null;
+      let catalogueDesign: Record<string, unknown> | null = null;
+      if (input.designId) {
+        const designResult = await serviceClient.from("gift_card_designs")
+          .select("id,design_code,design_name,design_version,supported_contexts,publication_status,is_active,available_from,available_until,layout_config,theme_config,typography_config,decoration_config")
+          .eq("id", input.designId)
+          .maybeSingle();
+        const design = designResult.data as Record<string, unknown> | null;
+        const now = Date.now();
+        const availableFrom = typeof design?.available_from === "string"
+          ? Date.parse(design.available_from) : Number.NEGATIVE_INFINITY;
+        const availableUntil = typeof design?.available_until === "string"
+          ? Date.parse(design.available_until) : Number.POSITIVE_INFINITY;
+        if (designResult.error || !design ||
+            design.is_active !== true ||
+            design.publication_status !== "published" ||
+            !Array.isArray(design.supported_contexts) ||
+            !design.supported_contexts.includes("digital_gift") ||
+            !Number.isSafeInteger(design.design_version) ||
+            availableFrom > now || availableUntil <= now) {
+          throw new ValidationError("That card design is no longer available. Choose another published Rewario design.");
+        }
+        catalogueDesign = {
+          id: design.id,
+          code: design.design_code,
+          name: design.design_name,
+          version: design.design_version,
+          layout: design.layout_config,
+          theme: design.theme_config,
+          typography: design.typography_config,
+          decoration: design.decoration_config,
+        };
+      }
       const [revealPinHash, redemptionSecretHash] = await Promise.all([
         createUnissuedCredentialHash(),
         createUnissuedCredentialHash(),
@@ -228,11 +260,16 @@ const handler = createEdgeHandler(async (request, context) => {
           company_name: input.companyName ?? null,
           company_logo_url: input.companyLogoUrl ?? null,
           scheduled_delivery_at: input.scheduledDeliveryAt ?? null,
+          design_id: input.designId ?? null,
+          design_version: input.designId && catalogueDesign
+            ? catalogueDesign.version : null,
           design_snapshot: {
             ...(envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {}),
+            ...(catalogueDesign ? { digital_card: catalogueDesign } : {}),
             ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
           },
-          design_selected_at: envelopeSnapshot || input.cardDesign ? new Date().toISOString() : null,
+          design_selected_at: envelopeSnapshot || catalogueDesign || input.cardDesign
+            ? new Date().toISOString() : null,
           status: "draft",
         })
         .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")
