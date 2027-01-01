@@ -173,3 +173,14 @@ Deno.test("both artwork replacement failure paths use the verified rollback rout
   const calls = endpoint.match(/restorePreviewAfterFailedUpload\(service, designId, path, previousPreviewBucket, previousPreviewPath, supersededAssetIds\)/g) ?? [];
   assert(calls.length === 2, "Retirement failure and rights-audit failure must both use the shared rollback routine.");
 });
+
+
+Deno.test("draft creation and artwork upload prevent duplicate form submissions", async () => {
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(page.includes('pendingActions.has("create-design")'), "The create-draft form must reject a second in-flight submission.");
+  assert(page.includes('pendingActions.has("upload-artwork")'), "The artwork form must reject a second in-flight upload.");
+  assert(page.includes('pendingActions.delete("create-design")'), "The create-draft lock must be released after success or failure.");
+  assert(page.includes('pendingActions.delete("upload-artwork")'), "The artwork-upload lock must be released after success or failure.");
+  assert(page.includes("submitButton.disabled = true;") && page.includes("submitButton.disabled = false;"), "Submit controls must be disabled while their request is in flight and restored in finally.");
+  assert(page.includes("The artwork upload was accepted, but the catalogue could not be reloaded."), "A successful upload followed by a failed refresh must not be presented as fully confirmed.");
+});
