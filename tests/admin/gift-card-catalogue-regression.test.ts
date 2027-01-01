@@ -138,3 +138,21 @@ Deno.test("audit-failure compensation verifies that the previous catalogue state
   assert(endpoint.includes('.select("id").maybeSingle();\n      if (restore.error || !restore.data)'), "A zero-row rollback must not be reported as successful.");
   assert(endpoint.includes("The catalogue audit failed and the previous design state could not be restored automatically."), "A failed rollback must require manual reconciliation.");
 });
+
+
+Deno.test("catalogue action feedback is based on a fresh authoritative server read", async () => {
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(page.includes("if (busy) return false;"), "A skipped overlapping refresh must not be mistaken for a successful state reload.");
+  assert(page.includes("return true;") && page.includes("return false;"), "The refresh routine must report whether authoritative state was loaded.");
+  assert(page.includes("const refreshed = await load();"), "State-changing actions must reload the catalogue after the server accepts the mutation.");
+  assert(page.includes("its displayed status now reflects the server catalogue"), "The UI must only confirm displayed state after the authoritative reload.");
+  assert(page.includes("current catalogue state could not be reloaded"), "A successful mutation followed by a failed refresh must be reported distinctly.");
+});
+
+Deno.test("catalogue administration prevents duplicate in-flight actions per design and asset", async () => {
+  const page = await Deno.readTextFile("admin/gift-cards.js");
+  assert(page.includes("const pendingActions = new Set();"), "The UI must track in-flight administrative actions.");
+  assert(page.includes('const lockKey = "design:" + designId;'), "Publish, pause and archive must share one per-design lock.");
+  assert(page.includes('const lockKey = "review:" + asset.id;'), "Artwork review must prevent duplicate submissions for the same asset.");
+  assert(page.includes("pendingActions.delete(lockKey);"), "Action locks must always be released in finally blocks.");
+});
