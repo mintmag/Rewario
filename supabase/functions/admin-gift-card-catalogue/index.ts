@@ -166,12 +166,6 @@ async function restorePreviewAfterFailedUpload(
     .update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath })
     .eq("id", designId).eq("publication_status", "draft")
     .eq("preview_bucket", BUCKET).eq("preview_storage_path", failedPreviewPath);
-  pointerRestore = previousPreviewBucket === null
-    ? pointerRestore.is("preview_bucket", null)
-    : pointerRestore.eq("preview_bucket", previousPreviewBucket);
-  pointerRestore = previousPreviewPath === null
-    ? pointerRestore.is("preview_storage_path", null)
-    : pointerRestore.eq("preview_storage_path", previousPreviewPath);
   const restored = await pointerRestore.select("id").maybeSingle();
   if (restored.error || !restored.data) {
     if (supersededAssetIds.length) {
