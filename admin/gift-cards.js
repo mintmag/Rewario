@@ -15,6 +15,7 @@ let supabase;
 let catalogue = { categories: [], designs: [] };
 let busy = false;
 let currentUserId = null;
+const pendingActions = new Set();
 
 function announce(message, error = false) {
   statusBox.textContent = message;
@@ -163,52 +164,66 @@ function render() {
   });
 }
 async function load() {
-  if (busy) return;
+  if (busy) return false;
   busy = true;
   $("#gc-refresh").disabled = true;
   try {
     catalogue = await request();
     render();
-    announce("Card-design library refreshed.");
+    announce("Card-design library refreshed from the server.");
+    return true;
   } catch (error) {
     announce(error instanceof Error ? error.message : "The card library could not be loaded.", true);
+    return false;
   } finally {
     busy = false;
     $("#gc-refresh").disabled = false;
   }
 }
 async function reviewAsset(asset, decision) {
-  const evidenceReference = globalThis.prompt("Enter the contract, licence, ownership proof or internal approval reference you checked (at least 8 characters).");
-  if (evidenceReference === null) return;
-  if (evidenceReference.trim().length < 8) return announce("A review evidence reference of at least 8 characters is required.", true);
-  const reason = globalThis.prompt("Record the independent review findings and decision (at least 20 characters).");
-  if (reason === null) return;
-  if (reason.trim().length < 20) return announce("A review reason of at least 20 characters is required.", true);
-  const verb = decision === "approved" ? "Approve" : "Reject";
-  if (!globalThis.confirm(verb + " this preview artwork? The review, reason and evidence reference will be audited.")) return;
+  const lockKey = "review:" + asset.id;
+  if (pendingActions.has(lockKey)) return;
+  pendingActions.add(lockKey);
   try {
+    const evidenceReference = globalThis.prompt("Enter the contract, licence, ownership proof or internal approval reference you checked (at least 8 characters).");
+    if (evidenceReference === null) return;
+    if (evidenceReference.trim().length < 8) return announce("A review evidence reference of at least 8 characters is required.", true);
+    const reason = globalThis.prompt("Record the independent review findings and decision (at least 20 characters).");
+    if (reason === null) return;
+    if (reason.trim().length < 20) return announce("A review reason of at least 20 characters is required.", true);
+    const verb = decision === "approved" ? "Approve" : "Reject";
+    if (!globalThis.confirm(verb + " this preview artwork? The review, reason and evidence reference will be audited.")) return;
     await request({ method: "POST", body: JSON.stringify({ action: "review_asset", asset_id: asset.id, decision, reason: reason.trim(), evidence_reference: evidenceReference.trim() }) });
-    announce("Independent artwork " + decision + " decision recorded. Publication remains a separate action.");
-    await load();
+    const refreshed = await load();
+    if (refreshed) announce("Independent artwork " + decision + " decision recorded and current server state reloaded. Publication remains a separate action.");
+    else announce("The review request was accepted, but the current catalogue state could not be reloaded. Refresh before taking another action.", true);
   } catch (error) {
     announce(error instanceof Error ? error.message : "The artwork review could not be confirmed.", true);
+  } finally {
+    pendingActions.delete(lockKey);
   }
 }
 async function mutate(action, designId) {
-  const reason = globalThis.prompt("Enter the reason for this administrative change (at least 20 characters).");
-  if (reason === null) return;
-  if (reason.trim().length < 20) {
-    announce("A reason of at least 20 characters is required.", true);
-    return;
-  }
-  const verb = action === "publish" ? "Publish" : action === "pause" ? "Pause" : "Archive";
-  if (!globalThis.confirm(verb + " this card design? The action will be audited.")) return;
+  const lockKey = "design:" + designId;
+  if (pendingActions.has(lockKey)) return;
+  pendingActions.add(lockKey);
   try {
+    const reason = globalThis.prompt("Enter the reason for this administrative change (at least 20 characters).");
+    if (reason === null) return;
+    if (reason.trim().length < 20) {
+      announce("A reason of at least 20 characters is required.", true);
+      return;
+    }
+    const verb = action === "publish" ? "Publish" : action === "pause" ? "Pause" : "Archive";
+    if (!globalThis.confirm(verb + " this card design? The action will be audited.")) return;
     await request({ method: "POST", body: JSON.stringify({ action, design_id: designId, reason: reason.trim() }) });
-    announce("The design " + action + " action was recorded.");
-    await load();
+    const refreshed = await load();
+    if (refreshed) announce("The design " + action + " action was recorded; its displayed status now reflects the server catalogue.");
+    else announce("The action request was accepted, but the current catalogue state could not be reloaded. Refresh before taking another action.", true);
   } catch (error) {
     announce(error instanceof Error ? error.message : "The catalogue change could not be confirmed.", true);
+  } finally {
+    pendingActions.delete(lockKey);
   }
 }
 createForm.addEventListener("submit", async (event) => {
