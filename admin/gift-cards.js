@@ -231,6 +231,10 @@ createForm.addEventListener("submit", async (event) => {
   const data = new FormData(createForm);
   const contexts = data.getAll("supported_contexts").map(String);
   if (!contexts.length) return announce("Choose at least one gifting context.", true);
+  if (pendingActions.has("create-design")) return;
+  pendingActions.add("create-design");
+  const submitButton = createForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
   const body = {
     action: "create",
     design_code: String(data.get("design_code") || "").trim(),
@@ -245,24 +249,36 @@ createForm.addEventListener("submit", async (event) => {
     createForm.reset();
     createForm.querySelector('input[value="digital_gift"]').checked = true;
     createForm.querySelector('input[value="physical_surprise"]').checked = true;
-    announce("Design draft created. Upload its preview artwork and commercial-rights details next.");
-    await load();
+    const refreshed = await load();
+    if (!refreshed) announce("The draft was created, but the catalogue could not be reloaded. Refresh before creating another draft.", true);
+    else announce("Design draft created and confirmed in the refreshed catalogue. Upload its preview artwork and commercial-rights details next.");
   } catch (error) {
     announce(error instanceof Error ? error.message : "The design draft could not be created.", true);
+  } finally {
+    pendingActions.delete("create-design");
+    submitButton.disabled = false;
   }
 });
 uploadForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (pendingActions.has("upload-artwork")) return;
+  pendingActions.add("upload-artwork");
+  const submitButton = uploadForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
   const data = new FormData(uploadForm);
   data.set("commercial_use_confirmed", uploadForm.querySelector('[name="commercial_use_confirmed"]').checked ? "true" : "false");
   data.set("modifications_allowed", uploadForm.querySelector('[name="modifications_allowed"]').checked ? "true" : "false");
   try {
     await request({ method: "POST", body: data });
     uploadForm.reset();
-    announce("Artwork uploaded to private storage and its commercial-rights provenance was audited.");
-    await load();
+    const refreshed = await load();
+    if (!refreshed) announce("The artwork upload was accepted, but the catalogue could not be reloaded. Refresh before uploading another version.", true);
+    else announce("Artwork uploaded to private storage; the current catalogue and rights-review status have been reloaded.");
   } catch (error) {
     announce(error instanceof Error ? error.message : "Artwork upload could not be completed.", true);
+  } finally {
+    pendingActions.delete("upload-artwork");
+    submitButton.disabled = false;
   }
 });
 $("#gc-refresh").addEventListener("click", load);
