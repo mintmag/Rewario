@@ -145,6 +145,47 @@ async function loadCatalogue(service: ReturnType<typeof createSupabaseServiceRol
   };
 }
 
+async function restorePreviewAfterFailedUpload(
+  service: ReturnType<typeof createSupabaseServiceRoleClient>,
+  designId: string,
+  failedPreviewPath: string,
+  previousPreviewBucket: string | null,
+  previousPreviewPath: string | null,
+  supersededAssetIds: string[],
+) {
+  if (supersededAssetIds.length) {
+    const reactivated = await service.from("gift_design_assets").update({ is_active: true })
+      .in("id", supersededAssetIds).eq("design_id", designId).eq("asset_role", "preview")
+      .select("id");
+    if (reactivated.error || (reactivated.data ?? []).length !== supersededAssetIds.length) {
+      throw new Error("The previous preview versions could not all be restored after upload failure. Manual administrator reconciliation is required.");
+    }
+  }
+
+  let pointerRestore = service.from("gift_card_designs")
+    .update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath })
+    .eq("id", designId).eq("publication_status", "draft")
+    .eq("preview_bucket", BUCKET).eq("preview_storage_path", failedPreviewPath);
+  pointerRestore = previousPreviewBucket === null
+    ? pointerRestore.is("preview_bucket", null)
+    : pointerRestore.eq("preview_bucket", previousPreviewBucket);
+  pointerRestore = previousPreviewPath === null
+    ? pointerRestore.is("preview_storage_path", null)
+    : pointerRestore.eq("preview_storage_path", previousPreviewPath);
+  const restored = await pointerRestore.select("id").maybeSingle();
+  if (restored.error || !restored.data) {
+    if (supersededAssetIds.length) {
+      const retiredAgain = await service.from("gift_design_assets").update({ is_active: false })
+        .in("id", supersededAssetIds).eq("design_id", designId).eq("asset_role", "preview")
+        .select("id");
+      if (retiredAgain.error || (retiredAgain.data ?? []).length !== supersededAssetIds.length) {
+        throw new Error("A concurrent preview change prevented rollback and prior artwork could not be safely re-retired. Manual administrator reconciliation is required.");
+      }
+    }
+    throw new Error("A concurrent preview change prevented rollback. The newer preview was preserved; manual administrator reconciliation is required.");
+  }
+}
+
 const handler = createEdgeHandler(async (request, context) => {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
@@ -261,8 +302,7 @@ const handler = createEdgeHandler(async (request, context) => {
         const retired = await service.from("gift_design_assets").update({ is_active: false })
           .in("id", supersededAssetIds).eq("design_id", designId).eq("asset_role", "preview");
         if (retired.error) {
-          await service.from("gift_card_designs").update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath })
-            .eq("id", designId).eq("publication_status", "draft");
+          await restorePreviewAfterFailedUpload(service, designId, path, previousPreviewBucket, previousPreviewPath, supersededAssetIds);
           await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
           await service.storage.from(BUCKET).remove([path]);
           throw new Error("The previous preview could not be safely retired; replacement was rolled back.");
@@ -290,13 +330,7 @@ const handler = createEdgeHandler(async (request, context) => {
     });
     if (logged.error) {
       if (role === "preview") {
-        await service.from("gift_card_designs").update({ preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath })
-          .eq("id", designId).eq("publication_status", "draft");
-        if (supersededAssetIds.length) {
-          const restored = await service.from("gift_design_assets").update({ is_active: true })
-            .in("id", supersededAssetIds).eq("design_id", designId).eq("asset_role", "preview");
-          if (restored.error) throw new Error("The rights audit failed and the previous preview could not be restored automatically. Manual administrator reconciliation is required.");
-        }
+        await restorePreviewAfterFailedUpload(service, designId, path, previousPreviewBucket, previousPreviewPath, supersededAssetIds);
       }
       await service.from("gift_design_assets").delete().eq("id", inserted.data.id);
       await service.storage.from(BUCKET).remove([path]);
