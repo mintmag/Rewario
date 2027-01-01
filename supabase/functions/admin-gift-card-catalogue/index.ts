@@ -460,6 +460,14 @@ const handler = createEdgeHandler(async (request, context) => {
     if (uploadAudit.data.actor_user_id === user.id) {
       return conflictResponse("Independent review required: the artwork uploader cannot approve their own asset.", { requestId: context.requestId });
     }
+    const priorReview = await service.from("audit_logs").select("id")
+      .eq("target_type", "gift_design_asset").eq("target_id", body.asset_id)
+      .eq("action", "gift_card_design_asset_reviewed").eq("result", "success")
+      .order("occurred_at", { ascending: false }).limit(1).maybeSingle();
+    if (priorReview.error) throw new Error("The existing artwork review state could not be verified.");
+    if (priorReview.data) {
+      return conflictResponse("This artwork version has already been reviewed. Upload a new version if another independent review is required.", { requestId: context.requestId });
+    }
     const rights = uploadAudit.data.metadata?.rights_provenance;
     if (!isRecord(rights) || !RIGHTS_BASES.has(String(rights.rights_basis)) || rights.commercial_use_confirmed !== true ||
         typeof rights.licensor !== "string" || !rights.licensor.trim() ||
