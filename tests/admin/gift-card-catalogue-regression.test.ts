@@ -184,3 +184,15 @@ Deno.test("draft creation and artwork upload prevent duplicate form submissions"
   assert(page.includes("submitButton.disabled = true;") && page.includes("submitButton.disabled = false;"), "Submit controls must be disabled while their request is in flight and restored in finally.");
   assert(page.includes("The artwork upload was accepted, but the catalogue could not be reloaded."), "A successful upload followed by a failed refresh must not be presented as fully confirmed.");
 });
+
+
+Deno.test("an artwork version can receive only one independent review decision", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const reviewStart = endpoint.indexOf('if (action === "review_asset")');
+  const publishStart = endpoint.indexOf('if (action === "publish" || action === "pause" || action === "archive")');
+  const review = endpoint.slice(reviewStart, publishStart);
+  assert(review.includes('const priorReview = await service.from("audit_logs").select("id")'), "The review endpoint must check whether this exact asset version already has a decision.");
+  assert(review.includes('.eq("target_id", body.asset_id)'), "The prior-review check must be scoped to the exact asset.");
+  assert(review.includes('if (priorReview.error) throw new Error("The existing artwork review state could not be verified.")'), "Review must fail closed when prior state cannot be read.");
+  assert(review.includes("This artwork version has already been reviewed."), "A reviewed asset must not accept a second conflicting decision.");
+});
