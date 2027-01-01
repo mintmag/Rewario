@@ -156,3 +156,21 @@ Deno.test("catalogue administration prevents duplicate in-flight actions per des
   assert(page.includes('const lockKey = "review:" + asset.id;'), "Artwork review must prevent duplicate submissions for the same asset.");
   assert(page.includes("pendingActions.delete(lockKey);"), "Action locks must always be released in finally blocks.");
 });
+
+
+Deno.test("failed artwork replacement restores the previous preview with compare-and-set protection", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  assert(endpoint.includes("async function restorePreviewAfterFailedUpload("), "Artwork replacement rollback must use one shared recovery routine.");
+  assert(endpoint.includes('.eq("preview_bucket", BUCKET).eq("preview_storage_path", failedPreviewPath)'), "Rollback must only restore the pointer if it still references the failed upload.");
+  assert(endpoint.includes("pointerRestore.is(\"preview_bucket\", null)"), "A previously empty bucket pointer must be restored with an explicit null comparison.");
+  assert(endpoint.includes("pointerRestore.is(\"preview_storage_path\", null)"), "A previously empty path pointer must be restored with an explicit null comparison.");
+  assert(endpoint.includes("(reactivated.data ?? []).length !== supersededAssetIds.length"), "Rollback must verify every superseded preview version was reactivated.");
+  assert(endpoint.includes("retiredAgain.error || (retiredAgain.data ?? []).length !== supersededAssetIds.length"), "If a concurrent replacement wins, rollback must re-retire the old versions and verify that compensation.");
+  assert(endpoint.includes("The newer preview was preserved; manual administrator reconciliation is required."), "A concurrent replacement must never be overwritten silently.");
+});
+
+Deno.test("both artwork replacement failure paths use the verified rollback routine", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const calls = endpoint.match(/restorePreviewAfterFailedUpload\(service, designId, path, previousPreviewBucket, previousPreviewPath, supersededAssetIds\)/g) ?? [];
+  assert(calls.length === 2, "Retirement failure and rights-audit failure must both use the shared rollback routine.");
+});
