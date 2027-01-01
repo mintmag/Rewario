@@ -162,8 +162,7 @@ Deno.test("failed artwork replacement restores the previous preview with compare
   const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
   assert(endpoint.includes("async function restorePreviewAfterFailedUpload("), "Artwork replacement rollback must use one shared recovery routine.");
   assert(endpoint.includes('.eq("preview_bucket", BUCKET).eq("preview_storage_path", failedPreviewPath)'), "Rollback must only restore the pointer if it still references the failed upload.");
-  assert(endpoint.includes("pointerRestore.is(\"preview_bucket\", null)"), "A previously empty bucket pointer must be restored with an explicit null comparison.");
-  assert(endpoint.includes("pointerRestore.is(\"preview_storage_path\", null)"), "A previously empty path pointer must be restored with an explicit null comparison.");
+  assert(endpoint.includes("preview_bucket: previousPreviewBucket, preview_storage_path: previousPreviewPath"), "Rollback must restore the exact previously read pointer values, including nulls.");
   assert(endpoint.includes("(reactivated.data ?? []).length !== supersededAssetIds.length"), "Rollback must verify every superseded preview version was reactivated.");
   assert(endpoint.includes("retiredAgain.error || (retiredAgain.data ?? []).length !== supersededAssetIds.length"), "If a concurrent replacement wins, rollback must re-retire the old versions and verify that compensation.");
   assert(endpoint.includes("The newer preview was preserved; manual administrator reconciliation is required."), "A concurrent replacement must never be overwritten silently.");
