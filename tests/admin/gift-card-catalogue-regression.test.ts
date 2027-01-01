@@ -196,3 +196,15 @@ Deno.test("an artwork version can receive only one independent review decision",
   assert(review.includes('if (priorReview.error) throw new Error("The existing artwork review state could not be verified.")'), "Review must fail closed when prior state cannot be read.");
   assert(review.includes("This artwork version has already been reviewed."), "A reviewed asset must not accept a second conflicting decision.");
 });
+
+
+Deno.test("database uniqueness prevents concurrent conflicting artwork review decisions", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-gift-card-catalogue/index.ts");
+  const migration = await Deno.readTextFile("supabase/migrations/20270101090000_unique_card_artwork_review_decision.sql");
+  const reviewStart = endpoint.indexOf('if (action === "review_asset")');
+  const publishStart = endpoint.indexOf('if (action === "publish" || action === "pause" || action === "archive")');
+  const review = endpoint.slice(reviewStart, publishStart);
+  assert(migration.includes("create unique index if not exists audit_logs_one_card_artwork_review_per_asset"), "The database must atomically allow only one successful review event per asset.");
+  assert(migration.includes("action = 'gift_card_design_asset_reviewed'"), "The unique constraint must target review events only.");
+  assert(review.includes('if (logged.error?.code === "23505")'), "A concurrent duplicate review must return a conflict instead of a server error.");
+});
