@@ -122,7 +122,8 @@ BEGIN
  OR p_method IS NULL OR p_method NOT IN ('bank_transfer','cash','other')
  OR p_external_reference IS NULL OR length(btrim(p_external_reference)) NOT BETWEEN 3 AND 120
  OR p_paid_at IS NULL OR p_paid_at>now()+interval '5 minutes'
- OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}
+ OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR length(p_payload_hash)<>64
+ OR p_payload_hash !~ '^[a-f0-9]+' OR length(COALESCE(p_note,''))>2000 THEN
   RAISE EXCEPTION 'Supplier payment details are invalid.' USING ERRCODE='22023';
  END IF;
  SELECT * INTO v_invoice FROM public.supplier_procurement_invoices
