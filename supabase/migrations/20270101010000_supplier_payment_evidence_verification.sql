@@ -76,12 +76,17 @@ BEGIN
  OR p_file_name IS NULL OR length(p_file_name) NOT BETWEEN 1 AND 180
  OR p_mime_type IS NULL OR p_mime_type NOT IN('application/pdf','image/jpeg','image/png','image/webp')
  OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
- OR p_sha256_hex IS NULL OR p_sha256_hex !~ '^[a-f0-9]{64} ('^supplier-payments/'||p_supplier_id::text||'/'||p_invoice_id::text||'/[0-9a-f-]{36}$') THEN
+ OR p_sha256_hex IS NULL OR length(p_sha256_hex)<>64
+ OR length(translate(p_sha256_hex,'0123456789abcdef',''))<>0
+ OR p_storage_object_path IS NULL
+ OR p_storage_object_path !~ ('^supplier-payments/'||p_supplier_id::text||'/'||p_invoice_id::text||'/[0-9a-f-]{36}$') THEN
   RAISE EXCEPTION 'Supplier payment evidence details are invalid.' USING ERRCODE='22023';
  END IF;
  SELECT * INTO v_invoice FROM public.supplier_procurement_invoices
  WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
- IF NOT FOUND OR v_invoice.invoice_status NOT IN('approved','partially_paid') THEN RAISE EXCEPTION 'Evidence must reference an approved invoice for this supplier.' USING ERRCODE='55000'; END IF;
+ IF NOT FOUND OR v_invoice.invoice_status NOT IN('approved','partially_paid') THEN
+  RAISE EXCEPTION 'Evidence must reference an approved invoice for this supplier.' USING ERRCODE='55000';
+ END IF;
  INSERT INTO public.supplier_procurement_payment_evidence(
   supplier_id,invoice_id,evidence_reference,external_reference,amount_minor,currency_code,
   original_file_name,mime_type,file_size_bytes,sha256_hex,storage_object_path,uploaded_by
@@ -105,7 +110,7 @@ AS $function$
 DECLARE v_doc public.supplier_procurement_payment_evidence%ROWTYPE;
 BEGIN
  PERFORM public.assert_global_supplier_finance_admin(p_actor_user_id);
- IF p_evidence_id IS NULL OR p_decision NOT IN('verify','reject')
+ IF p_evidence_id IS NULL OR p_decision IS NULL OR p_decision NOT IN('verify','reject')
  OR(p_decision='reject' AND length(btrim(COALESCE(p_note,'')))<5) OR length(COALESCE(p_note,''))>2000 THEN
   RAISE EXCEPTION 'Payment evidence review details are invalid.' USING ERRCODE='22023';
  END IF;
@@ -116,7 +121,8 @@ BEGIN
  IF v_doc.uploaded_by=p_actor_user_id THEN
   RAISE EXCEPTION 'The payment evidence uploader cannot review their own upload.' USING ERRCODE='42501';
  END IF;
- UPDATE public.supplier_procurement_payment_evidence SET evidence_status=CASE WHEN p_decision='verify' THEN 'verified' ELSE 'rejected' END,
+ UPDATE public.supplier_procurement_payment_evidence
+ SET evidence_status=CASE WHEN p_decision='verify' THEN 'verified' ELSE 'rejected' END,
   reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=NULLIF(btrim(p_note),'')
  WHERE id=v_doc.id RETURNING * INTO v_doc;
  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
@@ -166,102 +172,7 @@ CREATE TRIGGER supplier_payment_attach_verified_evidence
  AFTER INSERT ON public.supplier_procurement_payments
  FOR EACH ROW EXECUTE FUNCTION public.attach_supplier_payment_evidence_after_insert();
 
-COMMIT;
-
- OR p_storage_object_path IS NULL OR p_storage_object_path !~ ('^supplier-payments/'||p_supplier_id::text||'/'||p_invoice_id::text||'/[0-9a-f-]{36}$') THEN
-  RAISE EXCEPTION 'Supplier payment evidence details are invalid.' USING ERRCODE='22023';
- END IF;
- SELECT * INTO v_invoice FROM public.supplier_procurement_invoices
- WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
- IF NOT FOUND OR v_invoice.invoice_status NOT IN('approved','partially_paid') OR v_invoice.currency_code<>(
-  SELECT currency_code FROM public.supplier_procurement_invoices WHERE id=p_invoice_id
- ) THEN RAISE EXCEPTION 'Evidence must reference an approved invoice for this supplier.' USING ERRCODE='55000'; END IF;
- INSERT INTO public.supplier_procurement_payment_evidence(
-  supplier_id,invoice_id,evidence_reference,external_reference,amount_minor,currency_code,
-  original_file_name,mime_type,file_size_bytes,sha256_hex,storage_object_path,uploaded_by
- ) VALUES(p_supplier_id,p_invoice_id,'RWP-EV-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,14)),
-  btrim(p_external_reference),p_amount_minor,v_invoice.currency_code,p_file_name,p_mime_type,p_file_size_bytes,
-  p_sha256_hex,p_storage_object_path,p_actor_user_id) RETURNING id INTO v_id;
- INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
- VALUES(p_supplier_id,p_actor_user_id,'payment_evidence_uploaded','procurement_payment_evidence',v_id,
-  jsonb_build_object('invoice_id',p_invoice_id,'external_reference',btrim(p_external_reference),
-   'amount_minor',p_amount_minor,'sha256',p_sha256_hex));
- RETURN v_id;
-END
-$function$;
-REVOKE ALL ON FUNCTION public.register_supplier_payment_evidence(uuid,uuid,uuid,text,bigint,text,text,bigint,text,text) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.register_supplier_payment_evidence(uuid,uuid,uuid,text,bigint,text,text,bigint,text,text) TO service_role;
-
-CREATE OR REPLACE FUNCTION public.review_supplier_payment_evidence_atomic(
- p_actor_user_id uuid,p_evidence_id uuid,p_decision text,p_note text
-) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $function$
-DECLARE v_doc public.supplier_procurement_payment_evidence%ROWTYPE;
-BEGIN
- PERFORM public.assert_global_supplier_finance_admin(p_actor_user_id);
- IF p_evidence_id IS NULL OR p_decision NOT IN('verify','reject')
- OR(p_decision='reject' AND length(btrim(COALESCE(p_note,'')))<5) OR length(COALESCE(p_note,''))>2000 THEN
-  RAISE EXCEPTION 'Payment evidence review details are invalid.' USING ERRCODE='22023';
- END IF;
- SELECT * INTO v_doc FROM public.supplier_procurement_payment_evidence WHERE id=p_evidence_id FOR UPDATE;
- IF NOT FOUND OR v_doc.evidence_status<>'pending_review' THEN
-  RAISE EXCEPTION 'Payment evidence is not awaiting review.' USING ERRCODE='55000';
- END IF;
- IF v_doc.uploaded_by=p_actor_user_id THEN
-  RAISE EXCEPTION 'The payment evidence uploader cannot review their own upload.' USING ERRCODE='42501';
- END IF;
- UPDATE public.supplier_procurement_payment_evidence SET evidence_status=CASE WHEN p_decision='verify' THEN 'verified' ELSE 'rejected' END,
-  reviewed_by=p_actor_user_id,reviewed_at=clock_timestamp(),review_note=NULLIF(btrim(p_note),'')
- WHERE id=v_doc.id RETURNING * INTO v_doc;
- INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
- VALUES(v_doc.supplier_id,p_actor_user_id,'payment_evidence_reviewed','procurement_payment_evidence',v_doc.id,
-  jsonb_build_object('decision',p_decision,'invoice_id',v_doc.invoice_id,'external_reference',v_doc.external_reference,'sha256',v_doc.sha256_hex));
- RETURN jsonb_build_object('evidence_id',v_doc.id,'status',v_doc.evidence_status,'invoice_id',v_doc.invoice_id);
-END
-$function$;
-REVOKE ALL ON FUNCTION public.review_supplier_payment_evidence_atomic(uuid,uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_payment_evidence_atomic(uuid,uuid,text,text) TO service_role;
-
-CREATE OR REPLACE FUNCTION public.guard_supplier_payment_evidence_before_insert()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $function$
-DECLARE v_evidence public.supplier_procurement_payment_evidence%ROWTYPE;
-BEGIN
- SELECT * INTO v_evidence FROM public.supplier_procurement_payment_evidence
- WHERE supplier_id=NEW.supplier_id AND external_reference=NEW.external_reference
-  AND amount_minor=NEW.amount_minor AND currency_code=NEW.currency_code
-  AND evidence_status='verified' AND payment_id IS NULL
- FOR UPDATE;
- IF NOT FOUND THEN
-  RAISE EXCEPTION 'Independently verified matching payment evidence is required before recording settlement.' USING ERRCODE='55000';
- END IF;
- RETURN NEW;
-END
-$function$;
-REVOKE ALL ON FUNCTION public.guard_supplier_payment_evidence_before_insert() FROM PUBLIC,anon,authenticated,service_role;
-CREATE TRIGGER supplier_payment_requires_verified_evidence
- BEFORE INSERT ON public.supplier_procurement_payments
- FOR EACH ROW EXECUTE FUNCTION public.guard_supplier_payment_evidence_before_insert();
-
-CREATE OR REPLACE FUNCTION public.attach_supplier_payment_evidence_after_insert()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $function$
-BEGIN
- UPDATE public.supplier_procurement_payment_evidence SET payment_id=NEW.id
- WHERE supplier_id=NEW.supplier_id AND external_reference=NEW.external_reference
-  AND amount_minor=NEW.amount_minor AND currency_code=NEW.currency_code
-  AND evidence_status='verified' AND payment_id IS NULL;
- IF NOT FOUND THEN RAISE EXCEPTION 'Verified payment evidence could not be attached to the settlement.' USING ERRCODE='55000'; END IF;
- RETURN NEW;
-END
-$function$;
-REVOKE ALL ON FUNCTION public.attach_supplier_payment_evidence_after_insert() FROM PUBLIC,anon,authenticated,service_role;
-CREATE TRIGGER supplier_payment_attach_verified_evidence
- AFTER INSERT ON public.supplier_procurement_payments
- FOR EACH ROW EXECUTE FUNCTION public.attach_supplier_payment_evidence_after_insert();
-
-
--- Require the verified evidence to belong to the exact invoice receiving the allocation.
+-- Require verified evidence to belong to the exact invoice receiving the allocation.
 CREATE OR REPLACE FUNCTION public.record_supplier_procurement_payment_atomic(
  p_actor_user_id uuid,p_supplier_id uuid,p_invoice_id uuid,p_amount_minor bigint,
  p_currency_code text,p_method text,p_external_reference text,p_paid_at timestamptz,
@@ -273,92 +184,77 @@ DECLARE
  v_payment public.supplier_procurement_payments%ROWTYPE;
  v_evidence public.supplier_procurement_payment_evidence%ROWTYPE;
  v_existing public.supplier_finance_action_requests%ROWTYPE;
- v_paid bigint; v_remaining bigint; v_result jsonb;
+ v_paid bigint; v_result jsonb;
 BEGIN
- IF p_actor_user_id IS NULL OR p_supplier_id IS NULL OR p_invoice_id IS NULL OR p_amount_minor IS NULL OR p_amount_minor<=0
- OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3}
- OR p_external_reference IS NULL OR length(btrim(p_external_reference)) NOT BETWEEN 3 AND 120
- OR p_paid_at IS NULL OR p_paid_at>now()+interval '5 minutes' OR p_idempotency_key IS NULL
- OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$' OR length(COALESCE(p_note,''))>2000 THEN
-  RAISE EXCEPTION 'Supplier payment details are invalid.' USING ERRCODE='22023';
- END IF;
- SELECT * INTO v_invoice FROM public.supplier_procurement_invoices WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
- IF NOT FOUND OR v_invoice.invoice_status NOT IN ('approved','partially_paid') OR v_invoice.currency_code<>p_currency_code THEN
-  RAISE EXCEPTION 'Only an approved invoice in the same currency can receive a payment allocation.' USING ERRCODE='55000';
- END IF;
- SELECT * INTO v_existing FROM public.supplier_finance_action_requests WHERE idempotency_key=p_idempotency_key FOR UPDATE;
- IF FOUND THEN
-  IF v_existing.supplier_id<>p_supplier_id OR v_existing.actor_user_id<>p_actor_user_id OR v_existing.action_type<>'record_payment' OR v_existing.payload_hash<>p_payload_hash THEN
-   RAISE EXCEPTION 'Payment idempotency key conflicts with another action.' USING ERRCODE='23505';
-  END IF;
-  RETURN v_existing.result||jsonb_build_object('replayed',true);
- END IF;
- SELECT COALESCE(sum(amount_minor),0) INTO v_paid FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
- v_remaining:=v_invoice.invoice_total_minor-v_paid;
- IF p_amount_minor>v_remaining THEN RAISE EXCEPTION 'Payment allocation exceeds the outstanding invoice balance.' USING ERRCODE='22023'; END IF;
- SELECT * INTO v_evidence FROM public.supplier_procurement_payment_evidence
- WHERE supplier_id=p_supplier_id AND invoice_id=p_invoice_id AND external_reference=btrim(p_external_reference)
-  AND amount_minor=p_amount_minor AND currency_code=p_currency_code AND evidence_status='verified' AND payment_id IS NULL
- FOR UPDATE;
- IF NOT FOUND THEN RAISE EXCEPTION 'Matching independently verified payment evidence for this invoice is required.' USING ERRCODE='55000'; END IF;
- INSERT INTO public.supplier_procurement_payments(payment_reference,supplier_id,currency_code,amount_minor,payment_method,external_reference,paid_at,recorded_by,payment_note)
- VALUES('RWP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)),p_supplier_id,p_currency_code,p_amount_minor,p_method,btrim(p_external_reference),p_paid_at,p_actor_user_id,NULLIF(btrim(p_note),''))
- RETURNING * INTO v_payment;
- INSERT INTO public.supplier_procurement_payment_allocations(payment_id,invoice_id,supplier_id,amount_minor)
- VALUES(v_payment.id,p_invoice_id,p_supplier_id,p_amount_minor);
- SELECT COALESCE(sum(amount_minor),0) INTO v_paid FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
- UPDATE public.supplier_procurement_invoices SET invoice_status=CASE WHEN v_paid>=invoice_total_minor THEN 'paid' ELSE 'partially_paid' END,updated_at=clock_timestamp()
- WHERE id=p_invoice_id RETURNING * INTO v_invoice;
- v_result:=jsonb_build_object('payment_id',v_payment.id,'payment_reference',v_payment.payment_reference,'invoice_id',v_invoice.id,'invoice_status',v_invoice.invoice_status,'paid_minor',v_paid,'outstanding_minor',v_invoice.invoice_total_minor-v_paid);
- INSERT INTO public.supplier_finance_action_requests VALUES(p_idempotency_key,p_supplier_id,p_actor_user_id,'record_payment',p_payload_hash,v_result,now());
- INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
- VALUES(p_supplier_id,p_actor_user_id,'payment_recorded','procurement_invoice',v_invoice.id,
-  jsonb_build_object('invoice_reference',v_invoice.invoice_reference,'payment_reference',v_payment.payment_reference,'amount_minor',p_amount_minor,'currency',p_currency_code,'external_reference',p_external_reference,'evidence_id',v_evidence.id));
- RETURN v_result;
-END
-$function$;
-
-COMMIT;
+ PERFORM public.assert_global_supplier_finance_admin(p_actor_user_id);
+ IF p_supplier_id IS NULL OR p_invoice_id IS NULL OR p_amount_minor IS NULL OR p_amount_minor<=0
+ OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3}$'
  OR p_method IS NULL OR p_method NOT IN ('bank_transfer','cash','other')
  OR p_external_reference IS NULL OR length(btrim(p_external_reference)) NOT BETWEEN 3 AND 120
- OR p_paid_at IS NULL OR p_paid_at>now()+interval '5 minutes' OR p_idempotency_key IS NULL
- OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$' OR length(COALESCE(p_note,''))>2000 THEN
+ OR p_paid_at IS NULL OR p_paid_at>now()+interval '5 minutes'
+ OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR length(p_payload_hash)<>64
+ OR length(translate(p_payload_hash,'0123456789abcdef',''))<>0
+ OR length(COALESCE(p_note,''))>2000 THEN
   RAISE EXCEPTION 'Supplier payment details are invalid.' USING ERRCODE='22023';
  END IF;
- SELECT * INTO v_invoice FROM public.supplier_procurement_invoices WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
- IF NOT FOUND OR v_invoice.invoice_status NOT IN ('approved','partially_paid') OR v_invoice.currency_code<>p_currency_code THEN
+ SELECT * INTO v_invoice FROM public.supplier_procurement_invoices
+ WHERE id=p_invoice_id AND supplier_id=p_supplier_id FOR UPDATE;
+ IF NOT FOUND OR v_invoice.invoice_status NOT IN ('approved','partially_paid')
+ OR v_invoice.currency_code<>p_currency_code THEN
   RAISE EXCEPTION 'Only an approved invoice in the same currency can receive a payment allocation.' USING ERRCODE='55000';
  END IF;
- SELECT * INTO v_existing FROM public.supplier_finance_action_requests WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+ SELECT * INTO v_existing FROM public.supplier_finance_action_requests
+ WHERE idempotency_key=p_idempotency_key FOR UPDATE;
  IF FOUND THEN
-  IF v_existing.supplier_id<>p_supplier_id OR v_existing.actor_user_id<>p_actor_user_id OR v_existing.action_type<>'record_payment' OR v_existing.payload_hash<>p_payload_hash THEN
+  IF v_existing.supplier_id<>p_supplier_id OR v_existing.actor_user_id<>p_actor_user_id
+   OR v_existing.action_type<>'record_payment' OR v_existing.payload_hash<>p_payload_hash THEN
    RAISE EXCEPTION 'Payment idempotency key conflicts with another action.' USING ERRCODE='23505';
   END IF;
   RETURN v_existing.result||jsonb_build_object('replayed',true);
  END IF;
- SELECT COALESCE(sum(amount_minor),0) INTO v_paid FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
- v_remaining:=v_invoice.invoice_total_minor-v_paid;
- IF p_amount_minor>v_remaining THEN RAISE EXCEPTION 'Payment allocation exceeds the outstanding invoice balance.' USING ERRCODE='22023'; END IF;
+ SELECT COALESCE(sum(amount_minor),0) INTO v_paid
+ FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
+ IF p_amount_minor>v_invoice.invoice_total_minor-v_paid THEN
+  RAISE EXCEPTION 'Payment allocation exceeds the outstanding invoice balance.' USING ERRCODE='22023';
+ END IF;
  SELECT * INTO v_evidence FROM public.supplier_procurement_payment_evidence
- WHERE supplier_id=p_supplier_id AND invoice_id=p_invoice_id AND external_reference=btrim(p_external_reference)
-  AND amount_minor=p_amount_minor AND currency_code=p_currency_code AND evidence_status='verified' AND payment_id IS NULL
+ WHERE supplier_id=p_supplier_id AND invoice_id=p_invoice_id
+  AND external_reference=btrim(p_external_reference) AND amount_minor=p_amount_minor
+  AND currency_code=p_currency_code AND evidence_status='verified' AND payment_id IS NULL
  FOR UPDATE;
- IF NOT FOUND THEN RAISE EXCEPTION 'Matching independently verified payment evidence for this invoice is required.' USING ERRCODE='55000'; END IF;
- INSERT INTO public.supplier_procurement_payments(payment_reference,supplier_id,currency_code,amount_minor,payment_method,external_reference,paid_at,recorded_by,payment_note)
- VALUES('RWP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)),p_supplier_id,p_currency_code,p_amount_minor,p_method,btrim(p_external_reference),p_paid_at,p_actor_user_id,NULLIF(btrim(p_note),''))
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'Matching independently verified payment evidence for this invoice is required.' USING ERRCODE='55000';
+ END IF;
+ INSERT INTO public.supplier_procurement_payments(
+  payment_reference,supplier_id,currency_code,amount_minor,payment_method,external_reference,
+  paid_at,recorded_by,payment_note
+ ) VALUES('RWP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)),
+  p_supplier_id,p_currency_code,p_amount_minor,p_method,btrim(p_external_reference),p_paid_at,
+  p_actor_user_id,NULLIF(btrim(p_note),''))
  RETURNING * INTO v_payment;
  INSERT INTO public.supplier_procurement_payment_allocations(payment_id,invoice_id,supplier_id,amount_minor)
  VALUES(v_payment.id,p_invoice_id,p_supplier_id,p_amount_minor);
- SELECT COALESCE(sum(amount_minor),0) INTO v_paid FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
- UPDATE public.supplier_procurement_invoices SET invoice_status=CASE WHEN v_paid>=invoice_total_minor THEN 'paid' ELSE 'partially_paid' END,updated_at=clock_timestamp()
+ SELECT COALESCE(sum(amount_minor),0) INTO v_paid
+ FROM public.supplier_procurement_payment_allocations WHERE invoice_id=p_invoice_id;
+ UPDATE public.supplier_procurement_invoices
+ SET invoice_status=CASE WHEN v_paid>=invoice_total_minor THEN 'paid' ELSE 'partially_paid' END,
+  updated_at=clock_timestamp()
  WHERE id=p_invoice_id RETURNING * INTO v_invoice;
- v_result:=jsonb_build_object('payment_id',v_payment.id,'payment_reference',v_payment.payment_reference,'invoice_id',v_invoice.id,'invoice_status',v_invoice.invoice_status,'paid_minor',v_paid,'outstanding_minor',v_invoice.invoice_total_minor-v_paid);
- INSERT INTO public.supplier_finance_action_requests VALUES(p_idempotency_key,p_supplier_id,p_actor_user_id,'record_payment',p_payload_hash,v_result,now());
+ v_result:=jsonb_build_object('payment_id',v_payment.id,'payment_reference',v_payment.payment_reference,
+  'invoice_id',v_invoice.id,'invoice_status',v_invoice.invoice_status,'paid_minor',v_paid,
+  'outstanding_minor',v_invoice.invoice_total_minor-v_paid);
+ INSERT INTO public.supplier_finance_action_requests
+  (idempotency_key,supplier_id,actor_user_id,action_type,payload_hash,result)
+ VALUES(p_idempotency_key,p_supplier_id,p_actor_user_id,'record_payment',p_payload_hash,v_result);
  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
  VALUES(p_supplier_id,p_actor_user_id,'payment_recorded','procurement_invoice',v_invoice.id,
-  jsonb_build_object('invoice_reference',v_invoice.invoice_reference,'payment_reference',v_payment.payment_reference,'amount_minor',p_amount_minor,'currency',p_currency_code,'external_reference',p_external_reference,'evidence_id',v_evidence.id));
+  jsonb_build_object('invoice_reference',v_invoice.invoice_reference,'payment_reference',v_payment.payment_reference,
+   'amount_minor',p_amount_minor,'currency',p_currency_code,'external_reference',p_external_reference,
+   'evidence_id',v_evidence.id));
  RETURN v_result;
 END
 $function$;
+REVOKE ALL ON FUNCTION public.record_supplier_procurement_payment_atomic(uuid,uuid,uuid,bigint,text,text,text,timestamptz,text,uuid,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_supplier_procurement_payment_atomic(uuid,uuid,uuid,bigint,text,text,text,timestamptz,text,uuid,text) TO service_role;
 
 COMMIT;
