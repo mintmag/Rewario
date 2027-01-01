@@ -478,6 +478,9 @@ const handler = createEdgeHandler(async (request, context) => {
       design_id: assetResult.data.design_id, decision: body.decision, reason: body.reason.trim(), evidence_reference: body.evidence_reference.trim(),
       uploader_user_id: uploadAudit.data.actor_user_id, rights_basis: rights.rights_basis,
     });
+    if (logged.error?.code === "23505") {
+      return conflictResponse("This artwork version has already been reviewed. Upload a new version if another independent review is required.", { requestId: context.requestId });
+    }
     if (logged.error) throw new Error("The artwork review could not be recorded.");
     return successResponse({ asset_id: body.asset_id, decision: body.decision }, "Artwork review recorded.", {
       requestId: context.requestId, cacheControl: "no-store",
