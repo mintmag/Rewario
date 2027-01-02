@@ -73,7 +73,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("The supplier or purchase-order filter is invalid.", { requestId: context.requestId });
     }
     let query = service.from("supplier_invoices")
-      .select("id,supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,invoice_status,original_file_name,file_size_bytes,uploaded_by_admin_user_id,verified_by_admin_user_id,verified_at,verification_note,approved_by_admin_user_id,approved_at,approval_note,created_at,updated_at")
+      .select("id,supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,invoice_status,original_file_name,file_size_bytes,uploaded_by_admin_user_id,verified_by_admin_user_id,verified_at,verification_note,approved_by_admin_user_id,approved_at,approval_note,private_storage_object_path,created_at,updated_at")
       .order("created_at", { ascending: false }).limit(100);
     if (supplierId) query = query.eq("supplier_id", supplierId);
     if (orderId) query = query.eq("procurement_order_id", orderId);
@@ -81,11 +81,8 @@ const handler = createEdgeHandler(async (request, context) => {
     if (result.error) throw new Error("Supplier invoices could not be loaded.");
     const invoices = [];
     for (const item of result.data ?? []) {
-      const stored = await service.from("supplier_invoices")
-        .select("private_storage_object_path").eq("id", item.id).maybeSingle();
-      if (stored.error || !stored.data) throw new Error("Invoice document metadata could not be loaded.");
       const signed = await service.storage.from(BUCKET).createSignedUrl(
-        stored.data.private_storage_object_path, 60, { download: item.original_file_name },
+        item.private_storage_object_path, 60, { download: item.original_file_name },
       );
       invoices.push({
         id: item.id, supplierId: item.supplier_id, procurementOrderId: item.procurement_order_id,
