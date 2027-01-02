@@ -173,6 +173,9 @@ const handler = createEdgeHandler(async (request, context) => {
       return successResponse({ invoiceId: session.invoice_id, status: "completed", replayed: true },
         "Previously completed invoice upload returned safely.", { requestId: context.requestId, cacheControl: "no-store" });
     }
+    if (session.session_status !== "pending") return new Response(JSON.stringify({
+      success: false, message: "This invoice upload session has expired. Start a fresh upload with a new request key.", request_id: context.requestId,
+    }), { status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     const storage = service.storage.from(BUCKET);
     const uploaded = await storage.upload(session.storage_object_path, bytes, {
       contentType: "application/pdf", cacheControl: "0", upsert: false,
