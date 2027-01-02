@@ -128,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
     !Array.isArray(job.order.card_personalisation_snapshot)
     ? job.order.card_personalisation_snapshot as Record<string, unknown> : {};
   const giftCode = typeof job.order.order_reference === "string" ? job.order.order_reference : "";
-  if (!/^[\\x20-\\x7e]{1,32}$/.test(giftCode)) {
+  if (!/^[\x20-\x7e]{1,32}$/.test(giftCode)) {
     throw new Error("The paid order does not have a valid public gift reference for the card-back barcode.");
   }
   const proofMessage = typeof job.order.card_message === "string" ? job.order.card_message : "";
