@@ -166,7 +166,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
-  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+  p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
 )
 RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
@@ -175,7 +175,7 @@ DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice pub
 BEGIN
   SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
    WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF NOT FOUND OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 THEN RAISE EXCEPTION 'Supplier invoice upload session or audit context was not found.' USING ERRCODE='22023'; END IF;
   IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
     SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
     RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
@@ -197,19 +197,27 @@ BEGIN
   VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
     jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
       'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  PERFORM public.record_admin_activity(
+    p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'create','supplier_finance','supplier_invoice',v_invoice.id::text,FALSE,NULL,
+    'Uploaded a private supplier invoice document.',NULL,
+    jsonb_build_object('supplier_id',v_invoice.supplier_id,'procurement_order_id',v_invoice.procurement_order_id,
+      'invoice_number',v_invoice.invoice_number,'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor),
+    p_request_id,NULL,jsonb_build_object('file_sha256',v_invoice.sha256_hex)
+  );
   RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
 END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
-  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+  p_reviewer_user_id UUID,p_admin_role_snapshot TEXT,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
 )
 RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
 BEGIN
-  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+  IF p_reviewer_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
     OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
     RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
   END IF;
@@ -228,19 +236,27 @@ BEGIN
   VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
     jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
       'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  PERFORM public.record_admin_activity(
+    p_reviewer_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'update','supplier_finance','supplier_invoice',v_invoice.id::text,FALSE,NULL,
+    'Independently reviewed a supplier invoice document.',NULL,
+    jsonb_build_object('supplier_id',v_invoice.supplier_id,'procurement_order_id',v_invoice.procurement_order_id,
+      'invoice_number',v_invoice.invoice_number,'decision',p_decision,'note_present',(v_invoice.verification_note IS NOT NULL)),
+    p_request_id,NULL,jsonb_build_object('uploader_id',v_invoice.uploaded_by_admin_user_id)
+  );
   RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
 END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
-  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+  p_approver_user_id UUID,p_admin_role_snapshot TEXT,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
 )
 RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_invoice public.supplier_invoices%ROWTYPE;
 BEGIN
-  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+  IF p_approver_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
     RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
   END IF;
   SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
@@ -254,14 +270,23 @@ BEGIN
   VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
     jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
       'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  PERFORM public.record_admin_activity(
+    p_approver_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+    'update','supplier_finance','supplier_invoice',v_invoice.id::text,FALSE,NULL,
+    'Approved an independently verified supplier invoice for accounts payable.',NULL,
+    jsonb_build_object('supplier_id',v_invoice.supplier_id,'procurement_order_id',v_invoice.procurement_order_id,
+      'invoice_number',v_invoice.invoice_number,'amount_minor',v_invoice.amount_minor,
+      'verified_by',v_invoice.verified_by_admin_user_id,'note_present',(v_invoice.approval_note IS NOT NULL)),
+    p_request_id,NULL,jsonb_build_object('uploader_id',v_invoice.uploaded_by_admin_user_id)
+  );
   RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
