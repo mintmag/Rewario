@@ -11,7 +11,8 @@ const pdf = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\ne
 
 async function sha256(bytes: Uint8Array): Promise<string> {
   const stableBytes = new Uint8Array(bytes.byteLength);
-  stableBytes.set(bytes);\n  const digest = await crypto.subtle.digest("SHA-256", stableBytes.buffer);
+  stableBytes.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", stableBytes.buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
