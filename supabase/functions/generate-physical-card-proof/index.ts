@@ -102,19 +102,13 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({ policy: POLICY, identifier: user.id + ":" + getRequestIpIdentifier(request), store: createSupabaseRateLimitStore(service) });
 
   const body = await parseJsonRequest(request, MAX_BODY);
-  if (!body || Object.keys(body).some((key) => !["print_job_id", "message", "dedication", "sender_display_name", "recipient_display_name", "portrait_media_id"].includes(key)) ||
+  if (!body || Object.keys(body).some((key) => key !== "print_job_id") ||
       typeof body.print_job_id !== "string" || !UUID.test(body.print_job_id)) {
     throw new ValidationError("A valid physical-card print job is required.", [{ path: "print_job_id", message: "Provide a valid print-job reference." }]);
   }
-  const textField = (key: string, max: number): string | null => {
-    const value = body[key];
-    if (value === undefined || value === null || value === "") return null;
-    if (typeof value !== "string" || value.length > max) throw new ValidationError("Proof content is invalid.", [{ path: key, message: "This field exceeds its permitted length." }]);
-    return value;
-  };
 
   const jobResult = await service.from("surprise_print_jobs")
-    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot)")
+    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,recipient_name,reveal_sender_identity,card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot)")
     .eq("id", body.print_job_id).maybeSingle();
   const job = jobResult.data as any;
   if (jobResult.error) throw new Error("The print job could not be checked.");
@@ -131,14 +125,17 @@ const handler = createEdgeHandler(async (request, context) => {
     typeof job.order.card_personalisation_snapshot === "object" &&
     !Array.isArray(job.order.card_personalisation_snapshot)
     ? job.order.card_personalisation_snapshot as Record<string, unknown> : {};
-  const proofMessage = textField("message", 800) ??
-    (typeof job.order.card_message === "string" ? job.order.card_message : "");
-  const proofDedication = textField("dedication", 240) ??
-    (typeof orderPersonalisation.card_dedication === "string" ? orderPersonalisation.card_dedication : null);
-  const proofSenderName = textField("sender_display_name", 120) ??
-    (typeof job.order.card_sender_display_name === "string" ? job.order.card_sender_display_name : null);
-  const proofRecipientName = textField("recipient_display_name", 120) ??
-    (typeof job.order.card_recipient_display_name === "string" ? job.order.card_recipient_display_name : null);
+  const proofMessage = typeof job.order.card_message === "string" ? job.order.card_message : "";
+  const proofDedication = typeof orderPersonalisation.card_dedication === "string"
+    ? orderPersonalisation.card_dedication : null;
+  const senderName = typeof job.order.card_sender_display_name === "string"
+    ? job.order.card_sender_display_name.trim() : "";
+  const proofSenderName = job.order.reveal_sender_identity === false
+    ? "Someone thoughtful" : senderName || "Someone thoughtful";
+  const cardRecipientName = typeof job.order.card_recipient_display_name === "string"
+    ? job.order.card_recipient_display_name.trim() : "";
+  const proofRecipientName = cardRecipientName ||
+    (typeof job.order.recipient_name === "string" ? job.order.recipient_name : null);
 
   const specification: PhysicalCardPrintSpecification = {
     widthMm: Number(job.specification.card_width_mm),
@@ -162,11 +159,8 @@ const handler = createEdgeHandler(async (request, context) => {
   if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
     throw new Error("The trusted card artwork origin is invalid.");
   }
-  let portraitMediaId = body.portrait_media_id;
-  if (portraitMediaId !== undefined && portraitMediaId !== null && (typeof portraitMediaId !== "string" || !UUID.test(portraitMediaId))) {
-    throw new ValidationError("The optional portrait reference is invalid.", [{ path: "portrait_media_id", message: "Provide a valid approved portrait reference." }]);
-  }
-  if (!portraitMediaId) {
+  let portraitMediaId: string | null = null;
+  {
     const portraitAttachment = await service.from("media_attachments")
       .select("media_id")
       .eq("context_type", "physical_surprise")
