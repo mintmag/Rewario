@@ -32,7 +32,7 @@ Deno.test("invoice uploads are bounded, signature checked, hashed and idempotent
 Deno.test("invoice review and approval require separate permissions and different administrators", () => {
   assertStringIncludes(endpoint, '"review_supplier_invoices"');
   assertStringIncludes(endpoint, '"approve_supplier_invoices"');
-  assertStringIncludes(migration, "v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id");
+  assertStringIncludes(migration, "v_invoice.uploaded_by_user_id=p_reviewer_user_id");
   assertStringIncludes(migration, "v_invoice.verified_by_admin_user_id=p_approver_user_id");
   assertStringIncludes(migration, "invoice_status<>'verified'");
   assertStringIncludes(migration, "public.record_admin_activity");
