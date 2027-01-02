@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS public.supplier_invoices (
   currency_code CHAR(3) NOT NULL,
   amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
   invoice_status TEXT NOT NULL DEFAULT 'submitted'
-    CHECK (invoice_status IN ('submitted','under_review','verified','rejected','approved','paid','void')),
+    CHECK (invoice_status IN ('submitted','verified','rejected','approved')),
   private_storage_bucket TEXT NOT NULL DEFAULT 'rewario-supplier-invoices-private'
     CHECK (private_storage_bucket='rewario-supplier-invoices-private'),
   private_storage_object_path TEXT NOT NULL UNIQUE
@@ -72,12 +72,12 @@ CREATE TABLE IF NOT EXISTS public.supplier_invoices (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT supplier_invoice_verification_pair CHECK (
-    (invoice_status IN ('submitted','under_review') AND verified_by_admin_user_id IS NULL AND verified_at IS NULL)
-    OR (invoice_status IN ('verified','rejected','approved','paid','void') AND verified_by_admin_user_id IS NOT NULL AND verified_at IS NOT NULL)
+    (invoice_status='submitted' AND verified_by_admin_user_id IS NULL AND verified_at IS NULL)
+    OR (invoice_status IN ('verified','rejected','approved') AND verified_by_admin_user_id IS NOT NULL AND verified_at IS NOT NULL)
   ),
   CONSTRAINT supplier_invoice_approval_pair CHECK (
-    (invoice_status IN ('approved','paid') AND approved_by_admin_user_id IS NOT NULL AND approved_at IS NOT NULL)
-    OR (invoice_status NOT IN ('approved','paid') AND approved_by_admin_user_id IS NULL AND approved_at IS NULL)
+    (invoice_status='approved' AND approved_by_admin_user_id IS NOT NULL AND approved_at IS NOT NULL)
+    OR (invoice_status<>'approved' AND approved_by_admin_user_id IS NULL AND approved_at IS NULL)
   ),
   CONSTRAINT supplier_invoice_unique_supplier_number UNIQUE(supplier_id,invoice_number)
 );
@@ -143,7 +143,7 @@ BEGIN
 
   SELECT * INTO v_order FROM public.surprise_procurement_orders
    WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
-  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+  IF NOT FOUND OR v_order.procurement_status NOT IN ('submitted','acknowledged','confirmed','partially_shipped','shipped','partially_received','received') THEN
     RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
   END IF;
   IF v_order.currency_code<>p_currency_code THEN
@@ -226,7 +226,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
   END IF;
   SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
-  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+  IF NOT FOUND OR v_invoice.invoice_status<>'submitted' THEN
     RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
   END IF;
   IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
