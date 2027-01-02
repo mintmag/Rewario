@@ -64,7 +64,7 @@ async function load(append = false) {
         caseCell.append(document.createTextNode(" "), teamButton);
       }
       const agreementButton = document.createElement("button"); agreementButton.type = "button"; agreementButton.className = "admin-button admin-button--secondary"; agreementButton.textContent = "Agreement"; agreementButton.addEventListener("click", () => openSupplierAgreement(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), agreementButton);
-      const invoiceButton = document.createElement("button"); invoiceButton.type = "button"; invoiceButton.className = "admin-button admin-button--secondary"; invoiceButton.textContent = "Invoices"; invoiceButton.addEventListener("click", () => openSupplierInvoices(item.id, item.legal_name || item.reference)); caseCell.append(document.createTextNode(" "), invoiceButton);
+      const invoiceButton = document.createElement("button"); invoiceButton.type = "button"; invoiceButton.className = "admin-button admin-button--secondary"; invoiceButton.textContent = "Invoices"; invoiceButton.addEventListener("click", () => openSupplierInvoices(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), invoiceButton);
       tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
