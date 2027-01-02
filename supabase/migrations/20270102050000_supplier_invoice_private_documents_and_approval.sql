@@ -190,11 +190,19 @@ CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
 RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE; v_supplier_id UUID;
 BEGIN
+  IF p_admin_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 OR p_upload_session_id IS NULL THEN
+    RAISE EXCEPTION 'Supplier invoice upload session or audit context was not found.' USING ERRCODE='22023';
+  END IF;
+  SELECT supplier_id INTO v_supplier_id FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  PERFORM 1 FROM public.suppliers WHERE id=v_supplier_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
    WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
-  IF NOT FOUND OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 THEN RAISE EXCEPTION 'Supplier invoice upload session or audit context was not found.' USING ERRCODE='22023'; END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
   IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
     SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
     RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
@@ -202,8 +210,6 @@ BEGIN
   IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
     RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
   END IF;
-  PERFORM 1 FROM public.suppliers WHERE id=v_session.supplier_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
   IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=v_session.supplier_id
     AND lower(invoice_number)=lower(v_session.invoice_number)) THEN
     RAISE EXCEPTION 'This invoice number is already registered for the supplier.' USING ERRCODE='22023';
