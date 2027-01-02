@@ -41,9 +41,9 @@ BEGIN
 
   FOREACH v_signature IN ARRAY ARRAY[
     'public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)',
-    'public.complete_supplier_invoice_upload(uuid,uuid,text)',
-    'public.review_supplier_invoice_atomic(uuid,uuid,text,text,text)',
-    'public.approve_supplier_invoice_atomic(uuid,uuid,text,text)'
+    'public.complete_supplier_invoice_upload(uuid,text,uuid,text)',
+    'public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)',
+    'public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)'
   ] LOOP
     IF to_regprocedure(v_signature) IS NULL
        OR NOT has_function_privilege('service_role',v_signature,'EXECUTE')
@@ -83,29 +83,29 @@ BEGIN
   IF v_created IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Invoice upload session was not created'; END IF;
 
   SELECT invoice_id,invoice_status,created INTO v_invoice,v_status,v_created
-  FROM public.complete_supplier_invoice_upload(v_uploader,v_session,'supplier-invoice-smoke');
+  FROM public.complete_supplier_invoice_upload(v_uploader,'super_admin',v_session,'supplier-invoice-smoke');
   IF v_created IS DISTINCT FROM TRUE OR v_status<>'submitted' OR v_invoice IS NULL THEN
     RAISE EXCEPTION 'Invoice upload must create a submitted invoice record';
   END IF;
 
   BEGIN
-    PERFORM * FROM public.review_supplier_invoice_atomic(v_uploader,v_invoice,'verified','self review','invoice-self-review');
+    PERFORM * FROM public.review_supplier_invoice_atomic(v_uploader,'super_admin',v_invoice,'verified','self review','invoice-self-review');
     RAISE EXCEPTION 'Invoice uploader must not review the same invoice';
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
   END;
 
   SELECT invoice_status INTO v_status
-  FROM public.review_supplier_invoice_atomic(v_reviewer,v_invoice,'verified','PDF checked against the purchase order.','invoice-review');
+  FROM public.review_supplier_invoice_atomic(v_reviewer,'super_admin',v_invoice,'verified','PDF checked against the purchase order.','invoice-review');
   IF v_status<>'verified' THEN RAISE EXCEPTION 'Independent invoice verification failed'; END IF;
 
   BEGIN
-    PERFORM * FROM public.approve_supplier_invoice_atomic(v_reviewer,v_invoice,'same reviewer','invoice-same-reviewer');
+    PERFORM * FROM public.approve_supplier_invoice_atomic(v_reviewer,'super_admin',v_invoice,'same reviewer','invoice-same-reviewer');
     RAISE EXCEPTION 'Invoice reviewer must not approve the same invoice';
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
   END;
 
   SELECT invoice_status INTO v_status
-  FROM public.approve_supplier_invoice_atomic(v_approver,v_invoice,'Approved after independent document verification.','invoice-approval');
+  FROM public.approve_supplier_invoice_atomic(v_approver,'super_admin',v_invoice,'Approved after independent document verification.','invoice-approval');
   IF v_status<>'approved' THEN RAISE EXCEPTION 'Verified supplier invoice approval failed'; END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.supplier_invoices
@@ -119,6 +119,9 @@ BEGIN
   WHERE target_type='supplier_invoice' AND target_id=v_invoice
     AND event_type IN ('supplier_invoice_uploaded','supplier_invoice_verified','supplier_invoice_approved');
   IF v_count<>3 THEN RAISE EXCEPTION 'Expected upload, verification and approval activity events; found %',v_count; END IF;
+  IF (SELECT count(*) FROM public.administrative_activity_logs WHERE target_type='supplier_invoice' AND target_id=v_invoice::text AND module_name='supplier_finance')<>3 THEN
+    RAISE EXCEPTION 'Invoice upload, verification and approval must be written to the central admin audit log';
+  END IF;
 
   IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE id=v_invoice AND invoice_status='approved'
     AND verified_by_admin_user_id=approved_by_admin_user_id) THEN
