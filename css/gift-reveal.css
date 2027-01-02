@@ -87,8 +87,8 @@
 
 
 /* Digital greeting uses the same two-panel inside spread as physical card production. */
-.portrait-card-scene{display:grid;place-items:center;width:100%;padding:1rem 0;perspective:900px;overflow-x:auto;overscroll-behavior-inline:contain}
-.portrait-gift-card{position:relative;width:min(100%,760px);min-width:520px;aspect-ratio:10/7;overflow:hidden;opacity:0;transform:translateY(24px) scale(.97);filter:drop-shadow(0 18px 24px rgba(52,23,29,.16));transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.portrait-card-scene{display:grid;place-items:center;width:100%;padding:1rem 0;perspective:900px;overflow-x:hidden;overscroll-behavior-inline:contain}
+.portrait-gift-card{position:relative;width:min(100%,760px);min-width:0;aspect-ratio:10/7;overflow:hidden;opacity:0;transform:translateY(24px) scale(.97);filter:drop-shadow(0 18px 24px rgba(52,23,29,.16));transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 .portrait-gift-card.is-visible{opacity:1;transform:translateY(0) scale(1)}
 .portrait-gift-card__artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .portrait-gift-card__content{position:absolute;inset:8% 6%;display:grid;grid-template-columns:1fr 1fr;gap:6%;overflow:hidden;text-align:center;color:#4e2932}
@@ -111,7 +111,7 @@
 .portrait-card-scroll-hint{display:none;margin:.25rem auto;color:#765b43;font-size:.78rem;text-align:center}
 .portrait-card-scene[aria-hidden="true"]{visibility:hidden}
 .revealed-gift-details{width:min(100%,760px);margin:1rem auto;padding:1rem;border:1px solid rgba(212,175,104,.6);border-radius:14px;background:linear-gradient(145deg,#fffdf8,#f8efe2);box-shadow:0 8px 24px rgba(52,23,29,.08)}.revealed-gift-details .revealed-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.revealed-gift-details .revealed-values>div{padding:.7rem;border:1px solid rgba(212,175,104,.55);border-radius:10px;background:rgba(255,255,255,.72)}.revealed-gift-details .revealed-values span{display:block;color:#927448;font-size:.75rem}.revealed-gift-details .revealed-values strong{display:block;margin-top:.2rem;color:#5e1025;font-size:1rem}.revealed-gift-details .reveal-note,.revealed-gift-details .revealed-state{margin:.5rem 0;color:#765b43;font-size:.8rem}@media(max-width:600px){.revealed-gift-details{padding:.75rem}.revealed-gift-details .revealed-values{gap:.4rem}.revealed-gift-details .revealed-values strong{font-size:.86rem}}
-@media(max-width:600px){.portrait-card-scroll-hint{display:block}.portrait-gift-card{min-width:520px}.portrait-card-scene{justify-items:start}.portrait-gift-card__content{inset:7% 5%;gap:4%}}
+@media(max-width:600px){.portrait-card-scroll-hint{display:none}.portrait-gift-card{min-width:0}.portrait-card-scene{justify-items:center}.portrait-gift-card__content{inset:7% 5%;gap:4%}.portrait-gift-card .revealed-message{font-size:.68rem;line-height:1.35}.portrait-gift-card .revealed-dedication{font-size:.62rem}}
 /* The same two-panel card emerges from the Rewario envelope before it is placed in the reading scene. */
 .animated-envelope>.portrait-gift-card{position:absolute;z-index:2;left:5%;top:17%;width:90%;max-width:none;min-width:0;aspect-ratio:10/7;opacity:0;transform:translateY(58%) scale(.88);transition:none;pointer-events:none}
 .animated-envelope>.portrait-gift-card .portrait-gift-card__content{inset:8% 6%}
