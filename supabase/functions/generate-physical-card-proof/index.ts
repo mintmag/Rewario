@@ -21,7 +21,9 @@ const MAX_BODY = 18 * 1024;
 const MAX_PROOF_BYTES = 8 * 1024 * 1024;
 
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const stableBytes = new Uint8Array(bytes.byteLength);
+  stableBytes.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", stableBytes.buffer);
   return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
 }
 function escapeXml(value: string): string {
@@ -33,30 +35,57 @@ function dataUri(bytes: Uint8Array, mime: string): string {
   return "data:" + mime + ";base64," + btoa(binary);
 }
 function proofSheet(cardSvgs: string[], geometry: ReturnType<typeof buildPhysicalCardProofGeometry>, reference: string, revision: number): string {
-  if (cardSvgs.length !== 3) throw new Error("All three signature-card faces are required.");
-  const w = geometry.canvasWidthPx, h = geometry.canvasHeightPx;
+  if (cardSvgs.length !== 3) throw new Error("Front, inside and back card artwork are required.");
+  const [frontSvg, insideSvg, backSvg] = cardSvgs;
   const trim = geometry.trimBoxPx, safe = geometry.safeBoxPx;
-  const gap = Math.max(48, Math.round(w * 0.08));
-  const header = 120, footer = 90;
-  const sheetWidth = w + 100, sheetHeight = h * 3 + gap * 2 + header + footer;
-  const x = 50;
-  const panels = cardSvgs.map((svg, index) => {
-    const bytes = new TextEncoder().encode(svg);
-    const encoded = dataUri(bytes, "image/svg+xml");
-    const y = header + index * (h + gap);
-    const label = ["FRONT", "INSIDE", "BACK"][index];
-    return `<text x="50" y="${y - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">${label}</text>
-      <image href="${encoded}" x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="xMidYMid meet"/>
-      <path d="M ${x - 24} ${y + trim.y} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y} h 18 M ${x - 24} ${y + trim.y + trim.height} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y + trim.height} h 18 M ${x + trim.x} ${y - 24} v 18 M ${x + trim.x + trim.width} ${y - 24} v 18 M ${x + trim.x} ${y + trim.y + trim.height + 6} v 18 M ${x + trim.x + trim.width} ${y + trim.y + trim.height + 6} v 18" fill="none" stroke="#B88635" stroke-width="2"/>
-      <rect x="${x + safe.x}" y="${y + safe.y}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
-      <rect x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" fill="none" stroke="#B88635" stroke-width="2" stroke-dasharray="8 6"/>`;
-  }).join("");
+  const bleedX = trim.x, bleedY = trim.y;
+  const spreadWidth = trim.width * 2 + bleedX * 2;
+  const spreadHeight = trim.height + bleedY * 2;
+  if (spreadWidth > 12_000 || spreadHeight > 8_000) throw new Error("The two-spread proof exceeds its safe preview dimensions.");
+  const gap = Math.max(64, Math.round(spreadHeight * 0.06));
+  const header = 120, footer = 90, x = 50;
+  const sheetWidth = spreadWidth + 100;
+  const sheetHeight = header + spreadHeight * 2 + gap + footer;
+  const outsideY = header;
+  const insideY = header + spreadHeight + gap;
+  const encoded = (svg: string) => dataUri(new TextEncoder().encode(svg), "image/svg+xml");
+  const front = encoded(frontSvg), inside = encoded(insideSvg), back = encoded(backSvg);
+
+  const spreadGuides = (y: number) => {
+    const trimX = x + bleedX, trimY = y + bleedY;
+    const foldX = trimX + trim.width;
+    const leftSafeX = x + safe.x, rightSafeX = x + trim.width + safe.x;
+    const safeY = y + safe.y;
+    const mark = 20;
+    return `
+      <path d="M ${trimX - mark} ${trimY} h ${mark - 5} M ${trimX - mark} ${trimY + trim.height} h ${mark - 5}
+        M ${trimX + trim.width * 2 + mark - 15} ${trimY} h ${mark - 5} M ${trimX + trim.width * 2 + mark - 15} ${trimY + trim.height} h ${mark - 5}
+        M ${trimX} ${trimY - mark} v ${mark - 5} M ${trimX + trim.width * 2} ${trimY - mark} v ${mark - 5}
+        M ${trimX} ${trimY + trim.height + 5} v ${mark - 5} M ${trimX + trim.width * 2} ${trimY + trim.height + 5} v ${mark - 5}
+        M ${foldX} ${trimY - 10} v ${trim.height + 20}" fill="none" stroke="#B88635" stroke-width="2"/>
+      <rect x="${leftSafeX}" y="${safeY}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
+      <rect x="${rightSafeX}" y="${safeY}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
+      <path d="M ${foldX} ${trimY} v ${trim.height}" stroke="#8B1734" stroke-width="2" stroke-dasharray="5 8" opacity=".8"/>
+    `;
+  };
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetWidth}" height="${sheetHeight}" viewBox="0 0 ${sheetWidth} ${sheetHeight}">
-  <rect width="100%" height="100%" fill="#F5F0E7"/>
-  <text x="50" y="48" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#400615">REWARIO — PRIVATE CARD PROOF</text>
-  <text x="50" y="82" font-family="Arial,sans-serif" font-size="13" fill="#51483F">${escapeXml(reference)} · Revision ${revision} · Review only — not approved for printing</text>
-  ${panels}
-  <text x="50" y="${sheetHeight - 42}" font-family="Arial,sans-serif" font-size="12" fill="#51483F">Gold: trim/crop guide · Green: safe area · Proof sheet only; not production artwork.</text>
+    <rect width="100%" height="100%" fill="#F5F0E7"/>
+    <text x="50" y="48" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#400615">REWARIO — PRIVATE CARD PROOF</text>
+    <text x="50" y="82" font-family="Arial,sans-serif" font-size="13" fill="#51483F">${escapeXml(reference)} · Revision ${revision} · Review only — not approved for printing</text>
+
+    <text x="50" y="${outsideY - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">OUTSIDE SPREAD — BACK LEFT / FRONT RIGHT</text>
+    <rect x="${x}" y="${outsideY}" width="${spreadWidth}" height="${spreadHeight}" fill="#FFFDF7"/>
+    <image href="${back}" x="${x + trim.x}" y="${outsideY + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="none"/>
+    <image href="${front}" x="${x + trim.x + trim.width}" y="${outsideY + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="none"/>
+    ${spreadGuides(outsideY)}
+
+    <text x="50" y="${insideY - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">INSIDE SPREAD — RECIPIENT LEFT / SENDER RIGHT</text>
+    <rect x="${x}" y="${insideY}" width="${spreadWidth}" height="${spreadHeight}" fill="#FFFDF7"/>
+    <image href="${inside}" x="${x + trim.x}" y="${insideY + trim.y}" width="${trim.width * 2}" height="${trim.height}" preserveAspectRatio="none"/>
+    ${spreadGuides(insideY)}
+
+    <text x="50" y="${sheetHeight - 42}" font-family="Arial,sans-serif" font-size="12" fill="#51483F">Gold: trim/crop guides · Green: safe areas · Burgundy: centre fold · Review proof only, not a production PDF.</text>
   </svg>`;
 }
 async function ensurePrivateBucket(service: ReturnType<typeof createSupabaseServiceRoleClient>) {
@@ -75,19 +104,13 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({ policy: POLICY, identifier: user.id + ":" + getRequestIpIdentifier(request), store: createSupabaseRateLimitStore(service) });
 
   const body = await parseJsonRequest(request, MAX_BODY);
-  if (!body || Object.keys(body).some((key) => !["print_job_id", "message", "sender_display_name", "recipient_display_name", "portrait_media_id"].includes(key)) ||
+  if (!body || Object.keys(body).some((key) => key !== "print_job_id") ||
       typeof body.print_job_id !== "string" || !UUID.test(body.print_job_id)) {
     throw new ValidationError("A valid physical-card print job is required.", [{ path: "print_job_id", message: "Provide a valid print-job reference." }]);
   }
-  const textField = (key: string, max: number): string | null => {
-    const value = body[key];
-    if (value === undefined || value === null || value === "") return null;
-    if (typeof value !== "string" || value.length > max) throw new ValidationError("Proof content is invalid.", [{ path: key, message: "This field exceeds its permitted length." }]);
-    return value;
-  };
 
   const jobResult = await service.from("surprise_print_jobs")
-    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,card_personalisation_snapshot)")
+    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_reference,order_status,payment_status,includes_physical_card,recipient_name,reveal_sender_identity,card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot)")
     .eq("id", body.print_job_id).maybeSingle();
   const job = jobResult.data as any;
   if (jobResult.error) throw new Error("The print job could not be checked.");
@@ -99,6 +122,26 @@ const handler = createEdgeHandler(async (request, context) => {
   if (["queued", "printing", "printed", "qc_pending", "qc_passed", "cancelled"].includes(job.job_status)) {
     return conflictResponse("This print job has progressed beyond proof generation.", { requestId: context.requestId });
   }
+
+  const orderPersonalisation = job.order?.card_personalisation_snapshot &&
+    typeof job.order.card_personalisation_snapshot === "object" &&
+    !Array.isArray(job.order.card_personalisation_snapshot)
+    ? job.order.card_personalisation_snapshot as Record<string, unknown> : {};
+  const giftCode = typeof job.order.order_reference === "string" ? job.order.order_reference : "";
+  if (!/^[\x20-\x7e]{1,32}$/.test(giftCode)) {
+    throw new Error("The paid order does not have a valid public gift reference for the card-back barcode.");
+  }
+  const proofMessage = typeof job.order.card_message === "string" ? job.order.card_message : "";
+  const proofDedication = typeof orderPersonalisation.card_dedication === "string"
+    ? orderPersonalisation.card_dedication : null;
+  const senderName = typeof job.order.card_sender_display_name === "string"
+    ? job.order.card_sender_display_name.trim() : "";
+  const proofSenderName = job.order.reveal_sender_identity === false
+    ? "Someone thoughtful" : senderName || "Someone thoughtful";
+  const cardRecipientName = typeof job.order.card_recipient_display_name === "string"
+    ? job.order.card_recipient_display_name.trim() : "";
+  const proofRecipientName = cardRecipientName ||
+    (typeof job.order.recipient_name === "string" ? job.order.recipient_name : null);
 
   const specification: PhysicalCardPrintSpecification = {
     widthMm: Number(job.specification.card_width_mm),
@@ -122,9 +165,17 @@ const handler = createEdgeHandler(async (request, context) => {
   if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
     throw new Error("The trusted card artwork origin is invalid.");
   }
-  const portraitMediaId = body.portrait_media_id;
-  if (portraitMediaId !== undefined && portraitMediaId !== null && (typeof portraitMediaId !== "string" || !UUID.test(portraitMediaId))) {
-    throw new ValidationError("The optional portrait reference is invalid.", [{ path: "portrait_media_id", message: "Provide a valid approved portrait reference." }]);
+  let portraitMediaId: string | null = null;
+  {
+    const portraitAttachment = await service.from("media_attachments")
+      .select("media_id")
+      .eq("context_type", "physical_surprise")
+      .eq("context_id", job.order_id)
+      .eq("attachment_role", "recipient_portrait")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (portraitAttachment.error) throw new Error("The saved recipient portrait attachment could not be checked.");
+    portraitMediaId = portraitAttachment.data?.media_id ?? null;
   }
 
   const renderSecret = rendererSecret;
@@ -142,9 +193,11 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const renderSide = async (side: "front" | "inside" | "back") => {
     const renderBody: Record<string, unknown> = {
-      side, message: side === "inside" ? textField("message", 5000) : null,
-      sender_display_name: textField("sender_display_name", 120),
-      recipient_display_name: textField("recipient_display_name", 120),
+      side, message: side === "inside" ? proofMessage : null,
+      dedication: side === "inside" ? proofDedication : null,
+      sender_display_name: proofSenderName,
+      recipient_display_name: proofRecipientName,
+      gift_code: side === "back" ? giftCode : null,
       card_design: side === "front" || side === "inside" ? rendererCardDesign : null,
     };
     if (side === "inside" && portraitMediaId) {
@@ -188,9 +241,10 @@ const handler = createEdgeHandler(async (request, context) => {
     revisionNumber,
     specification,
     content: {
-      side: "inside", message: textField("message", 5000),
-      senderDisplayName: textField("sender_display_name", 120),
-      recipientDisplayName: textField("recipient_display_name", 120),
+      side: "inside", message: proofMessage,
+      dedication: proofDedication,
+      senderDisplayName: proofSenderName,
+      recipientDisplayName: proofRecipientName,
       portraitRequired: Boolean(portraitMediaId),
       portraitApproved: Boolean(portraitMediaId),
       portraitSanitised: Boolean(portraitMediaId),
@@ -201,7 +255,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const inserted = await service.from("surprise_print_revisions").insert({
     print_job_id: job.id, revision_number: revisionNumber,
     design_snapshot: { schema_version: 1, geometry, artwork_sha256: artworkSha256, rendered_proof_sha256: renderedProofSha256 },
-    personalisation_snapshot: { sender_display_name: revision.content.senderDisplayName, recipient_display_name: revision.content.recipientDisplayName, portrait_included: Boolean(portraitMediaId) },
+    personalisation_snapshot: { sender_display_name: revision.content.senderDisplayName, recipient_display_name: revision.content.recipientDisplayName, dedication: revision.content.dedication, portrait_included: Boolean(portraitMediaId) },
     message_snapshot: revision.content.message,
     sender_display_name_snapshot: revision.content.senderDisplayName,
     recipient_display_name_snapshot: revision.content.recipientDisplayName,

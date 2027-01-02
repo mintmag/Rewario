@@ -1,8 +1,31 @@
 export const DIGITAL_CARD_CATEGORIES = [
-  "birthday", "wedding", "anniversary", "romance", "valentines-day",
+  "birthday", "wedding", "anniversary", "romance", "condolences",
   "mothers-day", "fathers-day", "graduation", "congratulations", "thank-you",
-  "get-well-soon", "christmas", "eid", "new-baby", "corporate", "just-because",
+  "encouragement", "christmas", "eid", "new-baby", "corporate", "just-because",
 ] as const;
+
+const OCCASION_TITLES: Record<string, string> = {
+  birthday: "Happy Birthday",
+  wedding: "Happy Wedding",
+  anniversary: "Happy Anniversary",
+  romance: "With Love",
+  condolences: "With Deepest Sympathy",
+  "mothers-day": "Happy Mother's Day",
+  "fathers-day": "Happy Father's Day",
+  graduation: "Congratulations, Graduate",
+  congratulations: "Congratulations",
+  "thank-you": "Thank You",
+  encouragement: "You Are Amazing",
+  christmas: "Merry Christmas",
+  eid: "Eid Mubarak",
+  "new-baby": "Welcome, Little One",
+  corporate: "With Appreciation",
+  "just-because": "Just Because",
+};
+
+export function getDigitalCardOccasionTitle(categoryCode: string): string {
+  return OCCASION_TITLES[categoryCode] ?? "A Thoughtful Gift";
+}
 
 type DigitalCardCategory = typeof DIGITAL_CARD_CATEGORIES[number];
 type CategoryRow = {
@@ -53,7 +76,7 @@ type RendererInput = {
 };
 
 const MOTIFS = [
-  ["rose-heart", "Rose & Heart", ["rose", "heart"]],
+  ["rose-heart", "Rose & Heart", ["rose", "heart", "ribbon"]],
   ["tulip-ribbon", "Tulip Ribbon", ["tulip", "ribbon"]],
   ["sunflower-leaves", "Sunflower Garden", ["sunflower", "leaves"]],
   ["lily-petals", "Lily Petals", ["lily", "petals"]],
@@ -76,7 +99,7 @@ const MOTIFS = [
 ] as const;
 
 const PALETTES = [
-  "champagne", "burgundy", "emerald", "blush", "ivory",
+  "burgundy", "champagne", "emerald", "blush", "ivory",
   "midnight", "crimson", "lavender", "ocean", "sage",
 ] as const;
 
@@ -93,13 +116,13 @@ const THEME_BY_CATEGORY: Record<DigitalCardCategory, string> = {
   wedding: "celebration",
   anniversary: "romantic",
   romance: "romantic",
-  "valentines-day": "romantic",
   "mothers-day": "elegant",
   "fathers-day": "elegant",
   graduation: "celebration",
   congratulations: "celebration",
   "thank-you": "elegant",
-  "get-well-soon": "elegant",
+  "condolences": "elegant",
+  "encouragement": "elegant",
   christmas: "celebration",
   eid: "elegant",
   "new-baby": "celebration",
@@ -147,22 +170,26 @@ export function buildDigitalCardCatalogueRows(categoryRows: CategoryRow[]): Digi
       rows.push({
         category_id: category.id,
         design_code: designCode,
-        design_name: categoryName + " — " + motifName,
-        design_description: "A Rewario " + titleCase(palette) + " composition for " +
-          categoryName.toLowerCase() + ", featuring " + motifName.toLowerCase() +
-          " artwork and editable personal wording.",
+        design_name: categoryCode === "birthday" && motifIndex === 0
+          ? "Birthday — Red Roses & Gold Heart"
+          : categoryName + " — " + motifName,
+        design_description: categoryCode === "birthday" && motifIndex === 0
+          ? "A luxury deep-burgundy birthday card with red roses, a champagne-gold heart and refined Rewario detailing. Add your own message; the artwork is ready to select."
+          : "A Rewario " + titleCase(palette) + " composition for " +
+            categoryName.toLowerCase() + ", featuring " + motifName.toLowerCase() +
+            " artwork and editable personal wording.",
         design_type: categoryCode === "corporate" ? "corporate" : "standard",
         supported_contexts: ["digital_gift"],
         design_version: 1,
         aspect_ratio: "portrait",
         layout_config: {
           theme: THEME_BY_CATEGORY[categoryCode],
-          heart_placement: heartPlacement,
+          heart_placement: categoryCode === "birthday" && motifIndex === 0 ? "upper-right" : heartPlacement,
           flower_placement: flowerPlacement,
-          heart_count: elementList.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
-          rose_count: elementList.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
+          heart_count: categoryCode === "birthday" && motifIndex === 0 ? 2 : elementList.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
+          rose_count: categoryCode === "birthday" && motifIndex === 0 ? 4 : elementList.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
             ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
-          rose_scale: [0.82, 0.94, 1, 1.12, 1.24][(motifIndex + categoryIndex) % 5],
+          rose_scale: categoryCode === "birthday" && motifIndex === 0 ? 1.25 : [0.82, 0.94, 1, 1.12, 1.24][(motifIndex + categoryIndex) % 5],
         },
         theme_config: { palette },
         typography_config: {

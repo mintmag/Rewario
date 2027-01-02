@@ -16,6 +16,10 @@ Deno.test("production export registration requires both approvals and exact late
     "v_spec.production_ready", "is_temporarily_unavailable",
     "surprise_print_production_artifacts", "REVOKE ALL ON TABLE",
   ]) assertStringIncludes(sql, token);
+  assertStringIncludes(sql, "page_count integer NOT NULL CHECK (page_count = 2)");
+  assertStringIncludes(sql, "ARRAY['outside','inside']::text[]");
+  assertStringIncludes(sql, "p_attestation->>'page_count' IS DISTINCT FROM '2'");
+  assertStringIncludes(sql, "p_storage_object_path,2,ARRAY['outside','inside']::text[],'CMYK'");
   assertEquals(sql.includes("job_status = 'queued'"), false);
 });
 
@@ -30,10 +34,10 @@ Deno.test("converter callback requires a secret, stores private PDF and never di
   assertEquals(/job_status\s*:\s*["']queued["']/.test(source), false);
 });
 
-Deno.test("production export validation requires three faces, CMYK, ICC, embedded fonts and 300 DPI", async () => {
+Deno.test("production export validation requires outside and inside spreads, CMYK, ICC, embedded fonts and 300 DPI", async () => {
   const source = await read("supabase/functions/_shared/physical-card-production-export.ts");
   for (const token of [
-    'attestation.page_count !== 3', 'attestation.color_space !== "CMYK"',
+    'attestation.page_count !== 2', 'attestation.page_order[0] !== "outside"', 'attestation.page_order[1] !== "inside"', 'attestation.color_space !== "CMYK"',
     "attestation.output_intent_present !== true", "attestation.fonts_embedded !== true",
     "attestation.vector_artwork !== true", "attestation.dpi !== 300",
     "attestation.bleed_mm !== 3", "source_artwork_sha256.length !== 3",

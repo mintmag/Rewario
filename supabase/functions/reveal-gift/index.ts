@@ -104,6 +104,58 @@ function createPublicCardDesignSnapshot(value: unknown): Record<string, unknown>
   };
 }
 
+function createPublicDigitalCardSnapshot(value: unknown): Record<string, unknown> | null {
+  if (!isRecord(value) || !isRecord(value.digital_card)) return null;
+  const card = value.digital_card;
+  const layout = isRecord(card.layout) ? card.layout : {};
+  const theme = isRecord(card.theme) ? card.theme : {};
+  const decoration = isRecord(card.decoration) ? card.decoration : {};
+  const typography = isRecord(card.typography) ? card.typography : {};
+  const palettes = ["burgundy","champagne","emerald","blush","ivory","midnight","crimson","lavender","ocean","sage"];
+  const themes = ["birthday","celebration","romantic","elegant","corporate"];
+  const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon","mountains"];
+  const categoryCode = typeof card.category_code === "string" && /^[a-z-]{2,40}$/.test(card.category_code)
+    ? card.category_code : "just-because";
+  const palette = typeof theme.palette === "string" && palettes.includes(theme.palette) ? theme.palette : "champagne";
+  const elementList = Array.isArray(decoration.elements)
+    ? decoration.elements.filter((item): item is string => typeof item === "string" && elements.includes(item)).slice(0, 10)
+    : [];
+  const heading = typeof card.occasion_title === "string" ? card.occasion_title.slice(0, 80) : "A Thoughtful Gift";
+  const designName = typeof card.name === "string" ? card.name.slice(0, 120) : "Rewario Signature";
+  const designCode = typeof card.code === "string" && /^rw-digital-[a-z-]+-[a-z-]+$/.test(card.code) ? card.code : "";
+  const designVersion = Number.isSafeInteger(card.version) ? Number(card.version) : 1;
+  const themeName = typeof layout.theme === "string" && themes.includes(layout.theme) ? layout.theme : "elegant";
+  const heartPlacement = ["balanced","upper-left","upper-right","center"].includes(String(layout.heart_placement))
+    ? String(layout.heart_placement) : "balanced";
+  const flowerPlacement = ["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(String(layout.flower_placement))
+    ? String(layout.flower_placement) : "balanced";
+  const heartCount = Number.isInteger(layout.heart_count) ? Math.max(0, Math.min(8, Number(layout.heart_count))) : 0;
+  const roseCount = Number.isInteger(layout.rose_count) ? Math.max(0, Math.min(8, Number(layout.rose_count))) : 0;
+  const roseScale = typeof layout.rose_scale === "number" && Number.isFinite(layout.rose_scale)
+    ? Math.max(.65, Math.min(1.8, layout.rose_scale)) : 1;
+  return {
+    id: typeof card.id === "string" ? card.id : null,
+    code: designCode,
+    name: designName,
+    version: designVersion,
+    category_code: categoryCode,
+    occasion_title: heading,
+    layout: { theme: themeName, heart_placement: heartPlacement, flower_placement: flowerPlacement, heart_count: heartCount, rose_count: roseCount, rose_scale: roseScale },
+    theme: { palette },
+    typography: {
+      heading_font: typeof typography.heading_font === "string" ? typography.heading_font.slice(0, 40) : "Georgia",
+      body_font: typeof typography.body_font === "string" ? typography.body_font.slice(0, 40) : "Georgia",
+      heading_style: typeof typography.heading_style === "string" ? typography.heading_style.slice(0, 40) : "editorial",
+      copy_style: typeof typography.copy_style === "string" ? typography.copy_style.slice(0, 40) : "personal",
+    },
+    decoration: {
+      elements: [...new Set(elementList)],
+      motif_code: typeof decoration.motif_code === "string" && /^[a-z-]{2,40}$/.test(decoration.motif_code)
+        ? decoration.motif_code : "signature",
+    },
+  };
+}
+
 function readHashPepper(): string {
   const value = Deno.env.get("GIFT_CREDENTIAL_HASH_PEPPER")?.trim() ?? "";
   if (new TextEncoder().encode(value).length < 32) {
@@ -250,6 +302,9 @@ const handler = createEdgeHandler(async (request, context) => {
       expires_at: gift.expires_at,
       envelope,
       card_design: cardDesign,
+      digital_card: createPublicDigitalCardSnapshot(gift.design_snapshot),
+      card_dedication: isRecord(gift.design_snapshot) && typeof gift.design_snapshot.card_dedication === "string"
+        ? gift.design_snapshot.card_dedication.slice(0, 500) : null,
     },
   }, "Your Rewario gift has been revealed.", { requestId: context.requestId });
 }, { functionName: "reveal-gift", allowedMethods: ["POST"] });

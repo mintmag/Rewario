@@ -1,0 +1,38 @@
+name: Rewario Physical Card Export Contract
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/physical-card-production-export.ts"
+      - "supabase/functions/register-physical-card-production-artifact/**"
+      - "supabase/migrations/101_physical_card_production_artifacts.sql"
+      - "tests/admin/physical-card-production-export-contract.test.ts"
+      - "tests/admin/physical-card-production-artifact-regression.test.ts"
+      - ".github/workflows/physical-card-export-contract.yml"
+  push:
+    branches:
+      - "fix/customer-mobile-journey-ui"
+    paths:
+      - "supabase/functions/_shared/physical-card-production-export.ts"
+      - "supabase/functions/register-physical-card-production-artifact/**"
+      - "supabase/migrations/101_physical_card_production_artifacts.sql"
+      - "tests/admin/physical-card-production-export-contract.test.ts"
+      - "tests/admin/physical-card-production-artifact-regression.test.ts"
+      - ".github/workflows/physical-card-export-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-contract:
+    name: Signed PDF export contract regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run signed PDF contract and registration security tests
+        run: |
+          deno test --allow-read tests/admin/physical-card-production-export-contract.test.ts
+          deno test --allow-read tests/admin/physical-card-production-artifact-regression.test.ts

@@ -43,9 +43,15 @@ Deno.test("recipient reveal animates the envelope before the greeting card", asy
   const envelopeIndex = page.indexOf('id="envelope-opening-stage"');
   const cardIndex = page.indexOf('id="portrait-gift-card"');
   const sceneIndex = page.indexOf('class="portrait-card-scene"');
-  if (envelopeIndex < 0 || cardIndex < envelopeIndex || sceneIndex < cardIndex) {
-    throw new Error("The real portrait card must begin inside the envelope before its full-size scene.");
+  const frontIndex = page.indexOf('id="revealed-card-front-artwork"');
+  const insideIndex = page.indexOf('id="revealed-card-inside-artwork"');
+  if (envelopeIndex < 0 || cardIndex < envelopeIndex || sceneIndex < cardIndex ||
+      frontIndex < cardIndex || insideIndex < frontIndex) {
+    throw new Error("The closed front cover must slide out before opening to the landscape inside spread.");
   }
+  assertIncludes('portraitCard.dataset.cardState = "closed"', "card begins with its front cover closed");
+  assertIncludes('portraitCard.dataset.cardState = "open"', "card opens to the inside spread after emerging");
+  assertIncludes("gift.digital_card", "ready-made catalogue design is rendered for the recipient");
   for (const selector of [
     ".animated-envelope__flap", ".animated-envelope__seal",
     ".animated-envelope__pocket", "@keyframes rewario-envelope-flap", "@keyframes rewario-card-emerge",

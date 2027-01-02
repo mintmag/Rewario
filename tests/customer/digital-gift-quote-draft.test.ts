@@ -55,3 +55,14 @@ Deno.test("Digital gift draft validation requires the sender's personal message"
   assert(parser.includes('senderMessage: string;'), "Gift draft input must model the message as required.");
   assert(parser.includes('requiredString(value, "sender_message"'), "Gift draft validation must reject an empty or missing message.");
 });
+
+
+Deno.test("Quoted digital gift draft preserves the ready-made card artwork and occasion heading", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/create-digital-gift-draft-from-quote/index.ts");
+  const reveal = await Deno.readTextFile("supabase/functions/reveal-gift/index.ts");
+  assert(endpoint.includes("category_code: categoryCode"), "The selected catalogue occasion must be snapshotted.");
+  assert(endpoint.includes("occasion_title: getDigitalCardOccasionTitle(categoryCode)"), "The selected design must carry its customer-facing greeting.");
+  assert(endpoint.includes("card_dedication: input.cardDedication"), "The separate recipient dedication must be snapshotted.");
+  assert(reveal.includes("digital_card: createPublicDigitalCardSnapshot(gift.design_snapshot)"), "The approved catalogue artwork must reach the recipient renderer.");
+  assert(reveal.includes("card_dedication:"), "The recipient dedication must be returned after successful reveal.");
+});

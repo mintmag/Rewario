@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "./supabase.js";
 import { composeGiftCardSvg } from "./card-studio/svg-composer.js";
+import { renderCode128BBarcode } from "./code128.js";
 import { clearOrderIdempotencyKey, createOrderFingerprint, formatMinor, getOrCreateOrderIdempotencyKey, parseMajorToMinor } from "./gift-redemption-contract.js";
 
 const revealForm = document.querySelector("#gift-reveal-form");
@@ -45,7 +46,46 @@ let revealAccessToken = null;
 let activeRedemptionOptions = [];
 let merchantCreditCities = [];
 let merchantCreditProducts = [];
-let activeCardArtworkUrl = null;
+
+let activeCardFrontArtworkUrl = null;
+let activeCardInsideArtworkUrl = null;
+let brandLogoDataUriPromise = null;
+async function getBrandLogoDataUri() {
+  if (!brandLogoDataUriPromise) {
+    brandLogoDataUriPromise = fetch("/assets/images/brand/logo.svg", { credentials: "same-origin", cache: "force-cache" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Brand artwork unavailable.");
+        const bytes = new TextEncoder().encode(await response.text());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+        }
+        return "data:image/svg+xml;base64," + btoa(binary);
+      })
+      .catch(() => new URL("/assets/images/brand/logo.svg", window.location.origin).href);
+  }
+  return brandLogoDataUriPromise;
+}
+
+
+/* Browser-level copy/print deterrence. This cannot prevent OS screenshots or external cameras. */
+const protectedGiftCard = document.querySelector("#portrait-gift-card");
+if (protectedGiftCard) {
+  for (const eventName of ["contextmenu", "dragstart", "copy", "cut"]) {
+    protectedGiftCard.addEventListener(eventName, (event) => event.preventDefault());
+  }
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") {
+      event.preventDefault();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    protectedGiftCard.dataset.protectionObscured = document.visibilityState === "hidden" ? "true" : "false";
+  });
+  globalThis.addEventListener("blur", () => { protectedGiftCard.dataset.protectionObscured = "true"; });
+  globalThis.addEventListener("focus", () => { protectedGiftCard.dataset.protectionObscured = "false"; });
+}
+
 
 function getTabStorage() {
   try { return globalThis.sessionStorage; } catch { return null; }
@@ -109,6 +149,22 @@ async function loadGiftMediaMessages() {
       gift_reference: currentGiftReference,
       access_token: revealAccessToken,
     });
+    const portraitElement = document.querySelector("#revealed-recipient-portrait");
+    const portraitUrl = result.portrait?.signed_url;
+    if (portraitElement) {
+      if (typeof portraitUrl === "string" && portraitUrl.startsWith("https://")) {
+        portraitElement.onerror = () => {
+          portraitElement.onerror = null;
+          portraitElement.removeAttribute("src");
+          portraitElement.hidden = true;
+        };
+        portraitElement.src = portraitUrl;
+        portraitElement.hidden = false;
+      } else {
+        portraitElement.removeAttribute("src");
+        portraitElement.hidden = true;
+      }
+    }
     const items = Array.isArray(result.media) ? result.media : [];
     renderGiftMedia(items);
     if (items.length === 0) {
@@ -260,28 +316,98 @@ function renderGift(payload) {
     gift.remaining_value_minor, gift.currency_code, gift.currency_exponent,
   );
   const recipient = document.querySelector("#revealed-recipient");
-  recipient.textContent = gift.recipient_name ? "A gift for " + gift.recipient_name : "A gift prepared with care";
+  const dedicationElement = document.querySelector("#revealed-dedication");
+  const giftDetails = document.querySelector("#revealed-gift-details");
+  recipient.textContent = gift.recipient_name || "Someone special";
+  if (dedicationElement) dedicationElement.textContent = typeof gift.card_dedication === "string" ? gift.card_dedication : "";
+  if (giftDetails) giftDetails.hidden = false;
 
-  const cardArtwork = document.querySelector(".portrait-gift-card__artwork");
-  const cardDesign = gift.card_design;
-  if (cardArtwork && cardDesign && typeof cardDesign === "object") {
+  const frontArtwork = document.querySelector("#revealed-card-front-artwork");
+  const insideArtwork = document.querySelector("#revealed-card-inside-artwork");
+  const backBarcode = document.querySelector("#revealed-card-back-barcode");
+  const surfaceControls = document.querySelector("#revealed-card-surface-controls");
+  const viewBackButton = document.querySelector("#revealed-card-view-back");
+  const viewInsideButton = document.querySelector("#revealed-card-view-inside");
+  const thankYouInvite = document.querySelector("#recipient-thank-you-invite");
+  const thankYouLink = document.querySelector("#recipient-thank-you-link");
+  const frontTitle = document.querySelector("#revealed-card-front-title");
+  const frontRecipient = document.querySelector("#revealed-card-front-recipient");
+  const catalogueCard = gift.digital_card && typeof gift.digital_card === "object" ? gift.digital_card : null;
+  const customCard = gift.card_design && typeof gift.card_design === "object" ? gift.card_design : null;
+  const catalogueLayout = catalogueCard?.layout && typeof catalogueCard.layout === "object" ? catalogueCard.layout : {};
+  const catalogueTheme = catalogueCard?.theme && typeof catalogueCard.theme === "object" ? catalogueCard.theme : {};
+  const catalogueDecoration = catalogueCard?.decoration && typeof catalogueCard.decoration === "object" ? catalogueCard.decoration : {};
+  const selectedDesign = customCard || (catalogueCard ? {
+    theme: catalogueLayout.theme || "elegant",
+    palette: catalogueTheme.palette || "champagne",
+    elements: Array.isArray(catalogueDecoration.elements) ? catalogueDecoration.elements : [],
+    heartPlacement: catalogueLayout.heart_placement || "balanced",
+    flowerPlacement: catalogueLayout.flower_placement || "balanced",
+    heartCount: Number(catalogueLayout.heart_count || 0),
+    roseCount: Number(catalogueLayout.rose_count || 0),
+    roseScale: Number(catalogueLayout.rose_scale || 1),
+  } : null);
+  const occasionHeading = typeof catalogueCard?.occasion_title === "string"
+    ? catalogueCard.occasion_title : "A Thoughtful Gift";
+  if (frontTitle) frontTitle.textContent = occasionHeading;
+  if (frontRecipient) frontRecipient.textContent = gift.recipient_name ? "For " + gift.recipient_name : "";
+  if (thankYouLink && typeof gift.gift_reference === "string") {
+    thankYouLink.href = "/recipient/thank-you.html?code=" + encodeURIComponent(gift.gift_reference);
+  }
+  const cardLogoUrl = await getBrandLogoDataUri();
+  if (frontArtwork && insideArtwork && selectedDesign && typeof composeGiftCardSvg === "function") {
     try {
-      const artwork = composeGiftCardSvg({
-        ...cardDesign,
-        artworkOnly: true,
-        brandLogoHref: new URL("/assets/images/brand/logo.svg", window.location.origin).href,
-      });
-      if (activeCardArtworkUrl) URL.revokeObjectURL(activeCardArtworkUrl);
-      activeCardArtworkUrl = URL.createObjectURL(new Blob([artwork], { type: "image/svg+xml" }));
-      cardArtwork.src = activeCardArtworkUrl;
-      cardArtwork.alt = "A personalised Rewario card design";
+      const common = { ...selectedDesign, theme: " ", recipient: "", sender: "", message: "", brandLogoHref: cardLogoUrl };
+      const frontSvg = composeGiftCardSvg({ ...common, artworkOnly: false });
+      const insideSvg = composeGiftCardSvg({ ...common, artworkOnly: true });
+      if (activeCardFrontArtworkUrl) URL.revokeObjectURL(activeCardFrontArtworkUrl);
+      if (activeCardInsideArtworkUrl) URL.revokeObjectURL(activeCardInsideArtworkUrl);
+      activeCardFrontArtworkUrl = URL.createObjectURL(new Blob([frontSvg], { type: "image/svg+xml" }));
+      activeCardInsideArtworkUrl = URL.createObjectURL(new Blob([insideSvg], { type: "image/svg+xml" }));
+      frontArtwork.src = activeCardFrontArtworkUrl;
+      frontArtwork.alt = occasionHeading + " Rewario card front cover";
+      insideArtwork.src = activeCardInsideArtworkUrl;
+      insideArtwork.alt = "Rewario two-panel inside spread";
     } catch {
-      cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
-      cardArtwork.alt = "";
+      frontArtwork.src = "/assets/images/cards/rewario-signature-card.svg";
+      insideArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
+      frontArtwork.alt = "Rewario signature card front cover";
+      insideArtwork.alt = "Rewario two-panel inside spread";
     }
-  } else if (cardArtwork) {
-    cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
-    cardArtwork.alt = "";
+  } else {
+    if (frontArtwork) {
+      frontArtwork.src = "/assets/images/cards/rewario-signature-card.svg";
+      frontArtwork.alt = "Rewario signature card front cover";
+    }
+    if (insideArtwork) {
+      insideArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
+      insideArtwork.alt = "Rewario two-panel inside spread";
+    }
+  }
+
+  if (backBarcode && typeof gift.gift_reference === "string") {
+    try {
+      const barcode = renderCode128BBarcode(gift.gift_reference, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 });
+      backBarcode.innerHTML = `<text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Open Rewario's private Thank-you page and enter this code.</text>`;
+    } catch {
+      backBarcode.hidden = true;
+      if (surfaceControls) surfaceControls.hidden = true;
+    }
+  }
+  if (surfaceControls && viewBackButton && viewInsideButton) {
+    surfaceControls.hidden = true;
+    viewBackButton.hidden = false;
+    viewInsideButton.hidden = true;
+    viewBackButton.onclick = () => {
+      if (portraitCard) portraitCard.dataset.cardState = "back";
+      viewBackButton.hidden = true;
+      viewInsideButton.hidden = false;
+    };
+    viewInsideButton.onclick = () => {
+      if (portraitCard) portraitCard.dataset.cardState = "open";
+      viewBackButton.hidden = false;
+      viewInsideButton.hidden = true;
+    };
   }
 
   const state = document.querySelector("#revealed-state");
@@ -305,6 +431,7 @@ function renderGift(payload) {
   const portraitScene = document.querySelector(".portrait-card-scene");
   const portraitCard = document.querySelector("#portrait-gift-card");
   const showGreetingCard = () => {
+    if (portraitCard) portraitCard.dataset.cardState = "closed";
     // Move the same card node from the envelope into its full-size reading scene.
     // This makes the card itself emerge; the small slip is not a separate fake card.
     if (portraitCard && portraitScene && portraitCard.parentElement !== portraitScene) {
@@ -315,10 +442,23 @@ function renderGift(payload) {
     if (portraitScene) portraitScene.setAttribute("aria-hidden", "false");
     if (portraitCard) {
       portraitCard.classList.remove("is-visible");
-      if (typeof globalThis.requestAnimationFrame === "function") {
-        globalThis.requestAnimationFrame(() => portraitCard.classList.add("is-visible"));
+      const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+      const openInsideSpread = () => {
+        portraitCard.dataset.cardState = "open";
+        if (surfaceControls) surfaceControls.hidden = false;
+        if (thankYouInvite && typeof gift.gift_reference === "string") thankYouInvite.hidden = false;
+      };
+      if (reduceMotion) {
+        portraitCard.classList.add("is-visible");
+        openInsideSpread();
+      } else if (typeof globalThis.requestAnimationFrame === "function") {
+        globalThis.requestAnimationFrame(() => {
+          portraitCard.classList.add("is-visible");
+          globalThis.setTimeout(openInsideSpread, 650);
+        });
       } else {
         portraitCard.classList.add("is-visible");
+        globalThis.setTimeout(openInsideSpread, 650);
       }
     }
   };

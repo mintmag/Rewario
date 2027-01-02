@@ -127,8 +127,8 @@ const handler = createEdgeHandler(async (request, context) => {
   const body = await parseJsonRequest(request, MAX_BODY_BYTES);
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
-    "message", "sender_display_name", "recipient_display_name",
-    "gift_value_label", "remaining_value_label", "card_design",
+    "message", "dedication", "sender_display_name", "recipient_display_name",
+    "gift_value_label", "remaining_value_label", "gift_code", "card_design",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ValidationError("The card render request is invalid.", [
@@ -213,10 +213,12 @@ const handler = createEdgeHandler(async (request, context) => {
   const artworkDataUri = await fetchBrandArtwork(artworkOrigin.origin, side as SignatureCardSide);
   const svg = composeSignatureCardSvg({
     side: side as SignatureCardSide,
-    message: optionalText("message", 5000),
+    message: optionalText("message", 800),
+    dedication: optionalText("dedication", 240),
     senderDisplayName: optionalText("sender_display_name", 120),
     recipientDisplayName: optionalText("recipient_display_name", 120),
     giftValueLabel: optionalText("gift_value_label", 80),
+    giftCode: optionalText("gift_code", 32),
     remainingValueLabel: optionalText("remaining_value_label", 80),
     portraitDataUri,
     portraitStyle,

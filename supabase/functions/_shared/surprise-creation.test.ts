@@ -118,3 +118,24 @@ Deno.test("physical card order retains independent flower placement", () => {
     throw new Error("Physical card flower placement was not retained independently.");
   }
 });
+
+
+Deno.test("physical Surprise accepts a separate optional recipient dedication", () => {
+  const result = parseSurpriseCardOrderInput({
+    ...valid,
+    card_dedication: "A small reminder of how special you are.",
+  });
+  assert(result.cardDedication === "A small reminder of how special you are.", "Physical card dedication was not retained.");
+  assertThrows(() => parseSurpriseCardOrderInput({
+    ...valid,
+    card_dedication: "x".repeat(501),
+  }), "too long");
+});
+
+
+Deno.test("physical card message is capped to the two-panel print-safe layout", () => {
+  assertThrows(() => parseSurpriseCardOrderInput({
+    ...valid,
+    card_message: "x".repeat(801),
+  }), "too long");
+});

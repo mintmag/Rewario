@@ -33,7 +33,8 @@ Deno.test("physical surprise card selection includes front, inside and back live
   const js = await Deno.readTextFile(new URL("../../customer/surprises/surprises.js", import.meta.url));
   const css = await Deno.readTextFile(new URL("../../css/surprises.css", import.meta.url));
   for (const view of ["front", "inside", "back"]) {
-    if (!html.includes('data-card-view="' + view + '"') || !css.includes(".surprise-card-mockup__" + view)) {
+    const surfaceClass = view === "inside" ? ".surprise-card-mockup__inside-spread" : ".surprise-card-mockup__" + view;
+    if (!html.includes('data-card-view="' + view + '"') || !css.includes(surfaceClass)) {
       throw new Error("Missing physical card preview side: " + view);
     }
   }

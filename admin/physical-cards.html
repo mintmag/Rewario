@@ -19,6 +19,21 @@
 <section class="admin-panel pc-section"><h2>Design publication</h2><p class="pc-muted">Only active designs supporting physical surprises and containing a preview asset can be published.</p><div class="pc-table"><table><thead><tr><th>Design</th><th>Code / version</th><th>Status</th><th>Action</th></tr></thead><tbody id="pc-designs"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></section>
 <section class="admin-panel pc-section"><h2>Print specifications</h2><p class="pc-muted">Actual configured dimensions are authoritative. Size labels do not substitute for verified supplier capability.</p><div class="pc-table"><table><thead><tr><th>Specification</th><th>Size / dimensions</th><th>Materials / finish</th><th>Production readiness</th><th>Action</th></tr></thead><tbody id="pc-specs"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
 <section class="admin-panel pc-section"><h2>Customer print options</h2><p class="pc-muted">Customer visibility requires an active NG/NGN option, an active production-ready linked specification, and at least one published physical-card design.</p><div class="pc-table"><table><thead><tr><th>Option</th><th>Linked specification</th><th>Availability</th><th>Customer visibility</th><th>Action</th></tr></thead><tbody id="pc-options"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
-<button id="pc-refresh" class="admin-button admin-button--secondary" type="button">Refresh catalogue</button></main>
+<button id="pc-refresh" class="admin-button admin-button--secondary" type="button">Refresh catalogue</button><section class="admin-panel pc-section" aria-labelledby="pc-print-release-title">
+<h2 id="pc-print-release-title">Approved physical-card print release</h2>
+<p class="pc-muted">Enter the production artifact ID supplied by the approved print-job record. The system rechecks file integrity, runs the final eligibility gate and issues a private 60-second PDF link. This does not dispatch to a printer.</p>
+<form id="pc-print-release-form" class="pc-print-release-form">
+<label for="pc-artifact-id">Production artifact ID</label>
+<input id="pc-artifact-id" name="artifact_id" type="text" inputmode="text" autocomplete="off" spellcheck="false" required pattern="[0-9a-fA-F-]{36}" placeholder="UUID from approved print job">
+<button id="pc-print-release-submit" class="admin-button admin-button--primary" type="submit">Verify and release print PDF</button>
+</form>
+<div id="pc-print-release-status" class="pc-note" role="status" aria-live="polite" hidden></div>
+<a id="pc-print-release-download" class="admin-button admin-button--secondary" href="#" rel="noopener" hidden>Download authorised print PDF</a>
+</section>
+<style>
+.pc-print-release-form{display:grid;gap:9px;max-width:520px}.pc-print-release-form label{font-weight:650}.pc-print-release-form input{width:100%;min-height:44px;padding:10px;border:1px solid #cfc4ba;border-radius:8px;font:inherit}.pc-print-release-form button{justify-self:start}.pc-print-release-form button:disabled{opacity:.55}
+</style>
+<script type="module" src="/admin/physical-card-print-release.js"></script>
+</main>
 <footer class="admin-footer"><span>© 2026 Rewario</span><span>Administrative access is server-authorised.</span></footer></div>
 <script type="module" src="/admin/physical-cards.js"></script></body></html>

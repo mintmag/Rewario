@@ -1,3 +1,4 @@
+.digital-card-catalogue [hidden]{display:none!important}
 .digital-card-catalogue{margin:1.5rem 0;padding:1.25rem;border:1px solid rgba(180,145,93,.28);border-radius:18px;background:linear-gradient(145deg,#fffdf9,#f8f2e9);color:#321b20}
 .digital-card-catalogue__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .digital-card-catalogue__heading h3{margin:.15rem 0 .5rem;font-family:Georgia,serif;font-size:1.35rem;color:#54182a}
@@ -20,3 +21,6 @@
 #digital-card-load-more{margin:.25rem 0 .75rem}
 @media(max-width:900px){.digital-card-design-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.digital-card-catalogue{padding:.9rem}.digital-card-catalogue__filters{grid-template-columns:1fr}.digital-card-design-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.digital-card-catalogue__selected{align-items:flex-start;flex-wrap:wrap}.digital-card-catalogue__selected img{width:72px}}
+
+.digital-card-catalogue__selected>div{flex:1 1 0;min-width:0}
+.digital-card-catalogue__selected img[hidden]{display:none!important}

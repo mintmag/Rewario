@@ -7,6 +7,7 @@ import { bindMessageStudio } from "./message-studio.js";
 import { bindRecipientPortrait } from "./recipient-portrait-ui.js";
 import { getGiftMediaRecording, clearGiftMediaRecording } from "./media-studio.js";
 import { uploadGiftMediaRecording, uploadRecipientPortrait } from "./services/media.service.js";
+import { createGiftPayment, newPaymentIdempotencyKey } from "./services/payment.service.js";
 
 const form = document.querySelector("#gift-create-form");
 const formPanel = document.querySelector("#gift-form-panel");
@@ -16,6 +17,7 @@ const PENDING_KEY = "rewario.pending-gift-checkout.v1";
 const DRAFT_KEY = "rewario.gift-draft-idempotency.v1";
 const QUOTE_ID_KEY = "rewario.gift-draft-quote.v1";
 const pendingMediaStatus = document.querySelector("#pending-gift-media-status");
+const checkoutButton = document.querySelector("#pending-gift-checkout");
 const retryMediaButton = document.querySelector("#pending-gift-media-retry");
 let pendingMediaGiftId = null;
 
@@ -48,6 +50,7 @@ function showPending(value) {
   const amount = document.querySelector("#pending-gift-amount");
   if (reference) reference.textContent = value.giftReference || "Created";
   if (amount) amount.textContent = "₦" + (value.amount || "");
+  if (checkoutButton) checkoutButton.disabled = false;
 }
 
 async function attachCurrentRecording(giftId) {
@@ -89,6 +92,41 @@ async function attachCurrentPortrait(giftId) {
     if (retryPortraitButton) retryPortraitButton.disabled = false;
   }
 }
+checkoutButton?.addEventListener("click", async () => {
+  const pending = readPending();
+  if (!pending?.giftId) {
+    announce("Your saved gift could not be found in this browser session. Please return to your dashboard and contact support if needed.", "error");
+    return;
+  }
+  if (checkoutButton) checkoutButton.disabled = true;
+  announce("Preparing your secure payment session…");
+  try {
+    const idempotencyKey = pending.paymentIdempotencyKey || newPaymentIdempotencyKey();
+    // Persist the same key before the network call so a timeout or lost
+    // response cannot turn a retry into a second payment reservation.
+    writePending({ ...pending, paymentIdempotencyKey: idempotencyKey });
+    const checkout = await createGiftPayment({
+      giftId: pending.giftId,
+      paymentMethod: "card",
+      idempotencyKey,
+    });
+    if (!checkout?.payment_transaction_id || !checkout?.checkout_url) {
+      throw new Error("Rewario did not return a valid secure checkout session.");
+    }
+    writePending({
+      ...pending,
+      paymentIdempotencyKey: idempotencyKey,
+      paymentTransactionId: checkout.payment_transaction_id,
+      fundingStatus: "payment_pending",
+    });
+    announce("Your secure checkout is ready. Redirecting you to the payment provider…", "success");
+    globalThis.location.assign(checkout.checkout_url);
+  } catch (error) {
+    announce(error?.message || "We couldn't safely open secure checkout. Please retry this same checkout; do not make a separate payment.", "error");
+    if (checkoutButton) checkoutButton.disabled = false;
+  }
+});
+
 retryPortraitButton?.addEventListener("click", async () => {
   if (!pendingMediaGiftId) return;
   try {
@@ -180,6 +218,7 @@ function buildPayload() {
   const payload = {
     amount,
     ...(message ? { sender_message: message } : {}),
+    ...optional(data, "card_dedication"),
     ...selectedDesign,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
@@ -255,6 +294,7 @@ if (form) {
         giftReference: gift.gift_reference,
         amount: gift.amount,
         fundingStatus: "unfunded",
+        paymentIdempotencyKey: newPaymentIdempotencyKey(),
         createdAt: new Date().toISOString(),
       };
       writePending(pending);

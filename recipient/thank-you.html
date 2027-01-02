@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#400615">
+  <title>Send a Private Thank-you | Rewario</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/recipient-thank-you.css">
+</head>
+<body>
+  <header class="thank-you-header">
+    <a href="/" aria-label="Rewario home">
+      <img src="/assets/images/brand/logo.svg" alt="Rewario" width="44" height="44">
+      <span>REWARIO</span>
+    </a>
+  </header>
+  <main class="thank-you-main">
+    <section class="thank-you-panel" aria-labelledby="thank-you-title">
+      <p class="thank-you-eyebrow">A PRIVATE MOMENT</p>
+      <h1 id="thank-you-title">Send a private thank-you</h1>
+      <p class="thank-you-intro">A thoughtful response means a lot. Your message goes privately to the person who sent your Rewario gift.</p>
+
+      <form id="recipient-thank-you-form" novalidate>
+        <div class="thank-you-field">
+          <label for="gift-code">Your Rewario gift code</label>
+          <div class="gift-code-row">
+            <input id="gift-code" name="gift_code" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RW…" required>
+            <button id="scan-gift-code" type="button" class="button button-secondary">Scan card</button>
+          </div>
+          <p class="field-hint">Find the unique code on the back of your Rewario card. You can also enter it manually.</p>
+          <button id="verify-gift-code" type="button" class="button button-verify">Verify gift code</button>
+        </div>
+
+        <div id="scanner-panel" class="scanner-panel" hidden>
+          <video id="scanner-video" playsinline muted aria-label="Camera view for scanning your Rewario gift code"></video>
+          <p id="scanner-status" role="status">Point your camera at the barcode on the card back.</p>
+          <button id="stop-scanner" type="button" class="button button-secondary">Close scanner</button>
+        </div>
+
+        <div id="gift-code-status" class="status-message" role="status" aria-live="polite">Enter your code to continue.</div>
+
+        <section id="thank-you-composer" class="thank-you-composer" hidden aria-labelledby="response-title">
+          <div class="composer-heading">
+            <p class="thank-you-eyebrow">YOUR WORDS, YOUR WAY</p>
+            <h2 id="response-title">What would you like to say?</h2>
+            <p id="response-window-hint" class="field-hint"></p>
+          </div>
+
+          <div class="thank-you-field">
+            <label for="message-text">Write a short note <span>(optional if you attach a recording)</span></label>
+            <textarea id="message-text" name="message_text" rows="5" maxlength="500" placeholder="Your words will mean more than you know…"></textarea>
+            <div class="character-count"><span id="message-count">0</span> / <span id="message-limit">500</span></div>
+          </div>
+
+          <div class="recording-section">
+            <p class="recording-label">Or share your voice or a short video</p>
+            <div class="recording-actions">
+              <button id="record-voice" type="button" class="button button-secondary">Record voice note</button>
+              <button id="record-video" type="button" class="button button-secondary">Record video</button>
+            </div>
+            <label for="media-file" class="file-picker-label">Choose an existing audio or video file</label>
+            <input id="media-file" type="file" accept="audio/*,video/*">
+            <div id="recording-preview" class="recording-preview" hidden></div>
+            <p class="field-hint">Recordings are limited to 60 seconds. Voice notes can be up to 25 MB; videos up to 50 MB.</p>
+            <label class="consent-line" for="sharing-consent">
+              <input id="sharing-consent" type="checkbox">
+              <span>I confirm I have permission to share this recording.</span>
+            </label>
+          </div>
+
+          <button id="send-thank-you" type="submit" class="button button-primary">Send private thank-you</button>
+          <p class="privacy-note"><span aria-hidden="true">🔒</span> Only the gift sender can view your response. One response is allowed per gift.</p>
+        </section>
+      </form>
+      <div id="thank-you-success" class="thank-you-success" hidden role="status" aria-live="polite">
+        <p class="thank-you-eyebrow">THOUGHTFULLY RECEIVED</p>
+        <h2>Your thank-you has been sent.</h2>
+        <p>Your message is private and will be shared only with the person who sent your gift.</p>
+        <a href="/" class="button button-primary">Return to Rewario</a>
+      </div>
+    </section>
+  </main>
+  <footer class="thank-you-footer">Thoughtfully given. Freely chosen.</footer>
+  <script type="module" src="/js/recipient-thank-you.js"></script>
+</body>
+</html>

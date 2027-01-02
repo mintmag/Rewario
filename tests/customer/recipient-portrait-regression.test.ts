@@ -52,3 +52,33 @@ Deno.test("failed recipient portrait uploads can be retried without recreating t
   assertIncludes(physicalJs, "attachSurprisePortrait(order.order_id", "physical retry reuses saved order id");
   assertIncludes(physicalJs, 'portraitRetry.textContent = "Retry recipient photo upload"', "physical retry control");
 });
+
+
+Deno.test("recipient reveal renders the landscape card spread with the approved recipient portrait", async () => {
+  const media = await Deno.readTextFile(new URL("../../supabase/functions/recipient-gift-media/index.ts", import.meta.url));
+  const reveal = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
+  const html = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
+  const insideArtwork = await Deno.readTextFile(new URL("../../assets/images/cards/rewario-signature-card-inside.svg", import.meta.url));
+  const js = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+  assertIncludes(media, "isPortraitAssetEligible", "portrait approval and sanitisation check");
+  assertIncludes(media, "isPortraitContextEligible", "revealed gift state gate");
+  assertIncludes(media, "createSignedUrl", "short-lived private portrait URL");
+  assertIncludes(media, "recipient_portrait_access_events", "append-only portrait access audit");
+  assertIncludes(reveal, "card_dedication:", "dedication returned only after reveal PIN validation");
+  assertIncludes(insideArtwork, 'viewBox="0 0 1200 840"', "landscape interior artwork artboard");
+  assertIncludes(html, 'width="1200" height="840"', "landscape card image dimensions");
+  assertIncludes(html, 'id="revealed-card-front-artwork"', "closed card front artwork");
+  assertIncludes(html, 'id="revealed-card-inside-artwork"', "opened landscape inside artwork");
+  assertIncludes(html, 'id="revealed-card-back-artwork"', "machine-readable card back");
+  assertIncludes(html, 'id="revealed-card-view-back"', "recipient card back control");
+  assertIncludes(html, 'id="revealed-recipient-portrait"', "recipient portrait image slot");
+  assertIncludes(html, 'id="revealed-dedication"', "recipient dedication slot");
+  assertIncludes(html, 'class="portrait-gift-card__recipient-panel"', "left recipient panel");
+  assertIncludes(html, 'class="portrait-gift-card__sender-panel"', "right sender panel");
+  assertIncludes(js, 'portraitElement.src = portraitUrl', "approved portrait presentation");
+  assertIncludes(js, 'dedicationElement.textContent', "safe text-only dedication rendering");
+  assertIncludes(js, "gift.digital_card", "ready-made catalogue design returned to recipient renderer");
+  assertIncludes(js, "renderCode128BBarcode(gift.gift_reference", "unique digital gift reference is encoded on the card back");
+  assertIncludes(js, 'portraitCard.dataset.cardState = "open"', "front-to-inside opening transition");
+  assertIncludes(reveal, "createPublicDigitalCardSnapshot", "server-sanitised ready-made card design");
+});

@@ -46,12 +46,18 @@ bindMessageStudio({
 const previewMockup = document.querySelector("#surprise-card-mockup");
 const previewMessage = document.querySelector("#surprise-preview-message");
 const previewSender = document.querySelector("#surprise-preview-sender");
+const previewRecipient = document.querySelector("#surprise-preview-recipient-name");
+const previewDedication = document.querySelector("#surprise-preview-dedication");
 const previewDesign = document.querySelector("#surprise-preview-design");
 const previewMessageInput = document.querySelector("#surprise-card-message");
 const previewSenderInput = document.querySelector("#surprise-sender-name");
+const previewRecipientInput = document.querySelector("#surprise-recipient-name");
+const previewDedicationInput = document.querySelector("#surprise-card-dedication");
 function updateCardPreview() {
   if (previewMessage && previewMessageInput) previewMessage.textContent = previewMessageInput.value.trim() || "Your personal message will appear here.";
   if (previewSender && previewSenderInput) previewSender.textContent = previewSenderInput.value.trim() || "With love";
+  if (previewRecipient && previewRecipientInput) previewRecipient.textContent = previewRecipientInput.value.trim() || "Someone special";
+  if (previewDedication && previewDedicationInput) previewDedication.textContent = previewDedicationInput.value.trim();
   const selected = form?.querySelector('input[name="cardDesignId"]:checked');
   const chosen = catalogue?.designs?.find(item => item.id === selected?.value);
   if (previewDesign) previewDesign.textContent = chosen?.name || "SIGNATURE COLLECTION";
@@ -59,13 +65,15 @@ function updateCardPreview() {
 document.querySelectorAll("[data-card-view]").forEach(button => {
   button.addEventListener("click", () => {
     const view = button.dataset.cardView;
-    if (!["front", "inside-front", "inside-back", "back"].includes(view) || !previewMockup) return;
+    if (!["front", "inside", "back"].includes(view) || !previewMockup) return;
     previewMockup.dataset.view = view;
     document.querySelectorAll("[data-card-view]").forEach(control => control.setAttribute("aria-pressed", String(control === button)));
   });
 });
 previewMessageInput?.addEventListener("input", updateCardPreview);
 previewSenderInput?.addEventListener("input", updateCardPreview);
+previewRecipientInput?.addEventListener("input", updateCardPreview);
+previewDedicationInput?.addEventListener("input", updateCardPreview);
 
 function announce(message, error = false) {
   status.textContent = message;
@@ -375,6 +383,7 @@ function buildPayload() {
     deliveryCity: String(data.get("deliveryCity") || "").trim(),
     deliveryAddress: String(data.get("deliveryAddress") || "").trim(),
     cardMessage: String(data.get("cardMessage") || "").trim(),
+    cardDedication: String(data.get("cardDedication") || "").trim(),
     recipientContactPreference: contactPreference,
     recipientContactAuthorised: authorised,
     preserveSurprise: data.get("preserveSurprise") === "on",

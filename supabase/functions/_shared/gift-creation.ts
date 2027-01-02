@@ -30,6 +30,7 @@ export interface GiftDraftInput {
   amount: Money;
   amountDecimal: string;
   senderMessage: string;
+  cardDedication?: string;
   recipientName?: string;
   recipientEmail?: string;
   recipientWhatsappPhone?: string;
@@ -47,6 +48,7 @@ export interface GiftDraftInput {
 const ALLOWED_KEYS = [
   "amount",
   "sender_message",
+  "card_dedication",
   "recipient_name",
   "recipient_email",
   "recipient_whatsapp_phone",
@@ -140,9 +142,10 @@ export function parseGiftDraftInput(
 
   const senderMessageValue = requiredString(value, "sender_message", {
     minLength: 1,
-    maxLength: 10000,
+    maxLength: 800,
   });
   const senderMessage = senderMessageValue.trim();
+  const cardDedication = optionalString(value, "card_dedication", { maxLength: 240 });
   if (!senderMessage) throw new ValidationError("A personal gift message is required.", [
     { path: "sender_message", message: "Write a message for the recipient." },
   ]);
@@ -271,6 +274,7 @@ export function parseGiftDraftInput(
     amount,
     amountDecimal: moneyToDecimal(amount),
     senderMessage,
+    cardDedication,
     recipientName: optionalString(value, "recipient_name", { maxLength: 120 }),
     recipientEmail,
     recipientWhatsappPhone,

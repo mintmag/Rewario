@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS public.surprise_print_production_artifacts (
     CHECK (storage_bucket = 'rewario-physical-card-production-private'),
   storage_object_path text NOT NULL UNIQUE
     CHECK (left(storage_object_path, 1) <> '/' AND position('..' in storage_object_path) = 0 AND storage_object_path !~ 'https?://'),
-  page_count integer NOT NULL CHECK (page_count = 3),
-  page_order text[] NOT NULL CHECK (page_order = ARRAY['front','inside','back']::text[]),
+  page_count integer NOT NULL CHECK (page_count = 2),
+  page_order text[] NOT NULL CHECK (page_order = ARRAY['outside','inside']::text[]),
   color_space text NOT NULL CHECK (color_space = 'CMYK'),
   icc_profile_name text NOT NULL CHECK (length(btrim(icc_profile_name)) BETWEEN 3 AND 160),
   icc_profile_sha256 text NOT NULL CHECK (length(icc_profile_sha256) = 64 AND icc_profile_sha256 !~ '[^a-f0-9]'),
@@ -86,8 +86,8 @@ BEGIN
 
   IF p_attestation->>'pdf_sha256' IS DISTINCT FROM p_pdf_sha256
     OR p_attestation->>'approved_revision_sha256' IS DISTINCT FROM p_revision_content_hash
-    OR p_attestation->>'page_count' IS DISTINCT FROM '3'
-    OR p_attestation->'page_order' IS DISTINCT FROM '["front","inside","back"]'::jsonb
+    OR p_attestation->>'page_count' IS DISTINCT FROM '2'
+    OR p_attestation->'page_order' IS DISTINCT FROM '["outside","inside"]'::jsonb
     OR p_attestation->>'color_space' IS DISTINCT FROM 'CMYK'
     OR p_attestation->>'output_intent_present' IS DISTINCT FROM 'true'
     OR p_attestation->>'fonts_embedded' IS DISTINCT FROM 'true'
@@ -163,7 +163,7 @@ BEGIN
     source_artwork_sha256,converter_name,converter_version,converter_attestation,registered_at
   ) VALUES (
     v_job.id,v_revision.id,p_revision_number,p_revision_content_hash,p_pdf_sha256,
-    p_storage_object_path,3,ARRAY['front','inside','back']::text[],'CMYK',
+    p_storage_object_path,2,ARRAY['outside','inside']::text[],'CMYK',
     pg_catalog.btrim(p_attestation->>'icc_profile_name'),pg_catalog.lower(p_attestation->>'icc_profile_sha256'),
     true,true,true,300,3,
     (p_attestation->>'trim_width_mm')::numeric,(p_attestation->>'trim_height_mm')::numeric,

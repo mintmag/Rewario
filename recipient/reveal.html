@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="/css/gift-reveal.css?v=20261224-message-clarity-223">
   <script type="module" src="/js/gift-reveal.js"></script>
   <link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/css/customer-journey-ux.css">
+  <link rel="stylesheet" href="/css/protected-gift-card.css">
 </head>
 <body class="reveal-page">
   <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/">REWARIO<span>®</span></a><nav aria-label="Recipient help"><a class="button button-secondary" href="/customer/support/help.html">Gift help</a><a class="button button-secondary" href="/">Home</a></nav></div></header>
@@ -35,23 +37,40 @@
     </section>
     <section id="gift-revealed-panel" class="reveal-card revealed-card" hidden>
       <p class="eyebrow">YOUR GIFT HAS BEEN REVEALED</p>
-      <p id="revealed-recipient" class="revealed-recipient"></p>
       <div id="envelope-opening-stage" class="envelope-opening-stage" role="img" aria-label="Your sealed Rewario envelope is opening">
         <div class="animated-envelope">
           <div class="animated-envelope__back"></div>
-                  <article id="portrait-gift-card" class="portrait-gift-card">
-          <img class="portrait-gift-card__artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="600" height="840">
-          <div class="portrait-gift-card__content">
-            <p class="portrait-gift-card__kicker">A THOUGHT FOR YOU</p>
-            <p class="revealed-sender-label">A message from</p>
-            <h2 id="revealed-sender"></h2>
-            <blockquote id="revealed-message" class="revealed-message"></blockquote>
-            <div class="revealed-values">
-              <div><span>Gift value</span><strong id="revealed-value"></strong></div>
-              <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+                  <article id="portrait-gift-card" class="portrait-gift-card protected-gift-card" data-card-state="closed" data-protected-card="true">
+          <div class="portrait-gift-card__front" aria-label="Card front cover">
+            <img id="revealed-card-front-artwork" class="portrait-gift-card__front-artwork" src="/assets/images/cards/rewario-signature-card.svg" alt="" width="600" height="840">
+            <div class="portrait-gift-card__front-copy">
+              <p id="revealed-card-front-title">A Thoughtful Gift</p>
+              <span id="revealed-card-front-recipient"></span>
             </div>
-            <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
-            <p id="revealed-state" class="revealed-state"></p>
+          </div>
+          <div class="portrait-gift-card__inside" aria-label="Card inside spread">
+            <img id="revealed-card-inside-artwork" class="portrait-gift-card__inside-artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="1200" height="840">
+            <div class="portrait-gift-card__content">
+            <section class="portrait-gift-card__recipient-panel" aria-label="Recipient portrait and dedication">
+              <p class="portrait-gift-card__kicker">A GIFT FOR</p>
+              <h2 id="revealed-recipient" class="revealed-recipient"></h2>
+              <div class="recipient-portrait-frame">
+                <img id="revealed-recipient-portrait" alt="Recipient portrait" hidden>
+                <span class="recipient-portrait-placeholder" aria-hidden="true">✦</span>
+              </div>
+              <p id="revealed-dedication" class="revealed-dedication"></p>
+            </section>
+            <section class="portrait-gift-card__sender-panel" aria-label="Sender's personal message">
+              <p class="portrait-gift-card__kicker">A NOTE FROM THE HEART</p>
+              <p class="revealed-sender-label">With love from</p>
+              <h2 id="revealed-sender"></h2>
+              <blockquote id="revealed-message" class="revealed-message"></blockquote>
+            </section>
+            </div>
+          </div>
+          <div class="portrait-gift-card__back" aria-label="Card back cover">
+            <img id="revealed-card-back-artwork" class="portrait-gift-card__back-artwork" src="/assets/images/cards/rewario-signature-card-back.svg" alt="" width="600" height="840">
+            <svg id="revealed-card-back-barcode" class="portrait-gift-card__back-barcode" viewBox="0 0 600 840" role="img" aria-label="Unique Rewario gift code barcode"></svg>
           </div>
         </article>
           <div class="animated-envelope__pocket"></div>
@@ -61,7 +80,26 @@
         </div>
         <p class="envelope-opening-caption">Your card is being lifted from its envelope</p>
       </div>
-      <div class="portrait-card-scene" aria-label="Your Rewario portrait greeting card" aria-hidden="true"></div>
+      <p class="portrait-card-scroll-hint">Swipe horizontally to read both panels of your card.</p>
+      <div class="portrait-card-scene" aria-label="Your Rewario greeting card inside spread" aria-hidden="true"></div>
+      <div id="revealed-card-surface-controls" class="portrait-card-surface-controls" hidden>
+        <button id="revealed-card-view-back" type="button">View card back</button>
+        <button id="revealed-card-view-inside" type="button" hidden>Return to inside</button>
+      </div>
+      <section id="revealed-gift-details" class="revealed-gift-details" aria-label="Gift details" hidden>
+        <div class="revealed-values">
+          <div><span>Gift value</span><strong id="revealed-value"></strong></div>
+          <div><span>Available value</span><strong id="revealed-remaining"></strong></div>
+        </div>
+        <p class="reveal-note">Gift reference: <strong id="revealed-reference"></strong></p>
+        <p id="revealed-state" class="revealed-state"></p>
+      </section>
+      <section id="recipient-thank-you-invite" class="recipient-thank-you-invite" hidden aria-label="Send a private thank-you">
+        <p class="eyebrow">A MOMENT TO SAY THANK YOU</p>
+        <h2>Your words can make their day.</h2>
+        <p>Send the gift sender one private text, voice note or short video.</p>
+        <a id="recipient-thank-you-link" class="button button-primary button-full" href="/recipient/thank-you.html">Send a private thank-you</a>
+      </section>
       <section id="revealed-media-messages" class="revealed-media-messages" hidden aria-labelledby="revealed-media-title">
         <div class="revealed-media-heading">
           <div><p class="eyebrow">A MESSAGE JUST FOR YOU</p><h2 id="revealed-media-title">Voice and video messages</h2></div>

@@ -5,10 +5,13 @@ import { getRequestIpIdentifier, requireRateLimit, type RateLimitPolicy } from "
 import { sha256Hex } from "../_shared/security.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { successResponse, notFoundResponse } from "../_shared/response.ts";
+import { isPortraitAssetEligible, isPortraitContextEligible, clampPortraitSignedUrlTtl } from "../_shared/recipient-portrait-access.ts";
 
 const IP_POLICY: RateLimitPolicy = { name: "recipient-gift-media-ip", limit: 30, windowSeconds: 900 };
 const GIFT_POLICY: RateLimitPolicy = { name: "recipient-gift-media-reference", limit: 12, windowSeconds: 900 };
 const BUCKET = "rewario-gift-media-private";
+const PORTRAIT_BUCKET = "rewario-recipient-portraits-private";
+const PORTRAIT_URL_TTL_SECONDS = clampPortraitSignedUrlTtl(60);
 
 const handler = createEdgeHandler(async (request, context) => {
   const body = await parseJsonRequest(request, 4096);
@@ -101,9 +104,92 @@ const handler = createEdgeHandler(async (request, context) => {
     });
   }
 
-  return successResponse({ media }, media.length
-    ? "Your voice and video messages are ready."
-    : "Your gift has no playable voice or video messages yet.", { requestId: context.requestId });
+  let portrait: { signed_url: string; expires_in_seconds: number } | null = null;
+  const portraitAttachmentResult = await service.from("media_attachments")
+    .select("media_id,created_by")
+    .eq("context_type", "digital_gift")
+    .eq("context_id", giftResult.data.id)
+    .eq("attachment_role", "recipient_portrait")
+    .eq("is_active", true)
+    .maybeSingle();
+  if (portraitAttachmentResult.error) throw new Error("Your recipient portrait could not be checked.");
+
+  if (portraitAttachmentResult.data) {
+    const portraitId = portraitAttachmentResult.data.media_id;
+    const portraitAssetResult = await service.from("media_assets")
+      .select("id,owner_user_id,purpose,processing_status,moderation_status,privacy_status,mime_type,storage_bucket,storage_path,metadata")
+      .eq("id", portraitId)
+      .maybeSingle();
+    if (portraitAssetResult.error) throw new Error("Your recipient portrait could not be checked.");
+    const asset = portraitAssetResult.data;
+    const contextEligible = isPortraitContextEligible("digital_card_render", {
+      contextType: "digital_gift",
+      giftStatus: giftResult.data.status,
+    });
+    const assetEligible = Boolean(asset && asset.owner_user_id === giftResult.data.sender_user_id &&
+      portraitAttachmentResult.data.created_by === asset.owner_user_id &&
+      asset.metadata?.context_type === "digital_gift" &&
+      asset.metadata?.context_id === giftResult.data.id &&
+      isPortraitAssetEligible({
+        purpose: asset.purpose,
+        processingStatus: asset.processing_status,
+        moderationStatus: asset.moderation_status,
+        privacyStatus: asset.privacy_status,
+        mimeType: asset.mime_type,
+        storageBucket: asset.storage_bucket,
+        storagePath: asset.storage_path,
+        sanitisationState: asset.metadata?.sanitisation_state,
+      }, PORTRAIT_BUCKET));
+    if (!contextEligible || !assetEligible || !asset?.storage_path) {
+      const blocked = await service.from("recipient_portrait_access_events").insert({
+        media_id: portraitId,
+        context_type: "digital_gift",
+        context_id: giftResult.data.id,
+        access_purpose: "digital_card_render",
+        result: "blocked",
+        reason_code: "recipient_reveal_ineligible",
+        worker_identity: "rewario-recipient-reveal",
+        request_id: context.requestId,
+      });
+      if (blocked.error) throw new Error("Recipient portrait access could not be audited.");
+    } else {
+      const signed = await service.storage.from(PORTRAIT_BUCKET).createSignedUrl(
+        asset.storage_path, PORTRAIT_URL_TTL_SECONDS,
+      );
+      if (signed.error || !signed.data?.signedUrl) {
+        const failed = await service.from("recipient_portrait_access_events").insert({
+          media_id: portraitId,
+          context_type: "digital_gift",
+          context_id: giftResult.data.id,
+          access_purpose: "digital_card_render",
+          result: "failed",
+          reason_code: "recipient_reveal_signing_failed",
+          worker_identity: "rewario-recipient-reveal",
+          request_id: context.requestId,
+        });
+        if (failed.error) throw new Error("Recipient portrait access could not be audited.");
+      } else {
+        const expiresAt = new Date(Date.now() + PORTRAIT_URL_TTL_SECONDS * 1000).toISOString();
+        const issued = await service.from("recipient_portrait_access_events").insert({
+          media_id: portraitId,
+          context_type: "digital_gift",
+          context_id: giftResult.data.id,
+          access_purpose: "digital_card_render",
+          result: "issued",
+          reason_code: "recipient_reveal_authorised",
+          worker_identity: "rewario-recipient-reveal",
+          request_id: context.requestId,
+          signed_url_expires_at: expiresAt,
+        });
+        if (issued.error) throw new Error("Recipient portrait access could not be audited.");
+        portrait = { signed_url: signed.data.signedUrl, expires_in_seconds: PORTRAIT_URL_TTL_SECONDS };
+      }
+    }
+  }
+
+  return successResponse({ media, portrait }, media.length || portrait
+    ? "Your card portrait and voice or video messages are ready."
+    : "Your gift has no approved portrait, voice or video messages.", { requestId: context.requestId });
 }, {
   functionName: "recipient-gift-media",
   allowedMethods: ["POST"],
