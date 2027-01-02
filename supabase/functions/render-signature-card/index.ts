@@ -213,8 +213,8 @@ const handler = createEdgeHandler(async (request, context) => {
   const artworkDataUri = await fetchBrandArtwork(artworkOrigin.origin, side as SignatureCardSide);
   const svg = composeSignatureCardSvg({
     side: side as SignatureCardSide,
-    message: optionalText("message", 5000),
-    dedication: optionalText("dedication", 500),
+    message: optionalText("message", 800),
+    dedication: optionalText("dedication", 240),
     senderDisplayName: optionalText("sender_display_name", 120),
     recipientDisplayName: optionalText("recipient_display_name", 120),
     giftValueLabel: optionalText("gift_value_label", 80),
