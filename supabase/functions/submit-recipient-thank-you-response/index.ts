@@ -65,7 +65,7 @@ const handler = createEdgeHandler(async (request) => {
       .select("id")
       .eq("context_type", context.contextType)
       .eq("context_id", context.contextId)
-      .eq("media_asset_id", mediaId)
+      .eq("media_id", mediaId)
       .eq("attachment_role", "recipient_thank_you_media")
       .eq("is_active", true)
       .maybeSingle();
