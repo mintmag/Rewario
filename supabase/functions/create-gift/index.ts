@@ -267,6 +267,7 @@ const handler = createEdgeHandler(async (request, context) => {
             ...(envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {}),
             ...(catalogueDesign ? { digital_card: catalogueDesign } : {}),
             ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
+            ...(input.cardDedication ? { card_dedication: input.cardDedication } : {}),
           },
           design_selected_at: envelopeSnapshot || catalogueDesign || input.cardDesign
             ? new Date().toISOString() : null,
