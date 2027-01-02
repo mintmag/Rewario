@@ -1,3 +1,12 @@
+-- Add the previously agreed sympathy and encouragement occasions.
+INSERT INTO public.gift_design_categories (
+  category_code, category_name, category_description, display_order
+)
+VALUES
+  ('condolences', 'Condolences', 'Quiet, thoughtful cards for sympathy, remembrance and support.', 50),
+  ('encouragement', 'Encouragement', 'Heartfelt cards for hope, reassurance and emotional support.', 110)
+ON CONFLICT (category_code) DO NOTHING;
+
 -- Rewario ready-made digital card catalogue
 -- Publish the first complete occasion-led collection automatically during migration.
 -- This is separate from Card Studio and does not require customers to generate artwork.
@@ -12,9 +21,9 @@ WITH categories AS (
   FROM public.gift_design_categories
   WHERE is_active = TRUE
     AND category_code IN (
-      'birthday','wedding','anniversary','romance','valentines-day',
+      'birthday','wedding','anniversary','romance','condolences',
       'mothers-day','fathers-day','graduation','congratulations','thank-you',
-      'get-well-soon','christmas','eid','new-baby','corporate','just-because'
+      'encouragement','christmas','eid','new-baby','corporate','just-because'
     )
 ),
 motifs AS (
@@ -45,7 +54,7 @@ motifs AS (
 palette_values AS (
   SELECT palette, ordinality AS palette_index
   FROM unnest(ARRAY[
-    'champagne','burgundy','emerald','blush','ivory',
+    'burgundy','champagne','emerald','blush','ivory',
     'midnight','crimson','lavender','ocean','sage'
   ]::text[]) WITH ORDINALITY AS p(palette, ordinality)
 ),
@@ -120,10 +129,16 @@ INSERT INTO public.gift_card_designs (
 SELECT
   category_id,
   'rw-digital-' || category_code || '-' || motif_code,
-  category_name || ' — ' || motif_name,
-  'A Rewario ' || initcap(palette) || ' composition for ' ||
-    lower(category_name) || ', featuring ' || lower(motif_name) ||
-    ' artwork and editable personal wording.',
+  CASE WHEN category_code = 'birthday' AND motif_index = 1
+    THEN 'Birthday — Red Roses & Gold Heart'
+    ELSE category_name || ' — ' || motif_name
+  END,
+  CASE WHEN category_code = 'birthday' AND motif_index = 1
+    THEN 'A luxury deep-burgundy birthday card with red roses, a champagne-gold heart and refined Rewario detailing. Add your own message; the artwork is ready to select.'
+    ELSE 'A Rewario ' || initcap(palette) || ' composition for ' ||
+      lower(category_name) || ', featuring ' || lower(motif_name) ||
+      ' artwork and editable personal wording.'
+  END,
   CASE WHEN category_code = 'corporate' THEN 'corporate' ELSE 'standard' END,
   ARRAY['digital_gift']::text[],
   1,
