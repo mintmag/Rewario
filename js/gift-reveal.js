@@ -389,14 +389,19 @@ function renderGift(payload) {
     if (portraitScene) portraitScene.setAttribute("aria-hidden", "false");
     if (portraitCard) {
       portraitCard.classList.remove("is-visible");
-      if (typeof globalThis.requestAnimationFrame === "function") {
+      const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+      const openInsideSpread = () => { portraitCard.dataset.cardState = "open"; };
+      if (reduceMotion) {
+        portraitCard.classList.add("is-visible");
+        openInsideSpread();
+      } else if (typeof globalThis.requestAnimationFrame === "function") {
         globalThis.requestAnimationFrame(() => {
           portraitCard.classList.add("is-visible");
-          globalThis.setTimeout(() => { portraitCard.dataset.cardState = "open"; }, 650);
+          globalThis.setTimeout(openInsideSpread, 650);
         });
       } else {
         portraitCard.classList.add("is-visible");
-        portraitCard.dataset.cardState = "open";
+        globalThis.setTimeout(openInsideSpread, 650);
       }
     }
   };
