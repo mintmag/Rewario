@@ -129,12 +129,17 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_order public.surprise_procurement_orders%ROWTYPE; v_inserted INTEGER:=0;
 BEGIN
-  IF p_admin_user_id IS NULL OR p_idempotency_key IS NULL OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}
+  IF p_admin_user_id IS NULL OR p_idempotency_key IS NULL
+    OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
     OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
-    OR p_invoice_date IS NULL OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3}
+    OR p_invoice_date IS NULL OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3}$'
+    OR p_amount_minor IS NULL OR p_amount_minor<=0
     OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
     OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
-    OR p_sha256_hex IS NULL OR p_sha256_hex !~ '^[a-f0-9]{64} ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+    OR p_sha256_hex IS NULL OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path IS NULL OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
   THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
 
   SELECT * INTO v_order FROM public.surprise_procurement_orders
