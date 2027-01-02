@@ -46,7 +46,8 @@ let activeRedemptionOptions = [];
 let merchantCreditCities = [];
 let merchantCreditProducts = [];
 
-let activeCardArtworkUrl = null;
+let activeCardFrontArtworkUrl = null;
+let activeCardInsideArtworkUrl = null;
 
 /* Browser-level copy/print deterrence. This cannot prevent OS screenshots or external cameras. */
 const protectedGiftCard = document.querySelector("#portrait-gift-card");
@@ -302,26 +303,58 @@ function renderGift(payload) {
   if (dedicationElement) dedicationElement.textContent = typeof gift.card_dedication === "string" ? gift.card_dedication : "";
   if (giftDetails) giftDetails.hidden = false;
 
-  const cardArtwork = document.querySelector(".portrait-gift-card__artwork");
-  const cardDesign = gift.card_design;
-  if (cardArtwork && cardDesign && typeof cardDesign === "object") {
+  const frontArtwork = document.querySelector("#revealed-card-front-artwork");
+  const insideArtwork = document.querySelector("#revealed-card-inside-artwork");
+  const frontTitle = document.querySelector("#revealed-card-front-title");
+  const frontRecipient = document.querySelector("#revealed-card-front-recipient");
+  const catalogueCard = gift.digital_card && typeof gift.digital_card === "object" ? gift.digital_card : null;
+  const customCard = gift.card_design && typeof gift.card_design === "object" ? gift.card_design : null;
+  const catalogueLayout = catalogueCard?.layout && typeof catalogueCard.layout === "object" ? catalogueCard.layout : {};
+  const catalogueTheme = catalogueCard?.theme && typeof catalogueCard.theme === "object" ? catalogueCard.theme : {};
+  const catalogueDecoration = catalogueCard?.decoration && typeof catalogueCard.decoration === "object" ? catalogueCard.decoration : {};
+  const selectedDesign = customCard || (catalogueCard ? {
+    theme: catalogueLayout.theme || "elegant",
+    palette: catalogueTheme.palette || "champagne",
+    elements: Array.isArray(catalogueDecoration.elements) ? catalogueDecoration.elements : [],
+    heartPlacement: catalogueLayout.heart_placement || "balanced",
+    flowerPlacement: catalogueLayout.flower_placement || "balanced",
+    heartCount: Number(catalogueLayout.heart_count || 0),
+    roseCount: Number(catalogueLayout.rose_count || 0),
+    roseScale: Number(catalogueLayout.rose_scale || 1),
+  } : null);
+  const occasionHeading = typeof catalogueCard?.occasion_title === "string"
+    ? catalogueCard.occasion_title : "A Thoughtful Gift";
+  if (frontTitle) frontTitle.textContent = occasionHeading;
+  if (frontRecipient) frontRecipient.textContent = gift.recipient_name ? "For " + gift.recipient_name : "";
+  const cardLogoUrl = new URL("/assets/images/brand/logo.svg", window.location.origin).href;
+  if (frontArtwork && insideArtwork && selectedDesign && typeof composeGiftCardSvg === "function") {
     try {
-      const artwork = composeGiftCardSvg({
-        ...cardDesign,
-        artworkOnly: true,
-        brandLogoHref: new URL("/assets/images/brand/logo.svg", window.location.origin).href,
-      });
-      if (activeCardArtworkUrl) URL.revokeObjectURL(activeCardArtworkUrl);
-      activeCardArtworkUrl = URL.createObjectURL(new Blob([artwork], { type: "image/svg+xml" }));
-      cardArtwork.src = activeCardArtworkUrl;
-      cardArtwork.alt = "A personalised Rewario card design";
+      const common = { ...selectedDesign, theme: " ", recipient: "", sender: "", message: "", brandLogoHref: cardLogoUrl };
+      const frontSvg = composeGiftCardSvg({ ...common, artworkOnly: false });
+      const insideSvg = composeGiftCardSvg({ ...common, artworkOnly: true });
+      if (activeCardFrontArtworkUrl) URL.revokeObjectURL(activeCardFrontArtworkUrl);
+      if (activeCardInsideArtworkUrl) URL.revokeObjectURL(activeCardInsideArtworkUrl);
+      activeCardFrontArtworkUrl = URL.createObjectURL(new Blob([frontSvg], { type: "image/svg+xml" }));
+      activeCardInsideArtworkUrl = URL.createObjectURL(new Blob([insideSvg], { type: "image/svg+xml" }));
+      frontArtwork.src = activeCardFrontArtworkUrl;
+      frontArtwork.alt = occasionHeading + " Rewario card front cover";
+      insideArtwork.src = activeCardInsideArtworkUrl;
+      insideArtwork.alt = "Rewario two-panel inside spread";
     } catch {
-      cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
-      cardArtwork.alt = "";
+      frontArtwork.src = "/assets/images/cards/rewario-signature-card.svg";
+      insideArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
+      frontArtwork.alt = "Rewario signature card front cover";
+      insideArtwork.alt = "Rewario two-panel inside spread";
     }
-  } else if (cardArtwork) {
-    cardArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
-    cardArtwork.alt = "";
+  } else {
+    if (frontArtwork) {
+      frontArtwork.src = "/assets/images/cards/rewario-signature-card.svg";
+      frontArtwork.alt = "Rewario signature card front cover";
+    }
+    if (insideArtwork) {
+      insideArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
+      insideArtwork.alt = "Rewario two-panel inside spread";
+    }
   }
 
   const state = document.querySelector("#revealed-state");
@@ -345,6 +378,7 @@ function renderGift(payload) {
   const portraitScene = document.querySelector(".portrait-card-scene");
   const portraitCard = document.querySelector("#portrait-gift-card");
   const showGreetingCard = () => {
+    if (portraitCard) portraitCard.dataset.cardState = "closed";
     // Move the same card node from the envelope into its full-size reading scene.
     // This makes the card itself emerge; the small slip is not a separate fake card.
     if (portraitCard && portraitScene && portraitCard.parentElement !== portraitScene) {
@@ -356,9 +390,13 @@ function renderGift(payload) {
     if (portraitCard) {
       portraitCard.classList.remove("is-visible");
       if (typeof globalThis.requestAnimationFrame === "function") {
-        globalThis.requestAnimationFrame(() => portraitCard.classList.add("is-visible"));
+        globalThis.requestAnimationFrame(() => {
+          portraitCard.classList.add("is-visible");
+          globalThis.setTimeout(() => { portraitCard.dataset.cardState = "open"; }, 650);
+        });
       } else {
         portraitCard.classList.add("is-visible");
+        portraitCard.dataset.cardState = "open";
       }
     }
   };
