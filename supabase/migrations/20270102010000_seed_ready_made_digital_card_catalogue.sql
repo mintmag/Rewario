@@ -140,7 +140,7 @@ SELECT
     'flower_placement', flower_placement,
     'heart_count', CASE WHEN 'heart' = ANY(elements) THEN 2 + mod(motif_index - 1 + category_index, 3) ELSE 0 END,
     'rose_count', CASE WHEN elements && ARRAY['rose','tulip','sunflower','lily']::text[] THEN 2 + mod(motif_index - 1 + category_index, 3) ELSE 0 END,
-    'rose_scale', (ARRAY[0.82,0.94,1.0,1.12,1.24]::numeric[])[mod(motif_index - 1 + category_index, 5) + 1]
+    'rose_scale', (ARRAY[0.82,0.94,1.0,1.12,1.24]::numeric[])[mod(motif_index - 1 + category_index, 5)::integer + 1]
   ),
   jsonb_build_object('palette', palette),
   jsonb_build_object(
