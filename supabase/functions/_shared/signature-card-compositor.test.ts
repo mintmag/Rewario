@@ -144,8 +144,9 @@ Deno.test("inside signature-card portrait is the recipient portrait, with sender
     message: "May this new year bring you joy.",
     portraitDataUri: "data:image/webp;base64,UklGRg==",
   });
-  if (!svg.includes("For Amara") || !svg.includes("May this new year bring you joy.") ||
-      !svg.includes("With love, Chidi") || !svg.includes("data:image/webp;base64")) {
+  if (!svg.includes("A GIFT FOR") || !svg.includes("Amara") || !svg.includes("A NOTE FROM THE HEART") ||
+      !svg.includes("May this new year bring you joy.") || !svg.includes("With love,") ||
+      !svg.includes("Chidi") || !svg.includes("data:image/webp;base64")) {
     throw new Error("The inside card must feature the recipient portrait, recipient name, sender message and sender signature.");
   }
 });
