@@ -26,6 +26,7 @@ on:
       - "supabase/migrations/109_consolidate_promotion_redemption_select_policy.sql"
       - "tests/sql/109_promotion_redemption_policy_smoke.sql"
       - "tests/sql/079_supplier_procurement_acknowledgement_smoke.sql"
+      - "tests/sql/080_supplier_invoice_private_documents_smoke.sql"
       - "supabase/migrations/080_audited_staff_support_actions.sql"
       - "tests/sql/080_audited_staff_support_actions_smoke.sql"
       - "tests/sql/081_audited_support_team_assignment_smoke.sql"
@@ -316,6 +317,8 @@ jobs:
 
       - name: Verify supplier purchase-order acknowledgement security and RPC boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/079_supplier_procurement_acknowledgement_smoke.sql
+      - name: Verify private supplier invoice documents, independent review and approval gates
+        run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/080_supplier_invoice_private_documents_smoke.sql
 
       - name: Verify recipient OTP attempt limits, single-use consumption and media grant boundaries
         run: PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --no-psqlrc --set ON_ERROR_STOP=1 --file tests/sql/074_service_media_recipient_verification_smoke.sql
