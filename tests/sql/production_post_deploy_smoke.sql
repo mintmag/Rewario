@@ -2,6 +2,26 @@
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
   (SELECT count(*) = 125 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_invoices'::regclass)
+    AND NOT has_table_privilege('anon','public.supplier_invoices','SELECT')
+    AND NOT has_table_privilege('authenticated','public.supplier_invoices','SELECT') AS supplier_invoice_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_invoice_upload_sessions'::regclass)
+    AND NOT has_table_privilege('anon','public.supplier_invoice_upload_sessions','SELECT')
+    AND NOT has_table_privilege('authenticated','public.supplier_invoice_upload_sessions','SELECT') AS supplier_invoice_upload_sessions_private_ok,
+  EXISTS (SELECT 1 FROM storage.buckets WHERE id='rewario-supplier-invoices-private' AND public=false AND file_size_limit=10485760
+    AND allowed_mime_types @> ARRAY['application/pdf']::text[]) AS supplier_invoice_bucket_private_ok,
+  NOT has_function_privilege('anon','public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.complete_supplier_invoice_upload(uuid,text,uuid,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.complete_supplier_invoice_upload(uuid,text,uuid,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.complete_supplier_invoice_upload(uuid,text,uuid,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)','EXECUTE') AS supplier_invoice_rpc_private_ok,
   EXISTS (SELECT 1 FROM pg_constraint WHERE conname='communication_conversations_provider_thread_unique') AS communications_email_thread_unique_ok,
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='communication_messages' AND column_name='email_message_id') AS communications_email_message_headers_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_message_attachments'::regclass) AND NOT has_table_privilege('anon','public.communication_message_attachments','SELECT') AND NOT has_table_privilege('authenticated','public.communication_message_attachments','SELECT') AS communications_attachments_private_ok,
