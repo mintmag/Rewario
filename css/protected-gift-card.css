@@ -1,0 +1,8 @@
+/* Rewario protected gift-card presentation: deterrence, not a claim of screenshot-proof security. */
+.protected-gift-card{position:relative;isolation:isolate;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.protected-gift-card img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+.protected-gift-card::after{content:"REWARIO  •  PRIVATE GIFT";position:absolute;z-index:8;inset:0;display:grid;place-items:center;pointer-events:none;color:rgba(91,23,39,.16);font:700 clamp(1rem,3vw,1.8rem)/1.2 Arial,sans-serif;letter-spacing:.18em;text-align:center;transform:rotate(-24deg);text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.protected-gift-card[data-protection-obscured="true"]>*{visibility:hidden!important}
+.protected-gift-card[data-protection-obscured="true"]::before{content:"Your private gift is protected";position:absolute;z-index:10;inset:0;display:grid;place-items:center;background:#f8f1e7;color:#720d25;font-weight:700;visibility:visible}
+@media print{.protected-gift-card,.protected-gift-card *{display:none!important;visibility:hidden!important}}
+@media(prefers-reduced-motion:no-preference){.protected-gift-card{transition:filter .15s ease}}
