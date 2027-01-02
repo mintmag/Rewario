@@ -117,3 +117,20 @@ Deno.test("recipient gift card uses browser-level screenshot and print deterrenc
   assert(script.includes('event.key.toLowerCase() === "p"'), "Keyboard print deterrence is missing.");
   assert(script.includes('document.visibilityState === "hidden"'), "Card should obscure when the page is backgrounded.");
 });
+
+
+Deno.test("Saved digital gift drafts continue through idempotent secure provider checkout", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const script = await Deno.readTextFile("js/gift-create.js");
+  const returnScript = await Deno.readTextFile("js/payment-return.js");
+  assert(html.includes('id="pending-gift-checkout"'), "The saved gift panel must offer secure checkout.");
+  assert(html.includes("Continue to secure checkout"), "The checkout action must be clearly labelled.");
+  assert(script.includes('import { createGiftPayment, newPaymentIdempotencyKey } from "./services/payment.service.js";'), "The gift page must use the shared payment service.");
+  const persistKey = script.indexOf("writePending({ ...pending, paymentIdempotencyKey: idempotencyKey });");
+  const request = script.indexOf("await createGiftPayment({", persistKey);
+  assert(persistKey >= 0 && request > persistKey, "Persist the same payment idempotency key before the network request.");
+  assert(script.includes("paymentTransactionId: checkout.payment_transaction_id"), "The provider payment transaction must be retained for return verification.");
+  assert(script.includes("globalThis.location.assign(checkout.checkout_url)"), "Only the validated provider checkout URL should be opened.");
+  assert(returnScript.includes("verifyGiftPayment(pending.paymentTransactionId)"), "The return page must verify the server-recorded payment transaction.");
+  assert(returnScript.includes('sessionStorage.removeItem(PENDING_KEY)'), "The pending checkout state must be cleared only after successful activation.");
+});
