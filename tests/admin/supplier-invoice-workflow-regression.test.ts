@@ -29,6 +29,9 @@ Deno.test("invoice uploads are bounded, signature checked, hashed and idempotent
   assertStringIncludes(migration, "create_supplier_invoice_upload_session");
   assertStringIncludes(migration, "complete_supplier_invoice_upload");
   assertStringIncludes(migration, "supplier_invoice_upload_pending_number_idx");
+  assertStringIncludes(migration, "Invoice total exceeds the remaining purchase-order value.");
+  assertStringIncludes(migration, "supplier_invoice_unique_supplier_number_idx");
+  assertStringIncludes(migration, "WHERE invoice_status<>'rejected'");
   assertStringIncludes(migration, "lower(invoice_number)");
   assertStringIncludes(migration, "uploaded_by_user_id");
   assertStringIncludes(endpoint, "status: 409");
