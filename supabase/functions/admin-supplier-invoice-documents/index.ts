@@ -80,6 +80,14 @@ const handler = createEdgeHandler(async (request, context) => {
     if (orderId) query = query.eq("procurement_order_id", orderId);
     const result = await query;
     if (result.error) throw new Error("Supplier invoices could not be loaded.");
+    const orderIds = [...new Set((result.data ?? []).map((item) => item.procurement_order_id))];
+    const orderResult = orderIds.length
+      ? await service.from("surprise_procurement_orders")
+        .select("id,procurement_reference,procurement_status,currency_code,total_cost_minor")
+        .in("id", orderIds)
+      : { data: [], error: null };
+    if (orderResult.error) throw new Error("Purchase-order verification details could not be loaded.");
+    const ordersById = new Map((orderResult.data ?? []).map((order) => [order.id, order]));
     const invoices = [];
     for (const item of result.data ?? []) {
       const signed = await service.storage.from(BUCKET).createSignedUrl(
@@ -87,6 +95,12 @@ const handler = createEdgeHandler(async (request, context) => {
       );
       invoices.push({
         id: item.id, supplierId: item.supplier_id, procurementOrderId: item.procurement_order_id,
+        purchaseOrder: ordersById.has(item.procurement_order_id) ? {
+          reference: ordersById.get(item.procurement_order_id).procurement_reference,
+          status: ordersById.get(item.procurement_order_id).procurement_status,
+          currency: ordersById.get(item.procurement_order_id).currency_code,
+          totalCostMinor: String(ordersById.get(item.procurement_order_id).total_cost_minor),
+        } : null,
         invoiceNumber: item.invoice_number, invoiceDate: item.invoice_date, currency: item.currency_code,
         amountMinor: String(item.amount_minor), status: item.invoice_status, fileName: item.original_file_name,
         fileSizeBytes: Number(item.file_size_bytes), uploadedBy: item.uploaded_by_admin_user_id,
