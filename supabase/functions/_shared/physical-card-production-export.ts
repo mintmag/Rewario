@@ -8,7 +8,11 @@ export interface PhysicalCardProductionExportAttestation {
   pdf_sha256: string;
   approved_revision_sha256: string;
   page_count: number;
-  page_order: string[];\n  page_width_mm: number;\n  page_height_mm: number;\n  fold_position_mm: number;
+  page_order: string[];
+  page_width_mm: number;
+  page_height_mm: number;
+  fold_position_mm: number;
+  page_width_mm: number;\n  page_height_mm: number;\n  fold_position_mm: number;
   color_space: string;
   icc_profile_name: string;
   icc_profile_sha256: string;
@@ -32,8 +36,11 @@ export interface PhysicalCardProductionExportExpected {
 export interface ValidatedPhysicalCardProductionExport {
   pdfSha256: string;
   revisionSha256: string;
-  pageCount: 3;
-  pageOrder: ["front", "inside", "back"];
+  pageCount: 2;
+  pageOrder: ["outside", "inside"];
+  pageWidthMm: number;
+  pageHeightMm: number;
+  foldPositionMm: number;
   colorSpace: "CMYK";
   iccProfileName: string;
   iccProfileSha256: string;
@@ -82,10 +89,10 @@ export async function validatePhysicalCardProductionExport(
   if (!HASH.test(expected?.revisionSha256 ?? "") || attestation.approved_revision_sha256 !== expected.revisionSha256) {
     fail("The export is not bound to the exact approved revision.");
   }
-  if (attestation.page_count !== 3 || !Array.isArray(attestation.page_order) ||
-      attestation.page_order.length !== 3 ||
-      attestation.page_order[0] !== "front" || attestation.page_order[1] !== "inside" || attestation.page_order[2] !== "back") {
-    fail("The PDF must contain exactly three pages in front, inside, back order.");
+  if (attestation.page_count !== 2 || !Array.isArray(attestation.page_order) ||
+      attestation.page_order.length !== 2 ||
+      attestation.page_order[0] !== "outside" || attestation.page_order[1] !== "inside") {
+    fail("The PDF must contain exactly two landscape spreads in outside, inside order.");
   }
   if (attestation.color_space !== "CMYK" || attestation.output_intent_present !== true ||
       !HASH.test(attestation.icc_profile_sha256 ?? "") ||
@@ -96,10 +103,15 @@ export async function validatePhysicalCardProductionExport(
   if (attestation.fonts_embedded !== true || attestation.vector_artwork !== true) {
     fail("All fonts must be embedded and card artwork must remain vector-based.");
   }
+  const expectedPageWidth = expected.trimWidthMm * 2 + 6;
+  const expectedPageHeight = expected.trimHeightMm + 6;
   if (attestation.dpi !== 300 || attestation.bleed_mm !== 3 ||
       attestation.trim_width_mm !== expected.trimWidthMm ||
-      attestation.trim_height_mm !== expected.trimHeightMm) {
-    fail("The export resolution, 3 mm bleed or trim dimensions do not match the approved print specification.");
+      attestation.trim_height_mm !== expected.trimHeightMm ||
+      attestation.page_width_mm !== expectedPageWidth ||
+      attestation.page_height_mm !== expectedPageHeight ||
+      attestation.fold_position_mm !== expected.trimWidthMm + 3) {
+    fail("The export resolution, spread dimensions, centre fold, 3 mm bleed or panel trim dimensions do not match the approved print specification.");
   }
   if (!Array.isArray(attestation.source_artwork_sha256) || attestation.source_artwork_sha256.length !== 3 ||
       attestation.source_artwork_sha256.some((value) => typeof value !== "string" || !HASH.test(value))) {
@@ -117,8 +129,11 @@ export async function validatePhysicalCardProductionExport(
   return {
     pdfSha256: actualHash,
     revisionSha256: expected.revisionSha256,
-    pageCount: 3,
-    pageOrder: ["front", "inside", "back"],
+    pageCount: 2,
+    pageOrder: ["outside", "inside"],
+    pageWidthMm: expectedPageWidth,
+    pageHeightMm: expectedPageHeight,
+    foldPositionMm: expected.trimWidthMm + 3,
     colorSpace: "CMYK",
     iccProfileName: attestation.icc_profile_name.trim(),
     iccProfileSha256: attestation.icc_profile_sha256.toLowerCase(),
