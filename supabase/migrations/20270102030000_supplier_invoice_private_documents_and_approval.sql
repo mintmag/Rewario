@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS public.supplier_invoices (
   original_file_name TEXT NOT NULL CHECK (length(btrim(original_file_name)) BETWEEN 1 AND 180),
   file_size_bytes BIGINT NOT NULL CHECK (file_size_bytes BETWEEN 1 AND 10485760),
   sha256_hex TEXT NOT NULL CHECK (sha256_hex ~ '^[a-f0-9]{64}$'),
-  uploaded_by_admin_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  uploaded_by_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   verified_by_admin_user_id UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   verified_at TIMESTAMPTZ,
   verification_note TEXT CHECK (verification_note IS NULL OR length(verification_note)<=1000),
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS public.supplier_invoice_upload_sessions (
   original_file_name TEXT NOT NULL CHECK (length(btrim(original_file_name)) BETWEEN 1 AND 180),
   file_size_bytes BIGINT NOT NULL CHECK (file_size_bytes BETWEEN 1 AND 10485760),
   sha256_hex TEXT NOT NULL CHECK (sha256_hex ~ '^[a-f0-9]{64}$'),
-  uploaded_by_admin_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  uploaded_by_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   session_status TEXT NOT NULL DEFAULT 'pending' CHECK (session_status IN ('pending','completed','expired','failed')),
   invoice_id UUID REFERENCES public.supplier_invoices(id) ON DELETE RESTRICT,
   expires_at TIMESTAMPTZ NOT NULL DEFAULT now()+interval '20 minutes',
@@ -125,7 +125,7 @@ REVOKE ALL ON public.supplier_invoices,public.supplier_invoice_upload_sessions F
 GRANT SELECT ON public.supplier_invoices,public.supplier_invoice_upload_sessions TO service_role;
 
 CREATE OR REPLACE FUNCTION public.create_supplier_invoice_upload_session(
-  p_admin_user_id UUID,p_idempotency_key UUID,p_payload_hash TEXT,p_supplier_id UUID,
+  p_actor_user_id UUID,p_idempotency_key UUID,p_payload_hash TEXT,p_supplier_id UUID,
   p_procurement_order_id UUID,p_invoice_number TEXT,p_invoice_date DATE,p_currency_code TEXT,
   p_amount_minor BIGINT,p_file_name TEXT,p_file_size_bytes BIGINT,p_sha256_hex TEXT,p_storage_path TEXT
 )
@@ -134,7 +134,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_order public.surprise_procurement_orders%ROWTYPE; v_inserted INTEGER:=0;
 BEGIN
-  IF p_admin_user_id IS NULL OR p_idempotency_key IS NULL
+  IF p_actor_user_id IS NULL OR p_idempotency_key IS NULL
     OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
     OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
     OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
@@ -160,15 +160,15 @@ BEGIN
   INSERT INTO public.supplier_invoice_upload_sessions(
     idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
     currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
-    sha256_hex,uploaded_by_admin_user_id
+    sha256_hex,uploaded_by_user_id
   ) VALUES (
     p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
     p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
-    p_sha256_hex,p_admin_user_id
+    p_sha256_hex,p_actor_user_id
   ) ON CONFLICT(idempotency_key) DO NOTHING;
   GET DIAGNOSTICS v_inserted=ROW_COUNT;
   SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
-  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+  IF NOT FOUND OR v_session.uploaded_by_user_id<>p_actor_user_id OR v_session.payload_hash<>p_payload_hash
     OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
     RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
   END IF;
@@ -185,23 +185,23 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
-  p_admin_user_id UUID,p_admin_role_snapshot TEXT,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+  p_actor_user_id UUID,p_actor_role_snapshot TEXT,p_upload_session_id UUID,p_record_admin_audit BOOLEAN DEFAULT TRUE,p_request_id TEXT DEFAULT NULL
 )
 RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE; v_supplier_id UUID;
 BEGIN
-  IF p_admin_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 OR p_upload_session_id IS NULL THEN
+  IF p_actor_user_id IS NULL OR p_actor_role_snapshot IS NULL OR length(btrim(p_actor_role_snapshot))=0 OR p_upload_session_id IS NULL THEN
     RAISE EXCEPTION 'Supplier invoice upload session or audit context was not found.' USING ERRCODE='22023';
   END IF;
   SELECT supplier_id INTO v_supplier_id FROM public.supplier_invoice_upload_sessions
-   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id;
+   WHERE id=p_upload_session_id AND uploaded_by_user_id=p_actor_user_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
   PERFORM 1 FROM public.suppliers WHERE id=v_supplier_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
-   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+   WHERE id=p_upload_session_id AND uploaded_by_user_id=p_actor_user_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
   IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
     SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
@@ -216,26 +216,28 @@ BEGIN
   END IF;
   INSERT INTO public.supplier_invoices(
     supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
-    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_user_id
   ) VALUES (
     v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
     v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
-    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_actor_user_id
   ) RETURNING * INTO v_invoice;
   UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
    WHERE id=v_session.id;
   INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
-  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+  VALUES(v_invoice.supplier_id,p_actor_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
     jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
       'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
-  PERFORM public.record_admin_activity(
-    p_admin_user_id,p_admin_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
+  IF p_record_admin_audit THEN
+    PERFORM public.record_admin_activity(
+    p_actor_user_id,p_actor_role_snapshot,jsonb_build_object('scope_type','global','scope_id','*'),
     'create','supplier_finance','supplier_invoice',v_invoice.id::text,FALSE,NULL,
     'Uploaded a private supplier invoice document.',NULL,
     jsonb_build_object('supplier_id',v_invoice.supplier_id,'procurement_order_id',v_invoice.procurement_order_id,
       'invoice_number',v_invoice.invoice_number,'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor),
     p_request_id,NULL,jsonb_build_object('file_sha256',v_invoice.sha256_hex)
-  );
+    );
+  END IF;
   RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
 END;
 $$;
@@ -256,7 +258,7 @@ BEGIN
   IF NOT FOUND OR v_invoice.invoice_status<>'submitted' THEN
     RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
   END IF;
-  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+  IF v_invoice.uploaded_by_user_id=p_reviewer_user_id THEN
     RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
   END IF;
   UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
@@ -273,7 +275,7 @@ BEGIN
     'Independently reviewed a supplier invoice document.',NULL,
     jsonb_build_object('supplier_id',v_invoice.supplier_id,'procurement_order_id',v_invoice.procurement_order_id,
       'invoice_number',v_invoice.invoice_number,'decision',p_decision,'note_present',(v_invoice.verification_note IS NOT NULL)),
-    p_request_id,NULL,jsonb_build_object('uploader_id',v_invoice.uploaded_by_admin_user_id)
+    p_request_id,NULL,jsonb_build_object('uploader_id',v_invoice.uploaded_by_user_id)
   );
   RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
 END;
@@ -308,18 +310,18 @@ BEGIN
     jsonb_build_object('supplier_id',v_invoice.supplier_id,'procurement_order_id',v_invoice.procurement_order_id,
       'invoice_number',v_invoice.invoice_number,'amount_minor',v_invoice.amount_minor,
       'verified_by',v_invoice.verified_by_admin_user_id,'note_present',(v_invoice.approval_note IS NOT NULL)),
-    p_request_id,NULL,jsonb_build_object('uploader_id',v_invoice.uploaded_by_admin_user_id)
+    p_request_id,NULL,jsonb_build_object('uploader_id',v_invoice.uploaded_by_user_id)
   );
   RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,BOOLEAN,TEXT) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,BOOLEAN,TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
