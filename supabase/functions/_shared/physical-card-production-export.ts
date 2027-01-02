@@ -12,7 +12,6 @@ export interface PhysicalCardProductionExportAttestation {
   page_width_mm: number;
   page_height_mm: number;
   fold_position_mm: number;
-  page_width_mm: number;\n  page_height_mm: number;\n  fold_position_mm: number;
   color_space: string;
   icc_profile_name: string;
   icc_profile_sha256: string;
