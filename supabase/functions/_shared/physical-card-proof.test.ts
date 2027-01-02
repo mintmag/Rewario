@@ -18,8 +18,13 @@ Deno.test("print proof geometry rejects unsafe dimensions, margins and resolutio
   }
 });
 Deno.test("proof content normalises text and rejects control characters", () => {
-  const proof = validatePhysicalCardProofContent({ side: "inside", message: "  Hello\r\nthere  ", senderDisplayName: "Rewario" });
-  if (proof.message !== "Hello\nthere") throw new Error("Proof message was not normalised.");
+  const proof = validatePhysicalCardProofContent({
+    side: "inside", message: "  Hello\r\nthere  ",
+    dedication: "  A thoughtful dedication.  ", senderDisplayName: "Rewario",
+  });
+  if (proof.message !== "Hello\nthere" || proof.dedication !== "A thoughtful dedication.") {
+    throw new Error("Proof message or dedication was not normalised.");
+  }
   let rejected = false; try { validatePhysicalCardProofContent({ side: "inside", message: "unsafe\u0000text" }); } catch { rejected = true; }
   if (!rejected) throw new Error("Control characters were accepted.");
 });
