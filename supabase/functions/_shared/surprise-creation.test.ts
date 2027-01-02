@@ -131,3 +131,11 @@ Deno.test("physical Surprise accepts a separate optional recipient dedication", 
     card_dedication: "x".repeat(501),
   }), "too long");
 });
+
+
+Deno.test("physical card message is capped to the two-panel print-safe layout", () => {
+  assertThrows(() => parseSurpriseCardOrderInput({
+    ...valid,
+    card_message: "x".repeat(801),
+  }), "too long");
+});
