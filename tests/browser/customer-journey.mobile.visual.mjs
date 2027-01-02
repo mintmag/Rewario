@@ -44,6 +44,8 @@ try {
     });
     await page.goto("http://127.0.0.1:4173/customer/gifts/create.html", { waitUntil: "domcontentloaded" });
     await page.locator(".digital-card-choice").first().waitFor({ timeout: 15000 });
+    assert.equal(await page.locator("#pending-gift-checkout").count(), 1, viewport.name + ": saved gift panel has one secure checkout action");
+    assert.equal(await page.locator("#pending-gift-checkout").innerText(), "Continue to secure checkout", viewport.name + ": checkout action is clearly labelled");
     await page.locator("#digital-card-search").fill("birthday");
     assert.equal(await page.locator(".digital-card-choice").count(), 1, viewport.name + ": birthday search returns the ready-made birthday card");
     await page.locator(".digital-card-choice").first().click();
