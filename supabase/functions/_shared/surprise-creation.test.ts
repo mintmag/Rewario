@@ -129,5 +129,5 @@ Deno.test("physical Surprise accepts a separate optional recipient dedication", 
   assertThrows(() => parseSurpriseCardOrderInput({
     ...valid,
     card_dedication: "x".repeat(501),
-  }), "exceeds");
+  }), "too long");
 });
