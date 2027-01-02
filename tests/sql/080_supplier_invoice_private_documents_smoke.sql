@@ -8,6 +8,8 @@ DECLARE
   v_order UUID;
   v_session UUID;
   v_invoice UUID;
+  v_supplier_invoice_2 UUID;
+  v_session_2 UUID;
   v_created BOOLEAN;
   v_status TEXT;
   v_path TEXT;
@@ -154,6 +156,26 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE id=v_invoice AND invoice_status='approved'
     AND verified_by_admin_user_id=approved_by_admin_user_id) THEN
     RAISE EXCEPTION 'Invoice approver must be different from verifier';
+  END IF;
+
+  -- Supplier-portal submissions create supplier activity without a false admin audit entry.
+  SELECT upload_session_id INTO v_session_2
+  FROM public.create_supplier_invoice_upload_session(
+    v_uploader,gen_random_uuid(),repeat('7',64),v_supplier,v_order,'INV-TEST-002',
+    current_date,'NGN',250000,'supplier-invoice-2.pdf',1024,repeat('6',64),
+    'supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text
+  );
+  SELECT invoice_id,invoice_status INTO v_supplier_invoice_2
+  FROM public.complete_supplier_invoice_upload(v_uploader,'supplier_owner',v_session_2,FALSE,'supplier-portal-invoice-smoke');
+  IF v_supplier_invoice_2 IS NULL OR (SELECT invoice_status FROM public.supplier_invoices WHERE id=v_supplier_invoice_2)<>'submitted' THEN
+    RAISE EXCEPTION 'Supplier-portal invoice submission must create a submitted invoice';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.administrative_activity_logs WHERE target_type='supplier_invoice' AND target_id=v_supplier_invoice_2::text) THEN
+    RAISE EXCEPTION 'Supplier-portal invoice submission must not be recorded as a Rewario admin action';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.supplier_activity_events WHERE target_type='supplier_invoice'
+    AND target_id=v_supplier_invoice_2 AND event_type='supplier_invoice_uploaded' AND actor_user_id=v_uploader) THEN
+    RAISE EXCEPTION 'Supplier-portal invoice submission must retain supplier actor identity';
   END IF;
 END;
 $$;
