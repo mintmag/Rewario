@@ -57,7 +57,7 @@ Deno.test("renderer projection accepts only known catalogue motifs and supported
     sender: "Chika",
   });
   assert(rendered.palette === row.theme_config.palette, "Palette should match the stored design.");
-  assert(rendered.elements.length === 2, "The two authored motif elements should be retained.");
+  assert(rendered.elements.length === row.decoration_config.elements.length, "All authored motif elements should be retained.");
   assert(rendered.message === "Happy birthday" && rendered.recipient === "Ada" && rendered.sender === "Chika", "Customer copy should remain independent of the artwork.");
 });
 
