@@ -378,7 +378,7 @@ function renderGift(payload) {
     }
   }
   if (surfaceControls && viewBackButton && viewInsideButton) {
-    surfaceControls.hidden = false;
+    surfaceControls.hidden = true;
     viewBackButton.hidden = false;
     viewInsideButton.hidden = true;
     viewBackButton.onclick = () => {
@@ -426,7 +426,10 @@ function renderGift(payload) {
     if (portraitCard) {
       portraitCard.classList.remove("is-visible");
       const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-      const openInsideSpread = () => { portraitCard.dataset.cardState = "open"; };
+      const openInsideSpread = () => {
+        portraitCard.dataset.cardState = "open";
+        if (surfaceControls) surfaceControls.hidden = false;
+      };
       if (reduceMotion) {
         portraitCard.classList.add("is-visible");
         openInsideSpread();
