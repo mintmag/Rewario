@@ -83,7 +83,7 @@ async function submitSupplierInvoice(order,form){
   }
   let minor;
   try{
-    const match=/^(\\d{1,13})(?:\\.(\\d{1,2}))?$/.exec(amount);
+    const match=/^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(amount);
     if(!match)throw new Error();
     minor=(BigInt(match[1])*100n+BigInt((match[2]||"").padEnd(2,"0")||"0")).toString();
     if(minor==="0"||minor.length>15)throw new Error();
