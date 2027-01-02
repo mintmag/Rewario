@@ -115,7 +115,8 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const pdf = decodePdfBase64(body.pdf_base64);
   const attestation = body.attestation as PhysicalCardProductionExportAttestation;
-  const attestationSecret = Deno.env.get("REWARIO_PRODUCTION_EXPORT_ATTESTATION_SECRET")?.trim() ?? "";\n  const validated = await validatePhysicalCardProductionExport(pdf, attestation, {
+  const attestationSecret = Deno.env.get("REWARIO_PRODUCTION_EXPORT_ATTESTATION_SECRET")?.trim() ?? "";
+  const validated = await validatePhysicalCardProductionExport(pdf, attestation, {
     revisionSha256: body.revision_content_hash,
     trimWidthMm: Number(job.specification.card_width_mm),
     trimHeightMm: Number(job.specification.card_height_mm),
