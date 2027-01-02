@@ -39,6 +39,7 @@ export interface SurpriseCardOrderInput {
   cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; flowerPlacement?: string; heartCount: number; roseCount: number; roseScale: number };
   printOptionId?: string;
   cardMessage: string;
+  cardDedication?: string;
   cardSenderDisplayName?: string;
   cardRecipientDisplayName?: string;
 }
@@ -50,7 +51,7 @@ const ALLOWED_KEYS = [
   "recipient_contact_preference",
   "recipient_contact_authorised", "preserve_surprise", "reveal_sender_identity",
   "card_design_id", "card_design", "print_option_id", "card_message", "card_sender_display_name",
-  "card_recipient_display_name", "product_listing_id", "product_quantity",
+  "card_recipient_display_name", "card_dedication", "product_listing_id", "product_quantity",
 ] as const;
 
 export function parseSurpriseCardOrderInput(value: unknown, _nowMs = Date.now()): SurpriseCardOrderInput {
@@ -141,6 +142,7 @@ export function parseSurpriseCardOrderInput(value: unknown, _nowMs = Date.now())
     cardDesign,
     printOptionId: optionalUuid(value, "print_option_id"),
     cardMessage: requiredString(value, "card_message", { maxLength: 5000 }),
+    cardDedication: optionalString(value, "card_dedication", { maxLength: 500 }),
     cardSenderDisplayName: optionalString(value, "card_sender_display_name", { maxLength: 120 }),
     cardRecipientDisplayName: optionalString(value, "card_recipient_display_name", { maxLength: 120 }),
   };
