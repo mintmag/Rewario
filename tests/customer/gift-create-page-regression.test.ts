@@ -104,3 +104,17 @@ Deno.test("Gift navigation wraps on small screens instead of hiding destinations
   const css = await Deno.readTextFile("css/customer-journey-ux.css");
   assert(css.includes(".gift-page-nav{width:100%;justify-content:flex-start;overflow:visible;flex-wrap:wrap;row-gap:.15rem}"), "Mobile gift navigation must wrap and expose all destinations.");
 });
+
+
+Deno.test("recipient gift card uses browser-level screenshot and print deterrence", async () => {
+  const html = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
+  const css = await Deno.readTextFile(new URL("../../css/protected-gift-card.css", import.meta.url));
+  const script = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+  assertStringIncludes(html, 'data-protected-card="true"');
+  assertStringIncludes(html, '/css/protected-gift-card.css');
+  assertStringIncludes(css, '@media print');
+  assertStringIncludes(css, 'user-select:none');
+  assertStringIncludes(script, '"contextmenu", "dragstart", "copy", "cut"');
+  assertStringIncludes(script, 'event.key.toLowerCase() === "p"');
+  assertStringIncludes(script, 'document.visibilityState === "hidden"');
+});
