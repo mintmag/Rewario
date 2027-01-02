@@ -88,7 +88,7 @@ CREATE INDEX IF NOT EXISTS supplier_invoices_supplier_status_idx
   ON public.supplier_invoices(supplier_id,invoice_status,created_at DESC);
 ALTER TABLE public.supplier_invoices DROP CONSTRAINT IF EXISTS supplier_invoice_unique_supplier_number;
 CREATE UNIQUE INDEX IF NOT EXISTS supplier_invoice_unique_supplier_number_idx
-  ON public.supplier_invoices(supplier_id,lower(invoice_number));
+  ON public.supplier_invoices(supplier_id,lower(invoice_number)) WHERE invoice_status<>'rejected';
 
 CREATE TABLE IF NOT EXISTS public.supplier_invoice_upload_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -178,7 +178,7 @@ BEGIN
     RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,FALSE;
     RETURN;
   END IF;
-  IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=p_supplier_id
+  IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=p_supplier_id AND invoice_status<>'rejected'
     AND lower(invoice_number)=lower(btrim(p_invoice_number))) THEN
     RAISE EXCEPTION 'This invoice number is already registered for the supplier.' USING ERRCODE='22023';
   END IF;
@@ -212,7 +212,7 @@ BEGIN
   IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
     RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=v_session.supplier_id
+  IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=v_session.supplier_id AND invoice_status<>'rejected'
     AND lower(invoice_number)=lower(v_session.invoice_number)) THEN
     RAISE EXCEPTION 'This invoice number is already registered for the supplier.' USING ERRCODE='22023';
   END IF;
