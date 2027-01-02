@@ -133,7 +133,7 @@ Missing entrypoints identified:
 
 Read-only advisors were run against the connected project:
 
-- **Security warning:** leaked-password protection is disabled (one warning). Enable it through the Auth security configuration after assessing the password-reset and signup UX.
+- **Security warning:** leaked-password protection is disabled (one warning). Supabase documents this as an Auth setting under Authentication → Sign In / Providers → Email; it uses HaveIBeenPwned's Pwned Passwords check and is available on Pro plan and above. The connected project's plan entitlement was not verified, and this integration does not expose the Auth-config write action, so it was not changed. If the project is on Free, retain an 8+ character minimum and stronger password requirements as available mitigations; the advisor warning will remain until the plan supports the leaked-password feature.
 - **Informational RLS result:** 178 tables have RLS enabled with no direct policies. This may be intentional for service-role/RPC-only tables; do not add broad client policies to silence the advisor. Review table-by-table access paths and RPC grants.
 - **Informational performance results:** 301 foreign keys lack covering indexes and 378 indexes are currently unused. These are review candidates, not automatic migration instructions. Check query plans and workload before adding/removing indexes.
 - **Health advisor:** no health lints were returned.
