@@ -375,6 +375,7 @@ function buildPayload() {
     deliveryCity: String(data.get("deliveryCity") || "").trim(),
     deliveryAddress: String(data.get("deliveryAddress") || "").trim(),
     cardMessage: String(data.get("cardMessage") || "").trim(),
+    cardDedication: String(data.get("cardDedication") || "").trim(),
     recipientContactPreference: contactPreference,
     recipientContactAuthorised: authorised,
     preserveSurprise: data.get("preserveSurprise") === "on",
