@@ -1,0 +1,40 @@
+function includes(source: string, value: string, label: string) {
+  if (!source.includes(value)) throw new Error(label + ": missing " + value);
+}
+
+Deno.test("staff physical-card proof preview is authorised, audited and short-lived", async () => {
+  const view = await Deno.readTextFile("supabase/functions/admin-physical-card-proof-view/index.ts");
+  includes(view, "requireAuthenticatedUser", "authenticated staff session");
+  includes(view, '"manage_physical_card_catalogue"', "global production permission");
+  includes(view, "requireRateLimit", "staff proof preview rate limit");
+  includes(view, "createSignedUrl(revision.preview_file_reference, TTL_SECONDS)", "short-lived private preview URL");
+  includes(view, 'action: "physical_card_proof_viewed"', "append-only audit trail");
+  includes(view, "expires_in_seconds: TTL_SECONDS", "preview expiry returned to UI");
+  if (view.includes("storage_path: revision.preview_file_reference") ||
+      view.includes("preview_file_reference: revision.preview_file_reference")) {
+    throw new Error("The admin preview endpoint must not expose private storage paths.");
+  }
+});
+
+Deno.test("physical-card proof is built from the paid order snapshot without manual re-entry", async () => {
+  const generator = await Deno.readTextFile("supabase/functions/generate-physical-card-proof/index.ts");
+  includes(generator, "card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot", "paid order personalisation lookup");
+  includes(generator, "orderPersonalisation.card_dedication", "saved recipient dedication");
+  includes(generator, 'eq("attachment_role", "recipient_portrait")', "automatic recipient portrait attachment lookup");
+  includes(generator, "OUTSIDE SPREAD — BACK LEFT / FRONT RIGHT", "correct outside spread order");
+  includes(generator, "INSIDE SPREAD — RECIPIENT LEFT / SENDER RIGHT", "correct inside spread order");
+  includes(generator, "proofMessage", "saved sender message");
+  includes(generator, "proofSenderName", "saved sender signature");
+  includes(generator, "proofRecipientName", "saved recipient name");
+});
+
+Deno.test("physical Surprise checkout stores optional recipient dedication for print production", async () => {
+  const html = await Deno.readTextFile("customer/surprises/index.html");
+  const js = await Deno.readTextFile("customer/surprises/surprises.js");
+  const contract = await Deno.readTextFile("supabase/functions/_shared/surprise-creation.ts");
+  const create = await Deno.readTextFile("supabase/functions/create-surprise-order/index.ts");
+  includes(html, 'id="surprise-card-dedication"', "optional dedication field");
+  includes(js, 'cardDedication: String(data.get("cardDedication") || "").trim()', "dedication included in order payload");
+  includes(contract, '"card_dedication"', "dedication accepted by server contract");
+  includes(create, "card_dedication: input.cardDedication ?? null", "dedication saved in immutable order snapshot");
+});
