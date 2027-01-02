@@ -8,7 +8,7 @@ export interface PhysicalCardProductionExportAttestation {
   pdf_sha256: string;
   approved_revision_sha256: string;
   page_count: number;
-  page_order: string[];
+  page_order: string[];\n  page_width_mm: number;\n  page_height_mm: number;\n  fold_position_mm: number;
   color_space: string;
   icc_profile_name: string;
   icc_profile_sha256: string;
