@@ -85,6 +85,7 @@ create policy recipient_thank_you_sender_select
 
 -- Recipient writes are performed only through the rate-limited,
 -- token-validated Edge Function using the service role.
+grant select on public.recipient_thank_you_responses to authenticated;
 revoke insert, update, delete on public.recipient_thank_you_responses from anon, authenticated;
 revoke all on public.recipient_thank_you_policies from anon, authenticated;
 
@@ -102,6 +103,7 @@ alter table public.media_assets
       'gift_message_video',
       'corporate_greeting',
       'circle_greeting',
+      'recipient_portrait',
       'recipient_thank_you_audio',
       'recipient_thank_you_video'
     )
@@ -121,6 +123,7 @@ alter table public.media_attachments
       'corporate_video_greeting',
       'circle_audio_greeting',
       'circle_video_greeting',
+      'recipient_portrait',
       'recipient_thank_you_media'
     )
   );
