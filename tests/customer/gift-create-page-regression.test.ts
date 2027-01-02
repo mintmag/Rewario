@@ -88,3 +88,12 @@ Deno.test("Ready-made cards are the first design path and Card Studio is optiona
   assert(html.includes("Optional: open Rewario Card Studio"), "Card Studio must be clearly secondary and optional.");
   assert(html.includes('href="#digital-card-catalogue">Ready-made Cards</a>'), "Primary gift navigation must point to the ready-made catalogue.");
 });
+
+
+Deno.test("Ready-made catalogue keeps hidden controls hidden before a design is selected", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const css = await Deno.readTextFile("css/digital-card-catalogue.css");
+  assert(html.includes('id="digital-card-load-more" class="button button-secondary" type="button" hidden'), "Show-more control must start hidden.");
+  assert(html.includes('id="digital-card-clear-selection" class="button button-secondary" type="button" hidden'), "Clear-selection control must start hidden.");
+  assert(css.includes(".digital-card-catalogue [hidden]{display:none!important}"), "Catalogue styles must not override native hidden state.");
+});
