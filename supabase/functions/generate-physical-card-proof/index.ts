@@ -110,7 +110,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   const jobResult = await service.from("surprise_print_jobs")
-    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,recipient_name,reveal_sender_identity,card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot)")
+    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_reference,order_status,payment_status,includes_physical_card,recipient_name,reveal_sender_identity,card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot)")
     .eq("id", body.print_job_id).maybeSingle();
   const job = jobResult.data as any;
   if (jobResult.error) throw new Error("The print job could not be checked.");
@@ -127,6 +127,10 @@ const handler = createEdgeHandler(async (request, context) => {
     typeof job.order.card_personalisation_snapshot === "object" &&
     !Array.isArray(job.order.card_personalisation_snapshot)
     ? job.order.card_personalisation_snapshot as Record<string, unknown> : {};
+  const giftCode = typeof job.order.order_reference === "string" ? job.order.order_reference : "";
+  if (!/^[\\x20-\\x7e]{1,32}$/.test(giftCode)) {
+    throw new Error("The paid order does not have a valid public gift reference for the card-back barcode.");
+  }
   const proofMessage = typeof job.order.card_message === "string" ? job.order.card_message : "";
   const proofDedication = typeof orderPersonalisation.card_dedication === "string"
     ? orderPersonalisation.card_dedication : null;
@@ -193,6 +197,7 @@ const handler = createEdgeHandler(async (request, context) => {
       dedication: side === "inside" ? proofDedication : null,
       sender_display_name: proofSenderName,
       recipient_display_name: proofRecipientName,
+      gift_code: side === "back" ? giftCode : null,
       card_design: side === "front" || side === "inside" ? rendererCardDesign : null,
     };
     if (side === "inside" && portraitMediaId) {
