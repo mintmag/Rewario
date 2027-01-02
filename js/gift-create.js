@@ -102,6 +102,9 @@ checkoutButton?.addEventListener("click", async () => {
   announce("Preparing your secure payment session…");
   try {
     const idempotencyKey = pending.paymentIdempotencyKey || newPaymentIdempotencyKey();
+    // Persist the same key before the network call so a timeout or lost
+    // response cannot turn a retry into a second payment reservation.
+    writePending({ ...pending, paymentIdempotencyKey: idempotencyKey });
     const checkout = await createGiftPayment({
       giftId: pending.giftId,
       paymentMethod: "card",
