@@ -53,7 +53,7 @@ type RendererInput = {
 };
 
 const MOTIFS = [
-  ["rose-heart", "Rose & Heart", ["rose", "heart"]],
+  ["rose-heart", "Rose & Heart", ["rose", "heart", "ribbon"]],
   ["tulip-ribbon", "Tulip Ribbon", ["tulip", "ribbon"]],
   ["sunflower-leaves", "Sunflower Garden", ["sunflower", "leaves"]],
   ["lily-petals", "Lily Petals", ["lily", "petals"]],
@@ -161,12 +161,12 @@ export function buildDigitalCardCatalogueRows(categoryRows: CategoryRow[]): Digi
         aspect_ratio: "portrait",
         layout_config: {
           theme: THEME_BY_CATEGORY[categoryCode],
-          heart_placement: heartPlacement,
+          heart_placement: categoryCode === "birthday" && motifIndex === 0 ? "upper-right" : heartPlacement,
           flower_placement: flowerPlacement,
-          heart_count: elementList.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
-          rose_count: elementList.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
+          heart_count: categoryCode === "birthday" && motifIndex === 0 ? 2 : elementList.includes("heart") ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
+          rose_count: categoryCode === "birthday" && motifIndex === 0 ? 4 : elementList.some((item: string) => ["rose", "tulip", "sunflower", "lily"].includes(item))
             ? 2 + ((motifIndex + categoryIndex) % 3) : 0,
-          rose_scale: [0.82, 0.94, 1, 1.12, 1.24][(motifIndex + categoryIndex) % 5],
+          rose_scale: categoryCode === "birthday" && motifIndex === 0 ? 1.25 : [0.82, 0.94, 1, 1.12, 1.24][(motifIndex + categoryIndex) % 5],
         },
         theme_config: { palette },
         typography_config: {
