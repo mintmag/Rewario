@@ -108,6 +108,7 @@ const handler = createEdgeHandler(async (request, context) => {
       items: itemsByOrder.get(order.id) ?? [],
     })),
     hasMore: orders.length === 50,
+    capabilities: { submitInvoices: ["owner", "manager"].includes(membership.data.member_role) },
   }, "Supplier purchase orders loaded.", {
     requestId: context.requestId,
     cacheControl: "no-store",
