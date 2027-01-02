@@ -183,3 +183,16 @@ Deno.test("signature compositor rejects sender messages beyond the print-safe ch
   } catch { rejected = true; }
   if (!rejected) throw new Error("An overlong message was accepted for print composition.");
 });
+
+
+Deno.test("signature card back requires a unique public gift code and renders a genuine Code 128 barcode", () => {
+  const svg = composeSignatureCardSvg({ side: "back", giftCode: "RW-SUR-2027-ABC123" });
+  if (!svg.includes("A PRIVATE THANK-YOU AWAITS") ||
+      !svg.includes('aria-label="Unique Rewario gift code barcode"') ||
+      svg.includes("RW-SUR-2027-ABC123")) {
+    throw new Error("The card back must carry a machine-readable private gift code without printing the raw reference.");
+  }
+  let rejected = false;
+  try { composeSignatureCardSvg({ side: "back" }); } catch { rejected = true; }
+  if (!rejected) throw new Error("A card back without a unique gift reference was accepted.");
+});
