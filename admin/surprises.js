@@ -107,8 +107,8 @@ async function generateProof(printJobId,button) {
     announce("Generating the two-spread physical card proof…");
     await invokeAdminFunction("generate-physical-card-proof",{print_job_id:printJobId});
     await openProof(printJobId);
-    announce("The private proof has been generated. It is awaiting sender review and separate internal production approval.");
     await load();
+    announce("The private proof has been generated. It is awaiting sender review and separate internal production approval.");
   }catch(error){announce(error instanceof Error?error.message:"The proof could not be generated.",true);}
   finally{button.disabled=false;}
 }
@@ -121,8 +121,8 @@ async function approveProof(printJobId,revision,button) {
       print_job_id:printJobId,revision_number:revision.revision_number,
       content_hash:revision.content_hash,decision:"approve"
     });
-    announce("Internal production approval recorded. PDF conversion and final print release remain separate gates.");
     await load();
+    announce("Internal production approval recorded. PDF conversion and final print release remain separate gates.");
   }catch(error){announce(error instanceof Error?error.message:"Production approval could not be recorded.",true);}
   finally{button.disabled=false;}
 }
