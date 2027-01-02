@@ -1,6 +1,7 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-supplier-invoice-documents/index.ts", import.meta.url));
+const supplierEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/supplier-invoice-documents/index.ts", import.meta.url));
 const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20270102030000_supplier_invoice_private_documents_and_approval.sql", import.meta.url));
 const page = await Deno.readTextFile(new URL("../../admin/suppliers/index.html", import.meta.url));
 const ui = await Deno.readTextFile(new URL("../../admin/suppliers/suppliers.js", import.meta.url));
@@ -26,6 +27,7 @@ Deno.test("invoice uploads are bounded, signature checked, hashed and idempotent
   assertStringIncludes(migration, "complete_supplier_invoice_upload");
   assertStringIncludes(migration, "supplier_invoice_upload_pending_number_idx");
   assertStringIncludes(migration, "lower(invoice_number)");
+  assertStringIncludes(migration, "uploaded_by_user_id");
   assertStringIncludes(endpoint, "status: 409");
 });
 
@@ -52,4 +54,7 @@ Deno.test("admin supplier workspace exposes private invoice upload, review and a
   assertStringIncludes(ui, "supplier-invoice-documents");
   assertStringIncludes(ui, "Approve for accounts payable");
   assertStringIncludes(ui, "Verify document");
+  assertStringIncludes(supplierEndpoint, "supplier_members");
+  assertStringIncludes(supplierEndpoint, '["owner","manager"]');
+  assertStringIncludes(supplierEndpoint, "p_record_admin_audit: false");
 });
