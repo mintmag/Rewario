@@ -35,7 +35,7 @@ export interface Code128BEncoded {
 
 export function encodeCode128B(value: string): Code128BEncoded {
   if (typeof value !== "string" || value.length < 1 || value.length > 32 ||
-      !/^[\\x20-\\x7e]+$/.test(value)) {
+      !/^[\x20-\x7e]+$/.test(value)) {
     throw new Error("Gift code must contain 1–32 printable ASCII characters.");
   }
   const data = Array.from(value, (character) => character.charCodeAt(0) - 32);
