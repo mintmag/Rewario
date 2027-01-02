@@ -56,11 +56,12 @@ async function actorContext(request: Request) {
     store: createSupabaseRateLimitStore(service),
   });
   const authorization = await getUserAuthorization(user.id, service, { scopeType: "global", scopeId: "*" });
-  return { user, service, authorization };
+  const roleSnapshot = authorization.isSuperAdmin ? "super_admin" : authorization.roles.map((role) => role.roleKey).sort().join(",") || "delegated_supplier_finance";
+  return { user, service, authorization, roleSnapshot };
 }
 
 const handler = createEdgeHandler(async (request, context) => {
-  const { user, service, authorization } = await actorContext(request);
+  const { user, service, authorization, roleSnapshot } = await actorContext(request);
   const url = new URL(request.url);
 
   if (request.method === "GET") {
@@ -167,7 +168,7 @@ const handler = createEdgeHandler(async (request, context) => {
       }
     }
     const complete = await service.rpc("complete_supplier_invoice_upload", {
-      p_admin_user_id: user.id, p_upload_session_id: session.upload_session_id, p_request_id: context.requestId,
+      p_admin_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_upload_session_id: session.upload_session_id, p_request_id: context.requestId,
     });
     if (complete.error) {
       throw new Error("The invoice PDF is stored privately, but its register record is not confirmed. Retry with the same Idempotency-Key; the file has not been deleted.");
@@ -197,7 +198,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("The invoice review fields are invalid.", { requestId: context.requestId });
     }
     const result = await service.rpc("review_supplier_invoice_atomic", {
-      p_reviewer_user_id: user.id, p_invoice_id: body.invoiceId, p_decision: body.decision,
+      p_reviewer_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_invoice_id: body.invoiceId, p_decision: body.decision,
       p_note: body.note ?? null, p_request_id: context.requestId,
     });
     if (result.error) {
@@ -229,7 +230,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("The invoice approval fields are invalid.", { requestId: context.requestId });
     }
     const result = await service.rpc("approve_supplier_invoice_atomic", {
-      p_approver_user_id: user.id, p_invoice_id: body.invoiceId,
+      p_approver_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_invoice_id: body.invoiceId,
       p_note: body.note ?? null, p_request_id: context.requestId,
     });
     if (result.error) {
