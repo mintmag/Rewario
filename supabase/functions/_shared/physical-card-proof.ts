@@ -14,7 +14,7 @@ export interface PhysicalCardProofGeometry {
   safeBoxPx: { x: number; y: number; width: number; height: number };
 }
 export interface PhysicalCardProofContent {
-  side: PhysicalCardProofSide; message?: string | null; senderDisplayName?: string | null;
+  side: PhysicalCardProofSide; message?: string | null; dedication?: string | null; senderDisplayName?: string | null;
   recipientDisplayName?: string | null; title?: string | null; portraitRequired?: boolean;
   portraitApproved?: boolean; portraitSanitised?: boolean;
 }
@@ -72,6 +72,7 @@ export function calculateProportionalArtworkFit(sourceWidth: number, sourceHeigh
 export function validatePhysicalCardProofContent(value: PhysicalCardProofContent): PhysicalCardProofContent {
   if (!["front", "inside", "back"].includes(value.side)) throw new Error("Unsupported physical card proof side.");
   const message = boundedText(value.message, "message", MAX_TEXT_LENGTH);
+  const dedication = boundedText(value.dedication, "dedication", 500);
   const title = boundedText(value.title, "title", 160);
   const senderDisplayName = boundedText(value.senderDisplayName, "sender name", 120);
   const recipientDisplayName = boundedText(value.recipientDisplayName, "recipient name", 120);
@@ -79,7 +80,7 @@ export function validatePhysicalCardProofContent(value: PhysicalCardProofContent
     throw new Error("A recipient portrait must be approved and sanitised before proof generation.");
   }
   return {
-    side: value.side, message, title, senderDisplayName, recipientDisplayName,
+    side: value.side, message, dedication, title, senderDisplayName, recipientDisplayName,
     portraitRequired: value.portraitRequired === true,
     portraitApproved: value.portraitApproved === true,
     portraitSanitised: value.portraitSanitised === true,
