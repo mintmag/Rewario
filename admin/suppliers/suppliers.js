@@ -548,14 +548,14 @@ supplierInvoiceForm.addEventListener("submit",async event=>{
  const currency=document.querySelector("#supplier-invoice-currency").value;
  const amount=document.querySelector("#supplier-invoice-amount").value;
  const submit=document.querySelector("#supplier-invoice-submit");
- if(!file||file.size<1||file.size>10*1024*1024||file.type!=="application/pdf"){
+ if(!file||file.size<1||file.size>10*1024*1024||!(file.type==="application/pdf"||(!file.type&&file.name.toLowerCase().endsWith(".pdf")))){
   announceSupplierInvoices("Choose a valid PDF no larger than 10 MB.","error");return;
  }
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)){
   announceSupplierInvoices("Enter the complete Rewario purchase-order ID.","error");return;
  }
  let minor;
- try{const value=Number(amount);if(!Number.isFinite(value)||value<=0)throw new Error();minor=BigInt(Math.round(value*100)).toString();}catch{announceSupplierInvoices("Enter a valid invoice amount.","error");return;}
+ try{const match=/^(\\d{1,13})(?:\\.(\\d{1,2}))?$/.exec(amount.trim());if(!match)throw new Error();minor=(BigInt(match[1])*100n+BigInt((match[2]||"").padEnd(2,"0")||"0")).toString();if(minor==="0"||minor.length>15)throw new Error();}catch{announceSupplierInvoices("Enter a positive invoice amount with no more than two decimal places.","error");return;}
  const fingerprint=JSON.stringify({supplierId:activeInvoiceSupplierId,orderId,invoiceNumber,invoiceDate,currency,minor,fileName:file.name,size:file.size,lastModified:file.lastModified});
  if(fingerprint!==invoiceUploadFingerprint){invoiceUploadFingerprint=fingerprint;invoiceUploadKey=crypto.randomUUID();}
  submit.disabled=true;announceSupplierInvoices("Checking PDF and securely uploading invoice…");
