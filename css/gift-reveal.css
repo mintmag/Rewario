@@ -122,16 +122,7 @@
 .animated-envelope__seal{z-index:6}
 .envelope-opening-stage{width:min(100%,760px)}
 @media(prefers-reduced-motion:reduce){.portrait-gift-card,.portrait-gift-card__front,.portrait-gift-card__inside,.animated-envelope>.portrait-gift-card{transition:none;transform:none;animation:none!important;opacity:1}}.revealed-gift-details{width:min(100%,760px);margin:1rem auto;padding:1rem;border:1px solid rgba(212,175,104,.6);border-radius:14px;background:linear-gradient(145deg,#fffdf8,#f8efe2);box-shadow:0 8px 24px rgba(52,23,29,.08)}.revealed-gift-details .revealed-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.revealed-gift-details .revealed-values>div{padding:.7rem;border:1px solid rgba(212,175,104,.55);border-radius:10px;background:rgba(255,255,255,.72)}.revealed-gift-details .revealed-values span{display:block;color:#927448;font-size:.75rem}.revealed-gift-details .revealed-values strong{display:block;margin-top:.2rem;color:#5e1025;font-size:1rem}.revealed-gift-details .reveal-note,.revealed-gift-details .revealed-state{margin:.5rem 0;color:#765b43;font-size:.8rem}@media(max-width:600px){.revealed-gift-details{padding:.75rem}.revealed-gift-details .revealed-values{gap:.4rem}.revealed-gift-details .revealed-values strong{font-size:.86rem}}
-@media(max-width:600px){.portrait-card-scroll-hint{display:none}.portrait-gift-card{min-width:0}.portrait-card-scene{justify-items:center}.portrait-gift-card__content{inset:7% 5%;gap:4%}.portrait-gift-card .revealed-message{font-size:.68rem;line-height:1.35}.portrait-gift-card .revealed-dedication{font-size:.62rem}}
-/* The same two-panel card emerges from the Rewario envelope before it is placed in the reading scene. */
-.animated-envelope>.portrait-gift-card{position:absolute;z-index:2;left:5%;top:17%;width:90%;max-width:none;min-width:0;aspect-ratio:10/7;opacity:0;transform:translateY(58%) scale(.88);transition:none;pointer-events:none}
-.animated-envelope>.portrait-gift-card .portrait-gift-card__content{inset:8% 6%}
-.animated-envelope__pocket{z-index:3}
-.animated-envelope__flap{z-index:5}
-.animated-envelope__seal{z-index:6}
-.envelope-opening-stage{width:min(100%,760px)}
-.envelope-opening-stage.is-opening .animated-envelope>.portrait-gift-card.is-emerging{will-change:transform,opacity}
-@media(prefers-reduced-motion:reduce){.portrait-gift-card,.animated-envelope>.portrait-gift-card{transition:none;transform:none;animation:none!important;opacity:1}}
+
 
 .product-collection-panel { margin-top: 1.25rem; }
 .product-collection-code { display: block; margin: .75rem 0; padding: 1rem; border: 1px dashed currentColor; border-radius: .75rem; font-size: clamp(1.75rem, 8vw, 2.5rem); letter-spacing: .22em; text-align: center; font-variant-numeric: tabular-nums; }
