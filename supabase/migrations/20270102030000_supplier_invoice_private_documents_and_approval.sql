@@ -132,7 +132,7 @@ CREATE OR REPLACE FUNCTION public.create_supplier_invoice_upload_session(
 RETURNS TABLE(upload_session_id UUID,storage_object_path TEXT,session_status TEXT,invoice_id UUID,created BOOLEAN)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_order public.surprise_procurement_orders%ROWTYPE; v_inserted INTEGER:=0;
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_order public.surprise_procurement_orders%ROWTYPE; v_inserted INTEGER:=0; v_reserved_amount NUMERIC:=0;
 BEGIN
   IF p_actor_user_id IS NULL OR p_idempotency_key IS NULL
     OR p_payload_hash IS NULL OR p_payload_hash !~ '^[a-f0-9]{64}$'
@@ -153,6 +153,9 @@ BEGIN
   END IF;
   IF v_order.currency_code<>p_currency_code THEN
     RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+  IF COALESCE(v_order.total_cost_minor,0)<=0 THEN
+    RAISE EXCEPTION 'The purchase order must have a positive approved total before invoicing.' USING ERRCODE='22023';
   END IF;
   PERFORM 1 FROM public.suppliers WHERE id=p_supplier_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
@@ -178,6 +181,16 @@ BEGIN
     RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,FALSE;
     RETURN;
   END IF;
+  SELECT
+    COALESCE((SELECT sum(amount_minor) FROM public.supplier_invoices
+      WHERE procurement_order_id=p_procurement_order_id AND invoice_status<>'rejected'),0)
+    + COALESCE((SELECT sum(amount_minor) FROM public.supplier_invoice_upload_sessions
+      WHERE procurement_order_id=p_procurement_order_id AND session_status='pending'
+        AND expires_at>now() AND idempotency_key<>p_idempotency_key),0)
+    INTO v_reserved_amount;
+  IF v_reserved_amount+p_amount_minor>v_order.total_cost_minor THEN
+    RAISE EXCEPTION 'Invoice total exceeds the remaining purchase-order value.' USING ERRCODE='22023';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=p_supplier_id AND invoice_status<>'rejected'
     AND lower(invoice_number)=lower(btrim(p_invoice_number))) THEN
     RAISE EXCEPTION 'This invoice number is already registered for the supplier.' USING ERRCODE='22023';
@@ -192,14 +205,19 @@ CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
 RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE; v_supplier_id UUID;
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE; v_supplier_id UUID; v_order_id UUID; v_order public.surprise_procurement_orders%ROWTYPE; v_reserved_amount NUMERIC:=0;
 BEGIN
   IF p_actor_user_id IS NULL OR p_actor_role_snapshot IS NULL OR length(btrim(p_actor_role_snapshot))=0 OR p_upload_session_id IS NULL THEN
     RAISE EXCEPTION 'Supplier invoice upload session or audit context was not found.' USING ERRCODE='22023';
   END IF;
-  SELECT supplier_id INTO v_supplier_id FROM public.supplier_invoice_upload_sessions
+  SELECT supplier_id,procurement_order_id INTO v_supplier_id,v_order_id FROM public.supplier_invoice_upload_sessions
    WHERE id=p_upload_session_id AND uploaded_by_user_id=p_actor_user_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_order FROM public.surprise_procurement_orders WHERE id=v_order_id AND supplier_id=v_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status NOT IN ('submitted','acknowledged','confirmed','partially_shipped','shipped','partially_received','received')
+    OR COALESCE(v_order.total_cost_minor,0)<=0 THEN
+    RAISE EXCEPTION 'The purchase order is no longer eligible for invoice registration.' USING ERRCODE='22023';
+  END IF;
   PERFORM 1 FROM public.suppliers WHERE id=v_supplier_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
@@ -211,6 +229,18 @@ BEGIN
   END IF;
   IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
     RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  IF v_session.currency_code<>v_order.currency_code THEN
+    RAISE EXCEPTION 'Invoice currency no longer matches the purchase order.' USING ERRCODE='22023';
+  END IF;
+  SELECT
+    COALESCE((SELECT sum(amount_minor) FROM public.supplier_invoices
+      WHERE procurement_order_id=v_session.procurement_order_id AND invoice_status<>'rejected'),0)
+    + COALESCE((SELECT sum(amount_minor) FROM public.supplier_invoice_upload_sessions
+      WHERE procurement_order_id=v_session.procurement_order_id AND session_status='pending' AND expires_at>now()),0)
+    INTO v_reserved_amount;
+  IF v_reserved_amount>v_order.total_cost_minor THEN
+    RAISE EXCEPTION 'Registered and pending invoices exceed the purchase-order value.' USING ERRCODE='22023';
   END IF;
   IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=v_session.supplier_id AND invoice_status<>'rejected'
     AND lower(invoice_number)=lower(v_session.invoice_number)) THEN
