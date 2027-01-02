@@ -34,10 +34,12 @@ Deno.test("physical Surprise checkout stores optional recipient dedication for p
   const js = await Deno.readTextFile("customer/surprises/surprises.js");
   const contract = await Deno.readTextFile("supabase/functions/_shared/surprise-creation.ts");
   const create = await Deno.readTextFile("supabase/functions/create-surprise-order/index.ts");
+  const service = await Deno.readTextFile("js/services/surprise.service.js");
   includes(html, 'id="surprise-card-dedication"', "optional dedication field");
   includes(js, 'cardDedication: String(data.get("cardDedication") || "").trim()', "dedication included in order payload");
   includes(contract, '"card_dedication"', "dedication accepted by server contract");
   includes(create, "card_dedication: input.cardDedication ?? null", "dedication saved in immutable order snapshot");
+  includes(service, "card_dedication: input.cardDedication", "dedication passed through the physical order service");
 });
 
 
