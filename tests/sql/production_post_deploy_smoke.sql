@@ -2,6 +2,23 @@
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
   (SELECT count(*) = 139 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (
+    SELECT
+      count(*) = 320
+      AND count(DISTINCT c.category_code) = 16
+      AND bool_and(d.supported_contexts = ARRAY['digital_gift']::text[])
+      AND bool_or(
+        d.design_name = 'Birthday — Red Roses & Gold Heart'
+        AND d.theme_config->>'palette' = 'burgundy'
+        AND d.decoration_config->'elements' @> '["rose","heart","ribbon"]'::jsonb
+      )
+    FROM public.gift_card_designs d
+    JOIN public.gift_design_categories c ON c.id = d.category_id
+    WHERE d.design_code LIKE 'rw-digital-%'
+      AND d.is_active = TRUE
+      AND d.publication_status = 'published'
+      AND d.supported_contexts @> ARRAY['digital_gift']::text[]
+  ) AS ready_made_digital_card_catalogue_ok,
   EXISTS (SELECT 1 FROM pg_constraint WHERE conname='communication_conversations_provider_thread_unique') AS communications_email_thread_unique_ok,
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='communication_messages' AND column_name='email_message_id') AS communications_email_message_headers_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_message_attachments'::regclass) AND NOT has_table_privilege('anon','public.communication_message_attachments','SELECT') AND NOT has_table_privilege('authenticated','public.communication_message_attachments','SELECT') AS communications_attachments_private_ok,
