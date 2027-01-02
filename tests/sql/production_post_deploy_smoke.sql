@@ -6,6 +6,7 @@ SELECT
     SELECT
       count(*) = 320
       AND count(DISTINCT c.category_code) = 16
+      AND count(DISTINCT c.category_code) FILTER (WHERE c.category_code IN ('condolences', 'encouragement')) = 2
       AND bool_and(d.supported_contexts = ARRAY['digital_gift']::text[])
       AND bool_or(
         d.design_name = 'Birthday — Red Roses & Gold Heart'
