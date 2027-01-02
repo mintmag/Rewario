@@ -165,9 +165,9 @@ BEGIN
     current_date,'NGN',250000,'supplier-invoice-2.pdf',1024,repeat('6',64),
     'supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text
   );
-  SELECT invoice_id,invoice_status INTO v_supplier_invoice_2
+  SELECT invoice_id,invoice_status INTO v_supplier_invoice_2,v_status
   FROM public.complete_supplier_invoice_upload(v_uploader,'supplier_owner',v_session_2,FALSE,'supplier-portal-invoice-smoke');
-  IF v_supplier_invoice_2 IS NULL OR (SELECT invoice_status FROM public.supplier_invoices WHERE id=v_supplier_invoice_2)<>'submitted' THEN
+  IF v_supplier_invoice_2 IS NULL OR v_status<>'submitted' THEN
     RAISE EXCEPTION 'Supplier-portal invoice submission must create a submitted invoice';
   END IF;
   IF EXISTS (SELECT 1 FROM public.administrative_activity_logs WHERE target_type='supplier_invoice' AND target_id=v_supplier_invoice_2::text) THEN
