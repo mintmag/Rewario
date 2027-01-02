@@ -41,8 +41,16 @@
         <div class="animated-envelope">
           <div class="animated-envelope__back"></div>
                   <article id="portrait-gift-card" class="portrait-gift-card protected-gift-card" data-protected-card="true">
-          <img class="portrait-gift-card__artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="1200" height="840">
-          <div class="portrait-gift-card__content">
+          <div class="portrait-gift-card__front" aria-label="Card front cover">
+            <img id="revealed-card-front-artwork" class="portrait-gift-card__front-artwork" src="/assets/images/cards/rewario-signature-card.svg" alt="" width="600" height="840">
+            <div class="portrait-gift-card__front-copy">
+              <p id="revealed-card-front-title">A Thoughtful Gift</p>
+              <span id="revealed-card-front-recipient"></span>
+            </div>
+          </div>
+          <div class="portrait-gift-card__inside" aria-label="Card inside spread">
+            <img id="revealed-card-inside-artwork" class="portrait-gift-card__inside-artwork" src="/assets/images/cards/rewario-signature-card-inside.svg" alt="" width="1200" height="840">
+            <div class="portrait-gift-card__content">
             <section class="portrait-gift-card__recipient-panel" aria-label="Recipient portrait and dedication">
               <p class="portrait-gift-card__kicker">A GIFT FOR</p>
               <h2 id="revealed-recipient" class="revealed-recipient"></h2>
@@ -58,6 +66,7 @@
               <h2 id="revealed-sender"></h2>
               <blockquote id="revealed-message" class="revealed-message"></blockquote>
             </section>
+            </div>
           </div>
         </article>
           <div class="animated-envelope__pocket"></div>
