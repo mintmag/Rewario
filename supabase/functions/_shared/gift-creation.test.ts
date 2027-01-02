@@ -325,3 +325,18 @@ Deno.test("gift draft rejects mixing a catalogue design with a custom Card Studi
     },
   }), "A gift draft must use one design source at a time.");
 });
+
+
+Deno.test("digital gift accepts a separate optional recipient-side dedication", () => {
+  const result = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "Enjoy this gift.",
+    card_dedication: "You make every day brighter.",
+  });
+  assert(result.cardDedication === "You make every day brighter.", "Digital card dedication was not retained.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "Enjoy this gift.",
+    card_dedication: "x".repeat(501),
+  }), "exceeds");
+});
