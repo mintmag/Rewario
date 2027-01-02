@@ -44,3 +44,34 @@ Deno.test("Gift draft requires at least one recipient delivery destination", asy
   assert(script.includes("Add at least one recipient delivery destination"), "Client must require a recipient destination.");
   assert(contract.includes("Recipient delivery details are required."), "Server must enforce recipient delivery details.");
 });
+
+
+Deno.test("Customer mobile journey keeps consent text aligned with compact checkbox controls", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const css = await Deno.readTextFile("css/customer-journey-ux.css");
+  assert(html.includes('href="/css/customer-journey-ux.css"'), "Send Gift page must load the customer journey fixes.");
+  assert(css.includes(".gift-form-card .consent-row input[type=\"checkbox\"]"), "Consent checkboxes need a dedicated compact touch-control rule.");
+  assert(css.includes("flex:0 0 18px"), "Consent checkboxes must not stretch with the text.");
+  assert(css.includes("overflow-wrap:anywhere"), "Long consent copy must wrap inside its own row.");
+});
+
+Deno.test("Personal gift composer restores the complete Rewario Signature envelope and corporate route", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  assert(html.includes('src="/assets/images/brand/signature-envelope.svg"'), "The full Rewario Signature envelope artwork must be visible, not only the wax seal.");
+  assert(html.includes('href="/customer/corporate/"'), "Personal gift creation must clearly direct organisations to the separate corporate workspace.");
+  assert(!html.includes('href="/customer/card-studio/" target="_blank"'), "Card Studio must not open an unwanted new browser tab.");
+});
+
+Deno.test("Recipient reveal uses a restrained envelope size on mobile", async () => {
+  const html = await Deno.readTextFile("recipient/reveal.html");
+  const css = await Deno.readTextFile("css/customer-journey-ux.css");
+  assert(html.includes('href="/css/customer-journey-ux.css"'), "Recipient reveal page must load responsive layout rules.");
+  assert(css.includes("width:min(100%,230px)"), "Initial recipient envelope artwork must have a controlled desktop width.");
+  assert(css.includes("width:min(100%,175px)"), "Initial recipient envelope artwork must remain compact on mobile.");
+});
+
+Deno.test("Card Studio navigation stays in the current mobile browsing context", async () => {
+  const html = await Deno.readTextFile("customer/card-studio/index.html");
+  assert(html.includes('href="/css/customer-journey-ux.css"'), "Card Studio must use the shared responsive journey rules.");
+  assert(!html.includes('target="_blank"'), "Card Studio must not force a new tab.");
+});
