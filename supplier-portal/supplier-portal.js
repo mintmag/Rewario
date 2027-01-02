@@ -330,6 +330,9 @@ function renderSupplierFinance(data){
   card.append(title,meta,state);
   const docs=(data.documents||[]).filter(doc=>doc.invoice_id===invoice.id);
   for(const doc of docs){const detail=document.createElement("small");detail.textContent="Supporting PDF "+doc.document_reference+" · "+String(doc.document_status).replaceAll("_"," ")+(doc.review_note?" · "+doc.review_note:"");card.append(detail);}
+  const paymentById=new Map((data.payments||[]).map(payment=>[payment.id,payment]));
+  const invoiceAllocations=(data.allocations||[]).filter(allocation=>allocation.invoice_id===invoice.id);
+  for(const allocation of invoiceAllocations){const payment=paymentById.get(allocation.payment_id);const detail=document.createElement("small");detail.textContent="Settlement allocation · "+supplierFinanceMoney(allocation.amount_minor,invoice.currency_code)+(payment?" · "+payment.payment_reference+" · "+orderDate(payment.paid_at):" · payment record unavailable");card.append(detail);}
   if((!docs.length||docs[0].document_status==="rejected")&&["submitted","under_review"].includes(invoice.invoice_status)&&activeCapabilities.managePrices){
    const label=document.createElement("label");label.textContent="Upload supporting invoice PDF (maximum 10 MB)";
    const input=document.createElement("input");input.type="file";input.accept="application/pdf,.pdf";
