@@ -140,6 +140,9 @@ const handler = createEdgeHandler(async (request, context) => {
       p_file_name: fileName, p_file_size_bytes: bytes.length, p_sha256_hex: fileHash, p_storage_path: proposedPath,
     });
     if (sessionResult.error) {
+      if (sessionResult.error.code === "23505") return new Response(JSON.stringify({
+        success: false, message: "An invoice with this supplier invoice number is already being registered.", request_id: context.requestId,
+      }), { status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       if (sessionResult.error.code === "22023") return badRequestResponse(
         "The purchase order or invoice details are invalid. Use a new idempotency key for a changed upload.",
         { requestId: context.requestId },
