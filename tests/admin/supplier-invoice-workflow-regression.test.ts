@@ -36,7 +36,7 @@ Deno.test("invoice review and approval require separate permissions and differen
 });
 
 Deno.test("invoice approval is impossible before independent document verification", () => {
-  assertStringIncludes(migration, "invoice_status='verified'");
+  assertStringIncludes(migration, "v_invoice.invoice_status<>'verified'");
   assertStringIncludes(migration, "Only independently verified invoices may be approved");
   assertStringIncludes(migration, "supplier_invoice_verified");
   assertStringIncludes(migration, "supplier_invoice_approved");
