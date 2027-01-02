@@ -35,6 +35,8 @@ Deno.test("invoice uploads are bounded, signature checked, hashed and idempotent
   assertStringIncludes(migration, "lower(invoice_number)");
   assertStringIncludes(migration, "uploaded_by_user_id");
   assertStringIncludes(endpoint, "status: 409");
+  assertStringIncludes(endpoint, "verifyInvoiceDocumentIntegrity");
+  assertStringIncludes(endpoint, "sha256(bytes) === invoice.data.sha256_hex");
 });
 
 Deno.test("invoice review and approval require separate permissions and different administrators", () => {
