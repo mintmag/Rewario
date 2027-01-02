@@ -55,6 +55,29 @@ const handler = createEdgeHandler(async (request, context) => {
     store: createSupabaseRateLimitStore(service),
   });
 
+  if (request.method === "GET") {
+    const supplierId = new URL(request.url).searchParams.get("supplierId") ?? "";
+    if (!UUID.test(supplierId)) return badRequestResponse("Choose a valid supplier account.", { requestId: context.requestId });
+    const membership = await service.from("supplier_members")
+      .select("member_role").eq("supplier_id", supplierId).eq("user_id", user.id)
+      .eq("membership_status", "active").maybeSingle();
+    if (membership.error) throw new Error("Supplier invoice access could not be checked.");
+    if (!membership.data || !["owner","manager"].includes(membership.data.member_role)) {
+      return forbiddenResponse("Only an active supplier owner or manager may view supplier invoice status.", { requestId: context.requestId });
+    }
+    const result = await service.from("supplier_invoices")
+      .select("id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,invoice_status,verified_at,approved_at,created_at")
+      .eq("supplier_id", supplierId).order("created_at", { ascending: false }).limit(100);
+    if (result.error) throw new Error("Supplier invoice status could not be loaded.");
+    return successResponse({
+      invoices: (result.data ?? []).map((item) => ({
+        id: item.id, procurementOrderId: item.procurement_order_id, invoiceNumber: item.invoice_number,
+        invoiceDate: item.invoice_date, currency: item.currency_code, amountMinor: String(item.amount_minor),
+        status: item.invoice_status, verifiedAt: item.verified_at, approvedAt: item.approved_at, createdAt: item.created_at,
+      })),
+    }, "Supplier invoice status loaded.", { requestId: context.requestId, cacheControl: "no-store" });
+  }
+
   const supplierId = request.headers.get("X-Supplier-Id") ?? "";
   const orderId = request.headers.get("X-Procurement-Order-Id") ?? "";
   const invoiceNumber = (request.headers.get("X-Invoice-Number") ?? "").trim();
@@ -164,6 +187,6 @@ const handler = createEdgeHandler(async (request, context) => {
   }, record.created === true ? "Invoice securely submitted to Rewario for independent verification." : "Existing supplier invoice returned safely.", {
     requestId: context.requestId, cacheControl: "no-store", status: record.created === true ? 201 : 200,
   });
-}, { functionName: "supplier-invoice-documents", allowedMethods: ["POST"] });
+}, { functionName: "supplier-invoice-documents", allowedMethods: ["GET","POST"] });
 
 Deno.serve(handler);
