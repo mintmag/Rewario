@@ -55,7 +55,7 @@ const handler = createEdgeHandler(async (request, context) => {
     .maybeSingle();
   if (revisionResult.error) throw new Error("The latest physical-card proof revision could not be loaded.");
   const revision = revisionResult.data as any;
-  if (!revision || revision.revision_status !== "submitted" ||
+  if (!revision || !["submitted", "approved"].includes(revision.revision_status) ||
       !/^[a-f0-9]{64}$/i.test(revision.content_hash ?? "") ||
       typeof revision.preview_file_reference !== "string" ||
       revision.preview_file_reference.startsWith("/") ||
