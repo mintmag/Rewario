@@ -107,14 +107,13 @@ Deno.test("Gift navigation wraps on small screens instead of hiding destinations
 
 
 Deno.test("recipient gift card uses browser-level screenshot and print deterrence", async () => {
-  const html = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
-  const css = await Deno.readTextFile(new URL("../../css/protected-gift-card.css", import.meta.url));
-  const script = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
-  assertStringIncludes(html, 'data-protected-card="true"');
-  assertStringIncludes(html, '/css/protected-gift-card.css');
-  assertStringIncludes(css, '@media print');
-  assertStringIncludes(css, 'user-select:none');
-  assertStringIncludes(script, '"contextmenu", "dragstart", "copy", "cut"');
-  assertStringIncludes(script, 'event.key.toLowerCase() === "p"');
-  assertStringIncludes(script, 'document.visibilityState === "hidden"');
+  const html = await Deno.readTextFile("recipient/reveal.html");
+  const css = await Deno.readTextFile("css/protected-gift-card.css");
+  const script = await Deno.readTextFile("js/gift-reveal.js");
+  assert(html.includes('data-protected-card="true"'), "Recipient card should be marked as protected.");
+  assert(html.includes("/css/protected-gift-card.css"), "Protection stylesheet should load on the reveal page.");
+  assert(css.includes("@media print") && css.includes("user-select:none"), "Protected card should discourage browser printing and copying.");
+  assert(script.includes('"contextmenu", "dragstart", "copy", "cut"'), "Copy and context-menu deterrence is missing.");
+  assert(script.includes('event.key.toLowerCase() === "p"'), "Keyboard print deterrence is missing.");
+  assert(script.includes('document.visibilityState === "hidden"'), "Card should obscure when the page is backgrounded.");
 });
