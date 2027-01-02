@@ -260,7 +260,7 @@ on:
       - "supabase/functions/admin-recipient-portrait-moderation/**"
       - "supabase/functions/issue-recipient-portrait-render-access/**"
       - "supabase/functions/_shared/recipient-portrait-access.ts"
-      - "supabase/functions/_shared/recipient-portrait-access.test.ts supabase/functions/_shared/signature-card-compositor.test.ts supabase/functions/_shared/signature-card-artwork-preflight.test.ts tests/customer/gift-create-page-regression.test.ts tests/customer/surprises-page-regression.test.ts supabase/functions/_shared/signature-card-compositor.test.ts supabase/functions/_shared/signature-card-artwork-preflight.test.ts tests/customer/gift-create-page-regression.test.ts supabase/functions/_shared/signature-card-compositor.test.ts supabase/functions/_shared/signature-card-artwork-preflight.test.ts"
+      - "supabase/functions/_shared/recipient-portrait-access.test.ts supabase/functions/_shared/signature-card-compositor.test.ts supabase/functions/_shared/signature-card-artwork-preflight.test.ts supabase/functions/_shared/code128.test.ts tests/customer/gift-create-page-regression.test.ts tests/customer/surprises-page-regression.test.ts supabase/functions/_shared/signature-card-compositor.test.ts supabase/functions/_shared/signature-card-artwork-preflight.test.ts tests/customer/gift-create-page-regression.test.ts supabase/functions/_shared/signature-card-compositor.test.ts supabase/functions/_shared/signature-card-artwork-preflight.test.ts"
       - "supabase/migrations/096_recipient_portrait_moderation.sql"
       - "tests/admin/recipient-portrait-moderation-regression.test.ts"
       - "tests/admin/recipient-portrait-render-access-regression.test.ts"
