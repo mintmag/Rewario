@@ -69,6 +69,8 @@ Deno.test("recipient reveal renders the landscape card spread with the approved 
   assertIncludes(html, 'width="1200" height="840"', "landscape card image dimensions");
   assertIncludes(html, 'id="revealed-card-front-artwork"', "closed card front artwork");
   assertIncludes(html, 'id="revealed-card-inside-artwork"', "opened landscape inside artwork");
+  assertIncludes(html, 'id="revealed-card-back-artwork"', "machine-readable card back");
+  assertIncludes(html, 'id="revealed-card-view-back"', "recipient card back control");
   assertIncludes(html, 'id="revealed-recipient-portrait"', "recipient portrait image slot");
   assertIncludes(html, 'id="revealed-dedication"', "recipient dedication slot");
   assertIncludes(html, 'class="portrait-gift-card__recipient-panel"', "left recipient panel");
@@ -76,6 +78,7 @@ Deno.test("recipient reveal renders the landscape card spread with the approved 
   assertIncludes(js, 'portraitElement.src = portraitUrl', "approved portrait presentation");
   assertIncludes(js, 'dedicationElement.textContent', "safe text-only dedication rendering");
   assertIncludes(js, "gift.digital_card", "ready-made catalogue design returned to recipient renderer");
+  assertIncludes(js, "renderCode128BBarcode(gift.gift_reference", "unique digital gift reference is encoded on the card back");
   assertIncludes(js, 'portraitCard.dataset.cardState = "open"', "front-to-inside opening transition");
   assertIncludes(reveal, "createPublicDigitalCardSnapshot", "server-sanitised ready-made card design");
 });
