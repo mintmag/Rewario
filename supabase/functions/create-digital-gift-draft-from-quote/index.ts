@@ -162,6 +162,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const designSnapshot = {
       ...(catalogueDesign ? { digital_card: catalogueDesign } : {}),
       ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
+      ...(input.cardDedication ? { card_dedication: input.cardDedication } : {}),
     };
 
     const created = await service.rpc("create_digital_gift_draft_from_quote", {
