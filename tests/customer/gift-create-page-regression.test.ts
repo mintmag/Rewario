@@ -82,7 +82,8 @@ Deno.test("Ready-made cards are the first design path and Card Studio is optiona
   const catalogue = html.indexOf('id="digital-card-catalogue"');
   const valueField = html.indexOf('id="amount"');
   const concierge = html.indexOf('class="rewario-concierge"');
-  assert(catalogue >= 0 && concierge > catalogue && valueField > catalogue, "Ready-made card selection must appear before concierge and gift value entry.");
+  const corporate = html.indexOf('class="corporate-gifting-direction"');
+  assert(catalogue >= 0 && corporate > catalogue && concierge > corporate && valueField > catalogue, "Ready-made cards must lead the personal journey before corporate routing, concierge and gift value entry.");
   assert(html.includes('placeholder="Type an occasion, e.g. birthday, or search a style…"'), "Catalogue search must guide customers to type an occasion such as birthday.");
   assert(html.includes("No artwork creation or design description is required."), "The default flow must not require custom artwork creation.");
   assert(html.includes("Optional: open Rewario Card Studio"), "Card Studio must be clearly secondary and optional.");
@@ -96,4 +97,10 @@ Deno.test("Ready-made catalogue keeps hidden controls hidden before a design is 
   assert(html.includes('id="digital-card-load-more" class="button button-secondary" type="button" hidden'), "Show-more control must start hidden.");
   assert(html.includes('id="digital-card-clear-selection" class="button button-secondary" type="button" hidden'), "Clear-selection control must start hidden.");
   assert(css.includes(".digital-card-catalogue [hidden]{display:none!important}"), "Catalogue styles must not override native hidden state.");
+});
+
+
+Deno.test("Gift navigation wraps on small screens instead of hiding destinations in horizontal scroll", async () => {
+  const css = await Deno.readTextFile("css/customer-journey-ux.css");
+  assert(css.includes(".gift-page-nav{width:100%;justify-content:flex-start;overflow:visible;flex-wrap:wrap;row-gap:.15rem}"), "Mobile gift navigation must wrap and expose all destinations.");
 });
