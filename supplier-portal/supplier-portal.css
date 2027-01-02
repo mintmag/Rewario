@@ -35,3 +35,12 @@
 .supplier-order-line>span{color:#75666a;font-size:.68rem}
 .supplier-order-line .supplier-order-price{white-space:nowrap}
 @media(max-width:760px){.supplier-order-heading{align-items:flex-start;flex-direction:column}.supplier-order-line{grid-template-columns:1fr 1fr}.supplier-order-line>div{grid-column:1/-1}.supplier-order-line .supplier-order-price{justify-self:start}}
+
+
+.supplier-invoice-upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-top:1rem;padding:1rem;border:1px solid #e8ddd4;border-radius:10px;background:#fff}
+.supplier-invoice-upload h3{grid-column:1/-1;margin:0;color:#4b0a1c;font-size:.84rem}
+.supplier-invoice-upload label{display:grid;gap:.35rem;color:#75666a;font-size:.7rem;font-weight:700}
+.supplier-invoice-upload input{width:100%;min-width:0;border:1px solid #e4d8d2;border-radius:7px;padding:.6rem .65rem;background:#fff;color:#4b0a1c;font:inherit;font-size:.75rem}
+.supplier-invoice-upload button{grid-column:1/-1;justify-self:start;border:0;border-radius:8px;padding:.7rem .9rem;background:#4b0a1c;color:#fff;font:inherit;font-size:.75rem;font-weight:750}
+.supplier-invoice-upload button:disabled{opacity:.55}
+@media(max-width:680px){.supplier-invoice-upload{grid-template-columns:1fr}.supplier-invoice-upload h3,.supplier-invoice-upload button{grid-column:auto}}
