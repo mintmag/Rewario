@@ -69,11 +69,11 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const audit = createAuditService(service);
   await audit.record({
-    category: "gift",
-    action: "physical_card_proof_viewed",
+    category: "printing",
+    action: "viewed",
     outcome: "success",
     actor: { type: "admin", id: user.id },
-    resource: { type: "physical_card_print_job", id: job.id, name: job.print_job_reference },
+    resource: { type: "order", id: job.order_id, name: job.print_job_reference },
     description: "Authorised staff opened a short-lived private physical-card proof preview.",
     request: { requestId: context.requestId, correlationId: context.requestId, method: request.method, path: new URL(request.url).pathname },
     metadata: {
