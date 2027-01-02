@@ -27,6 +27,8 @@ Deno.test("physical-card proof is built from the paid order snapshot without man
   includes(generator, "proofMessage", "saved sender message");
   includes(generator, "proofSenderName", "saved sender signature");
   includes(generator, "proofRecipientName", "saved recipient name");
+  includes(generator, 'key !== "print_job_id"', "proof generation cannot accept manual content overrides");
+  includes(generator, 'job.order.reveal_sender_identity === false', "anonymous sender preference is enforced server-side");
 });
 
 Deno.test("physical Surprise checkout stores optional recipient dedication for print production", async () => {
