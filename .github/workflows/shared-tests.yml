@@ -206,7 +206,7 @@ on:
       - "supabase/functions/admin-supplier-agreements/**"
       - "supabase/functions/admin-supplier-memberships/**"
       - "supabase/functions/admin-supplier-invoice-documents/**"
-      - "supabase/migrations/080_supplier_invoice_private_documents_and_approval.sql"
+      - "supabase/migrations/20270102050000_supplier_invoice_private_documents_and_approval.sql"
       - "tests/admin/supplier-invoice-workflow-regression.test.ts"
       - "tests/sql/080_supplier_invoice_private_documents_smoke.sql"
       - "supabase/functions/supplier-portal-access/**"
