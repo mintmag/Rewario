@@ -9,7 +9,7 @@
 - Uploads are streamed with a hard byte limit, checked for the PDF signature, SHA-256 hashed, and stored under server-generated supplier-scoped object paths. Upload sessions are idempotent; retries verify an existing object's hash rather than overwrite it.
 - Invoice records are linked to a supplier and that supplier's submitted procurement order. Currency must match the order. Invoice numbers are unique per supplier.
 - Reviewers cannot review an invoice they uploaded. A reviewer records either verified or rejected with a timestamp and private note.
-- Approval is a separate permission and atomic action. Only verified invoices can be approved, and the approver must differ from the verifier.
+- Approval is a separate permission and atomic action. Only verified invoices can be approved, and the approver must differ from both the uploader and verifier.
 - Private download links are signed for 60 seconds. The admin supplier workspace includes invoice upload, private document access, review and approval controls.
 - Upload, verification, rejection and approval each create immutable supplier activity events.
 
