@@ -105,7 +105,7 @@ BEGIN
   BEGIN
     PERFORM * FROM public.create_supplier_invoice_upload_session(
       v_uploader,gen_random_uuid(),repeat('9',64),v_supplier,v_order,'inv-test-001',
-      current_date,'NGN',12500000,'invoice-test-replay.pdf',1024,repeat('8',64),
+      current_date,'NGN',1,'invoice-test-replay.pdf',1024,repeat('8',64),
       'supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text
     );
     RAISE EXCEPTION 'Duplicate completed supplier invoice number must be blocked';
