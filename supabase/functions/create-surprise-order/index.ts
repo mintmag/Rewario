@@ -236,6 +236,7 @@ const handler = createEdgeHandler(async (request, context) => {
           card_personalisation_snapshot: {
             sender_display_name: input.cardSenderDisplayName ?? null,
             recipient_display_name: input.cardRecipientDisplayName ?? null,
+            card_dedication: input.cardDedication ?? null,
             print_option: selectedPrintOption,
             ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
           },
