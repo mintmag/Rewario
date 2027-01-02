@@ -41,7 +41,7 @@ BEGIN
 
   FOREACH v_signature IN ARRAY ARRAY[
     'public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)',
-    'public.complete_supplier_invoice_upload(uuid,text,uuid,text)',
+    'public.complete_supplier_invoice_upload(uuid,text,uuid,boolean,text)',
     'public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)',
     'public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)'
   ] LOOP
@@ -94,7 +94,7 @@ BEGIN
   END;
 
   SELECT invoice_id,invoice_status,created INTO v_invoice,v_status,v_created
-  FROM public.complete_supplier_invoice_upload(v_uploader,'super_admin',v_session,'supplier-invoice-smoke');
+  FROM public.complete_supplier_invoice_upload(v_uploader,'super_admin',v_session,TRUE,'supplier-invoice-smoke');
   IF v_created IS DISTINCT FROM TRUE OR v_status<>'submitted' OR v_invoice IS NULL THEN
     RAISE EXCEPTION 'Invoice upload must create a submitted invoice record';
   END IF;
@@ -131,7 +131,7 @@ BEGIN
   IF v_status<>'approved' THEN RAISE EXCEPTION 'Verified supplier invoice approval failed'; END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.supplier_invoices
-    WHERE id=v_invoice AND uploaded_by_admin_user_id=v_uploader
+    WHERE id=v_invoice AND uploaded_by_user_id=v_uploader
       AND verified_by_admin_user_id=v_reviewer AND approved_by_admin_user_id=v_approver
       AND verified_at IS NOT NULL AND approved_at IS NOT NULL) THEN
     RAISE EXCEPTION 'Invoice maker-checker identities and timestamps were not recorded';
