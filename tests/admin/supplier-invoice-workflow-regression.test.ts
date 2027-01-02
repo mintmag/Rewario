@@ -5,6 +5,8 @@ const supplierEndpoint = await Deno.readTextFile(new URL("../../supabase/functio
 const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20270102030000_supplier_invoice_private_documents_and_approval.sql", import.meta.url));
 const page = await Deno.readTextFile(new URL("../../admin/suppliers/index.html", import.meta.url));
 const ui = await Deno.readTextFile(new URL("../../admin/suppliers/suppliers.js", import.meta.url));
+const supplierPortalUi = await Deno.readTextFile(new URL("../../supplier-portal/supplier-portal.js", import.meta.url));
+const supplierOrdersEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/supplier-procurement-orders/index.ts", import.meta.url));
 
 Deno.test("invoice documents use a private PDF-only bucket and server-side storage access", () => {
   assertStringIncludes(migration, "rewario-supplier-invoices-private");
@@ -58,4 +60,13 @@ Deno.test("admin supplier workspace exposes private invoice upload, review and a
   assertStringIncludes(supplierEndpoint, "supplier_members");
   assertStringIncludes(supplierEndpoint, '["owner","manager"]');
   assertStringIncludes(supplierEndpoint, "p_record_admin_audit: false");
+});
+
+
+Deno.test("supplier invoice submission is limited to owner and manager portal members", () => {
+  assertStringIncludes(supplierOrdersEndpoint, "submitInvoices");
+  assertStringIncludes(supplierPortalUi, "canSubmitInvoices");
+  assertStringIncludes(supplierPortalUi, "supplier-invoice-documents");
+  assertStringIncludes(supplierPortalUi, "Submit invoice securely");
+  assertStringIncludes(supplierEndpoint, "Only an active supplier owner or manager may submit invoices");
 });
