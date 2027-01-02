@@ -38,3 +38,18 @@ Deno.test("physical Surprise checkout stores optional recipient dedication for p
   includes(contract, '"card_dedication"', "dedication accepted by server contract");
   includes(create, "card_dedication: input.cardDedication ?? null", "dedication saved in immutable order snapshot");
 });
+
+
+Deno.test("admin Surprises queue exposes safe print job state and audited proof actions", async () => {
+  const endpoint = await Deno.readTextFile("supabase/functions/admin-surprise-orders/index.ts");
+  const html = await Deno.readTextFile("admin/surprises.html");
+  const js = await Deno.readTextFile("admin/surprises.js");
+  includes(endpoint, "surprise_print_jobs", "print job lookup");
+  includes(endpoint, "surprise_print_revisions", "latest proof revision lookup");
+  includes(endpoint, "sender_review_status", "sender approval state");
+  includes(js, 'invokeAdminFunction("generate-physical-card-proof"', "staff proof generation action");
+  includes(js, 'invokeAdminFunction("admin-physical-card-proof-view"', "private proof preview action");
+  includes(js, 'invokeAdminFunction("approve-physical-card-production"', "independent production approval action");
+  includes(html, 'sandbox', "sandboxed proof preview frame");
+  includes(html, "Proof generation and production approval are separate audited actions", "separate print production gates");
+});
