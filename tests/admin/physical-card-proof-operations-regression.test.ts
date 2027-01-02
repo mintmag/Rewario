@@ -8,7 +8,8 @@ Deno.test("staff physical-card proof preview is authorised, audited and short-li
   includes(view, '"manage_physical_card_catalogue"', "global production permission");
   includes(view, "requireRateLimit", "staff proof preview rate limit");
   includes(view, "createSignedUrl(revision.preview_file_reference, TTL_SECONDS)", "short-lived private preview URL");
-  includes(view, 'action: "physical_card_proof_viewed"', "append-only audit trail");
+  includes(view, 'category: "printing"', "printing audit category");
+  includes(view, 'action: "viewed"', "append-only proof preview audit action");
   includes(view, "expires_in_seconds: TTL_SECONDS", "preview expiry returned to UI");
   if (view.includes("storage_path: revision.preview_file_reference") ||
       view.includes("preview_file_reference: revision.preview_file_reference")) {
