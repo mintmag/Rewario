@@ -18,6 +18,7 @@ const messageLimit = document.querySelector("#message-limit");
 const responseWindowHint = document.querySelector("#response-window-hint");
 const mediaInput = document.querySelector("#media-file");
 const recordingPreview = document.querySelector("#recording-preview");
+const recordingSection = document.querySelector(".recording-section");
 const recordVoiceButton = document.querySelector("#record-voice");
 const recordVideoButton = document.querySelector("#record-video");
 const sharingConsent = document.querySelector("#sharing-consent");
@@ -127,6 +128,7 @@ async function checkGiftCode() {
     messageInput.disabled = result.allow_text !== true;
     recordVoiceButton.hidden = result.allow_voice !== true;
     recordVideoButton.hidden = result.allow_video !== true;
+    if (recordingSection) recordingSection.hidden = result.allow_voice !== true && result.allow_video !== true;
     if (result.response_window_ends_at) {
       const date = new Date(result.response_window_ends_at);
       responseWindowHint.textContent = "You can respond until " + date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + ".";
@@ -297,6 +299,10 @@ giftCodeInput.addEventListener("input", () => {
   composer.hidden = true;
   verifiedCode = "";
   verifiedPolicy = null;
+  selectedMediaFile = null;
+  mediaInput.value = "";
+  sharingConsent.checked = false;
+  clearPreview();
 });
 verifyButton.addEventListener("click", checkGiftCode);
 scanButton.addEventListener("click", startScanner);
