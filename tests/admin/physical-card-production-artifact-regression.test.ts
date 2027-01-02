@@ -16,6 +16,10 @@ Deno.test("production export registration requires both approvals and exact late
     "v_spec.production_ready", "is_temporarily_unavailable",
     "surprise_print_production_artifacts", "REVOKE ALL ON TABLE",
   ]) assertStringIncludes(sql, token);
+  assertStringIncludes(sql, "page_count integer NOT NULL CHECK (page_count = 2)");
+  assertStringIncludes(sql, "ARRAY['outside','inside']::text[]");
+  assertStringIncludes(sql, "p_attestation->>'page_count' IS DISTINCT FROM '2'");
+  assertStringIncludes(sql, "p_storage_object_path,2,ARRAY['outside','inside']::text[],'CMYK'");
   assertEquals(sql.includes("job_status = 'queued'"), false);
 });
 
