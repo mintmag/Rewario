@@ -158,6 +158,14 @@ The physical production PDF callback additionally requires:
 
 Secret values were not read or exposed during this audit. Provisioning status must be verified through the authorised secret-management interface before release. The print converter endpoint, printer-specific ICC profile and trusted signed converter attestation remain external production dependencies.
 
+## Vercel branch and release boundary
+
+- Current production deployment: `READY`, target `production`, branch `main`, commit `b25739c894082c7fdddad5258ce1278546830e0a`.
+- Production URL: `https://rewario.vercel.app`.
+- Current working preview: `READY`, commit `7d5fbe34a5c81acc00d3c0b021ee5e92ae7a1501`, preview URL `https://rewario-gr5i19gma-rewario.vercel.app`.
+- PR #75 is open and draft; its base branch is `feat/supplier-invoice-and-settlement-reconciliation`, not `main`. It therefore is not yet the direct production release PR.
+- The current production Create Gift page still has the old value-first introduction and does not contain the new secure-checkout action. The preview contains the card-first introduction and checkout action. These changes are not live on the production domain.
+
 ## Current customer-flow boundary
 
 - The ready-made digital card catalogue is the intended first design path.
