@@ -103,6 +103,11 @@ Deno.test("supplier finance reports aggregate the full ledger and expose reconci
 const paymentEvidenceMigration = await Deno.readTextFile("supabase/migrations/20270101010000_supplier_payment_evidence_verification.sql");
 const paymentEvidenceEndpoint = await Deno.readTextFile("supabase/functions/supplier-payment-evidence/index.ts");
 
+Deno.test("supplier finance hides internal reviewer notes except actionable rejection feedback", () => {
+  assertStringIncludes(supplierFinanceEndpoint, 'review_note:doc.document_status==="rejected"?doc.review_note:null');
+  assertStringIncludes(supplierFinanceEndpoint, 'review_note:i.invoice_status==="rejected"?i.review_note:null');
+});
+
 Deno.test("supplier portal reconciles invoice balances to individual recorded payment allocations", () => {
   assertStringIncludes(supplierFinanceEndpoint, "allocations:allocations.data||[]");
   assertStringIncludes(supplierPortal, "invoiceAllocations=(data.allocations||[]).filter(allocation=>allocation.invoice_id===invoice.id)");
