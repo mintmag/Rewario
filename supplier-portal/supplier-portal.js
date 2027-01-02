@@ -108,7 +108,7 @@ async function submitSupplierInvoice(order,form){
     form.reset();form.dataset.fingerprint="";form.dataset.idempotencyKey="";
     status.textContent="Invoice submitted securely. Rewario's finance team must independently verify it before approval.";
     await loadProcurementOrders();
-  }catch(error){status.textContent=error instanceof Error?error.message:"Invoice submission failed. Retry with the same details and file.";}
+  }catch(error){if(error instanceof Error&&error.message.toLowerCase().includes("upload session has expired")){form.dataset.fingerprint="";form.dataset.idempotencyKey="";}status.textContent=error instanceof Error?error.message:"Invoice submission failed. Retry with the same details and file.";}
   finally{submit.disabled=false;}
 }
 async function loadProcurementOrders(){
