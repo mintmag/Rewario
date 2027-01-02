@@ -59,3 +59,15 @@ Deno.test("renderer projection accepts only known catalogue motifs and supported
   assert(rendered.elements.length === 2, "The two authored motif elements should be retained.");
   assert(rendered.message === "Happy birthday" && rendered.recipient === "Ada" && rendered.sender === "Chika", "Customer copy should remain independent of the artwork.");
 });
+
+
+Deno.test("the ready-made collection includes condolences and encouragement and a featured luxury birthday design", () => {
+  const categories = categoryRows();
+  const rows = buildDigitalCardCatalogueRows(categories);
+  const birthday = rows.find((row) => row.category_id === categories[0].id && row.decoration_config.motif_code === "rose-heart");
+  assert(birthday?.design_name === "Birthday — Red Roses & Gold Heart", "The promised luxury birthday card must be in the ready-made catalogue.");
+  assert(birthday?.theme_config.palette === "burgundy", "The featured birthday artwork must use the burgundy palette.");
+  assert(birthday?.decoration_config.elements.includes("rose") && birthday?.decoration_config.elements.includes("heart"), "The featured birthday artwork must include red roses and a heart.");
+  assert(DIGITAL_CARD_CATEGORIES.includes("condolences"), "Condolences must be a first-class occasion.");
+  assert(DIGITAL_CARD_CATEGORIES.includes("encouragement"), "Encouragement must be a first-class occasion.");
+});
