@@ -10,6 +10,8 @@ function parseGiftDraftInput(
 ) {
   return parseGiftDraftInputRaw({
     recipient_email: "recipient@example.com",
+    recipient_whatsapp_phone: "+2348012345678",
+    recipient_sms_phone: "+2348098765432",
     ...value,
   }, nowMs);
 }
@@ -214,19 +216,90 @@ Deno.test("consumer gift drafts cannot submit a custom envelope design", () => {
 });
 
 
-Deno.test("gift draft allows the personal message to be omitted or left blank", () => {
-  const withoutMessage = parseGiftDraftInput({ amount: "1000" });
-  const blankMessage = parseGiftDraftInput({ amount: "1000", sender_message: "   " });
-  assert(withoutMessage.senderMessage === undefined, "A missing personal message should be accepted.");
-  assert(blankMessage.senderMessage === undefined, "A whitespace-only personal message should be treated as omitted.");
+Deno.test("gift draft requires a non-empty personal message", () => {
+  assertThrows(() => parseGiftDraftInput({ amount: "1000" }), "A missing personal message must be rejected.");
+  assertThrows(() => parseGiftDraftInput({ amount: "1000", sender_message: "   " }), "A blank personal message must be rejected.");
 });
 
-Deno.test("gift draft requires at least one recipient delivery destination", () => {
-  let rejected = false;
-  try {
-    parseGiftDraftInputRaw({ amount: "1000" });
-  } catch {
-    rejected = true;
-  }
-  assert(rejected, "A gift draft without an email, WhatsApp or SMS destination must be rejected.");
+Deno.test("gift draft requires both WhatsApp and SMS phone destinations", () => {
+  assertThrows(() => parseGiftDraftInputRaw({ amount: "1000", sender_message: "A gift.", recipient_email: "recipient@example.com" }), "A gift draft without phone destinations must be rejected.");
+  assertThrows(() => parseGiftDraftInputRaw({ amount: "1000", sender_message: "A gift.", recipient_whatsapp_phone: "+2348012345678" }), "A gift draft without an SMS destination must be rejected.");
+  assertThrows(() => parseGiftDraftInputRaw({ amount: "1000", sender_message: "A gift.", recipient_sms_phone: "+2348098765432" }), "A gift draft without a WhatsApp destination must be rejected.");
+});
+
+Deno.test("gift draft retains only validated structured Card Studio design choices", () => {
+  const input = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A thoughtful gift for you.",
+    card_design: {
+      theme: "romantic",
+      palette: "crimson",
+      elements: ["rose", "heart", "ribbon"],
+      heart_placement: "upper-right",
+      heart_count: 4,
+      rose_count: 3,
+      rose_scale: 1.2,
+    },
+  });
+  assert(input.cardDesign?.palette === "crimson", "Card palette was not retained.");
+  assert(input.cardDesign?.heartCount === 4, "Heart quantity was not retained.");
+  assert(input.cardDesign?.roseCount === 3, "Rose quantity was not retained.");
+  assert(input.cardDesign?.elements.includes("ribbon"), "Approved decorative elements were not retained.");
+});
+
+Deno.test("gift draft rejects unsupported Card Studio design tokens and unsafe quantities", () => {
+  assertThrows(() => parseGiftDraftInput({
+    amount: "1000",
+    card_design: {
+      theme: "romantic",
+      palette: "unlisted",
+      elements: ["rose"],
+      heart_placement: "center",
+      heart_count: 2,
+      rose_count: 2,
+      rose_scale: 1,
+    },
+  }), "Unsupported card palette must be rejected.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "1000",
+    card_design: {
+      theme: "romantic",
+      palette: "crimson",
+      elements: ["rose"],
+      heart_placement: "center",
+      heart_count: 99,
+      rose_count: 2,
+      rose_scale: 1,
+    },
+  }), "Out-of-range decoration quantities must be rejected.");
+});
+
+
+Deno.test("digital gift design retains flower placement independently from hearts", () => {
+  const parsed = parseGiftDraftInput({
+    amount: "1000",
+    sender_message: "A thoughtful gift for you.",
+    card_design: {
+      theme:"romantic", palette:"crimson", elements:["lily","heart"],
+      heart_placement:"upper-right", flower_placement:"top",
+      heart_count:2, rose_count:2, rose_scale:1,
+    },
+  });
+  assert(parsed.cardDesign?.flowerPlacement === "top", "Flower placement was not retained.");
+  assert(parsed.cardDesign.heartPlacement === "upper-right", "Heart placement was changed.");
+});
+
+
+Deno.test("gift draft accepts only a UUID for a published catalogue card selection", () => {
+  const selected = parseGiftDraftInput({
+    amount: "15000",
+    sender_message: "Wishing you a wonderful day.",
+    card_design_id: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  assert(selected.cardCatalogueDesignId === "123e4567-e89b-42d3-a456-426614174000", "Catalogue design ID was not retained.");
+  assertThrows(() => parseGiftDraftInput({
+    amount: "15000",
+    sender_message: "Wishing you a wonderful day.",
+    card_design_id: "not-a-uuid",
+  }), "An invalid catalogue design identifier must be rejected.");
 });

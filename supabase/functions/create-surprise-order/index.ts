@@ -193,6 +193,7 @@ const handler = createEdgeHandler(async (request, context) => {
     }
 
     let order: CreatedOrder;
+    let selectedCardDesign: Record<string, unknown> | null = null;
     if (existingResult.data) {
       order = existingResult.data as CreatedOrder;
       if (order.sender_user_id !== user.id ||
@@ -202,6 +203,33 @@ const handler = createEdgeHandler(async (request, context) => {
       }
       orderMayHaveCommitted = true;
     } else {
+      if (input.cardDesignId) {
+        const now = new Date().toISOString();
+        const designResult = await serviceClient.from("gift_card_designs")
+          .select("id,design_code,design_name,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config,preview_bucket,preview_storage_path,category:gift_design_categories!inner(is_active)")
+          .eq("id", input.cardDesignId)
+          .contains("supported_contexts", ["physical_surprise"])
+          .eq("is_active", true)
+          .eq("publication_status", "published")
+          .eq("is_premium", false)
+          .eq("category.is_active", true)
+          .not("preview_bucket", "is", null)
+          .not("preview_storage_path", "is", null)
+          .or(`available_from.is.null,available_from.lte.${now}`)
+          .or(`available_until.is.null,available_until.gt.${now}`)
+          .maybeSingle();
+        if (designResult.error || !designResult.data) {
+          throw new ValidationError("That physical card design is no longer available. Refresh the collection and choose another card.");
+        }
+        const design = designResult.data as Record<string, unknown>;
+        selectedCardDesign = {
+          id: design.id, code: design.design_code, name: design.design_name,
+          version: design.design_version, aspect_ratio: design.aspect_ratio,
+          preview_bucket: design.preview_bucket, preview_storage_path: design.preview_storage_path,
+          layout_config: design.layout_config, theme_config: design.theme_config,
+          typography_config: design.typography_config, decoration_config: design.decoration_config,
+        };
+      }
       const insertResult = await serviceClient
         .from("surprise_orders")
         .insert({
@@ -229,7 +257,7 @@ const handler = createEdgeHandler(async (request, context) => {
           preserve_surprise: input.preserveSurprise,
           reveal_sender_identity: input.revealSenderIdentity,
           includes_physical_card: true,
-          card_design_id: input.cardDesignId ?? null,
+          card_design_id: selectedCardDesign?.id ?? null,
           card_message: input.cardMessage,
           card_sender_display_name: input.cardSenderDisplayName ?? null,
           card_recipient_display_name: input.cardRecipientDisplayName ?? null,
@@ -237,6 +265,8 @@ const handler = createEdgeHandler(async (request, context) => {
             sender_display_name: input.cardSenderDisplayName ?? null,
             recipient_display_name: input.cardRecipientDisplayName ?? null,
             print_option: selectedPrintOption,
+            ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
+            ...(selectedCardDesign ? { catalogue_card_design: selectedCardDesign } : {}),
           },
           pricing_snapshot: {
             status: "not_yet_calculated",

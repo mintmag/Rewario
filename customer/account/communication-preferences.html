@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#720D25">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Communication preferences | Rewario</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/profile.css">
+  <link rel="stylesheet" href="/css/communication-preferences.css">
+  <link rel="stylesheet" href="/css/premium-experience.css">
+  <script type="module" src="/customer/account/communication-preferences.js"></script>
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <div class="container dashboard-header-inner">
+      <a class="brand-wordmark" href="/">REWARIO<span>®</span></a>
+      <nav class="value-nav" aria-label="Account navigation">
+        <a href="/customer/dashboard.html">Dashboard</a>
+        <a href="/customer/account/profile.html">My profile</a>
+        <a href="/customer/account/notifications.html">Notifications</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container communication-preferences-main">
+    <p class="eyebrow">YOUR ACCOUNT</p>
+    <h1>Communication preferences</h1>
+    <p class="communication-intro">Choose how Rewario may contact you for support and occasional offers. Your choices are saved securely to your account. Each setting shows the latest recorded choice and its time.</p>
+    <p id="communication-preferences-status" class="profile-status" role="status" aria-live="polite"></p>
+    <div id="communication-preferences-root" aria-live="polite"></div>
+    <section class="essential-notices" aria-labelledby="essential-notices-title">
+      <h2 id="essential-notices-title">Important account and gift notices</h2>
+      <p>Gift receipts, delivery updates, payment and security notices, and one-time passcodes are managed separately. Changing the choices above does not turn off these essential notices.</p>
+    </section>
+    <p class="communication-footnote">You can return here at any time to change your choices. Your latest preference and its history are retained for accountability.</p>
+  </main>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>

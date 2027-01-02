@@ -171,6 +171,39 @@ function renderDetail(ticket){
  });
  if(!ticket.messages?.length)thread.append(node("p","support-empty-state","No conversation messages are available."));
  wrap.append(thread);
+ const intelligence=node("section","support-intelligence");
+ intelligence.append(node("h4","","Rewario Intelligence assistance"));
+ intelligence.append(node("p","support-subtitle","Prepare a case summary, routing suggestion and editable reply draft. Nothing is sent or changed automatically."));
+ const assistButton=node("button","admin-button admin-button--secondary","Prepare case assistance");assistButton.type="button";
+ const assistStatus=node("p","support-subtitle","Assistance is available only for cases in your authorised queue.");
+ intelligence.append(assistButton,assistStatus);
+ assistButton.addEventListener("click",async()=>{
+  assistButton.disabled=true;assistStatus.textContent="Reviewing the authorised case…";
+  const previous=intelligence.querySelector(".support-intelligence__result");if(previous)previous.remove();
+  try{
+   const response=await fetch(new URL("/functions/v1/support-intelligence",config.supabaseUrl).href,{
+    method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+    body:JSON.stringify({ticketId:ticket.id}),cache:"no-store",credentials:"omit",redirect:"error"
+   });
+   let payload;try{payload=await response.json()}catch{throw new Error("The support assistance service returned an unreadable response.");}
+   if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"Support assistance is unavailable.");error.status=response.status;throw error;}
+   const data=payload.data||{},result=node("div","support-intelligence__result");
+   result.append(node("h5","","Case summary"));
+   const summary=node("pre","support-intelligence__summary",String(data.summary||"No summary available."));result.append(summary);
+   result.append(node("h5","","Suggested routing · staff decision required"));
+   result.append(node("p","", "Category: "+statusLabel(data.routing?.recommendedCategory||ticket.ticket_category)+" · Priority: "+statusLabel(data.routing?.recommendedPriority||ticket.priority)));
+   result.append(node("p","support-subtitle",String(data.routing?.reason||"Review the case before changing its routing.")));
+   result.append(node("h5","","Suggested customer reply · draft only"));
+   const draft=document.createElement("textarea");draft.className="support-intelligence__draft";draft.rows=7;draft.maxLength=1600;draft.value=String(data.replyDraft||"");draft.setAttribute("aria-label","Editable suggested customer reply");
+   result.append(draft);
+   const copy=node("button","admin-button admin-button--secondary","Copy draft");copy.type="button";
+   copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(draft.value);assistStatus.textContent="Draft copied. Review it before using the existing reply action.";}catch{draft.focus();draft.select();assistStatus.textContent="Select and copy the draft manually, then review it before replying.";}});
+   result.append(copy,node("p","support-subtitle","This is an editable suggestion, not a sent reply. Internal notes were excluded. Case records remain unchanged."));
+   intelligence.append(result);assistStatus.textContent="Assistance prepared. Staff review is required.";
+  }catch(error){assistStatus.textContent=error.message||"Support assistance could not be prepared.";}
+  finally{assistButton.disabled=false;}
+ });
+ wrap.append(intelligence);
  if(canManage&&ticket.ticket_status!=="cancelled"){
   const actions=node("section","support-actions");actions.append(node("h4","","Case actions"));
   addAssignmentForm(actions,ticket);
@@ -193,11 +226,237 @@ async function load(keepId=selectedId){
  catch(e){announce(e.message,"error");if(e.status===401||e.status===403)queuePanel.hidden=true;}
  finally{refresh.disabled=false;}
 }
+
+async function loadCommunications(){
+ const panel=document.getElementById("communications-inbox");
+ const status=document.getElementById("communications-status");
+ const list=document.getElementById("communications-list");
+ const button=document.getElementById("communications-refresh");
+ button.disabled=true;status.textContent="Loading authorised conversations…";list.replaceChildren();
+ try{
+  const url=new URL("/functions/v1/admin-communications-inbox",config.supabaseUrl);
+  url.searchParams.set("channel",document.getElementById("communications-channel").value);
+  url.searchParams.set("limit","50");
+  const response=await fetch(url.href,{headers:{Authorization:"Bearer "+await token(),Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
+  const payload=await response.json();
+  if(!response.ok||payload?.success!==true){const error=new Error(payload?.message||"Communications inbox unavailable.");error.status=response.status;throw error;}
+  const conversations=payload.data?.conversations||[];
+  for(const conversation of conversations){
+   const card=node("article","communications-card");
+   const heading=node("div","communications-card__heading");
+   heading.append(node("strong","",conversation.contact_display_name||conversation.contact_email||conversation.contact_phone||"Unverified contact"));
+   heading.append(node("span","support-pill",String(conversation.channel||"").toUpperCase()));
+   card.append(heading);
+   card.append(node("p","support-subtitle",(conversation.contact_email||conversation.contact_phone||"Contact details unavailable")+" · "+statusLabel(conversation.conversation_status)+" · "+new Date(conversation.last_message_at).toLocaleString()));
+   if(conversation.identity_linked&&conversation.identity_verified_at){
+    card.append(node("p","support-subtitle","Verified Rewario customer account linked · "+new Date(conversation.identity_verified_at).toLocaleString()));
+   }else if(conversation.identity_linked){
+    card.append(node("p","support-subtitle","An existing account link has no matching verification evidence · manual review required."));
+   }else if(conversation.channel==="whatsapp"&&conversation.provider_code==="meta_whatsapp"){
+    const verifyButton=node("button","admin-button admin-button--secondary","Verify and link Rewario account");
+    verifyButton.type="button";
+    verifyButton.addEventListener("click",async()=>{
+     if(!window.confirm("Check whether this WhatsApp sender number exactly matches a phone number already confirmed on a Rewario account? No account will be linked unless the confirmed numbers match."))return;
+     verifyButton.disabled=true;
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-communications-identity-match",config.supabaseUrl).href,{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+       body:JSON.stringify({conversationId:conversation.id}),cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const result=await response.json();
+      if(!response.ok||result?.success!==true)throw new Error(result?.message||"Customer verification could not be completed.");
+      announce(result.message||"Identity check completed.",result.data?.matched?"success":"info");
+      await loadCommunications();
+     }catch(error){announce(error.message||"Customer verification could not be completed.","error");verifyButton.disabled=false;}
+    });
+    card.append(verifyButton);
+    card.append(node("p","support-subtitle","Matching uses only the WhatsApp sender number and a phone number confirmed on a Rewario account. Provider display names are not identity evidence."));
+   }else{
+    card.append(node("p","support-subtitle","Account matching is unavailable for this channel until verified inbound email is connected."));
+   }
+   const assignment=conversation.assignment;
+   if(assignment?.team?.team_name)card.append(node("p","support-subtitle","Assigned team: "+assignment.team.team_name+(assignment.assigned_user_id?" · individually assigned":"")));
+   else card.append(node("p","support-subtitle","Unassigned · visible only to global Super Admin until routed."));
+   const teams=payload.data?.assignableTeams||[];
+   const members=payload.data?.assignableMembers||[];
+   if(teams.length){
+    const form=node("form","communications-assignment-form");
+    const label=node("label","","Route to support team");
+    const select=node("select","");select.required=true;select.id="communications-team-"+conversation.id;label.htmlFor=select.id;
+    select.append(option("","Choose a team",false));
+    for(const team of teams)select.append(option(team.id,team.team_name+" · "+statusLabel(team.team_type),team.id===assignment?.assigned_team_id));
+    const staffLabel=node("label","","Assign to staff member (optional)");
+    const staffSelect=node("select","");staffSelect.id="communications-staff-"+conversation.id;staffLabel.htmlFor=staffSelect.id;
+    function refreshStaffOptions(){
+     const selectedTeam=select.value;
+     staffSelect.replaceChildren(option("","",""));
+     staffSelect.firstChild.textContent="Team queue (no individual assignee)";
+     for(const member of members.filter(item=>item.team_id===selectedTeam)){
+      staffSelect.append(option(member.user_id,member.display_name+" · "+statusLabel(member.member_role),member.user_id===assignment?.assigned_user_id));
+     }
+    }
+    refreshStaffOptions();select.addEventListener("change",refreshStaffOptions);
+    const note=node("input","");note.type="text";note.maxLength=500;note.placeholder="Optional handover note";
+    const save=node("button","admin-button admin-button--secondary","Save assignment");save.type="submit";
+    form.append(label,select,staffLabel,staffSelect,note,save);
+    form.addEventListener("submit",async event=>{
+     event.preventDefault();
+     if(!select.value){announce("Choose a support team.","error");return;}
+     const selectedUser=staffSelect.value||null;
+     if(select.value===assignment?.assigned_team_id&&selectedUser===(assignment?.assigned_user_id||null)){announce("This conversation already has that assignment.");return;}
+     save.disabled=true;
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-communications-assignment",config.supabaseUrl).href,{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+       body:JSON.stringify({conversationId:conversation.id,teamId:select.value,assignedUserId:selectedUser,note:note.value.trim()||null}),
+       cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const result=await response.json();
+      if(!response.ok||result?.success!==true)throw new Error(result?.message||"Conversation assignment failed.");
+      announce(result.message||"Conversation assigned.","success");await loadCommunications();
+     }catch(error){announce(error.message||"Conversation assignment failed.","error");save.disabled=false;}
+    });
+    card.append(form);
+   }
+   if(conversation.support_ticket_id)card.append(node("p","support-subtitle","Linked support case: "+conversation.support_ticket_id));
+   const thread=node("div","communications-card__thread");
+   for(const message of (conversation.messages||[])){
+    const item=node("article","communications-message");
+    item.append(node("div","communications-message__head",String(message.direction||"").toUpperCase()+" · "+new Date(message.provider_timestamp).toLocaleString()));
+    if(message.subject)item.append(node("strong","","Subject: "+message.subject));
+    item.append(node("p","",message.message_text||"["+String(message.message_type||"message")+" message; media preview unavailable]"));
+    if(message.direction==="inbound"&&message.channel==="email"){
+     const auth=message.email_authentication_status||"unknown";
+     item.append(node("small","communications-auth-status","Sender domain authentication: "+(auth==="authenticated"?"DMARC authenticated":auth==="failed"?"Authentication failed":"Not verified")));
+    }
+    const attachmentList=Array.isArray(message.attachments)?message.attachments:[];
+    if(attachmentList.length){
+     const files=node("ul","communications-message__attachments");
+     for(const attachment of attachmentList){
+      const file=node("li","communications-message__attachment");
+      const size=Number.isFinite(Number(attachment.byte_size))?Math.round(Number(attachment.byte_size)/1024)+" KB":"size unavailable";
+      file.append(node("span","",String(attachment.filename||"Email attachment")+" · "+String(attachment.content_type||"unknown type")+" · "+size));
+      if(attachment.attachment_status==="quarantined")file.append(node("small","communications-attachment-status","Stored privately · awaiting malware scan · not downloadable"));
+      else if(attachment.attachment_status==="rejected")file.append(node("small","communications-attachment-status","Rejected by file safety checks"));
+      else if(attachment.id&&conversation.channel==="email"&&payload.data?.permissions?.can_send_email_reply===true){
+       const quarantine=node("button","admin-button admin-button--secondary","Quarantine for security review");quarantine.type="button";
+       quarantine.addEventListener("click",async()=>{
+        if(!window.confirm("Retrieve this attachment into Rewario's private quarantine? It will remain unavailable until malware scanning is integrated."))return;
+        quarantine.disabled=true;
+        try{
+         const response=await fetch(new URL("/functions/v1/admin-communications-attachment-quarantine",config.supabaseUrl).href,{
+          method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+          body:JSON.stringify({conversationId:conversation.id,attachmentId:attachment.id}),cache:"no-store",credentials:"omit",redirect:"error"
+         });
+         const result=await response.json();
+         if(!response.ok||result?.success!==true)throw new Error(result?.message||"Attachment quarantine failed.");
+         announce(result.message||"Attachment stored privately.","success");await loadCommunications();
+        }catch(error){announce(error.message||"Attachment quarantine failed.","error");quarantine.disabled=false;}
+       });
+       file.append(quarantine);
+      }
+      files.append(file);
+     }
+     item.append(files);
+    }
+    thread.append(item);
+   }
+   if(conversation.channel==="email"&&payload.data?.permissions?.can_send_email_reply===true){
+    const form=node("form","communications-reply-form");
+    form.append(node("strong","","Reply to "+String(conversation.contact_email||"email contact")));
+    const guidance=node("p","support-subtitle","Plain-text email reply. It will be sent only after you confirm the action.");
+    const draft=document.createElement("textarea");draft.rows=4;draft.maxLength=5000;draft.required=true;draft.placeholder="Write your reply…";draft.setAttribute("aria-label","Email reply");
+    const send=node("button","admin-button admin-button--primary","Approve & send reply");send.type="submit";
+    const replyStatus=node("small","communications-reply-status","");
+    form.append(guidance,draft,send,replyStatus);
+    form.addEventListener("submit",async(event)=>{
+     event.preventDefault();const text=draft.value.trim();if(!text){announce("Write a reply before sending.","error");return;}
+     if(!window.confirm("Send this email reply now to "+String(conversation.contact_email||"the sender")+"? This sends a real email."))return;
+     const idempotencyKey=form.dataset.idempotencyKey||(crypto.randomUUID?crypto.randomUUID():null);
+     if(!idempotencyKey){announce("This browser cannot create a secure send reference. Refresh and try again.","error");return;}
+     form.dataset.idempotencyKey=idempotencyKey;send.disabled=true;replyStatus.textContent="Submitting approved reply…";
+     try{
+      const response=await fetch(new URL("/functions/v1/admin-communications-email-reply",config.supabaseUrl).href,{
+       method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+       body:JSON.stringify({conversationId:conversation.id,messageText:text,idempotencyKey}),cache:"no-store",credentials:"omit",redirect:"error"
+      });
+      const result=await response.json();
+      if(!response.ok||result?.success!==true)throw new Error(result?.message||"Email reply could not be sent.");
+      delete form.dataset.idempotencyKey;draft.value="";replyStatus.textContent="Reply sent.";announce(result.message||"Email reply sent.","success");await loadCommunications();
+     }catch(error){replyStatus.textContent=error.message||"Reply send could not be confirmed. Retry this same approval.";announce(replyStatus.textContent,"error");send.disabled=false;}
+    });
+    card.append(form);
+   }
+   const whatsappStatuses=Array.isArray(conversation.whatsappReplyStatuses)?conversation.whatsappReplyStatuses:[];
+   if(whatsappStatuses.length){
+    const statusPanel=node("div","communications-whatsapp-statuses");
+    statusPanel.append(node("strong","","WhatsApp delivery"));
+    whatsappStatuses.slice(0,5).forEach(reply=>{
+     const state=String(reply.reply_status||"unknown").replace(/_/g," ");
+     const when=reply.last_status_at||reply.created_at;
+     statusPanel.append(node("p","",String(reply.template_key||"Support template").replace(/_/g," ")+" · "+state+" · "+new Date(when).toLocaleString()));
+    });
+    card.append(statusPanel);
+   }
+   const whatsappPreference=conversation.whatsappPreference||null;
+   if(conversation.channel==="whatsapp"&&whatsappPreference){
+    const preferencePanel=node("div","communications-whatsapp-statuses");
+    const optedOut=whatsappPreference.preference_status==="opted_out";
+    preferencePanel.append(node("strong","",optedOut?"WhatsApp replies suppressed":"WhatsApp customer preference"));
+    preferencePanel.append(node("p","",optedOut
+      ?"This customer asked Rewario to stop WhatsApp messages. Replies are blocked until the customer explicitly sends START or UNSTOP."
+      :"The customer has explicitly opted back in to WhatsApp support messages."));
+    if(whatsappPreference.effective_at)preferencePanel.append(node("small","", "Updated "+new Date(whatsappPreference.effective_at).toLocaleString()));
+    card.append(preferencePanel);
+   }
+   if(conversation.channel==="whatsapp"&&payload.data?.permissions?.can_send_whatsapp_reply===true&&whatsappPreference?.preference_status!=="opted_out"){
+    const templates=Array.isArray(payload.data?.whatsapp_support_templates)?payload.data.whatsapp_support_templates:[];
+    if(templates.length){
+     const form=node("form","communications-reply-form");
+     form.append(node("strong","","Reply through WhatsApp"));
+     const guidance=node("p","support-subtitle","Choose an approved support template and complete its fields. Sending requires confirmation and is available only within the customer's 24-hour service window.");
+     const select=document.createElement("select");select.required=true;select.setAttribute("aria-label","Approved WhatsApp support template");
+     templates.forEach(t=>{const opt=document.createElement("option");opt.value=String(t.key);opt.textContent=String(t.label||t.key);opt.dataset.count=String(t.parameterCount);select.append(opt);});
+     const fields=node("div","communications-whatsapp-parameters");
+     const statusText=node("small","communications-reply-status","");
+     const send=node("button","admin-button admin-button--primary","Approve & send WhatsApp reply");send.type="submit";
+     const renderFields=()=>{fields.replaceChildren();const count=Number(select.selectedOptions[0]?.dataset.count||0);for(let index=0;index<count;index++){const input=document.createElement("input");input.type="text";input.maxLength=1024;input.required=true;input.placeholder="Template text "+(index+1);input.setAttribute("aria-label","WhatsApp template text "+(index+1));fields.append(input);}};
+     select.addEventListener("change",renderFields);renderFields();
+     form.append(guidance,select,fields,send,statusText);
+     form.addEventListener("submit",async(event)=>{
+      event.preventDefault();const templateKey=select.value;const bodyParameters=Array.from(fields.querySelectorAll("input")).map(input=>input.value.trim());
+      if(bodyParameters.some(value=>!value)){announce("Complete every template field before sending.","error");return;}
+      if(!window.confirm("Send this approved WhatsApp template reply to the customer now? This sends a real WhatsApp message."))return;
+      const idempotencyKey=form.dataset.idempotencyKey||(crypto.randomUUID?crypto.randomUUID():null);
+      if(!idempotencyKey){announce("This browser cannot create a secure send reference. Refresh and try again.","error");return;}
+      form.dataset.idempotencyKey=idempotencyKey;send.disabled=true;statusText.textContent="Submitting approved WhatsApp reply…";
+      try{
+       const response=await fetch(new URL("/functions/v1/admin-communications-whatsapp-reply",config.supabaseUrl).href,{
+        method:"POST",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({conversationId:conversation.id,templateKey,bodyParameters,idempotencyKey}),cache:"no-store",credentials:"omit",redirect:"error"
+       });
+       const result=await response.json();if(!response.ok||result?.success!==true)throw new Error(result?.message||"WhatsApp reply could not be sent.");
+       delete form.dataset.idempotencyKey;statusText.textContent="Accepted by Meta; awaiting delivery status.";announce(result.message||"WhatsApp reply accepted.","success");await loadCommunications();
+      }catch(error){statusText.textContent=error.message||"WhatsApp send could not be confirmed. Do not create a second send while the outcome is uncertain.";announce(statusText.textContent,"error");send.disabled=false;}
+     });
+     card.append(form);
+    }else card.append(node("p","support-subtitle","WhatsApp replies are unavailable until approved support templates are configured."));
+   }
+   card.append(thread);list.append(card);
+  }
+  status.textContent=conversations.length+" conversation(s) loaded. Contact metadata is unverified and does not establish account ownership.";
+  panel.hidden=false;
+ }catch(error){status.textContent=error.message||"Communications inbox unavailable.";panel.hidden=error.status===403;}
+ finally{button.disabled=false;}
+}
+
 async function start(){
- try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadSlaPolicies();}
+ try{config=getRuntimeConfig();client=getSupabaseClient();const {data,error}=await client.auth.getUser();if(error||!data?.user){identity.textContent="Not signed in";announce("Sign in with an authorised Rewario support account to continue.","error");return;}identity.textContent=data.user.email||"Authenticated staff member";signOut.hidden=false;await load();await loadCommunications();await loadSlaPolicies();}
  catch(e){announce(e.message||"The support workspace could not start.","error");}
 }
 filter.addEventListener("change",()=>load(null));refresh.addEventListener("click",()=>load());
+document.getElementById("communications-refresh").addEventListener("click",loadCommunications);
+document.getElementById("communications-channel").addEventListener("change",loadCommunications);
 signOut.addEventListener("click",async()=>{signOut.disabled=true;try{await client.auth.signOut();globalThis.location.assign("/auth/login.html");}catch{announce("Sign out could not be confirmed.","error");signOut.disabled=false;}});
 start();
 

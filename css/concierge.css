@@ -7,7 +7,7 @@
 .rewario-concierge__fields .rewario-concierge__wide{grid-column:1/-1}
 .rewario-concierge__fields label{font-size:.88rem;font-weight:650;color:#51443d}
 .rewario-concierge__fields label span{font-weight:400;color:#8b7c70}
-.rewario-concierge__fields input,.rewario-concierge__fields select{width:100%;min-height:44px;padding:.65rem .75rem;border:1px solid #d8cfc2;border-radius:8px;background:#fff;color:#382f2c;font:inherit}
+.rewario-concierge__fields input,.rewario-concierge__fields select,.rewario-concierge__fields textarea{width:100%;min-height:44px;padding:.65rem .75rem;border:1px solid #d8cfc2;border-radius:8px;background:#fff;color:#382f2c;font:inherit}
 .rewario-concierge>[data-concierge-submit]{justify-self:start}
 .rewario-concierge__status{margin:0;color:#76685d;font-size:.88rem;line-height:1.5}
 .rewario-concierge__status[data-kind="error"]{color:#9b2638}
@@ -25,3 +25,6 @@
 .concierge-result__next{margin:0;color:#315e49;font-weight:650;line-height:1.55}
 .concierge-result__footnote{margin:0;color:#85796f;font-size:.78rem;line-height:1.5}
 @media(max-width:620px){.rewario-concierge{padding:1rem}.rewario-concierge__fields{grid-template-columns:1fr}.rewario-concierge__fields .rewario-concierge__wide{grid-column:auto}}
+
+.concierge-result__actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.concierge-result__actions .button{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}

@@ -85,3 +85,44 @@ Deno.test("signature compositor embeds bounded SVG artwork for self-contained ou
     if (!rejected) throw new Error("An unsafe embedded artwork source was accepted.");
   }
 });
+
+Deno.test("signature compositor renders validated Card Studio artwork on the approved card base", () => {
+  const svg = composeSignatureCardSvg({
+    side: "front",
+    recipientDisplayName: "Ada",
+    cardDesign: {
+      theme: "romantic", palette: "crimson", elements: ["rose","heart","ribbon"],
+      heartPlacement: "upper-right", heartCount: 3, roseCount: 2, roseScale: 1.1,
+    },
+  });
+  if (!svg.includes("#F07A88") || !svg.includes("A gift for Ada") || !svg.includes("viewBox=\"0 0 600 840\"")) {
+    throw new Error("The approved card design was not rendered on the branded card.");
+  }
+  let rejected = false;
+  try {
+    composeSignatureCardSvg({ side: "front", cardDesign: {
+      theme: "romantic", palette: "javascript", elements: ["rose"],
+      heartPlacement: "center", heartCount: 1, roseCount: 1, roseScale: 1,
+    } as never });
+  } catch { rejected = true; }
+  if (!rejected) throw new Error("An unsupported palette must be rejected.");
+});
+
+
+Deno.test("signature compositor positions flowers independently from hearts", () => {
+  const svg = composeSignatureCardSvg({
+    side: "front",
+    cardDesign: {
+      theme: "romantic", palette: "crimson", elements: ["rose","heart"],
+      heartPlacement: "upper-right", flowerPlacement: "lower-left",
+      heartCount: 2, roseCount: 2, roseScale: 1,
+    },
+  });
+  if (!svg.includes("translate(95 725)") || !svg.includes("M 505 118.05")) {
+    throw new Error("Flower and heart positions were not independently composed.");
+  }
+});
+
+Deno.test("signature compositor renders non-floral decorative motifs",()=>{const svg=composeSignatureCardSvg({side:"front",cardDesign:{theme:"celebration",palette:"champagne",elements:["butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon"],heartPlacement:"balanced",flowerPlacement:"balanced",heartCount:0,roseCount:0,roseScale:1}});for(const x of ["translate(300 390)","<ellipse cx=\"195\"","<rect x=\"218\"","circle cx=\"300\""])if(!svg.includes(x))throw new Error("Motif missing: "+x);});
+
+Deno.test("signature compositor renders mountain landscape artwork",()=>{const svg=composeSignatureCardSvg({side:"front",cardDesign:{theme:"celebration",palette:"ocean",elements:["mountains","clouds","moon"],heartPlacement:"balanced",flowerPlacement:"balanced",heartCount:0,roseCount:0,roseScale:1}});if(!svg.includes("L190 430"))throw new Error("Mountain artwork missing");});

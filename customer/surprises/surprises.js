@@ -46,6 +46,8 @@ const previewMockup = document.querySelector("#surprise-card-mockup");
 const previewMessage = document.querySelector("#surprise-preview-message");
 const previewSender = document.querySelector("#surprise-preview-sender");
 const previewDesign = document.querySelector("#surprise-preview-design");
+const previewFrontArtwork = document.querySelector(".surprise-card-mockup__front img");
+const defaultFrontArtwork = "/assets/images/cards/rewario-signature-card.svg";
 const previewMessageInput = document.querySelector("#surprise-card-message");
 const previewSenderInput = document.querySelector("#surprise-sender-name");
 function updateCardPreview() {
@@ -54,6 +56,7 @@ function updateCardPreview() {
   const selected = form?.querySelector('input[name="cardDesignId"]:checked');
   const chosen = catalogue?.designs?.find(item => item.id === selected?.value);
   if (previewDesign) previewDesign.textContent = chosen?.name || "SIGNATURE COLLECTION";
+  if (previewFrontArtwork) previewFrontArtwork.src = chosen?.preview_url || defaultFrontArtwork;
 }
 document.querySelectorAll("[data-card-view]").forEach(button => {
   button.addEventListener("click", () => {
@@ -118,27 +121,49 @@ function renderPrintOptions(data) {
 }
 
 function renderDesigns(data) {
-  if (!data.designs.length) {
-    designsRoot.textContent = "No physical card designs are currently available. You can review this service, but cannot submit an order until a design is available.";
-    submit.disabled = true;
-    return;
-  }
   designsRoot.replaceChildren();
-  const addOption = (id, titleText, detailText, selected = false) => {
+  const addOption = (id, titleText, detailText, previewUrl = null, selected = false) => {
     const label = document.createElement("label");
     label.className = "surprise-design-option";
     const radio = document.createElement("input");
-    radio.type = "radio"; radio.name = "cardDesignId"; radio.value = id; radio.checked = selected;
+    radio.type = "radio";
+    radio.name = "cardDesignId";
+    radio.value = id;
+    radio.checked = selected;
     radio.addEventListener("change", updateCardPreview);
     const details = document.createElement("span");
-    const title = document.createElement("strong"); title.textContent = titleText;
-    const description = document.createElement("small"); description.textContent = detailText;
-    details.append(title, description); label.append(radio, details); designsRoot.append(label);
+    const title = document.createElement("strong");
+    title.textContent = titleText;
+    const description = document.createElement("small");
+    description.textContent = detailText;
+    details.append(title, description);
+    label.append(radio);
+    if (previewUrl) {
+      const image = document.createElement("img");
+      image.className = "surprise-design-option__preview";
+      image.src = previewUrl;
+      image.alt = titleText + " physical card design";
+      image.loading = "lazy";
+      image.decoding = "async";
+      label.append(image);
+    }
+    label.append(details);
+    designsRoot.append(label);
   };
-  addOption("", "Let Rewario recommend a design", "Our team will confirm the available design before production.", true);
-  data.designs.forEach(design => addOption(design.id, design.name, design.description || design.category?.name || "Rewario physical card design"));
+  addOption("", "Let Rewario recommend a design",
+    data.designs.length
+      ? "Our team will help confirm the best approved design before production."
+      : "The finished collection is being prepared. Rewario will confirm an approved design before production.",
+    null, true);
+  data.designs.forEach((design) => addOption(
+    design.id,
+    design.name,
+    design.description || design.category?.name || "Rewario physical card design",
+    design.preview_url,
+  ));
   updateCardPreview();
 }
+
 async function attachSurpriseRecording(orderId) {
   const recording = getGiftMediaRecording();
   if (!recording) return false;
@@ -231,6 +256,27 @@ function buildPayload() {
     const value = String(data.get(field) || "").trim();
     if (value) payload[target] = value;
   }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("rewario.card-design.v1") || "null");
+    const d = saved?.design;
+    const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"];
+    const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"];
+    const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon","mountains"];
+    if (d && themes.includes(d.theme) && palettes.includes(d.palette) &&
+        Array.isArray(d.elements) && d.elements.length <= 10 && d.elements.every(x => elements.includes(x)) &&
+        ["balanced","upper-left","upper-right","center"].includes(d.heartPlacement) &&
+         ["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(d.flowerPlacement || "balanced") &&
+        Number.isInteger(d.heartCount) && d.heartCount >= 0 && d.heartCount <= 8 &&
+        Number.isInteger(d.roseCount) && d.roseCount >= 0 && d.roseCount <= 8 &&
+        Number.isFinite(d.roseScale) && d.roseScale >= .65 && d.roseScale <= 1.8) {
+      payload.cardDesign = {
+        theme:d.theme,palette:d.palette,elements:[...new Set(d.elements)],
+        heartPlacement:d.heartPlacement,flowerPlacement:d.flowerPlacement || "balanced",heartCount:d.heartCount,roseCount:d.roseCount,roseScale:d.roseScale
+      };
+    }
+  } catch { /* An absent or outdated saved design does not block the order. */ }
+
   const design = form.querySelector('input[name="cardDesignId"]:checked')?.value;
   const printOption = form.querySelector('input[name="printOptionId"]:checked')?.value;
   if (!printOption || !catalogue?.print_options?.some(item => item.id === printOption)) throw new Error("Please choose an available paper and finish option.");

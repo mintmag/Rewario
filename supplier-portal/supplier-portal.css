@@ -35,3 +35,23 @@
 .supplier-order-line>span{color:#75666a;font-size:.68rem}
 .supplier-order-line .supplier-order-price{white-space:nowrap}
 @media(max-width:760px){.supplier-order-heading{align-items:flex-start;flex-direction:column}.supplier-order-line{grid-template-columns:1fr 1fr}.supplier-order-line>div{grid-column:1/-1}.supplier-order-line .supplier-order-price{justify-self:start}}
+
+
+.supplier-invoice-upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-top:1rem;padding:1rem;border:1px solid #e8ddd4;border-radius:10px;background:#fff}
+.supplier-invoice-upload h3{grid-column:1/-1;margin:0;color:#4b0a1c;font-size:.84rem}
+.supplier-invoice-upload label{display:grid;gap:.35rem;color:#75666a;font-size:.7rem;font-weight:700}
+.supplier-invoice-upload input{width:100%;min-width:0;border:1px solid #e4d8d2;border-radius:7px;padding:.6rem .65rem;background:#fff;color:#4b0a1c;font:inherit;font-size:.75rem}
+.supplier-invoice-upload button{grid-column:1/-1;justify-self:start;border:0;border-radius:8px;padding:.7rem .9rem;background:#4b0a1c;color:#fff;font:inherit;font-size:.75rem;font-weight:750}
+.supplier-invoice-upload button:disabled{opacity:.55}
+@media(max-width:680px){.supplier-invoice-upload{grid-template-columns:1fr}.supplier-invoice-upload h3,.supplier-invoice-upload button{grid-column:auto}}
+
+
+.supplier-invoice-history{display:grid;gap:.5rem;margin-top:.9rem;padding:.8rem;border-radius:9px;background:#faf6f1}
+.supplier-invoice-history>strong{color:#4b0a1c;font-size:.76rem}
+.supplier-invoice-history-row{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding-top:.45rem;border-top:1px solid #e8ddd4}
+.supplier-invoice-history-row>span:first-child{color:#75666a;font-size:.7rem}
+.supplier-invoice-state{padding:.25rem .5rem;border-radius:999px;background:#f0e9e3;color:#6c5a60;font-size:.66rem;text-transform:capitalize;white-space:nowrap}
+.supplier-invoice-state[data-state="verified"]{background:#e7f4eb;color:#21653b}
+.supplier-invoice-state[data-state="approved"]{background:#e7f4eb;color:#21653b}
+.supplier-invoice-state[data-state="rejected"]{background:#fbe9e8;color:#9b2e2a}
+@media(max-width:680px){.supplier-invoice-history-row{align-items:flex-start;flex-direction:column}}

@@ -21,6 +21,7 @@ Deno.test("digital Concierge preserves the Rewario Credit open-choice model", ()
     mode: "digital_gift",
     budget_naira: 25000,
     occasion: "Birthday",
+    recipient_interests: ["books", "music"],
     priority: "flexibility",
   });
   const advice = buildConciergeAdvice(input, emptyInventory);
@@ -29,6 +30,7 @@ Deno.test("digital Concierge preserves the Rewario Credit open-choice model", ()
   assert(advice.recommendations.every((item) => !/select.*airtime|choose.*voucher/i.test(item.title)), "Concierge must not choose a redemption item.");
   assert(advice.budget.amountNaira === 25000, "Budget must be preserved.");
   assert(advice.advisoryOnly === true, "Advice must be non-transactional.");
+  assert(advice.recommendations.some((item) => item.title.includes("interests")), "Recipient interests must influence digital advice without restricting redemption.");
 });
 
 Deno.test("physical Concierge never invents items or production options", () => {
@@ -52,6 +54,24 @@ Deno.test("physical Concierge only mentions catalogued products and options", ()
   assert(advice.recommendations.some((item) => item.title.includes("physical card")), "Published physical card options may be recommended.");
   assert(advice.recommendations.some((item) => item.title.includes("marketplace products separately")), "Only published marketplace inventory may be described.");
   assert(advice.catalogue.availablePhysicalPrintOptions === 4, "Catalogue counts must be retained.");
+  const interestAdvice = buildConciergeAdvice(parseConciergeInput({ mode: "physical_surprise", recipient_interests: ["books", "football"] }), inventory);
+  assert(interestAdvice.recommendations.some((item) => item.title.includes("interests")), "Recipient interests must guide physical catalogue browsing.");
+  assert(interestAdvice.recommendations.some((item) => JSON.stringify(item).includes("not verified individual product matches")), "The Concierge must disclose that individual product matches are not verified.");
+});
+
+Deno.test("Concierge interprets plain-language gifting descriptions conservatively", () => {
+  const input = parseConciergeInput({
+    mode: "digital_gift",
+    request_text: "I want a heartfelt birthday gift for my sister who loves books and music. Let her choose.",
+  });
+  assert(input.occasion === "Birthday", "Birthday intent should be recognised.");
+  assert(input.relationship === "my sister", "Relationship wording should be recognised.");
+  assert(input.priority === "flexibility", "Recipient-choice intent should be recognised.");
+  assert(input.recipientInterests.includes("books") && input.recipientInterests.includes("music"), "Known interests should be extracted.");
+  const advice = buildConciergeAdvice(input, emptyInventory);
+  assert(advice.summary.includes("heartfelt birthday gift"), "The response should acknowledge the original description.");
+  assert(advice.advisoryOnly === true, "Natural-language interpretation must remain advisory.");
+  assertThrows(() => parseConciergeInput({ mode: "digital_gift", request_text: "x".repeat(501) }), "Long descriptions must be rejected.");
 });
 
 Deno.test("Concierge rejects unknown fields, unsupported modes and out-of-range budgets", () => {

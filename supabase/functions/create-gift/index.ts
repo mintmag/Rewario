@@ -174,7 +174,7 @@ const handler = createEdgeHandler(async (request, context) => {
 
     const existingResult = await serviceClient
       .from("digital_gifts")
-      .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")
+      .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id,design_snapshot")
       .eq("gift_reference", giftReference)
       .maybeSingle();
 
@@ -183,9 +183,21 @@ const handler = createEdgeHandler(async (request, context) => {
     }
 
     let gift: CreatedGift;
+    let catalogueCardSnapshot: Record<string, unknown> | null = null;
 
     if (existingResult.data) {
       gift = existingResult.data as CreatedGift;
+      const previousSnapshot = (existingResult.data.design_snapshot ?? {}) as Record<string, unknown>;
+      const previousCatalogue = previousSnapshot.catalogue_card_design;
+      const previousCatalogueId = previousCatalogue && typeof previousCatalogue === "object"
+        ? (previousCatalogue as Record<string, unknown>).id
+        : null;
+      if (previousCatalogueId !== (input.cardCatalogueDesignId ?? null)) {
+        throw new ValidationError("The gift draft was already created with a different card selection.", [{
+          path: "card_design_id",
+          message: "Start a new gift draft to change the selected card.",
+        }]);
+      }
 
       if (
         gift.sender_user_id !== user.id ||
@@ -197,6 +209,43 @@ const handler = createEdgeHandler(async (request, context) => {
 
       giftMayHaveCommitted = true;
     } else {
+      if (input.cardCatalogueDesignId) {
+        const now = new Date().toISOString();
+        const designResult = await serviceClient.from("gift_card_designs")
+          .select("id,design_code,design_name,design_version,aspect_ratio,layout_config,theme_config,typography_config,decoration_config,preview_bucket,preview_storage_path,category:gift_design_categories!inner(is_active)")
+          .eq("id", input.cardCatalogueDesignId)
+          .contains("supported_contexts", ["digital_gift"])
+          .eq("is_active", true)
+          .eq("publication_status", "published")
+          .eq("is_premium", false)
+          .eq("category.is_active", true)
+          .not("preview_bucket", "is", null)
+          .not("preview_storage_path", "is", null)
+          .or(`available_from.is.null,available_from.lte.${now}`)
+          .or(`available_until.is.null,available_until.gt.${now}`)
+          .maybeSingle();
+        if (designResult.error || !designResult.data) {
+          throw new ValidationError("That card design is no longer available.", [{
+            path: "card_design_id",
+            message: "Choose a currently published card from the Rewario collection.",
+          }]);
+        }
+        const design = designResult.data as Record<string, unknown>;
+        catalogueCardSnapshot = {
+          id: design.id,
+          code: design.design_code,
+          name: design.design_name,
+          version: design.design_version,
+          aspect_ratio: design.aspect_ratio,
+        preview_bucket: design.preview_bucket,
+        preview_storage_path: design.preview_storage_path,
+          layout_config: design.layout_config,
+          theme_config: design.theme_config,
+          typography_config: design.typography_config,
+          decoration_config: design.decoration_config,
+        };
+      }
+
       // Consumer Digital Gifts always use the Rewario Signature envelope.
       // Corporate envelope personalisation is handled only by the separate
       // corporate-gifting workflow and cannot be requested through this endpoint.
@@ -228,8 +277,12 @@ const handler = createEdgeHandler(async (request, context) => {
           company_name: input.companyName ?? null,
           company_logo_url: input.companyLogoUrl ?? null,
           scheduled_delivery_at: input.scheduledDeliveryAt ?? null,
-          design_snapshot: envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {},
-          design_selected_at: envelopeSnapshot ? new Date().toISOString() : null,
+          design_snapshot: {
+            ...(envelopeSnapshot ? { digital_envelope: envelopeSnapshot } : {}),
+            ...(input.cardDesign ? { card_design: input.cardDesign } : {}),
+            ...(catalogueCardSnapshot ? { catalogue_card_design: catalogueCardSnapshot } : {}),
+          },
+          design_selected_at: envelopeSnapshot || input.cardDesign || catalogueCardSnapshot ? new Date().toISOString() : null,
           status: "draft",
         })
         .select("id,gift_reference,status,original_value_minor,currency_code,created_at,sender_user_id")

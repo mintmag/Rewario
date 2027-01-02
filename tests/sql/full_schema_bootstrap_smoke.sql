@@ -11,9 +11,9 @@ BEGIN
   INTO v_migration_count
   FROM supabase_migrations.schema_migrations;
 
-  IF v_migration_count <> 115 THEN
+  IF v_migration_count <> 125 THEN
     RAISE EXCEPTION
-      'Expected all 115 ordered migrations to be recorded; found %.',
+      'Expected all 125 ordered migrations to be recorded; found %.',
       v_migration_count;
   END IF;
 
@@ -75,7 +75,13 @@ BEGIN
       ('support_ticket_sla'),
       ('support_ticket_sla_pauses'),
       ('support_sla_policy_requests'),
-      ('support_sla_monitor_runs')
+      ('support_sla_monitor_runs'),
+      ('communication_conversations'),
+      ('communication_messages'),
+      ('communication_provider_events'),
+      ('communication_conversation_assignments'),
+      ('communication_conversation_assignment_events'),
+      ('communication_identity_link_events')
   ) AS required(table_name)
   WHERE to_regclass('public.' || required.table_name) IS NULL;
 
@@ -250,7 +256,7 @@ BEGIN
   END IF;
 
   RAISE NOTICE
-    'Rewario full bootstrap passed: 115 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
+    'Rewario full bootstrap passed: 125 migrations, required gift/payment/audit, merchant, supplier and pricing governance tables, NGN, RLS, and fenced checkout initialization.';
 
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.payment_provider_routing_audit'::regclass) THEN
     RAISE EXCEPTION 'Payment provider routing audit RLS is disabled.';

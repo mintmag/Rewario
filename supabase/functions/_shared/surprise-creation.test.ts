@@ -76,3 +76,32 @@ Deno.test("accepts only a valid optional physical print-option UUID", () => {
   assert(result.printOptionId === "123e4567-e89b-42d3-a456-426614174000", "Print option ID should be retained.");
   assertThrows(() => parseSurpriseCardOrderInput({ ...valid, print_option_id: "not-a-uuid" }), "Invalid identifier");
 });
+
+Deno.test("physical surprise order accepts a validated Card Studio design snapshot", () => {
+  const base = {
+    order_type: "card_only", recipient_name: "Ada", recipient_phone: "+2348012345678",
+    delivery_state: "Lagos", delivery_city: "Ikeja", delivery_address: "12 Example Street",
+    card_message: "A thoughtful surprise", recipient_contact_preference: "no_advance_call",
+    card_design: { theme:"romantic", palette:"crimson", elements:["rose","heart"],
+      heart_placement:"upper-right", heart_count:3, rose_count:2, rose_scale:1.1 },
+  };
+  const parsed = parseSurpriseCardOrderInput(base);
+  if (parsed.cardDesign?.palette !== "crimson" || parsed.cardDesign.heartCount !== 3) {
+    throw new Error("Physical card design was not retained.");
+  }
+});
+
+
+Deno.test("physical card order retains independent flower placement", () => {
+  const parsed = parseSurpriseCardOrderInput({
+    ...valid,
+    card_design: {
+      theme:"romantic", palette:"crimson", elements:["tulip","heart"],
+      heart_placement:"upper-right", flower_placement:"lower-left",
+      heart_count:2, rose_count:2, rose_scale:1,
+    },
+  });
+  if (parsed.cardDesign?.flowerPlacement !== "lower-left" || parsed.cardDesign.heartPlacement !== "upper-right") {
+    throw new Error("Physical card flower placement was not retained independently.");
+  }
+});

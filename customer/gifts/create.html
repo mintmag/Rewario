@@ -9,6 +9,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/gifts.css">
+  <link rel="stylesheet" href="/css/gift-card-catalogue.css">
   <link rel="stylesheet" href="/css/concierge.css">
   <link rel="stylesheet" href="/css/media-studio.css">
   <script type="module" src="/js/gift-create.js"></script>
@@ -16,16 +17,17 @@
   <link rel="stylesheet" href="/css/premium-experience.css">
 </head>
 <body class="dashboard-page">
-  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/card-studio/" target="_blank" rel="noopener">Card Studio</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
   <main class="container gift-page">
     <div class="gift-page-heading"><p class="eyebrow">THE ART OF GIVING, REIMAGINED</p><h1>Give beautifully.<br><em>Let them choose.</em></h1><p>A Rewario Gift begins with your thoughtfulness. You choose the value and the moment; the recipient chooses how to enjoy it from eligible redemption options.</p><div class="gift-heading-signature"><span>REWARIO GIFTS</span><span>THOUGHTFULLY GIVEN. FREELY CHOSEN.</span></div></div>
+    <p id="saved-card-design-status" class="form-status" role="status" hidden></p>
     <div id="gift-create-status" class="form-status" role="status" aria-live="polite" hidden></div>
     <section id="gift-form-panel" class="gift-form-card">
       <form id="gift-create-form">
         <div class="gift-flow-intro" aria-label="Gift creation steps">
           <p class="gift-flow-kicker">A THOUGHTFUL WAY TO GIVE</p>
           <h2>Make the moment memorable.</h2>
-          <p>Start with the value, add your words, then personalise the envelope. Everything marked optional can be skipped.</p>
+          <p>Start with the value, choose a finished card, and add your personal message. The Rewario Signature envelope is included as standard; fields marked optional may be skipped.</p>
           <div class="gift-flow-legend"><span><i class="required-dot"></i> Required to save</span><span><i class="optional-dot"></i> Optional extras</span></div>
           <ol class="gift-flow-steps">
             <li><span>01</span><b>Your gift</b></li><li><span>02</span><b>Your message</b></li><li><span>03</span><b>Envelope</b></li><li><span>04</span><b>Personal touches</b></li>
@@ -36,7 +38,9 @@
   <p class="rewario-concierge__intro">Get guidance on the value and gifting approach. Rewario Gifts always leaves the redemption choice with the recipient.</p>
   <div class="rewario-concierge__fields">
     
+    <div class="rewario-concierge__wide"><label for="gift-concierge-request">Tell Rewario what you have in mind <span>Optional</span></label><textarea id="gift-concierge-request" data-concierge-request rows="3" maxlength="500" placeholder="For example: I want a thoughtful birthday gift for my sister who loves books. I would like her to choose how to use it."></textarea></div>
     <div><label for="gift-concierge-priority">What matters most?</label><select id="gift-concierge-priority" data-concierge-priority><option value="not_sure">Help me decide</option><option value="flexibility">Recipient flexibility</option><option value="presentation">Beautiful presentation</option><option value="personalisation">Personal touch</option><option value="convenience">Convenience</option></select></div>
+    <div><label for="gift-concierge-interests">What do they enjoy? <span>Optional</span></label><input id="gift-concierge-interests" data-concierge-interests maxlength="240" placeholder="e.g. books, football, cooking"></div>
   </div>
   <button class="button button-secondary" type="button" data-concierge-submit>Get my Rewario guidance</button>
   <p class="rewario-concierge__status" data-concierge-status role="status" aria-live="polite"></p>
@@ -67,12 +71,37 @@
           </section>
 
         </div>
+        <section class="form-section gift-card-catalogue" aria-labelledby="gift-card-catalogue-title" data-gift-card-catalogue>
+          <div class="gift-card-catalogue__heading">
+            <div><p class="eyebrow">THE REWARIO CARD COLLECTION</p><h2 id="gift-card-catalogue-title">Choose a card that says it beautifully.</h2></div>
+            <span class="gift-card-catalogue__standard">Rewario Signature envelope included</span>
+          </div>
+          <p class="field-note">Browse finished card designs by occasion or search for a feeling, celebration or message. Your selected card will accompany this digital gift.</p>
+          <div class="gift-card-catalogue__filters">
+            <label class="gift-card-catalogue__search" for="gift-card-search">Search the collection
+              <input id="gift-card-search" type="search" maxlength="80" placeholder="Try Birthday, Thank You, Love…" autocomplete="off">
+            </label>
+            <label for="gift-card-category">Occasion
+              <select id="gift-card-category"><option value="">All occasions</option></select>
+            </label>
+          </div>
+          <p id="gift-card-catalogue-status" class="gift-card-catalogue__status" role="status" aria-live="polite">Loading the Rewario card collection…</p>
+          <p id="gift-card-selected-status" class="gift-card-catalogue__selected" role="status" aria-live="polite" hidden></p>
+          <button id="gift-card-selection-clear" class="button button-secondary gift-card-catalogue__clear" type="button" hidden>Change card selection</button>
+          <div id="gift-card-grid" class="gift-card-catalogue__grid" aria-label="Available Rewario card designs"></div>
+          <div id="gift-card-studio-empty" class="gift-card-catalogue__empty" hidden>
+            <strong>Your Rewario collection is being curated.</strong>
+            <p>There are no finished catalogue designs available yet. You can still create an original card in Rewario Card Studio.</p>
+            <a class="gift-card-catalogue__studio-link" href="/customer/card-studio/">Create a card in Card Studio</a>
+          </div>
+          <button id="gift-card-load-more" class="button button-secondary gift-card-catalogue__more" type="button" hidden>Show more cards</button>
+        </section>
         <div class="form-section gift-message-section">
-          <h2>Your personal message <span class="field-requirement is-optional">Optional</span></h2>
-          <p class="field-note">Your message is entirely optional. You can write your own words, use Message Studio to prepare a draft, or leave the card without a written message.</p>
-          <label for="sender_message">Message to the recipient <span class="field-requirement is-optional">Optional</span></label>
-          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" placeholder="Write from the heart, or leave this blank."></textarea>
-          <p class="field-note">You can edit or remove this message before saving your gift.</p>
+          <h2>Your personal message <span class="field-requirement is-required">Required</span></h2>
+          <p class="field-note">Every Rewario Gift carries a personal message. Message Studio can help you prepare a first draft, and you can edit it before saving.</p>
+          <label for="sender_message">Message to the recipient <span class="field-requirement is-required">Required</span></label>
+          <textarea id="sender_message" name="sender_message" rows="5" maxlength="10000" required placeholder="Write a thoughtful message for the recipient."></textarea>
+          <p class="field-note">Your message is saved with the gift and shown to the recipient when the gift is revealed.</p>
         </div>
         <section class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
           <h2 id="gift-envelope-title">Your Rewario Signature envelope</h2>
@@ -118,13 +147,13 @@
           <label class="consent-row"><input id="gift-recipient-portrait-consent" type="checkbox"><span>I have permission to use this person's photo on their gift card. <strong>Required only if you add a photo.</strong></span></label>
           <p class="field-note">After you save the gift draft, your photo is uploaded to private storage, sanitised and queued for independent review. It will not appear on the card until approval and secure card-rendering access are available.</p>
         </section>
-        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. You may leave the other channels blank.</p>
+        <div class="form-section"><h2>Recipient delivery details <span class="field-requirement is-required">Required</span></h2><p class="field-note">Provide at least one delivery destination: email, WhatsApp or SMS. The recipient does not need a Rewario account. Both WhatsApp and SMS phone numbers are required; email is optional.</p>
           <label for="recipient_name">Recipient's name <span class="field-requirement is-optional">Optional</span></label>
           <input id="recipient_name" name="recipient_name" type="text" maxlength="120" autocomplete="off">
           <div class="gift-form-grid">
             <div><label for="recipient_email">Email address <span class="field-requirement is-optional">Optional</span></label><input id="recipient_email" name="recipient_email" type="email" autocomplete="off"></div>
-            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
-            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-optional">Optional</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678"></div>
+            <div><label for="recipient_whatsapp_phone">WhatsApp number <span class="field-requirement is-required">Required</span></label><input id="recipient_whatsapp_phone" name="recipient_whatsapp_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678" required></div>
+            <div><label for="recipient_sms_phone">SMS number <span class="field-requirement is-required">Required</span></label><input id="recipient_sms_phone" name="recipient_sms_phone" type="tel" inputmode="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+2348012345678" required></div>
           </div>
           <p class="field-note">WhatsApp and SMS numbers are separate so you can provide the correct destination for each channel. Use international format beginning with +.</p>
           <label class="consent-row"><input name="recipient_notification_consent" type="checkbox"><span>The recipient has explicitly agreed to receive gift notifications through the contact channels I have provided.</span></label>

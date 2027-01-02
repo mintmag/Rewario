@@ -84,6 +84,14 @@ verify_jwt = false
 [functions.admin-service-launch]
 verify_jwt = true
 
+# Authenticated customer card catalogue. Private preview assets are returned as short-lived signed URLs.
+[functions.list-gift-card-catalogue]
+verify_jwt = true
+
+# Privileged card-design library administration; global gift-operations permission is checked server-side.
+[functions.admin-gift-card-catalogue]
+verify_jwt = true
+
 # Customer-safe physical card catalogue; final prices are resolved only by the trusted quote workflow.
 [functions.list-physical-card-catalogue]
 verify_jwt = false
@@ -282,6 +290,14 @@ verify_jwt = true
 [functions.supplier-procurement-acknowledge]
 verify_jwt = true
 
+# Staff-only private supplier invoice upload, review and accounts-payable approval.
+[functions.admin-supplier-invoice-documents]
+verify_jwt = true
+
+# Active supplier owner/manager invoice submissions.
+[functions.supplier-invoice-documents]
+verify_jwt = true
+
 # Staff-only audited support replies, private notes and case status/priority controls.
 [functions.admin-support-actions]
 verify_jwt = true
@@ -401,4 +417,28 @@ verify_jwt = false
 
 # Security Command Centre is authenticated and global Super Admin-only.
 [functions.admin-security-command-centre]
+verify_jwt = true
+
+# Resend inbound support email webhook verifies Svix signatures internally.
+[functions.resend-inbound-webhook]
+verify_jwt = false
+
+[functions.admin-communications-attachment-quarantine]
+verify_jwt = true
+
+[functions.admin-communications-email-reply]
+verify_jwt = true
+
+# Authenticated staff-only Meta WhatsApp support template replies.
+[functions.admin-communications-whatsapp-reply]
+verify_jwt = true
+
+# Customer-owned, authenticated channel and purpose preference centre.
+[functions.customer-communication-preferences]
+verify_jwt = true
+
+# Customer Rewario Intelligence gateway. JWT verification remains enabled;
+# the handler additionally verifies the user and delegates through existing
+# authenticated domain functions using the same user token.
+[functions.rewario-intelligence-customer]
 verify_jwt = true

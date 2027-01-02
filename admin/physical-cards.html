@@ -5,20 +5,81 @@
 <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/admin/admin.css">
 <style>
 .pc-table{overflow-x:auto;margin:14px 0 28px}.pc-table table{width:100%;min-width:760px;border-collapse:collapse}.pc-table th,.pc-table td{padding:11px;text-align:left;border-bottom:1px solid #e8e1dc;font-size:.84rem;vertical-align:top}.pc-table th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#766b68}.pc-action{border:1px solid #b99a62;border-radius:7px;padding:7px 10px;background:#fff;color:#4d0818;font-weight:650;cursor:pointer}.pc-action:disabled{opacity:.5;cursor:not-allowed}.pc-note{padding:14px;border-left:3px solid #d4af68;background:#fffaf2;border-radius:5px;margin:16px 0}.pc-section{margin-top:28px}.pc-state{font-weight:650}.pc-muted{color:#71676a;font-size:.82rem}
+
+.pc-setup-section{margin-top:28px}.pc-setup-section h2{margin:0 0 8px;color:#4d0818;font:500 1.4rem Georgia,serif}
+.pc-setup-form{display:grid;gap:1rem;margin-top:1rem}.pc-setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.pc-setup-grid>label{display:grid;gap:.35rem;color:#594c49;font-size:.82rem;font-weight:650}
+.pc-setup-grid input:not([type=checkbox]),.pc-setup-grid select,.pc-setup-grid textarea{width:100%;min-height:42px;padding:.6rem .7rem;border:1px solid #ddd2c8;border-radius:8px;background:#fff;color:#302725;font:inherit}
+.pc-setup-wide{grid-column:1/-1}.pc-setup-flags{display:flex;flex-wrap:wrap;gap:1rem;padding:.8rem;border:1px solid #e6ddd5;border-radius:9px}
+.pc-setup-flags legend{padding:0 .35rem;font-size:.8rem;font-weight:700}.pc-setup-flags label{display:flex;gap:.4rem;align-items:center;font-size:.8rem}
+.pc-setup-flags input{accent-color:#720d25}
+@media(max-width:600px){.pc-setup-grid{grid-template-columns:1fr}}
 </style>  <link rel="stylesheet" href="/css/premium-experience.css">
 </head><body class="admin-shell">
 <a class="skip-link" href="#admin-main">Skip to administration content</a>
 <aside class="admin-sidebar" aria-label="Administration navigation"><a class="admin-brand" href="/" aria-label="Rewario home"><img src="/assets/images/brand/logo.svg" alt="Rewario" width="190" height="52"><span>ADMINISTRATION</span></a>
 <div class="admin-sidebar__section"><p class="admin-sidebar__label">WORKSPACE</p><a class="admin-nav-link" href="/admin/overview.html">Overview</a><a class="admin-nav-link" href="/admin/">Service controls</a></div>
-<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/digital-gifts.html">Digital Gifts</a><a class="admin-nav-link" href="/admin/surprises.html">Rewario Surprises</a><a class="admin-nav-link admin-nav-link--active" href="/admin/physical-cards.html" aria-current="page">Physical card catalogue</a><span class="admin-nav-link admin-nav-link--muted">Marketplace <small>Planned</small></span><span class="admin-nav-link admin-nav-link--muted">Suppliers & procurement <small>Planned</small></span><span class="admin-nav-link admin-nav-link--muted">Delivery operations <small>Planned</small></span></div>
+<div class="admin-sidebar__section"><p class="admin-sidebar__label">OPERATIONS</p><a class="admin-nav-link" href="/admin/digital-gifts.html">Digital Gifts</a><a class="admin-nav-link" href="/admin/surprises.html">Rewario Surprises</a><a class="admin-nav-link" href="/admin/gift-cards.html">Card design library</a><a class="admin-nav-link admin-nav-link--active" href="/admin/physical-cards.html" aria-current="page">Physical card catalogue</a><span class="admin-nav-link admin-nav-link--muted">Marketplace <small>Planned</small></span><span class="admin-nav-link admin-nav-link--muted">Suppliers & procurement <small>Planned</small></span><span class="admin-nav-link admin-nav-link--muted">Delivery operations <small>Planned</small></span></div>
 <div class="admin-sidebar__footer"><span class="admin-secure-dot" aria-hidden="true"></span><span>Protected administration</span></div></aside>
 <div class="admin-workspace"><header class="admin-topbar"><div><p class="admin-breadcrumb">REWARIO / CATALOGUE GOVERNANCE</p><h1>Physical card catalogue</h1></div><div class="admin-account"><span id="pc-identity">Checking secure session…</span><button id="pc-sign-out" class="admin-button admin-button--quiet" type="button" hidden>Sign out</button></div></header>
 <main id="admin-main" class="admin-main"><section class="admin-intro"><div><p class="admin-eyebrow">REWARIO PHYSICAL CARDS</p><h2>Catalogue publication and production control</h2><p>Manage approved card designs, verified physical print specifications and customer-selectable options.</p></div></section>
 <div id="pc-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
 <div class="pc-note"><strong>Production gate:</strong> Do not mark a specification ready until the actual print provider has confirmed its dimensions, stock/material, finishing and production capability. Enabling a print option does not set a retail price; pricing remains a separate controlled workflow. Administrators can pause and resume individual paper stocks or finishes when supplier availability changes; paused options are hidden from new customer selections without deleting their records. All changes require a reason and are audited.</div>
+<section class="admin-panel pc-section pc-setup-section">
+<h2>Add a supplier-confirmed print specification</h2>
+<p class="pc-muted">Enter only dimensions, materials and finishes confirmed by a real print supplier. New specifications remain not production-ready until a verified administrator confirms the supplier evidence.</p>
+<form id="pc-create-spec-form" class="pc-setup-form"><div class="pc-setup-grid">
+<label>Specification code<input name="specification_code" maxlength="64" required placeholder="portrait-5x7-premium"></label>
+<label>Specification name<input name="specification_name" maxlength="120" required placeholder="Premium portrait 5 × 7"></label>
+<label>Card width (mm)<input name="card_width_mm" type="number" min="1" max="1000" step="0.1" required></label>
+<label>Card height (mm)<input name="card_height_mm" type="number" min="1" max="1000" step="0.1" required></label>
+<label>Orientation<select name="card_orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option><option value="square">Square</option><option value="custom">Custom</option></select></label>
+<label>Size tier<select name="size_tier"><option value="standard">Standard</option><option value="large">Large</option><option value="giant">Giant</option><option value="mega_giant">Mega-Giant</option></select></label>
+<label>Paper type<input name="paper_type" maxlength="100" required placeholder="Supplier-confirmed stock"></label>
+<label>Paper weight (gsm)<input name="paper_weight_gsm" type="number" min="1" max="2000" step="1"></label>
+<label>Print sides<select name="print_sides"><option value="single">Single-sided</option><option value="double">Double-sided</option></select></label>
+<label>Finish<select name="finish_type"><option value="">Not specified</option><option value="matte">Matte</option><option value="gloss">Gloss</option><option value="soft_touch">Soft touch</option><option value="textured">Textured</option><option value="metallic">Metallic</option><option value="uncoated">Uncoated</option><option value="custom">Custom</option></select></label>
+<label>Fold type<select name="fold_type"><option value="none">No fold</option><option value="half_fold">Half fold</option><option value="gate_fold">Gate fold</option><option value="z_fold">Z fold</option><option value="custom">Custom</option></select></label>
+<label>Safe margin (mm)<input name="safe_margin_mm" type="number" min="0" max="50" step="0.1" value="3" required></label>
+<label>Supplier name<input name="supplier_name" maxlength="160" required></label>
+<label>Supplier reference / SKU<input name="supplier_reference" maxlength="160" required></label>
+<label>Evidence reference<input name="evidence_reference" maxlength="512" placeholder="Quote, sample or test reference"></label>
+<label>Evidence URL<input name="evidence_url" type="url" maxlength="2048" placeholder="https://…"></label>
+<label class="pc-setup-wide">Description<textarea name="description" rows="2" maxlength="500"></textarea></label>
+<label class="pc-setup-wide">Reason for adding this specification<textarea name="reason" rows="2" minlength="20" maxlength="2000" required></textarea></label>
+<fieldset class="pc-setup-flags pc-setup-wide"><legend>Confirmed production capabilities</legend>
+<label><input type="checkbox" name="bleed_required" checked> Bleed required</label>
+<label><input type="checkbox" name="supports_front_personalisation" checked> Front personalisation</label>
+<label><input type="checkbox" name="supports_inside_personalisation"> Inside personalisation</label>
+<label><input type="checkbox" name="supports_back_personalisation"> Back personalisation</label>
+<label><input type="checkbox" name="supports_full_bleed" checked> Full bleed</label>
+</fieldset></div><button class="admin-button" type="submit">Save specification as not production-ready</button></form>
+</section>
+<section class="admin-panel pc-section pc-setup-section">
+<h2>Add a supplier print option</h2>
+<p class="pc-muted">Prices are entered in kobo. New options remain hidden and temporarily unavailable until the linked specification is production-ready and an administrator enables customer visibility.</p>
+<form id="pc-create-option-form" class="pc-setup-form"><div class="pc-setup-grid">
+<label>Option code<input name="option_code" maxlength="64" required placeholder="digital-matte-5x7"></label>
+<label>Option name<input name="option_name" maxlength="120" required placeholder="Digital print · matte"></label>
+<label class="pc-setup-wide">Linked specification<select name="specification_id" id="pc-option-specification" required><option value="">Create a specification first</option></select></label>
+<label>Print method<select name="print_method"><option value="digital">Digital</option><option value="offset">Offset</option><option value="specialty">Specialty</option><option value="other">Other</option></select></label>
+<label>Finish<select name="finish_type"><option value="">Not specified</option><option value="matte">Matte</option><option value="gloss">Gloss</option><option value="soft_touch">Soft touch</option><option value="textured">Textured</option><option value="metallic">Metallic</option><option value="uncoated">Uncoated</option><option value="custom">Custom</option></select></label>
+<label>Base price (kobo)<input name="base_price_minor" type="number" min="1" step="1" required></label>
+<label>Setup fee (kobo)<input name="setup_fee_minor" type="number" min="0" step="1" value="0" required></label>
+<label>Additional copy fee (kobo)<input name="additional_copy_fee_minor" type="number" min="0" step="1" value="0" required></label>
+<label>Estimated production hours<input name="estimated_production_hours" type="number" min="0" step="1"></label>
+<label>Supplier name<input name="supplier_name" maxlength="160" required></label>
+<label>Supplier reference / SKU<input name="supplier_reference" maxlength="160" required></label>
+<label>Evidence reference<input name="evidence_reference" maxlength="512" placeholder="Quote, invoice or sample reference"></label>
+<label>Evidence URL<input name="evidence_url" type="url" maxlength="2048" placeholder="https://…"></label>
+<label class="pc-setup-wide">Description<textarea name="description" rows="2" maxlength="500"></textarea></label>
+<label class="pc-setup-wide">Reason for adding this print option<textarea name="reason" rows="2" minlength="20" maxlength="2000" required></textarea></label>
+<fieldset class="pc-setup-flags pc-setup-wide"><legend>Pricing classification</legend><label><input type="checkbox" name="premium_option"> Premium print option</label></fieldset>
+</div><button class="admin-button" type="submit">Save option hidden from customers</button></form>
+</section>
 <section class="admin-panel pc-section"><h2>Design publication</h2><p class="pc-muted">Only active designs supporting physical surprises and containing a preview asset can be published.</p><div class="pc-table"><table><thead><tr><th>Design</th><th>Code / version</th><th>Status</th><th>Action</th></tr></thead><tbody id="pc-designs"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></section>
-<section class="admin-panel pc-section"><h2>Print specifications</h2><p class="pc-muted">Actual configured dimensions are authoritative. Size labels do not substitute for verified supplier capability.</p><div class="pc-table"><table><thead><tr><th>Specification</th><th>Size / dimensions</th><th>Materials / finish</th><th>Production readiness</th><th>Action</th></tr></thead><tbody id="pc-specs"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
-<section class="admin-panel pc-section"><h2>Customer print options</h2><p class="pc-muted">Customer visibility requires an active NG/NGN option, an active production-ready linked specification, and at least one published physical-card design.</p><div class="pc-table"><table><thead><tr><th>Option</th><th>Linked specification</th><th>Availability</th><th>Customer visibility</th><th>Action</th></tr></thead><tbody id="pc-options"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+<section class="admin-panel pc-section"><h2>Print specifications</h2><p class="pc-muted">Actual configured dimensions are authoritative. Size labels do not substitute for verified supplier capability.</p><div class="pc-table"><table><thead><tr><th>Specification</th><th>Size / dimensions</th><th>Materials / finish</th><th>Production readiness</th><th>Supplier evidence</th><th>Action</th></tr></thead><tbody id="pc-specs"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+<section class="admin-panel pc-section"><h2>Customer print options</h2><p class="pc-muted">Customer visibility requires an active NG/NGN option, an active production-ready linked specification, and at least one published physical-card design.</p><div class="pc-table"><table><thead><tr><th>Option</th><th>Linked specification</th><th>Price (NGN)</th><th>Availability</th><th>Customer visibility</th><th>Action</th></tr></thead><tbody id="pc-options"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
 <button id="pc-refresh" class="admin-button admin-button--secondary" type="button">Refresh catalogue</button></main>
 <footer class="admin-footer"><span>© 2026 Rewario</span><span>Administrative access is server-authorised.</span></footer></div>
 <script type="module" src="/admin/physical-cards.js"></script></body></html>

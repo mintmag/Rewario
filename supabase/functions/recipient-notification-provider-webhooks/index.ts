@@ -199,6 +199,37 @@ async function recordEvents(providerCode: string, events: NormalizedEvent[]): Pr
     auth: { persistSession: false, autoRefreshToken: false },
   });
   for (const event of events) {
+    let communicationsReplyHandled = false;
+    if (providerCode === "meta_whatsapp") {
+      const outbound = await service.from("communication_outbound_whatsapp_replies")
+        .select("id,conversation_id,reply_status")
+        .eq("provider_message_id", event.messageId).maybeSingle();
+      if (outbound.error) return false;
+      if (outbound.data) {
+        communicationsReplyHandled = true;
+        const eventInsert = await service.from("communication_outbound_whatsapp_events").insert({
+          reply_id: outbound.data.id,
+          conversation_id: outbound.data.conversation_id,
+          provider_event_id: event.eventId,
+          event_type: event.eventType,
+          actor_user_id: null,
+          event_metadata: event.metadata,
+        });
+        if (eventInsert.error && !String(eventInsert.error.message || "").toLowerCase().includes("duplicate")) return false;
+        const nextStatus = event.eventType;
+        const rank: Record<string, number> = { sending: 0, accepted: 1, sent: 2, delivered: 3, read: 4 };
+        const currentStatus = String(outbound.data.reply_status || "sending");
+        const canAdvance = currentStatus !== "failed" && (nextStatus === "failed" ||
+          (rank[nextStatus] !== undefined && rank[nextStatus] >= (rank[currentStatus] ?? 0)));
+        if (["sent", "delivered", "read", "failed"].includes(nextStatus) && canAdvance) {
+          const updated = await service.from("communication_outbound_whatsapp_replies")
+            .update({ reply_status: nextStatus, last_status_at: event.timestamp, updated_at: new Date().toISOString() })
+            .eq("id", outbound.data.id).eq("reply_status", currentStatus);
+          if (updated.error) return false;
+        }
+      }
+    }
+    if (communicationsReplyHandled) continue;
     const { data, error } = await service.rpc("record_recipient_notification_delivery_event", {
       p_provider_code: providerCode,
       p_provider_message_id: event.messageId,

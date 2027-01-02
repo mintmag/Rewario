@@ -74,6 +74,22 @@
 <label>Checker / termination note<textarea id="supplier-agreement-note" rows="3" maxlength="1000" placeholder="A reason is required for verification or termination."></textarea></label>
 <p class="admin-footnote">Verification and a signed agreement do not automatically activate a supplier. Activation is a separate, authorised action. Expiry or termination blocks supplier access.</p>
 </section>
+<section id="supplier-invoice-panel" class="admin-panel supplier-evidence" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">PRIVATE ACCOUNTS PAYABLE</p><h2>Supplier invoice register</h2><p id="supplier-invoice-summary" class="admin-footnote"></p></div><div><button id="supplier-invoice-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button> <button id="supplier-invoice-close" class="admin-button admin-button--quiet" type="button">Close</button></div></div>
+<div id="supplier-invoice-status" class="admin-alert" role="status" aria-live="polite" hidden></div>
+<form id="supplier-invoice-upload" class="supplier-onboarding-form" hidden>
+<h3>Register supplier invoice</h3>
+<label>Purchase-order ID<input id="supplier-invoice-order-id" maxlength="36" minlength="36" required placeholder="Paste the Rewario purchase-order UUID"></label>
+<label>Supplier invoice number<input id="supplier-invoice-number" maxlength="100" required></label>
+<label>Invoice date<input id="supplier-invoice-date" type="date" required></label>
+<label>Currency code<input id="supplier-invoice-currency" type="text" value="NGN" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" required></label>
+<label>Invoice total<input id="supplier-invoice-amount" type="number" min="0.01" max="999999999999999" step="0.01" inputmode="decimal" required></label>
+<label>Invoice PDF (maximum 10 MB)<input id="supplier-invoice-file" type="file" accept="application/pdf,.pdf" required></label>
+<p class="admin-footnote">The invoice must reference an existing submitted purchase order and use the same currency. Uploading does not approve payment.</p>
+<button id="supplier-invoice-submit" class="admin-button admin-button--primary" type="submit">Upload invoice securely</button>
+</form>
+<div id="supplier-invoice-list" class="supplier-evidence-list"></div>
+</section>
 <section id="supplier-team-panel" class="admin-panel" hidden>
 <div class="admin-section-heading"><div><p class="admin-eyebrow">INITIAL SUPPLIER PORTAL ACCESS</p><h2>Invite supplier owner</h2><p id="supplier-team-summary" class="admin-footnote"></p></div><button id="supplier-team-close" class="admin-button admin-button--quiet" type="button">Close</button></div>
 <div id="supplier-team-status" class="admin-alert" role="status" aria-live="polite" hidden></div>

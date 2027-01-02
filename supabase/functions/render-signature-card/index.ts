@@ -128,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
     "message", "sender_display_name", "recipient_display_name",
-    "gift_value_label", "remaining_value_label",
+    "gift_value_label", "remaining_value_label", "card_design",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ValidationError("The card render request is invalid.", [
@@ -148,6 +148,37 @@ const handler = createEdgeHandler(async (request, context) => {
     }
     return value;
   };
+
+
+  let cardDesign: import("../_shared/signature-card-compositor.ts").SignatureCardDesign | null = null;
+  if (body.card_design !== undefined && body.card_design !== null) {
+    const d = body.card_design as Record<string, unknown>;
+    const allowedDesignKeys = ["theme","palette","elements","heart_placement","flower_placement","heart_count","rose_count","rose_scale"];
+    if (!d || typeof d !== "object" || Array.isArray(d) || Object.keys(d).some((key) => !allowedDesignKeys.includes(key))) {
+      throw new ValidationError("The card design is invalid.", [{ path: "card_design", message: "Only approved design choices are accepted." }]);
+    }
+    const themes = ["romantic","birthday","corporate","celebration","minimal","elegant"] as const;
+    const palettes = ["champagne","burgundy","emerald","blush","ivory","midnight","crimson","lavender","ocean","onyx","sage"] as const;
+    const elements = ["rose","tulip","sunflower","lily","heart","ribbon","petals","stars","confetti","leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon","mountains"] as const;
+    if (typeof d.theme !== "string" || !themes.includes(d.theme as typeof themes[number]) ||
+        typeof d.palette !== "string" || !palettes.includes(d.palette as typeof palettes[number]) ||
+        !Array.isArray(d.elements) || d.elements.length > 10 ||
+        d.elements.some((v) => typeof v !== "string" || !elements.includes(v as typeof elements[number])) ||
+        typeof d.heart_placement !== "string" || !["balanced","upper-left","upper-right","center"].includes(d.heart_placement) ||
+        (d.flower_placement !== undefined && (typeof d.flower_placement !== "string" || !["balanced","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(d.flower_placement))) ||
+        !Number.isInteger(d.heart_count) || (d.heart_count as number) < 0 || (d.heart_count as number) > 8 ||
+        !Number.isInteger(d.rose_count) || (d.rose_count as number) < 0 || (d.rose_count as number) > 8 ||
+        typeof d.rose_scale !== "number" || !Number.isFinite(d.rose_scale) || d.rose_scale < .65 || d.rose_scale > 1.8) {
+      throw new ValidationError("The card design is invalid.", [{ path: "card_design", message: "Choose a supported theme, palette and decorative layout." }]);
+    }
+    cardDesign = {
+      theme: d.theme as typeof themes[number], palette: d.palette as typeof palettes[number],
+      elements: [...new Set(d.elements)] as typeof elements[number][],
+      heartPlacement: d.heart_placement as "balanced" | "upper-left" | "upper-right" | "center",
+      flowerPlacement: (d.flower_placement ?? "balanced") as "balanced" | "top" | "bottom" | "upper-left" | "upper-right" | "lower-left" | "lower-right",
+      heartCount: d.heart_count as number, roseCount: d.rose_count as number, roseScale: d.rose_scale,
+    };
+  }
 
   let portraitDataUri: string | null = null;
   let portraitStyle: "framed" | "circle" | "editorial" = "framed";
@@ -190,6 +221,7 @@ const handler = createEdgeHandler(async (request, context) => {
     portraitDataUri,
     portraitStyle,
     artworkDataUri,
+    cardDesign,
   });
   return new Response(svg, {
     status: 200,

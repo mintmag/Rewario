@@ -64,6 +64,7 @@ async function load(append = false) {
         caseCell.append(document.createTextNode(" "), teamButton);
       }
       const agreementButton = document.createElement("button"); agreementButton.type = "button"; agreementButton.className = "admin-button admin-button--secondary"; agreementButton.textContent = "Agreement"; agreementButton.addEventListener("click", () => openSupplierAgreement(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), agreementButton);
+      const invoiceButton = document.createElement("button"); invoiceButton.type = "button"; invoiceButton.className = "admin-button admin-button--secondary"; invoiceButton.textContent = "Invoices"; invoiceButton.addEventListener("click", () => openSupplierInvoices(item.id, item.legal_business_name || item.supplier_reference)); caseCell.append(document.createTextNode(" "), invoiceButton);
       tr.append(supplier, typeCountry, state(item.verification_status), state(item.agreement_status), state(item.supplier_status), caseCell, evidenceCell);
       fragment.append(tr);
     }
@@ -464,3 +465,117 @@ document.querySelector("#supplier-team-copy").addEventListener("click",async()=>
 document.querySelector("#supplier-team-token-close").addEventListener("click",()=>{document.querySelector("#supplier-team-token").value="";document.querySelector("#supplier-team-token-panel").hidden=true;});
 document.querySelector("#supplier-team-close").addEventListener("click",()=>{supplierTeamPanel.hidden=true;activeTeamSupplierId="";supplierTeamMembers.replaceChildren();supplierTeamInvitations.replaceChildren();});
 document.querySelector("#supplier-team-refresh").addEventListener("click",loadSupplierTeam);
+
+
+const supplierInvoicePanel=document.querySelector("#supplier-invoice-panel");
+const supplierInvoiceStatus=document.querySelector("#supplier-invoice-status");
+const supplierInvoiceList=document.querySelector("#supplier-invoice-list");
+const supplierInvoiceForm=document.querySelector("#supplier-invoice-upload");
+let activeInvoiceSupplierId="",invoiceUploadKey="",invoiceUploadFingerprint="";
+function announceSupplierInvoices(message,kind="info"){
+ supplierInvoiceStatus.textContent=message;supplierInvoiceStatus.dataset.kind=kind;supplierInvoiceStatus.hidden=!message;
+}
+async function supplierInvoiceRequest(method="GET",body=null,headers={}){
+ const url=new URL("/functions/v1/admin-supplier-invoice-documents",config.supabaseUrl);
+ if(method==="GET"&&activeInvoiceSupplierId)url.searchParams.set("supplierId",activeInvoiceSupplierId);
+ const response=await fetch(url.href,{
+  method,headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(body?{"Content-Type":"application/json"}:{}),...headers},
+  ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",credentials:"omit",redirect:"error"
+ });
+ let payload;try{payload=await response.json();}catch{throw new Error("The supplier invoice service returned an unreadable response.");}
+ if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier invoice request failed.");
+ return payload.data;
+}
+async function openSupplierInvoices(supplierId,label){
+ activeInvoiceSupplierId=supplierId;
+ document.querySelector("#supplier-invoice-summary").textContent=label+" · "+supplierId;
+ supplierInvoicePanel.hidden=false;supplierInvoicePanel.scrollIntoView({behavior:"smooth",block:"start"});
+ await loadSupplierInvoices();
+}
+function invoiceMoney(minor,currency){
+ try{return new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(BigInt(String(minor)))/100);}
+ catch{return currency+" "+String(minor);}
+}
+async function loadSupplierInvoices(){
+ if(!activeInvoiceSupplierId)return;
+ announceSupplierInvoices("Loading private supplier invoices…");
+ try{
+  const data=await supplierInvoiceRequest("GET");
+  supplierInvoiceForm.hidden=!data.capabilities?.upload;
+  supplierInvoiceList.replaceChildren();
+  if(!data.invoices?.length){const p=document.createElement("p");p.className="admin-footnote";p.textContent="No supplier invoices have been registered for this supplier.";supplierInvoiceList.append(p);}
+  for(const invoice of data.invoices||[]){
+   const card=document.createElement("article");card.className="supplier-evidence-item";
+   const heading=document.createElement("div");heading.className="supplier-evidence-item__heading";
+   const title=document.createElement("strong");title.textContent=invoice.invoiceNumber+" · "+invoiceMoney(invoice.amountMinor,invoice.currency);
+   const state=document.createElement("span");state.className="supplier-state";state.dataset.state=invoice.status;state.textContent=invoice.status.replaceAll("_"," ");
+   heading.append(title,state);card.append(heading);
+   const meta=document.createElement("p");const po=invoice.purchaseOrder;meta.textContent="Invoice date "+invoice.invoiceDate+" · Purchase order "+(po?.reference||invoice.procurementOrderId)+" · PO total "+(po?invoiceMoney(po.totalCostMinor,po.currency):"unavailable")+" · "+invoice.fileName+" · "+Math.ceil(invoice.fileSizeBytes/1024)+" KB";
+   card.append(meta);
+   if(invoice.downloadUrl){const link=document.createElement("a");link.href=invoice.downloadUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open private PDF (60-second link)";card.append(link);}
+   else{const unavailable=document.createElement("p");unavailable.textContent="Secure PDF link temporarily unavailable.";card.append(unavailable);}
+   if(invoice.verificationNote){const note=document.createElement("p");note.textContent="Verification note: "+invoice.verificationNote;card.append(note);}
+   if(invoice.approvalNote){const note=document.createElement("p");note.textContent="Approval note: "+invoice.approvalNote;card.append(note);}
+   const actions=document.createElement("div");actions.className="supplier-form-actions";
+   if(data.capabilities?.review&&invoice.status==="submitted"&&invoice.downloadUrl){
+    const note=document.createElement("input");note.type="text";note.maxLength=1000;note.placeholder="Private verification note (optional)";
+    const verify=document.createElement("button");verify.type="button";verify.className="admin-button admin-button--primary";verify.textContent="Verify document";
+    const reject=document.createElement("button");reject.type="button";reject.className="admin-button admin-button--secondary";reject.textContent="Reject document";
+    const decide=async(decision)=>{verify.disabled=true;reject.disabled=true;try{await supplierInvoiceRequest("POST",{invoiceId:invoice.id,decision,note:note.value.trim()},{"X-Rewario-Action":"review"});announceSupplierInvoices("Invoice "+decision+" recorded. Refreshing the register.");await loadSupplierInvoices();}catch(e){announceSupplierInvoices(e.message||"Invoice review failed.","error");verify.disabled=false;reject.disabled=false;}};
+    verify.addEventListener("click",()=>decide("verified"));reject.addEventListener("click",()=>decide("rejected"));
+    actions.append(note,verify,reject);
+   }
+   if(data.capabilities?.approve&&invoice.status==="verified"&&invoice.downloadUrl){
+    const note=document.createElement("input");note.type="text";note.maxLength=1000;note.placeholder="Private approval note (optional)";
+    const approve=document.createElement("button");approve.type="button";approve.className="admin-button admin-button--primary";approve.textContent="Approve for accounts payable";
+    approve.addEventListener("click",async()=>{approve.disabled=true;try{await supplierInvoiceRequest("POST",{invoiceId:invoice.id,note:note.value.trim()},{"X-Rewario-Action":"approve"});announceSupplierInvoices("Verified invoice approved for accounts payable.");await loadSupplierInvoices();}catch(e){announceSupplierInvoices(e.message||"Invoice approval failed.","error");approve.disabled=false;}});
+    actions.append(note,approve);
+   }
+   if(actions.children.length)card.append(actions);
+   if(invoice.verifiedAt){const audit=document.createElement("p");audit.className="admin-footnote";audit.textContent="Verified "+new Date(invoice.verifiedAt).toLocaleString()+" · Reviewer "+invoice.verifiedBy;card.append(audit);}
+   if(invoice.approvedAt){const audit=document.createElement("p");audit.className="admin-footnote";audit.textContent="Approved "+new Date(invoice.approvedAt).toLocaleString()+" · Approver "+invoice.approvedBy;card.append(audit);}
+   supplierInvoiceList.append(card);
+  }
+  announceSupplierInvoices("Private invoice register loaded. Only verified invoices can proceed to separate approval.");
+ }catch(e){supplierInvoiceForm.hidden=true;announceSupplierInvoices(e instanceof Error?e.message:"Supplier invoices could not be loaded.","error");}
+}
+supplierInvoiceForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const file=document.querySelector("#supplier-invoice-file").files?.[0];
+ const orderId=document.querySelector("#supplier-invoice-order-id").value.trim();
+ const invoiceNumber=document.querySelector("#supplier-invoice-number").value.trim();
+ const invoiceDate=document.querySelector("#supplier-invoice-date").value;
+ const currency=document.querySelector("#supplier-invoice-currency").value.trim().toUpperCase();
+ const amount=document.querySelector("#supplier-invoice-amount").value;
+ const submit=document.querySelector("#supplier-invoice-submit");
+ if(!file||file.size<1||file.size>10*1024*1024||!(file.type==="application/pdf"||(!file.type&&file.name.toLowerCase().endsWith(".pdf")))){
+  announceSupplierInvoices("Choose a valid PDF no larger than 10 MB.","error");return;
+ }
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)){
+  announceSupplierInvoices("Enter the complete Rewario purchase-order ID.","error");return;
+ }
+ let minor;
+ try{const match=/^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(amount.trim());if(!match)throw new Error();minor=(BigInt(match[1])*100n+BigInt((match[2]||"").padEnd(2,"0")||"0")).toString();if(minor==="0"||minor.length>15)throw new Error();}catch{announceSupplierInvoices("Enter a positive invoice amount with no more than two decimal places.","error");return;}
+ const fingerprint=JSON.stringify({supplierId:activeInvoiceSupplierId,orderId,invoiceNumber,invoiceDate,currency,minor,fileName:file.name,size:file.size,lastModified:file.lastModified});
+ if(fingerprint!==invoiceUploadFingerprint){invoiceUploadFingerprint=fingerprint;invoiceUploadKey=crypto.randomUUID();}
+ submit.disabled=true;announceSupplierInvoices("Checking PDF and securely uploading invoice…");
+ try{
+  const response=await fetch(new URL("/functions/v1/admin-supplier-invoice-documents",config.supabaseUrl),{
+   method:"POST",headers:{
+    Authorization:"Bearer "+await getToken(),Accept:"application/json","Content-Type":"application/pdf",
+    "X-Rewario-Action":"upload","X-Supplier-Id":activeInvoiceSupplierId,"X-Procurement-Order-Id":orderId,
+    "X-Invoice-Number":invoiceNumber,"X-Invoice-Date":invoiceDate,"X-Invoice-Currency":currency,
+    "X-Invoice-Amount-Minor":minor,"X-File-Name":encodeURIComponent(file.name),"Idempotency-Key":invoiceUploadKey
+   },body:file,cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  let payload;try{payload=await response.json();}catch{throw new Error("The invoice upload service returned an unreadable response.");}
+  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier invoice upload failed.");
+  invoiceUploadKey="";invoiceUploadFingerprint="";supplierInvoiceForm.reset();
+  announceSupplierInvoices("Invoice PDF stored privately and registered for independent verification.");await loadSupplierInvoices();
+ }catch(e){if(e instanceof Error&&e.message.toLowerCase().includes("upload session has expired")){invoiceUploadKey="";invoiceUploadFingerprint="";}announceSupplierInvoices(e instanceof Error?e.message:"Invoice upload failed. Retry with the same file and details.","error");}
+ finally{submit.disabled=false;}
+});
+document.querySelector("#supplier-invoice-refresh")?.addEventListener("click",loadSupplierInvoices);
+document.querySelector("#supplier-invoice-close").addEventListener("click",()=>{
+ supplierInvoicePanel.hidden=true;activeInvoiceSupplierId="";supplierInvoiceList.replaceChildren();supplierInvoiceForm.reset();
+});

@@ -60,3 +60,8 @@
 .surprise-card-inside-content .surprise-card-portrait[data-layout="circle"]{width:108px;height:108px;border-radius:50%}
 .surprise-card-inside-content .surprise-card-portrait[data-layout="editorial"]{width:82%;height:80px;max-width:210px;border-radius:7px}
 .surprise-card-mockup [hidden]{display:none!important}
+
+.surprise-design-option{align-items:center;gap:.8rem}
+.surprise-design-option__preview{width:76px;height:104px;flex:0 0 76px;object-fit:cover;border:1px solid #e1d3bf;border-radius:7px;background:#f5eee3}
+.surprise-design-option:has(input:checked){border-color:#b88b4c;background:#fcf7ed;box-shadow:inset 0 0 0 1px #d4af68}
+@media(max-width:520px){.surprise-design-option__preview{width:64px;height:88px;flex-basis:64px}}

@@ -17,6 +17,8 @@ import { createSupabaseRateLimitStore } from "../_shared/persistent-stores.ts";
 import { createSupabaseServiceRoleClient as createServiceClient } from "../_shared/supabase.ts";
 import { serviceUnavailableResponse, successResponse } from "../_shared/response.ts";
 
+const SIGNED_URL_TTL_SECONDS = 600;
+
 const RATE_LIMIT: RateLimitPolicy = {
   name: "physical-card-catalogue",
   limit: 60,
@@ -113,10 +115,12 @@ const handler = createEdgeHandler(async (request, context) => {
   const [designResult, printResult, packagingResult] = await Promise.all([
     service
       .from("gift_card_designs")
-      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,is_featured,display_order,preview_bucket,preview_storage_path,category:gift_design_categories(category_code,category_name)")
+      .select("id,design_code,design_name,design_description,design_version,aspect_ratio,is_featured,display_order,preview_bucket,preview_storage_path,category:gift_design_categories!inner(category_code,category_name,is_active)")
       .contains("supported_contexts", ["physical_surprise"])
       .eq("is_active", true)
       .eq("publication_status", "published")
+      .eq("is_premium", false)
+      .eq("category.is_active", true)
       .or(`available_from.is.null,available_from.lte.${now}`)
       .or(`available_until.is.null,available_until.gt.${now}`)
       .order("display_order", { ascending: true })
@@ -155,9 +159,14 @@ const handler = createEdgeHandler(async (request, context) => {
     );
   }
 
-  const designs = ((designResult.data ?? []) as unknown as DesignRow[]).map((row) => {
+  const designs = [];
+  for (const row of (designResult.data ?? []) as unknown as DesignRow[]) {
     const category = firstRelation(row.category);
-    return {
+    if (!category || !row.preview_bucket || !row.preview_storage_path) continue;
+    const signed = await service.storage.from(row.preview_bucket)
+      .createSignedUrl(row.preview_storage_path, SIGNED_URL_TTL_SECONDS);
+    if (signed.error || !signed.data?.signedUrl) continue;
+    designs.push({
       id: row.id,
       code: row.design_code,
       name: row.design_name,
@@ -166,16 +175,11 @@ const handler = createEdgeHandler(async (request, context) => {
       aspect_ratio: row.aspect_ratio,
       featured: row.is_featured,
       display_order: row.display_order,
-      category: category ? {
-        code: category.category_code,
-        name: category.category_name,
-      } : null,
-      preview: row.preview_bucket && row.preview_storage_path ? {
-        bucket: row.preview_bucket,
-        path: row.preview_storage_path,
-      } : null,
-    };
-  });
+      category: { code: category.category_code, name: category.category_name },
+      preview_url: signed.data.signedUrl,
+      preview_expires_in_seconds: SIGNED_URL_TTL_SECONDS,
+    });
+  }
 
   const printOptions = designs.length ? ((printResult.data ?? []) as unknown as PrintOptionRow[])
     .flatMap((row) => {

@@ -1,0 +1,24 @@
+.customer-intelligence{margin:0 0 2rem;padding:clamp(1.25rem,3vw,2rem);border:1px solid var(--rw-line);border-radius:20px;background:linear-gradient(145deg,#fff 0%,#fffaf4 100%);box-shadow:0 12px 32px rgba(64,6,21,.05)}
+.customer-intelligence__heading{max-width:720px}
+.customer-intelligence__heading h2{margin:.35rem 0;color:var(--rw-burgundy);font-size:clamp(1.45rem,3vw,2rem)}
+.customer-intelligence__intro{max-width:62ch;color:var(--rw-muted);line-height:1.65}
+.customer-intelligence__form{display:grid;gap:.8rem;max-width:760px;margin-top:1rem}
+.customer-intelligence__form label{font-weight:650;color:var(--rw-ink,#30252a)}
+.customer-intelligence__form textarea{width:100%;min-height:100px;padding:.9rem 1rem;border:1px solid var(--rw-line);border-radius:12px;background:#fff;color:var(--rw-ink,#30252a);font:inherit;resize:vertical}
+.customer-intelligence__form textarea:focus{outline:3px solid rgba(212,175,104,.28);border-color:var(--rw-gold,#D4AF68)}
+.customer-intelligence__hint{margin:0;color:var(--rw-muted);font-size:.88rem}
+.customer-intelligence__status{min-height:1.4em;margin:.8rem 0 0;color:var(--rw-muted)}
+.customer-intelligence__status[data-kind=error]{color:#9b1c31}
+.customer-intelligence__status[data-kind=success]{color:#087a43}
+.customer-intelligence__output{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--rw-line)}
+.customer-intelligence__result-title{margin:.2rem 0 .5rem;color:var(--rw-burgundy)}
+.customer-intelligence__summary{line-height:1.65;color:var(--rw-ink,#30252a)}
+.customer-intelligence__recommendations,.customer-intelligence__records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem;margin:1rem 0}
+.customer-intelligence__item,.customer-intelligence__record{padding:1rem;border:1px solid var(--rw-line);border-radius:14px;background:#fff}
+.customer-intelligence__item h4,.customer-intelligence__record h4{margin:0 0 .45rem;color:var(--rw-burgundy)}
+.customer-intelligence__item p,.customer-intelligence__record p{line-height:1.55}
+.customer-intelligence__reason,.customer-intelligence__date,.customer-intelligence__footnote{color:var(--rw-muted);font-size:.9rem}
+.customer-intelligence__status{font-weight:650;color:#087a43}
+.customer-intelligence__limits{padding-left:1.2rem;color:var(--rw-muted);line-height:1.6}
+.customer-intelligence__next{font-weight:650;color:var(--rw-burgundy)}
+@media(max-width:520px){.customer-intelligence{border-radius:14px}.customer-intelligence__form .button{width:100%}}

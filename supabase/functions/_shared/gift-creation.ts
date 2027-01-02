@@ -40,6 +40,8 @@ export interface GiftDraftInput {
   companyName?: string;
   companyLogoUrl?: string;
   scheduledDeliveryAt?: string;
+  cardCatalogueDesignId?: string;
+  cardDesign?: { theme: string; palette: string; elements: string[]; heartPlacement: string; flowerPlacement?: string; heartCount: number; roseCount: number; roseScale: number };
 }
 
 const ALLOWED_KEYS = [
@@ -55,6 +57,8 @@ const ALLOWED_KEYS = [
   "company_name",
   "company_logo_url",
   "scheduled_delivery_at",
+  "card_design_id",
+  "card_design",
 ] as const;
 
 function optionalHttpsUrl(
@@ -134,14 +138,21 @@ export function parseGiftDraftInput(
     ]);
   }
 
-  const senderMessageValue = optionalString(value, "sender_message", {
+  const senderMessageValue = requiredString(value, "sender_message", {
+    minLength: 1,
     maxLength: 10000,
   });
-  const senderMessage = senderMessageValue?.trim() || undefined;
+  const senderMessage = senderMessageValue.trim();
+  if (!senderMessage) throw new ValidationError("A personal gift message is required.", [
+    { path: "sender_message", message: "Write a message for the recipient." },
+  ]);
 
   const recipientEmail = optionalEmail(value, "recipient_email");
   const recipientWhatsappPhone = optionalPhoneNumber(value, "recipient_whatsapp_phone");
   const recipientSmsPhone = optionalPhoneNumber(value, "recipient_sms_phone");
+  if (!recipientWhatsappPhone || !recipientSmsPhone) throw new ValidationError("Both recipient phone destinations are required.", [
+    { path: !recipientWhatsappPhone ? "recipient_whatsapp_phone" : "recipient_sms_phone", message: "Provide both WhatsApp and SMS phone numbers in international format." },
+  ]);
 
   const displayModeValue = optionalString(value, "sender_display_mode", {
     maxLength: 16,
@@ -200,18 +211,7 @@ export function parseGiftDraftInput(
   }
 
   const recipientNotificationConsent = notificationConsentValue === true;
-  const hasRecipientContact = Boolean(
-    recipientEmail || recipientWhatsappPhone || recipientSmsPhone
-  );
-
-  if (!hasRecipientContact) {
-    throw new ValidationError("Recipient delivery details are required.", [
-      {
-        path: "recipient_email",
-        message: "Provide at least one recipient delivery destination: email, WhatsApp or SMS.",
-      },
-    ]);
-  }
+  const hasRecipientContact = Boolean(recipientEmail || recipientWhatsappPhone || recipientSmsPhone);
 
   if (recipientNotificationConsent && !hasRecipientContact) {
     throw new ValidationError("Recipient notification consent requires a contact destination.", [
@@ -228,6 +228,40 @@ export function parseGiftDraftInput(
     nowMs,
   );
 
+  const cardCatalogueDesignId = optionalUuid(value, "card_design_id");
+
+  let cardDesign: GiftDraftInput["cardDesign"];
+  if (value.card_design !== undefined && value.card_design !== null) {
+    const design = value.card_design as JsonObject;
+    assertObject(design);
+    assertAllowedKeys(design, ["theme", "palette", "elements", "heart_placement", "flower_placement", "heart_count", "rose_count", "rose_scale"]);
+    const theme = requiredString(design, "theme", { minLength: 1, maxLength: 24 });
+    const palette = requiredString(design, "palette", { minLength: 1, maxLength: 24 });
+    const themes = ["romantic", "birthday", "corporate", "celebration", "minimal", "elegant"];
+    const palettes = ["champagne", "burgundy", "emerald", "blush", "ivory", "midnight", "crimson", "lavender", "ocean", "onyx", "sage"];
+    const elementsAllowed = ["rose", "tulip", "sunflower", "lily", "heart", "ribbon", "petals", "stars", "confetti", "leaves","butterfly","balloons","cake","giftbox","crown","doves","music","geometric","clouds","moon","mountains"];
+    const elements = design.elements;
+    const heartPlacement = requiredString(design, "heart_placement", { minLength: 1, maxLength: 24 });
+    const flowerPlacement = design.flower_placement === undefined ? "balanced" : requiredString(design, "flower_placement", { minLength: 1, maxLength: 24 });
+    const heartCount = design.heart_count;
+    const roseCount = design.rose_count;
+    const roseScale = design.rose_scale;
+    if (!themes.includes(theme) || !palettes.includes(palette) ||
+        !Array.isArray(elements) || elements.length > elementsAllowed.length ||
+        elements.some((item) => typeof item !== "string" || !elementsAllowed.includes(item)) ||
+        new Set(elements).size !== elements.length ||
+        !["balanced", "upper-left", "upper-right", "center"].includes(heartPlacement) ||
+        !["balanced", "top", "bottom", "upper-left", "upper-right", "lower-left", "lower-right"].includes(flowerPlacement) ||
+        typeof heartCount !== "number" || !Number.isInteger(heartCount) || heartCount < 0 || heartCount > 8 ||
+        typeof roseCount !== "number" || !Number.isInteger(roseCount) || roseCount < 0 || roseCount > 8 ||
+        typeof roseScale !== "number" || !Number.isFinite(roseScale) || roseScale < 0.65 || roseScale > 1.8) {
+      throw new ValidationError("The card design is not supported.", [
+        { path: "card_design", message: "Choose a supported theme, colour palette and decorative layout." },
+      ]);
+    }
+    cardDesign = { theme, palette, elements: [...elements] as string[], heartPlacement, flowerPlacement, heartCount, roseCount, roseScale };
+  }
+
   return {
     amount,
     amountDecimal: moneyToDecimal(amount),
@@ -242,6 +276,8 @@ export function parseGiftDraftInput(
     companyName,
     companyLogoUrl,
     scheduledDeliveryAt,
+    cardCatalogueDesignId,
+    cardDesign,
   };
 }
 

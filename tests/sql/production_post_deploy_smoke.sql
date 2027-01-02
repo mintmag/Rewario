@@ -1,7 +1,37 @@
 -- Read-only production verification after the controlled migration push.
 -- This query deliberately returns booleans rather than changing database state.
 SELECT
-  (SELECT count(*) = 115 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT count(*) = 125 FROM supabase_migrations.schema_migrations) AS migration_count_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_invoices'::regclass)
+    AND NOT has_table_privilege('anon','public.supplier_invoices','SELECT')
+    AND NOT has_table_privilege('authenticated','public.supplier_invoices','SELECT') AS supplier_invoice_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.supplier_invoice_upload_sessions'::regclass)
+    AND NOT has_table_privilege('anon','public.supplier_invoice_upload_sessions','SELECT')
+    AND NOT has_table_privilege('authenticated','public.supplier_invoice_upload_sessions','SELECT') AS supplier_invoice_upload_sessions_private_ok,
+  EXISTS (SELECT 1 FROM storage.buckets WHERE id='rewario-supplier-invoices-private' AND public=false AND file_size_limit=10485760
+    AND allowed_mime_types @> ARRAY['application/pdf']::text[]) AS supplier_invoice_bucket_private_ok,
+  NOT has_function_privilege('anon','public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.complete_supplier_invoice_upload(uuid,text,uuid,boolean,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.complete_supplier_invoice_upload(uuid,text,uuid,boolean,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.complete_supplier_invoice_upload(uuid,text,uuid,boolean,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.review_supplier_invoice_atomic(uuid,text,uuid,text,text,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.approve_supplier_invoice_atomic(uuid,text,uuid,text,text)','EXECUTE') AS supplier_invoice_rpc_private_ok,
+  EXISTS (SELECT 1 FROM pg_constraint WHERE conname='communication_conversations_provider_thread_unique') AS communications_email_thread_unique_ok,
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='communication_messages' AND column_name='email_message_id') AS communications_email_message_headers_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_message_attachments'::regclass) AND NOT has_table_privilege('anon','public.communication_message_attachments','SELECT') AND NOT has_table_privilege('authenticated','public.communication_message_attachments','SELECT') AS communications_attachments_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_channel_preferences'::regclass) AND NOT has_table_privilege('anon','public.communication_channel_preferences','SELECT') AND NOT has_table_privilege('authenticated','public.communication_channel_preferences','SELECT') AS communications_channel_preferences_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_channel_preference_events'::regclass) AND NOT has_table_privilege('anon','public.communication_channel_preference_events','SELECT') AND NOT has_table_privilege('authenticated','public.communication_channel_preference_events','SELECT') AND NOT has_table_privilege('service_role','public.communication_channel_preference_events','UPDATE') AND NOT has_table_privilege('service_role','public.communication_channel_preference_events','DELETE') AS communications_channel_preference_events_private_ok,
+  NOT has_function_privilege('anon','public.record_communication_channel_preference(text,text,text,text,text,text,text,text,timestamptz,text,uuid)','EXECUTE') AND NOT has_function_privilege('authenticated','public.record_communication_channel_preference(text,text,text,text,text,text,text,text,timestamptz,text,uuid)','EXECUTE') AND has_function_privilege('service_role','public.record_communication_channel_preference(text,text,text,text,text,text,text,text,timestamptz,text,uuid)','EXECUTE') AS communications_channel_preference_rpc_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_outbound_replies'::regclass) AND NOT has_table_privilege('anon','public.communication_outbound_replies','SELECT') AND NOT has_table_privilege('authenticated','public.communication_outbound_replies','SELECT') AS communications_outbound_replies_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_outbound_reply_events'::regclass) AND NOT has_table_privilege('anon','public.communication_outbound_reply_events','SELECT') AND NOT has_table_privilege('authenticated','public.communication_outbound_reply_events','SELECT') AS communications_outbound_events_private_ok,
+  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.communication_outbound_reply_events'::regclass AND tgname='communication_outbound_reply_events_append_only' AND NOT tgisinternal) AS communications_outbound_events_append_only_ok,
+  EXISTS (SELECT 1 FROM storage.buckets WHERE id='communication-quarantine' AND public=false AND file_size_limit=8388608) AS communications_quarantine_bucket_private_ok,
   (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.reward_redemption_fulfilment_jobs'::regclass)
     AND NOT has_table_privilege('anon','public.reward_redemption_fulfilment_jobs','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_redemption_fulfilment_jobs','SELECT') AS rewards_fulfilment_private_ok,
@@ -156,4 +186,42 @@ SELECT
     AND NOT has_table_privilege('anon','public.reward_catalogue_items','SELECT')
     AND NOT has_table_privilege('authenticated','public.reward_catalogue_items','SELECT')
     AND has_table_privilege('service_role','public.reward_catalogue_items','SELECT')
-    AS reward_catalogue_private_ok;
+    AS reward_catalogue_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_conversation_assignments'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_conversation_assignments','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_conversation_assignments','SELECT') AS communications_assignment_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_conversation_assignment_events'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_conversation_assignment_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_conversation_assignment_events','SELECT') AS communications_assignment_events_private_ok,
+  NOT has_function_privilege('anon','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.admin_communication_conversation_assign_atomic(uuid,uuid,uuid,uuid,text,text)','EXECUTE') AS communications_assignment_rpc_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_outbound_whatsapp_replies'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_outbound_whatsapp_replies','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_outbound_whatsapp_replies','SELECT') AS communications_whatsapp_outbound_private_ok,
+(SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_outbound_whatsapp_events'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_outbound_whatsapp_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_outbound_whatsapp_events','SELECT') AS communications_whatsapp_events_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_whatsapp_preferences'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_whatsapp_preferences','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_whatsapp_preferences','SELECT') AS communications_whatsapp_preferences_private_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_whatsapp_preference_events'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_whatsapp_preference_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_whatsapp_preference_events','SELECT')
+    AND NOT has_table_privilege('service_role','public.communication_whatsapp_preference_events','UPDATE')
+    AND NOT has_table_privilege('service_role','public.communication_whatsapp_preference_events','DELETE') AS communications_whatsapp_preference_events_private_ok,
+  NOT has_function_privilege('anon','public.record_communication_whatsapp_support_preference(text,text,text,text,timestamptz)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.record_communication_whatsapp_support_preference(text,text,text,text,timestamptz)','EXECUTE')
+    AND has_function_privilege('service_role','public.record_communication_whatsapp_support_preference(text,text,text,text,timestamptz)','EXECUTE') AS communications_whatsapp_preference_rpc_private_ok,
+  EXISTS (SELECT 1 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+    WHERE c.relname='communication_whatsapp_preference_events' AND t.tgname='communication_whatsapp_preference_events_append_only' AND NOT t.tgisinternal)
+    AS communications_whatsapp_preference_events_append_only_ok,
+  (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid='public.communication_identity_link_events'::regclass)
+    AND NOT has_table_privilege('anon','public.communication_identity_link_events','SELECT')
+    AND NOT has_table_privilege('authenticated','public.communication_identity_link_events','SELECT') AS communications_identity_events_private_ok,
+  NOT has_function_privilege('anon','public.admin_match_communication_customer_atomic(uuid,uuid,text,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.admin_match_communication_customer_atomic(uuid,uuid,text,text)','EXECUTE')
+    AND has_function_privilege('service_role','public.admin_match_communication_customer_atomic(uuid,uuid,text,text)','EXECUTE') AS communications_identity_rpc_private_ok,
+  EXISTS (SELECT 1 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+    WHERE c.relname='communication_identity_link_events' AND t.tgname='communication_identity_link_events_append_only' AND NOT t.tgisinternal)
+    AS communications_identity_audit_append_only_ok;

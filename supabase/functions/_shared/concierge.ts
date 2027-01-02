@@ -12,6 +12,7 @@ export interface ConciergeInput {
   occasion: string;
   relationship: string;
   recipientInterests: string[];
+  requestText: string;
   budgetNaira: number | null;
   location: { state: string; city: string };
   priority: "flexibility" | "presentation" | "personalisation" | "convenience" | "not_sure";
@@ -56,7 +57,7 @@ export function parseConciergeInput(value: unknown): ConciergeInput {
     throw new ConciergeValidationError("A valid Concierge request is required.");
   }
   const body = value as Record<string, unknown>;
-  const allowed = new Set(["mode", "occasion", "relationship", "recipient_interests", "budget_naira", "state", "city", "priority"]);
+  const allowed = new Set(["mode", "occasion", "relationship", "recipient_interests", "request_text", "budget_naira", "state", "city", "priority"]);
   if (Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ConciergeValidationError("The Concierge request contains unsupported fields.");
   }
@@ -77,21 +78,44 @@ export function parseConciergeInput(value: unknown): ConciergeInput {
       !interestsRaw.every((item) => typeof item === "string" && item.trim().length <= 60))) {
     throw new ConciergeValidationError("Recipient interests must contain up to eight short text items.");
   }
-  const priority = body.priority === undefined ? "not_sure" : body.priority;
+  const requestText = boundedText(body.request_text, "Your description", 500);
+  const intentText = requestText.toLowerCase();
+  const inferredPriority = body.priority === undefined || body.priority === "not_sure"
+    ? (/\b(flexible|let (?:them|him|her|the recipient) choose|their choice|open choice)\b/.test(intentText) ? "flexibility"
+      : /\b(beautiful|presentation|luxury|elegant|impressive)\b/.test(intentText) ? "presentation"
+      : /\b(personal|meaningful|heartfelt|thoughtful|custom)\b/.test(intentText) ? "personalisation"
+      : /\b(quick|easy|convenient|simple|urgent)\b/.test(intentText) ? "convenience" : "not_sure")
+    : body.priority;
+  const inferredOccasion = boundedText(body.occasion, "Occasion", 80) || (
+    /\b(birthday|born day)\b/.test(intentText) ? "Birthday"
+      : /\b(anniversary)\b/.test(intentText) ? "Anniversary"
+      : /\b(wedding)\b/.test(intentText) ? "Wedding"
+      : /\b(graduation)\b/.test(intentText) ? "Graduation"
+      : /\b(congratulat)\b/.test(intentText) ? "Congratulations"
+      : /\b(thank|appreciat)\b/.test(intentText) ? "Appreciation" : ""
+  );
+  const inferredRelationship = boundedText(body.relationship, "Relationship", 80) || (
+    intentText.match(/\b(my (?:mother|mum|mom|father|dad|sister|brother|wife|husband|partner|friend|colleague|daughter|son))\b/)?.[1] || ""
+  );
+  const knownInterests = ["books", "reading", "football", "music", "cooking", "travel", "fashion", "beauty", "technology", "gaming", "fitness", "art", "photography", "movies", "pets", "gardening", "sports", "cars", "coffee", "food"];
+  const inferredInterests = knownInterests.filter((interest) => new RegExp("\\b" + interest + "\\b", "i").test(intentText));
+  const combinedInterests = [...new Set([...(interestsRaw as string[] | undefined ?? []).map((item) => item.trim()).filter(Boolean), ...inferredInterests])].slice(0, 8);
+  const priority = inferredPriority;
   if (!["flexibility", "presentation", "personalisation", "convenience", "not_sure"].includes(String(priority))) {
     throw new ConciergeValidationError("Choose a supported gifting priority.");
   }
   return Object.freeze({
     mode: body.mode,
-    occasion: boundedText(body.occasion, "Occasion", 80),
-    relationship: boundedText(body.relationship, "Relationship", 80),
-    recipientInterests: (interestsRaw as string[] | undefined ?? []).map((item) => item.trim()).filter(Boolean),
+    occasion: inferredOccasion,
+    relationship: inferredRelationship,
+    recipientInterests: combinedInterests,
     budgetNaira,
     location: {
       state: boundedText(body.state, "State", 80),
       city: boundedText(body.city, "City", 80),
     },
     priority: priority as ConciergeInput["priority"],
+    requestText,
   });
 }
 
@@ -119,6 +143,13 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
         reason: "It keeps the gift useful even when you are unsure what the recipient needs most.",
       });
     }
+    if (input.recipientInterests.length) {
+      recommendations.push({
+        title: "Bring their interests into the personal touch",
+        detail: "You mentioned " + input.recipientInterests.join(", ") + ". Use these details to shape your message or card design. The recipient still chooses how to redeem the Rewario Credit.",
+        reason: "Their interests can make the gift feel personal without restricting the value to a preselected item.",
+      });
+    }
     if (input.priority === "personalisation" || input.occasion || input.relationship) {
       recommendations.push({
         title: "Personalise the moment, not the value",
@@ -131,7 +162,7 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
     return {
       mode: input.mode,
       headline: "A digital gift that leaves the choice with them",
-      summary: "For Rewario Gifts, the most suitable starting point is an amount you are comfortable giving. The recipient chooses how to redeem the Rewario Credit.",
+      summary: input.requestText ? "I have considered your description: “" + input.requestText + "”. For Rewario Gifts, the most suitable starting point is an amount you are comfortable giving. The recipient chooses how to redeem the Rewario Credit." : "For Rewario Gifts, the most suitable starting point is an amount you are comfortable giving. The recipient chooses how to redeem the Rewario Credit.",
       recommendations,
       catalogue: inventory,
       limitations,
@@ -154,6 +185,16 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
     });
   } else {
     limitations.push("The physical card catalogue does not currently have both a published design and a production-ready print option. Do not submit an order based on an unavailable option.");
+  }
+
+  if (input.recipientInterests.length && hasMarketplace) {
+    recommendations.push({
+      title: "Browse with their interests in mind",
+      detail: "You mentioned " + input.recipientInterests.join(", ") + ". Use these as browsing preferences across the published marketplace. The Concierge has not verified individual product matches, stock or prices.",
+      reason: "This makes the search more purposeful without presenting an unverified product as available or orderable.",
+    });
+  } else if (input.recipientInterests.length && !hasMarketplace) {
+    limitations.push("Their interests (" + input.recipientInterests.join(", ") + ") have been noted, but there are no published marketplace products to match against right now.");
   }
 
   if (hasMarketplace) {
@@ -194,7 +235,7 @@ export function buildConciergeAdvice(input: ConciergeInput, inventory: Concierge
   return {
     mode: input.mode,
     headline: "Plan a physical surprise with confirmed options",
-    summary: "Rewario Surprises is a separate physical delivery service. Product choice, card production, packaging and delivery are confirmed independently of digital Rewario Credit.",
+    summary: input.requestText ? "I have considered your description: “" + input.requestText + "”. Rewario Surprises is a separate physical delivery service. Product choice, card production, packaging and delivery are confirmed independently of digital Rewario Credit." : "Rewario Surprises is a separate physical delivery service. Product choice, card production, packaging and delivery are confirmed independently of digital Rewario Credit.",
     recommendations,
     catalogue: inventory,
     limitations,

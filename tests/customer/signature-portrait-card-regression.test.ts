@@ -46,3 +46,28 @@ Deno.test("recipient sees the actual portrait card rise from inside the envelope
   assertStringIncludes(css, "translateY(-68%)");
   assertStringIncludes(css, "calc(var(--envelope-duration,1500ms)*1.3)");
 });
+
+Deno.test("recipient reveal renders a saved Card Studio design without replacing the existing card content", async () => {
+  const source = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
+  const composer = await Deno.readTextFile(new URL("../../js/card-studio/svg-composer.js", import.meta.url));
+  assertStringIncludes(source, "gift.card_design");
+  assertStringIncludes(source, "composeGiftCardSvg");
+  assertStringIncludes(source, "artworkOnly: true");
+  assertStringIncludes(source, "URL.createObjectURL");
+  assertStringIncludes(composer, "if(input.artworkOnly)");
+});
+
+
+Deno.test("gift reveal returns only the validated saved Card Studio design", async () => {
+  const source = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
+  assertStringIncludes(source, "createPublicCardDesignSnapshot(gift.design_snapshot)");
+  assertStringIncludes(source, "card_design: cardDesign");
+  assertStringIncludes(source, "function createPublicCardDesignSnapshot(value: unknown)");
+});
+
+
+Deno.test("recipient reveal allowlist supports the expanded flower artwork", async () => {
+  const source = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
+  assertStringIncludes(source, '"rose","tulip","sunflower","lily","heart"');
+  assertStringIncludes(source, "design.elements.length > 10");
+});
