@@ -572,7 +572,7 @@ supplierInvoiceForm.addEventListener("submit",async event=>{
   if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier invoice upload failed.");
   invoiceUploadKey="";invoiceUploadFingerprint="";supplierInvoiceForm.reset();
   announceSupplierInvoices("Invoice PDF stored privately and registered for independent verification.");await loadSupplierInvoices();
- }catch(e){announceSupplierInvoices(e instanceof Error?e.message:"Invoice upload failed. Retry with the same file and details.","error");}
+ }catch(e){if(e instanceof Error&&e.message.toLowerCase().includes("upload session has expired")){invoiceUploadKey="";invoiceUploadFingerprint="";}announceSupplierInvoices(e instanceof Error?e.message:"Invoice upload failed. Retry with the same file and details.","error");}
  finally{submit.disabled=false;}
 });
 document.querySelector("#supplier-invoice-refresh")?.addEventListener("click",loadSupplierInvoices);
