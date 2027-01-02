@@ -47,6 +47,21 @@ async function readBounded(request: Request): Promise<Uint8Array> {
 function isPdf(bytes: Uint8Array): boolean {
   return bytes.length >= 8 && new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
 }
+async function verifyInvoiceDocumentIntegrity(
+  service: ReturnType<typeof createSupabaseServiceRoleClient>,
+  invoiceId: string,
+): Promise<boolean> {
+  const invoice = await service.from("supplier_invoices")
+    .select("private_storage_object_path,file_size_bytes,sha256_hex")
+    .eq("id", invoiceId).maybeSingle();
+  if (invoice.error) throw new Error("Invoice document metadata could not be verified.");
+  if (!invoice.data) return false;
+  const stored = await service.storage.from(BUCKET).download(invoice.data.private_storage_object_path);
+  if (stored.error || !stored.data) return false;
+  const bytes = new Uint8Array(await stored.data.arrayBuffer());
+  return bytes.length === Number(invoice.data.file_size_bytes) &&
+    isPdf(bytes) && await sha256(bytes) === invoice.data.sha256_hex;
+}
 async function actorContext(request: Request) {
   const userClient = createSupabaseUserClient(request);
   const user = await requireAuthenticatedUser(request, userClient);
@@ -218,6 +233,11 @@ const handler = createEdgeHandler(async (request, context) => {
         /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(body.note)))) {
       return badRequestResponse("The invoice review fields are invalid.", { requestId: context.requestId });
     }
+    if (!await verifyInvoiceDocumentIntegrity(service, body.invoiceId)) {
+      return new Response(JSON.stringify({
+        success: false, message: "The private invoice PDF is missing or no longer matches its recorded SHA-256. Review is blocked.", request_id: context.requestId,
+      }), { status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
     const result = await service.rpc("review_supplier_invoice_atomic", {
       p_reviewer_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_invoice_id: body.invoiceId, p_decision: body.decision,
       p_note: body.note ?? null, p_request_id: context.requestId,
@@ -249,6 +269,11 @@ const handler = createEdgeHandler(async (request, context) => {
       (body.note !== undefined && body.note !== null && (typeof body.note !== "string" || body.note.length > 1000 ||
         /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(body.note)))) {
       return badRequestResponse("The invoice approval fields are invalid.", { requestId: context.requestId });
+    }
+    if (!await verifyInvoiceDocumentIntegrity(service, body.invoiceId)) {
+      return new Response(JSON.stringify({
+        success: false, message: "The private invoice PDF is missing or no longer matches its recorded SHA-256. Approval is blocked.", request_id: context.requestId,
+      }), { status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
     const result = await service.rpc("approve_supplier_invoice_atomic", {
       p_approver_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_invoice_id: body.invoiceId,
