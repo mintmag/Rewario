@@ -174,3 +174,12 @@ Deno.test("signature compositor rejects a dedication that cannot fit the left pa
   } catch { rejected = true; }
   if (!rejected) throw new Error("An oversized dedication was accepted.");
 });
+
+
+Deno.test("signature compositor rejects sender messages beyond the print-safe character limit", () => {
+  let rejected = false;
+  try {
+    composeSignatureCardSvg({ side: "inside", message: "x".repeat(801) });
+  } catch { rejected = true; }
+  if (!rejected) throw new Error("An overlong message was accepted for print composition.");
+});
