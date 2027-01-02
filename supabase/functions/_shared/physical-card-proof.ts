@@ -20,7 +20,7 @@ export interface PhysicalCardProofContent {
 }
 const MM_PER_INCH = 25.4;
 const DEFAULT_DPI = 300;
-const MAX_TEXT_LENGTH = 5000;
+const MAX_TEXT_LENGTH = 800;
 export const SIGNATURE_CARD_ARTWORK_WIDTH = 600;
 export const SIGNATURE_CARD_ARTWORK_HEIGHT = 840;
 export const SIGNATURE_CARD_ASPECT_RATIO = 5 / 7;
@@ -72,7 +72,7 @@ export function calculateProportionalArtworkFit(sourceWidth: number, sourceHeigh
 export function validatePhysicalCardProofContent(value: PhysicalCardProofContent): PhysicalCardProofContent {
   if (!["front", "inside", "back"].includes(value.side)) throw new Error("Unsupported physical card proof side.");
   const message = boundedText(value.message, "message", MAX_TEXT_LENGTH);
-  const dedication = boundedText(value.dedication, "dedication", 500);
+  const dedication = boundedText(value.dedication, "dedication", 240);
   const title = boundedText(value.title, "title", 160);
   const senderDisplayName = boundedText(value.senderDisplayName, "sender name", 120);
   const recipientDisplayName = boundedText(value.recipientDisplayName, "recipient name", 120);
