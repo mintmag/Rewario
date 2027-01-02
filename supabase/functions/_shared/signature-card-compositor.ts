@@ -174,8 +174,6 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
   const recipient = safeText(input.recipientDisplayName, "recipient name", 120);
   const message = safeText(input.message, "message", MAX_MESSAGE);
   const dedication = safeText(input.dedication, "dedication", 240);
-  const giftValue = safeText(input.giftValueLabel, "gift value", 80);
-  const remaining = safeText(input.remainingValueLabel, "remaining value", 80);
   const portrait = validatePortrait(input.portraitDataUri);
   const style = input.portraitStyle ?? "framed";
   if (!["framed", "circle", "editorial"].includes(style)) throw new Error("Unsupported portrait presentation style.");
@@ -224,7 +222,6 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     }
   }else if (input.side === "front") {
     if (recipient) nodes.push(textNode("A gift for " + recipient, 300, 610, 21, "600"));
-    if (giftValue) nodes.push(textNode(giftValue, 300, 660, 24, "600"));
     if (sender) nodes.push(textNode("From " + sender, 300, 710, 17));
   } else {
     const giftCode = safeText(input.giftCode, "giftCode", 32);
