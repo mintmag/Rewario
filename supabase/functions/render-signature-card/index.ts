@@ -127,7 +127,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const body = await parseJsonRequest(request, MAX_BODY_BYTES);
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
-    "message", "sender_display_name", "recipient_display_name",
+    "message", "dedication", "sender_display_name", "recipient_display_name",
     "gift_value_label", "remaining_value_label", "card_design",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
@@ -214,6 +214,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const svg = composeSignatureCardSvg({
     side: side as SignatureCardSide,
     message: optionalText("message", 5000),
+    dedication: optionalText("dedication", 500),
     senderDisplayName: optionalText("sender_display_name", 120),
     recipientDisplayName: optionalText("recipient_display_name", 120),
     giftValueLabel: optionalText("gift_value_label", 80),
