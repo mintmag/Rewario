@@ -328,6 +328,8 @@ function renderGift(payload) {
   const surfaceControls = document.querySelector("#revealed-card-surface-controls");
   const viewBackButton = document.querySelector("#revealed-card-view-back");
   const viewInsideButton = document.querySelector("#revealed-card-view-inside");
+  const thankYouInvite = document.querySelector("#recipient-thank-you-invite");
+  const thankYouLink = document.querySelector("#recipient-thank-you-link");
   const frontTitle = document.querySelector("#revealed-card-front-title");
   const frontRecipient = document.querySelector("#revealed-card-front-recipient");
   const catalogueCard = gift.digital_card && typeof gift.digital_card === "object" ? gift.digital_card : null;
@@ -349,6 +351,9 @@ function renderGift(payload) {
     ? catalogueCard.occasion_title : "A Thoughtful Gift";
   if (frontTitle) frontTitle.textContent = occasionHeading;
   if (frontRecipient) frontRecipient.textContent = gift.recipient_name ? "For " + gift.recipient_name : "";
+  if (thankYouLink && typeof gift.gift_reference === "string") {
+    thankYouLink.href = "/recipient/thank-you.html?code=" + encodeURIComponent(gift.gift_reference);
+  }
   const cardLogoUrl = await getBrandLogoDataUri();
   if (frontArtwork && insideArtwork && selectedDesign && typeof composeGiftCardSvg === "function") {
     try {
@@ -441,6 +446,7 @@ function renderGift(payload) {
       const openInsideSpread = () => {
         portraitCard.dataset.cardState = "open";
         if (surfaceControls) surfaceControls.hidden = false;
+        if (thankYouInvite && typeof gift.gift_reference === "string") thankYouInvite.hidden = false;
       };
       if (reduceMotion) {
         portraitCard.classList.add("is-visible");
