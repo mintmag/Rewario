@@ -1,6 +1,7 @@
 import {
   buildDigitalCardCatalogueRows,
   digitalCardDesignToRendererInput,
+  getDigitalCardOccasionTitle,
   DIGITAL_CARD_CATEGORIES,
 } from "./digital-card-catalogue.ts";
 
@@ -71,4 +72,30 @@ Deno.test("the ready-made collection includes condolences and encouragement and 
   assert(birthday?.layout_config.rose_count === 4 && birthday?.layout_config.rose_scale === 1.25, "The featured birthday artwork must use a fuller floral composition.");
   assert(DIGITAL_CARD_CATEGORIES.includes("condolences"), "Condolences must be a first-class occasion.");
   assert(DIGITAL_CARD_CATEGORIES.includes("encouragement"), "Encouragement must be a first-class occasion.");
+});
+
+
+Deno.test("ready-made digital card categories receive customer-facing front-cover headings", () => {
+  const expected: Record<string, string> = {
+    birthday: "Happy Birthday",
+    wedding: "Happy Wedding",
+    anniversary: "Happy Anniversary",
+    romance: "With Love",
+    condolences: "With Deepest Sympathy",
+    "mothers-day": "Happy Mother's Day",
+    "fathers-day": "Happy Father's Day",
+    graduation: "Congratulations, Graduate",
+    congratulations: "Congratulations",
+    "thank-you": "Thank You",
+    encouragement: "You Are Amazing",
+    christmas: "Merry Christmas",
+    eid: "Eid Mubarak",
+    "new-baby": "Welcome, Little One",
+    corporate: "With Appreciation",
+    "just-because": "Just Because",
+  };
+  for (const [category, heading] of Object.entries(expected)) {
+    assert(getDigitalCardOccasionTitle(category) === heading, "Incorrect front-cover heading for " + category);
+  }
+  assert(getDigitalCardOccasionTitle("unknown") === "A Thoughtful Gift", "Unknown categories must use the safe fallback.");
 });
