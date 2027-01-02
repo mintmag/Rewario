@@ -133,6 +133,11 @@ async function loadGiftMediaMessages() {
     const portraitUrl = result.portrait?.signed_url;
     if (portraitElement) {
       if (typeof portraitUrl === "string" && portraitUrl.startsWith("https://")) {
+        portraitElement.onerror = () => {
+          portraitElement.onerror = null;
+          portraitElement.removeAttribute("src");
+          portraitElement.hidden = true;
+        };
         portraitElement.src = portraitUrl;
         portraitElement.hidden = false;
       } else {
