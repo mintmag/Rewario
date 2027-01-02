@@ -102,7 +102,7 @@ const handler = createEdgeHandler(async (request, context) => {
   await requireRateLimit({ policy: POLICY, identifier: user.id + ":" + getRequestIpIdentifier(request), store: createSupabaseRateLimitStore(service) });
 
   const body = await parseJsonRequest(request, MAX_BODY);
-  if (!body || Object.keys(body).some((key) => !["print_job_id", "message", "sender_display_name", "recipient_display_name", "portrait_media_id"].includes(key)) ||
+  if (!body || Object.keys(body).some((key) => !["print_job_id", "message", "dedication", "sender_display_name", "recipient_display_name", "portrait_media_id"].includes(key)) ||
       typeof body.print_job_id !== "string" || !UUID.test(body.print_job_id)) {
     throw new ValidationError("A valid physical-card print job is required.", [{ path: "print_job_id", message: "Provide a valid print-job reference." }]);
   }
@@ -170,6 +170,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const renderSide = async (side: "front" | "inside" | "back") => {
     const renderBody: Record<string, unknown> = {
       side, message: side === "inside" ? textField("message", 5000) : null,
+      dedication: side === "inside" ? textField("dedication", 500) : null,
       sender_display_name: textField("sender_display_name", 120),
       recipient_display_name: textField("recipient_display_name", 120),
       card_design: side === "front" || side === "inside" ? rendererCardDesign : null,
@@ -216,6 +217,7 @@ const handler = createEdgeHandler(async (request, context) => {
     specification,
     content: {
       side: "inside", message: textField("message", 5000),
+      dedication: textField("dedication", 500),
       senderDisplayName: textField("sender_display_name", 120),
       recipientDisplayName: textField("recipient_display_name", 120),
       portraitRequired: Boolean(portraitMediaId),
@@ -228,7 +230,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const inserted = await service.from("surprise_print_revisions").insert({
     print_job_id: job.id, revision_number: revisionNumber,
     design_snapshot: { schema_version: 1, geometry, artwork_sha256: artworkSha256, rendered_proof_sha256: renderedProofSha256 },
-    personalisation_snapshot: { sender_display_name: revision.content.senderDisplayName, recipient_display_name: revision.content.recipientDisplayName, portrait_included: Boolean(portraitMediaId) },
+    personalisation_snapshot: { sender_display_name: revision.content.senderDisplayName, recipient_display_name: revision.content.recipientDisplayName, dedication: revision.content.dedication, portrait_included: Boolean(portraitMediaId) },
     message_snapshot: revision.content.message,
     sender_display_name_snapshot: revision.content.senderDisplayName,
     recipient_display_name_snapshot: revision.content.recipientDisplayName,
