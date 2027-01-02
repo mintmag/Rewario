@@ -102,6 +102,14 @@ Deno.test("supplier finance reports aggregate the full ledger and expose reconci
 const paymentEvidenceMigration = await Deno.readTextFile("supabase/migrations/20270101010000_supplier_payment_evidence_verification.sql");
 const paymentEvidenceEndpoint = await Deno.readTextFile("supabase/functions/supplier-payment-evidence/index.ts");
 
+Deno.test("supplier portal reconciles invoice balances to individual recorded payment allocations", () => {
+  const supplierFinanceEndpoint = supplierPortal;
+  assertStringIncludes(supplierFinanceEndpoint, "allocations:allocations.data||[]");
+  assertStringIncludes(supplierPortal, "invoiceAllocations=(data.allocations||[]).filter(allocation=>allocation.invoice_id===invoice.id)");
+  assertStringIncludes(supplierPortal, "Settlement allocation · ");
+  assertStringIncludes(supplierPortal, "payment.payment_reference");
+});
+
 Deno.test("supplier payments require independently verified private evidence", () => {
   assertStringIncludes(paymentEvidenceMigration, "rewario-supplier-payment-evidence-private");
   assertStringIncludes(paymentEvidenceMigration, "public=false");
