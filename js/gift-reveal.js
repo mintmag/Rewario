@@ -367,7 +367,7 @@ function renderGift(payload) {
     try {
       const backUrl = new URL("/assets/images/cards/rewario-signature-card-back.svg", window.location.origin).href;
       const barcode = renderCode128BBarcode(gift.gift_reference, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 });
-      const backSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><image href="${backUrl}" x="0" y="0" width="600" height="840"/><text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Scan this unique code to respond privately to the sender.</text></svg>`;
+      const backSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><image href="${backUrl}" x="0" y="0" width="600" height="840"/><text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Scan or enter this code in Rewario to send a private thank-you.</text></svg>`;
       if (activeCardBackArtworkUrl) URL.revokeObjectURL(activeCardBackArtworkUrl);
       activeCardBackArtworkUrl = URL.createObjectURL(new Blob([backSvg], { type: "image/svg+xml" }));
       backArtwork.src = activeCardBackArtworkUrl;
