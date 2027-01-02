@@ -51,8 +51,65 @@ function renderPurchaseOrders(orders){
     card.append(table);
     const dates=document.createElement("p");dates.className="supplier-order-dates";
     dates.textContent="Ordered: "+orderDate(order.orderedAt)+" · Confirmed: "+orderDate(order.confirmedAt)+" · Shipped: "+orderDate(order.shippedAt)+" · Received: "+orderDate(order.receivedAt);
-    card.append(dates);list.append(card);
+    card.append(dates);
+    if(["submitted","acknowledged","confirmed","partially_shipped","shipped","partially_received","received"].includes(order.status)){
+      const invoiceForm=document.createElement("form");invoiceForm.className="supplier-invoice-upload";
+      const formHeading=document.createElement("h3");formHeading.textContent="Submit invoice to Rewario";
+      const numberLabel=document.createElement("label");numberLabel.textContent="Invoice number";
+      const numberInput=document.createElement("input");numberInput.name="invoiceNumber";numberInput.maxLength=100;numberInput.required=true;numberLabel.append(numberInput);
+      const dateLabel=document.createElement("label");dateLabel.textContent="Invoice date";
+      const dateInput=document.createElement("input");dateInput.name="invoiceDate";dateInput.type="date";dateInput.required=true;dateLabel.append(dateInput);
+      const amountLabel=document.createElement("label");amountLabel.textContent="Invoice total ("+order.currency+")";
+      const amountInput=document.createElement("input");amountInput.name="amount";amountInput.type="number";amountInput.min="0.01";amountInput.max="9999999999999.99";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.required=true;amountLabel.append(amountInput);
+      const fileLabel=document.createElement("label");fileLabel.textContent="Invoice PDF (maximum 10 MB)";
+      const fileInput=document.createElement("input");fileInput.name="invoicePdf";fileInput.type="file";fileInput.accept="application/pdf,.pdf";fileInput.required=true;fileLabel.append(fileInput);
+      const submit=document.createElement("button");submit.type="submit";submit.textContent="Submit invoice securely";
+      invoiceForm.append(formHeading,numberLabel,dateLabel,amountLabel,fileLabel,submit);
+      invoiceForm.addEventListener("submit",event=>{event.preventDefault();submitSupplierInvoice(order,invoiceForm);});
+      card.append(invoiceForm);
+    }
+    list.append(card);
   }
+}
+async function submitSupplierInvoice(order,form){
+  const file=form.elements.invoicePdf.files?.[0];
+  const invoiceNumber=form.elements.invoiceNumber.value.trim();
+  const invoiceDate=form.elements.invoiceDate.value;
+  const amount=form.elements.amount.value.trim();
+  const status=document.querySelector("#supplier-orders-status");
+  const submit=form.querySelector('button[type="submit"]');
+  if(!file||file.size<1||file.size>10*1024*1024||!(file.type==="application/pdf"||(!file.type&&file.name.toLowerCase().endsWith(".pdf")))){
+    status.textContent="Choose a valid PDF no larger than 10 MB.";return;
+  }
+  let minor;
+  try{
+    const match=/^(\\d{1,13})(?:\\.(\\d{1,2}))?$/.exec(amount);
+    if(!match)throw new Error();
+    minor=(BigInt(match[1])*100n+BigInt((match[2]||"").padEnd(2,"0")||"0")).toString();
+    if(minor==="0"||minor.length>15)throw new Error();
+  }catch{status.textContent="Enter a positive invoice amount with no more than two decimal places.";return;}
+  const fingerprint=JSON.stringify({supplierId:activeSupplierId,orderId:order.id,invoiceNumber,invoiceDate,currency:order.currency,minor,fileName:file.name,size:file.size,lastModified:file.lastModified});
+  if(form.dataset.fingerprint!==fingerprint){form.dataset.fingerprint=fingerprint;form.dataset.idempotencyKey=crypto.randomUUID();}
+  submit.disabled=true;status.textContent="Checking and securely submitting your invoice PDF…";
+  try{
+    const response=await fetch(new URL("/functions/v1/supplier-invoice-documents",config.supabaseUrl),{
+      method:"POST",
+      headers:{
+        Authorization:"Bearer "+await getToken(),Accept:"application/json","Content-Type":"application/pdf",
+        "X-Supplier-Id":activeSupplierId,"X-Procurement-Order-Id":order.id,
+        "X-Invoice-Number":invoiceNumber,"X-Invoice-Date":invoiceDate,
+        "X-Invoice-Currency":order.currency,"X-Invoice-Amount-Minor":minor,
+        "X-File-Name":encodeURIComponent(file.name),"Idempotency-Key":form.dataset.idempotencyKey
+      },
+      body:file,cache:"no-store",credentials:"omit",redirect:"error"
+    });
+    let payload;try{payload=await response.json();}catch{throw new Error("The invoice service returned an unreadable response.");}
+    if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Invoice submission failed.");
+    form.reset();form.dataset.fingerprint="";form.dataset.idempotencyKey="";
+    status.textContent="Invoice submitted securely. Rewario's finance team must independently verify it before approval.";
+    await loadProcurementOrders();
+  }catch(error){status.textContent=error instanceof Error?error.message:"Invoice submission failed. Retry with the same details and file.";}
+  finally{submit.disabled=false;}
 }
 async function loadProcurementOrders(){
   const state=document.querySelector("#supplier-orders-status"),list=document.querySelector("#supplier-orders-list"),button=document.querySelector("#supplier-orders-refresh");
