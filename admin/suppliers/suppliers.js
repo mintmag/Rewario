@@ -510,7 +510,7 @@ async function loadSupplierInvoices(){
    const title=document.createElement("strong");title.textContent=invoice.invoiceNumber+" · "+invoiceMoney(invoice.amountMinor,invoice.currency);
    const state=document.createElement("span");state.className="supplier-state";state.dataset.state=invoice.status;state.textContent=invoice.status.replaceAll("_"," ");
    heading.append(title,state);card.append(heading);
-   const meta=document.createElement("p");meta.textContent="Invoice date "+invoice.invoiceDate+" · Purchase order "+invoice.procurementOrderId+" · "+invoice.fileName+" · "+Math.ceil(invoice.fileSizeBytes/1024)+" KB";
+   const meta=document.createElement("p");const po=invoice.purchaseOrder;meta.textContent="Invoice date "+invoice.invoiceDate+" · Purchase order "+(po?.reference||invoice.procurementOrderId)+" · PO total "+(po?invoiceMoney(po.totalCostMinor,po.currency):"unavailable")+" · "+invoice.fileName+" · "+Math.ceil(invoice.fileSizeBytes/1024)+" KB";
    card.append(meta);
    if(invoice.downloadUrl){const link=document.createElement("a");link.href=invoice.downloadUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open private PDF (60-second link)";card.append(link);}
    else{const unavailable=document.createElement("p");unavailable.textContent="Secure PDF link temporarily unavailable.";card.append(unavailable);}
