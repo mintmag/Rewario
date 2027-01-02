@@ -150,8 +150,10 @@ Deno.test("digital gift form stores a separate optional dedication for the recip
   const script = await Deno.readTextFile("js/gift-create.js");
   const contract = await Deno.readTextFile("supabase/functions/_shared/gift-creation.ts");
   const create = await Deno.readTextFile("supabase/functions/create-gift/index.ts");
+  const quotedDraft = await Deno.readTextFile("supabase/functions/create-digital-gift-draft-from-quote/index.ts");
   assert(html.includes('id="card_dedication"'), "The optional dedication field must be visible.");
   assert(script.includes('optional(data, "card_dedication")'), "The client must submit the dedication separately from the sender message.");
   assert(contract.includes('"card_dedication"'), "The server must allow-list the dedication field.");
   assert(create.includes('card_dedication: input.cardDedication'), "The dedication must be persisted in the gift design snapshot.");
+  assert(quotedDraft.includes('card_dedication: input.cardDedication'), "The quote-based production draft path must persist the dedication too.");
 });
