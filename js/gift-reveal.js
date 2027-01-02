@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "./supabase.js";
 import { composeGiftCardSvg } from "./card-studio/svg-composer.js";
+import { renderCode128BBarcode } from "./code128.js";
 import { clearOrderIdempotencyKey, createOrderFingerprint, formatMinor, getOrCreateOrderIdempotencyKey, parseMajorToMinor } from "./gift-redemption-contract.js";
 
 const revealForm = document.querySelector("#gift-reveal-form");
@@ -48,6 +49,7 @@ let merchantCreditProducts = [];
 
 let activeCardFrontArtworkUrl = null;
 let activeCardInsideArtworkUrl = null;
+let activeCardBackArtworkUrl = null;
 
 /* Browser-level copy/print deterrence. This cannot prevent OS screenshots or external cameras. */
 const protectedGiftCard = document.querySelector("#portrait-gift-card");
@@ -305,6 +307,10 @@ function renderGift(payload) {
 
   const frontArtwork = document.querySelector("#revealed-card-front-artwork");
   const insideArtwork = document.querySelector("#revealed-card-inside-artwork");
+  const backArtwork = document.querySelector("#revealed-card-back-artwork");
+  const surfaceControls = document.querySelector("#revealed-card-surface-controls");
+  const viewBackButton = document.querySelector("#revealed-card-view-back");
+  const viewInsideButton = document.querySelector("#revealed-card-view-inside");
   const frontTitle = document.querySelector("#revealed-card-front-title");
   const frontRecipient = document.querySelector("#revealed-card-front-recipient");
   const catalogueCard = gift.digital_card && typeof gift.digital_card === "object" ? gift.digital_card : null;
@@ -355,6 +361,36 @@ function renderGift(payload) {
       insideArtwork.src = "/assets/images/cards/rewario-signature-card-inside.svg";
       insideArtwork.alt = "Rewario two-panel inside spread";
     }
+  }
+
+  if (backArtwork && typeof gift.gift_reference === "string") {
+    try {
+      const backUrl = new URL("/assets/images/cards/rewario-signature-card-back.svg", window.location.origin).href;
+      const barcode = renderCode128BBarcode(gift.gift_reference, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 });
+      const backSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><image href="${backUrl}" x="0" y="0" width="600" height="840"/><text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Scan this unique code to respond privately to the sender.</text></svg>`;
+      if (activeCardBackArtworkUrl) URL.revokeObjectURL(activeCardBackArtworkUrl);
+      activeCardBackArtworkUrl = URL.createObjectURL(new Blob([backSvg], { type: "image/svg+xml" }));
+      backArtwork.src = activeCardBackArtworkUrl;
+      backArtwork.alt = "Rewario card back with a unique machine-readable thank-you code";
+    } catch {
+      backArtwork.hidden = true;
+      if (surfaceControls) surfaceControls.hidden = true;
+    }
+  }
+  if (surfaceControls && viewBackButton && viewInsideButton) {
+    surfaceControls.hidden = false;
+    viewBackButton.hidden = false;
+    viewInsideButton.hidden = true;
+    viewBackButton.onclick = () => {
+      if (portraitCard) portraitCard.dataset.cardState = "back";
+      viewBackButton.hidden = true;
+      viewInsideButton.hidden = false;
+    };
+    viewInsideButton.onclick = () => {
+      if (portraitCard) portraitCard.dataset.cardState = "open";
+      viewBackButton.hidden = false;
+      viewInsideButton.hidden = true;
+    };
   }
 
   const state = document.querySelector("#revealed-state");
