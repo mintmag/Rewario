@@ -39,7 +39,7 @@ Deno.test("rejects incorrect page order, RGB, missing ICC and unembedded fonts",
   for (const mutate of mutations) {
     const attestation = await validAttestation(); mutate(attestation);
     let rejected = false;
-    try { await validatePhysicalCardProductionExport(fakePdf, attestation, { revisionSha256: "a".repeat(64), trimWidthMm: 148, trimHeightMm: 207.2 }); } catch { rejected = true; }
+    try { await validatePhysicalCardProductionExport(fakePdf, attestation, { revisionSha256: "a".repeat(64), trimWidthMm: 148, trimHeightMm: 207.2 }, "rewario-test-attestation-secret-32-chars"); } catch { rejected = true; }
     if (!rejected) throw new Error("An invalid production attestation was accepted.");
   }
 });
@@ -53,11 +53,11 @@ Deno.test("rejects changed PDF bytes, wrong revision and invalid print geometry"
   ];
   for (const item of cases) {
     let rejected = false;
-    try { await validatePhysicalCardProductionExport(item.pdf, item.attestation, { revisionSha256: item.revision, trimWidthMm: item.width, trimHeightMm: item.height }); } catch { rejected = true; }
+    try { await validatePhysicalCardProductionExport(item.pdf, item.attestation, { revisionSha256: item.revision, trimWidthMm: item.width, trimHeightMm: item.height }, "rewario-test-attestation-secret-32-chars"); } catch { rejected = true; }
     if (!rejected) throw new Error("An export with mismatched hash, revision or geometry was accepted.");
   }
 });
-Deno.test("rejects malformed or incomplete PDF files", async () => {
+Deno.test("rejects forged converter attestations", async () => {\n  const attestation = await validAttestation();\n  attestation.color_space = "RGB";\n  let rejected = false;\n  try { await validatePhysicalCardProductionExport(fakePdf, attestation, { revisionSha256: "a".repeat(64), trimWidthMm: 148, trimHeightMm: 207.2 }, "rewario-test-attestation-secret-32-chars"); } catch { rejected = true; }\n  if (!rejected) throw new Error("A modified converter attestation was accepted.");\n});\nDeno.test("rejects malformed or incomplete PDF files", async () => {
   for (const bytes of [new TextEncoder().encode("not a PDF file"), new TextEncoder().encode("%PDF-1.7\nmissing eof")]) {
     let rejected = false;
     try { await validatePhysicalCardProductionExport(bytes, await validAttestation(), { revisionSha256: "a".repeat(64), trimWidthMm: 148, trimHeightMm: 207.2 }); } catch { rejected = true; }
