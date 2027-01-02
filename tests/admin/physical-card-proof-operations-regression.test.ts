@@ -19,6 +19,8 @@ Deno.test("staff physical-card proof preview is authorised, audited and short-li
 
 Deno.test("physical-card proof is built from the paid order snapshot without manual re-entry", async () => {
   const generator = await Deno.readTextFile("supabase/functions/generate-physical-card-proof/index.ts");
+  const compositor = await Deno.readTextFile("supabase/functions/_shared/signature-card-compositor.ts");
+  const renderer = await Deno.readTextFile("supabase/functions/render-signature-card/index.ts");
   includes(generator, "card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot", "paid order personalisation lookup");
   includes(generator, "orderPersonalisation.card_dedication", "saved recipient dedication");
   includes(generator, 'eq("attachment_role", "recipient_portrait")', "automatic recipient portrait attachment lookup");
@@ -27,6 +29,9 @@ Deno.test("physical-card proof is built from the paid order snapshot without man
   includes(generator, "proofMessage", "saved sender message");
   includes(generator, "proofSenderName", "saved sender signature");
   includes(generator, "proofRecipientName", "saved recipient name");
+  includes(generator, 'gift_code: side === "back" ? giftCode : null', "unique public order reference is embedded on the back cover");
+  includes(compositor, "renderCode128BBarcode", "real Code 128 barcode is composed into the back artwork");
+  includes(renderer, '"gift_code"', "trusted renderer accepts the internal gift code field");
   includes(generator, 'key !== "print_job_id"', "proof generation cannot accept manual content overrides");
   includes(generator, 'job.order.reveal_sender_identity === false', "anonymous sender preference is enforced server-side");
 });
