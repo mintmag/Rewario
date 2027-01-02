@@ -68,6 +68,24 @@
 <h3>Your new product proposals</h3><div id="supplier-submissions-list" class="supplier-list"></div>
 <p class="supplier-footnote">Submitting an offer does not publish a product, confirm stock, approve a price or authorise Rewario to place a purchase order. Rewario approval and a separate purchase order are required.</p>
 </section>
+<section class="supplier-panel supplier-finance-panel" aria-labelledby="supplier-finance-title">
+<div class="supplier-heading"><div><p class="supplier-eyebrow">ACCOUNTS PAYABLE</p><h2 id="supplier-finance-title">Invoices & settlement history</h2></div><button id="supplier-finance-refresh" type="button">Refresh finance</button></div>
+<p>Submit an invoice against a Rewario purchase order and track Rewario's review and payment allocations. Submitting an invoice is not confirmation of payment.</p>
+<p id="supplier-finance-status" class="supplier-orders-status" role="status" aria-live="polite">Loading supplier finance records…</p>
+<form id="supplier-invoice-form" class="supplier-catalogue-form">
+<h3>Submit an invoice</h3>
+<label>Rewario purchase order<select id="supplier-invoice-order" required><option value="">Loading purchase orders…</option></select></label>
+<label>Supplier invoice number<input id="supplier-invoice-number" maxlength="100" required></label>
+<label>Invoice date<input id="supplier-invoice-date" type="date" required></label>
+<label>Due date <span>(optional)</span><input id="supplier-invoice-due-date" type="date"></label>
+<label>Invoice currency<select id="supplier-invoice-currency" required><option value="NGN">NGN</option></select></label>
+<label>Invoice total<input id="supplier-invoice-total" type="number" min="0.01" step="0.01" required></label>
+<label class="supplier-offer-wide">Supporting invoice PDF <span>(required · maximum 10 MB)</span><input id="supplier-invoice-pdf" type="file" accept="application/pdf,.pdf" required></label><label class="supplier-offer-wide">Note <span>(optional)</span><textarea id="supplier-invoice-note" rows="2" maxlength="2000"></textarea></label>
+<button type="submit">Submit invoice for review</button>
+</form>
+<h3>Your invoices</h3><div id="supplier-invoices-list" class="supplier-list"></div>
+<h3>Recorded payments</h3><div id="supplier-payments-list" class="supplier-list"></div>
+</section>
 <section class="supplier-panel supplier-purchase-orders" aria-labelledby="supplier-orders-title">
 <div class="supplier-heading"><div><p class="supplier-eyebrow">PURCHASE ORDERS FROM REWARIO</p><h2 id="supplier-orders-title">Your purchase orders</h2></div><button id="supplier-orders-refresh" type="button">Refresh orders</button></div>
 <p>Review orders issued to your supplier account, including quantities, agreed unit prices and delivery expectations. Only orders addressed to this supplier account are shown.</p>

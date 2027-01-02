@@ -483,6 +483,17 @@ verify_jwt = true
 [functions.supplier-catalogue-submit]
 verify_jwt = true
 
+# Supplier invoice submission and private supporting-document upload require a verified user JWT.
+[functions.supplier-finance]
+verify_jwt = true
+
+[functions.supplier-invoice-documents]
+verify_jwt = true
+
+# Rewario finance review and payment-allocation controls require a verified staff JWT.
+[functions.admin-supplier-finance]
+verify_jwt = true
+
 # Supplier commercial updates and Rewario catalogue review are authenticated
 # operations with server-side tenant and global review permission checks.
 [functions.supplier-offer-change-request]

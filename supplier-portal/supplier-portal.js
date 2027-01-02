@@ -9,7 +9,7 @@ async function getToken(){const {data,error}=await supabase.auth.getSession();if
 function message(node,text){node.textContent=text;}
 async function api(path,options={}){const response=await fetch(new URL(path,config.supabaseUrl),{...options,headers:{Authorization:"Bearer "+await getToken(),Accept:"application/json",...(options.headers||{})},cache:"no-store",credentials:"omit",redirect:"error"});let payload;try{payload=await response.json();}catch{throw new Error("The supplier service returned an unreadable response.");}if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Supplier request failed.");return payload.data;}
 async function loadAccounts(){const data=await api("/functions/v1/supplier-portal-access");select.replaceChildren();for(const membership of data.memberships||[]){const supplier=(data.suppliers||[]).find(x=>x.id===membership.supplier_id);if(!supplier)continue;const option=document.createElement("option");option.value=supplier.id;option.textContent=supplier.trading_name||supplier.legal_business_name;select.append(option);}if(!select.options.length){status.textContent="No active supplier portal membership is linked to this account. A supplier invitation is required.";workspace.hidden=true;return;}activeSupplierId=select.value;await loadSupplier();}
-async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true,manageProducts:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_products===true,managePrices:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_prices===true,manageInventory:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await Promise.all([loadProcurementOrders(),loadSupplierCatalogue()]);if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
+async function loadSupplier(){status.textContent="Loading your supplier workspace…";try{const data=await api("/functions/v1/supplier-portal-access?supplierId="+encodeURIComponent(activeSupplierId));const s=data.supplier,m=data.membership;document.querySelector("#supplier-name").textContent=s.trading_name||s.legal_business_name;document.querySelector("#supplier-reference").textContent=s.supplier_reference;document.querySelector("#supplier-role").textContent="Your access role: "+String(m.member_role).replaceAll("_"," ");document.querySelector("#supplier-state").textContent=s.supplier_status;document.querySelector("#supplier-verification").textContent=s.verification_status;document.querySelector("#supplier-agreement").textContent=s.agreement_status;teamPanel.hidden=data.capabilities?.manageTeam!==true;activeCapabilities={dispatch:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true,manageProducts:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_products===true,managePrices:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_prices===true,manageInventory:data.membership?.member_role==="owner"||data.membership?.member_role==="manager"||data.membership?.can_manage_inventory===true};workspace.hidden=false;status.textContent="Supplier workspace loaded. Your access is limited to this supplier account.";await Promise.all([loadProcurementOrders(),loadSupplierCatalogue(),loadSupplierFinance()]);if(!teamPanel.hidden)await loadTeam();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier workspace could not be loaded.";}}
 
 function formatMoneyMinor(value,currency){
   try{
@@ -296,3 +296,84 @@ select.addEventListener("change",async()=>{activeSupplierId=select.value;await l
 document.querySelector("#supplier-signout").addEventListener("click",async()=>{await signOut();globalThis.location.replace("/auth/login.html");});
 async function start(){const {data,error}=await supabase.auth.getSession();if(error||!data?.session?.user){authPanel.hidden=false;status.textContent="Sign in with your verified Rewario account to continue.";return;}document.querySelector("#supplier-signout").hidden=false;try{await loadAccounts();}catch(e){status.textContent=e instanceof Error?e.message:"Supplier access could not be verified.";}}
 await start();
+
+
+let supplierFinanceOrders=[];
+function supplierFinanceMoney(minor,currency){try{return new Intl.NumberFormat("en-NG",{style:"currency",currency:currency||"NGN"}).format(Number(BigInt(String(minor||"0")))/100);}catch{return String(currency||"NGN")+" —";}}
+async function uploadSupplierInvoicePdf(invoiceId,file,button){
+ if(!file||file.type!=="application/pdf"||file.size<8||file.size>10*1024*1024)throw new Error("Choose a valid PDF no larger than 10 MB.");
+ if(!file.name.toLowerCase().endsWith(".pdf"))throw new Error("The supporting invoice file must use the .pdf extension.");
+ button.disabled=true;message(document.querySelector("#supplier-finance-status"),"Uploading the invoice PDF securely…");
+ try{
+  const {data,error}=await supabase.auth.getSession();if(error||!data?.session?.access_token)throw new Error("Your secure session has expired. Sign in again.");
+  const response=await fetch(new URL("/functions/v1/supplier-invoice-documents",config.supabaseUrl),{
+   method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"X-Rewario-Action":"upload","X-Supplier-Id":activeSupplierId,"X-Invoice-Id":invoiceId,"X-File-Name":encodeURIComponent(file.name),"Content-Type":"application/pdf"},
+   body:file,cache:"no-store",credentials:"omit",redirect:"error"
+  });
+  let payload;try{payload=await response.json()}catch{throw new Error("The invoice document service returned an unreadable response.");}
+  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"Invoice PDF upload failed.");
+  message(document.querySelector("#supplier-finance-status"),"Invoice PDF uploaded. Rewario finance must verify the document before invoice approval.");
+  await loadSupplierFinance();
+ }finally{button.disabled=false;}
+}
+function renderSupplierFinance(data){
+ supplierFinanceOrders=data.orders||[];
+ const orderSelect=document.querySelector("#supplier-invoice-order"),currencySelect=document.querySelector("#supplier-invoice-currency");
+ orderSelect.replaceChildren(new Option("Choose a Rewario purchase order",""));
+ for(const order of supplierFinanceOrders){const option=new Option(order.procurement_reference+" · "+supplierFinanceMoney(order.total_cost_minor,order.currency_code),order.id);option.dataset.currency=order.currency_code;option.dataset.total=String(order.total_cost_minor);orderSelect.append(option);}
+ const invoices=document.querySelector("#supplier-invoices-list");invoices.replaceChildren();
+ for(const invoice of data.invoices||[]){
+  const card=document.createElement("article");card.className="supplier-list-card";
+  const title=document.createElement("strong");title.textContent=invoice.invoice_reference+" · "+invoice.supplier_invoice_number;
+  const meta=document.createElement("small");meta.textContent=invoice.currency_code+" · "+supplierFinanceMoney(invoice.invoice_total_minor,invoice.currency_code)+" · Paid "+supplierFinanceMoney(invoice.paid_minor,invoice.currency_code)+" · Outstanding "+supplierFinanceMoney(invoice.outstanding_minor,invoice.currency_code);
+  const state=document.createElement("span");state.className="supplier-order-state";state.textContent=String(invoice.invoice_status).replaceAll("_"," ");
+  card.append(title,meta,state);
+  const docs=(data.documents||[]).filter(doc=>doc.invoice_id===invoice.id);
+  for(const doc of docs){const detail=document.createElement("small");detail.textContent="Supporting PDF "+doc.document_reference+" · "+String(doc.document_status).replaceAll("_"," ")+(doc.review_note?" · "+doc.review_note:"");card.append(detail);}
+  const paymentById=new Map((data.payments||[]).map(payment=>[payment.id,payment]));
+  const invoiceAllocations=(data.allocations||[]).filter(allocation=>allocation.invoice_id===invoice.id);
+  for(const allocation of invoiceAllocations){const payment=paymentById.get(allocation.payment_id);const detail=document.createElement("small");detail.textContent="Settlement allocation · "+supplierFinanceMoney(allocation.amount_minor,invoice.currency_code)+(payment?" · "+payment.payment_reference+" · "+orderDate(payment.paid_at):" · payment record unavailable");card.append(detail);}
+  if((!docs.length||docs[0].document_status==="rejected")&&["submitted","under_review"].includes(invoice.invoice_status)&&activeCapabilities.managePrices){
+   const label=document.createElement("label");label.textContent="Upload supporting invoice PDF (maximum 10 MB)";
+   const input=document.createElement("input");input.type="file";input.accept="application/pdf,.pdf";
+   const upload=document.createElement("button");upload.type="button";upload.textContent="Upload PDF";upload.addEventListener("click",async()=>{try{await uploadSupplierInvoicePdf(invoice.id,input.files?.[0],upload)}catch(error){message(document.querySelector("#supplier-finance-status"),error instanceof Error?error.message:"Invoice PDF upload failed.");}});
+   label.append(input);card.append(label,upload);
+  }
+  if(invoice.review_note){const note=document.createElement("small");note.textContent="Rewario note: "+invoice.review_note;card.append(note);}
+  invoices.append(card);
+ }
+ if(!invoices.children.length)invoices.textContent="No invoices have been submitted for this supplier account.";
+ const payments=document.querySelector("#supplier-payments-list");payments.replaceChildren();
+ for(const payment of data.payments||[]){const card=document.createElement("article");card.className="supplier-list-card";const title=document.createElement("strong");title.textContent=payment.payment_reference;const meta=document.createElement("small");meta.textContent=payment.currency_code+" · "+supplierFinanceMoney(payment.amount_minor,payment.currency_code)+" · "+payment.payment_method.replaceAll("_"," ")+" · "+payment.external_reference+" · "+orderDate(payment.paid_at);card.append(title,meta);payments.append(card);}
+ if(!payments.children.length)payments.textContent="No supplier settlement payments have been recorded.";
+ const canSubmit=data.canSubmit===true;for(const control of document.querySelector("#supplier-invoice-form").elements)control.disabled=!canSubmit;
+}
+async function loadSupplierFinance(){
+ const state=document.querySelector("#supplier-finance-status"),refresh=document.querySelector("#supplier-finance-refresh");if(!state||!activeSupplierId)return;
+ if(refresh)refresh.disabled=true;state.textContent="Loading invoices and settlement history…";
+ try{const data=await api("/functions/v1/supplier-finance?supplierId="+encodeURIComponent(activeSupplierId));renderSupplierFinance(data);state.textContent="Invoice and settlement records are up to date.";}
+ catch(error){state.textContent=error instanceof Error?error.message:"Supplier finance records could not be loaded.";}
+ finally{if(refresh)refresh.disabled=false;}
+}
+document.querySelector("#supplier-invoice-order").addEventListener("change",event=>{const option=event.currentTarget.selectedOptions[0];if(option?.dataset.currency)document.querySelector("#supplier-invoice-currency").value=option.dataset.currency;});
+document.querySelector("#supplier-invoice-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');let submittedInvoice=false;
+ try{const orderId=document.querySelector("#supplier-invoice-order").value,order=supplierFinanceOrders.find(x=>x.id===orderId);if(!order)throw new Error("Choose a Rewario purchase order.");
+ const date=document.querySelector("#supplier-invoice-date").value,due=document.querySelector("#supplier-invoice-due-date").value;
+ const invoicePdf=document.querySelector("#supplier-invoice-pdf").files?.[0];if(!invoicePdf)throw new Error("Attach the supporting supplier invoice PDF before submitting.");
+ const total=toMinorUnits(document.querySelector("#supplier-invoice-total").value,order.currency_code);
+ if(document.querySelector("#supplier-invoice-currency").value!==order.currency_code)throw new Error("Invoice currency must match the purchase order.");
+ if(total>Number(order.total_cost_minor))throw new Error("Invoice total cannot exceed the purchase-order total.");
+ button.disabled=true;message(document.querySelector("#supplier-finance-status"),"Submitting invoice securely…");
+ const payload={action:"submit_invoice",order_id:orderId,invoice_number:document.querySelector("#supplier-invoice-number").value.trim(),invoice_date:date,due_date:due||null,currency_code:order.currency_code,total_minor:total,note:document.querySelector("#supplier-invoice-note").value.trim()||null,idempotency_key:crypto.randomUUID()};
+ const data=await api("/functions/v1/supplier-finance?supplierId="+encodeURIComponent(activeSupplierId),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ submittedInvoice=true;
+ await uploadSupplierInvoicePdf(data.invoice_id,invoicePdf,button);
+ form.reset();message(document.querySelector("#supplier-finance-status"),"Invoice "+data.invoice_reference+" and its supporting PDF were submitted for Rewario review.");await loadSupplierFinance();
+ }catch(error){
+  if(submittedInvoice){await loadSupplierFinance();message(document.querySelector("#supplier-finance-status"),"Invoice was created, but its PDF upload did not complete. Use Upload PDF on the invoice below to retry. "+(error instanceof Error?error.message:""));}
+  else message(document.querySelector("#supplier-finance-status"),error instanceof Error?error.message:"Invoice submission failed.");
+ }
+ finally{button.disabled=!activeCapabilities.managePrices;}
+});
+document.querySelector("#supplier-finance-refresh")?.addEventListener("click",loadSupplierFinance);

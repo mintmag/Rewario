@@ -8,3 +8,13 @@
 .supplier-catalogue-review-heading strong{color:#4b0a1c}
 .supplier-catalogue-review-card textarea,.supplier-catalogue-review-card select{width:100%;max-width:720px;padding:.7rem;border:1px solid #e1d6d0;border-radius:8px;font:inherit;background:#fff}
 .supplier-catalogue-review-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+
+.supplier-finance-panel{margin-top:1rem}
+.supplier-finance-payment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:1rem;border:1px solid #eee4df;border-radius:10px;background:#fffdfb}
+.supplier-finance-payment-form label{display:grid;gap:.35rem;color:#74666a;font-size:.72rem;font-weight:750}
+.supplier-finance-payment-form input,.supplier-finance-payment-form select,.supplier-finance-payment-form textarea{width:100%;min-height:40px;padding:.6rem .7rem;border:1px solid #e3d8d2;border-radius:8px;background:#fff;color:#302326;font:inherit}
+.supplier-finance-payment-form textarea{resize:vertical}
+.supplier-finance-payment-form p,.supplier-finance-payment-form button{grid-column:1/-1}
+@media(max-width:760px){.supplier-finance-payment-form{grid-template-columns:1fr}.supplier-finance-payment-form p,.supplier-finance-payment-form button{grid-column:auto}}
+
+.supplier-finance-report{margin:1rem 0;padding:1rem;border:1px solid #e8ddd7;border-radius:12px;background:#fffdfb}.supplier-finance-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.75rem}.supplier-finance-report-card{padding:.85rem;border:1px solid #eee4df;border-radius:9px;background:#fff}.supplier-finance-report-card h4{margin:.1rem 0 .65rem;color:#4b0a1c}.supplier-finance-report-card dl{display:grid;grid-template-columns:1fr auto;gap:.35rem .7rem;margin:0}.supplier-finance-report-card dt{color:#74666a;font-size:.78rem}.supplier-finance-report-card dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.supplier-finance-exceptions{margin-top:.85rem;padding:.75rem;border:1px solid #e8ddd7;border-radius:8px}.supplier-finance-exceptions[data-kind="warning"]{border-color:#c58b38}
