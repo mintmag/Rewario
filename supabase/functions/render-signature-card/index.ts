@@ -128,7 +128,7 @@ const handler = createEdgeHandler(async (request, context) => {
   const allowed = new Set([
     "side", "context_type", "context_id", "access_purpose", "media_id",
     "message", "dedication", "sender_display_name", "recipient_display_name",
-    "gift_value_label", "remaining_value_label", "card_design",
+    "gift_value_label", "remaining_value_label", "gift_code", "card_design",
   ]);
   if (!body || Object.keys(body).some((key) => !allowed.has(key))) {
     throw new ValidationError("The card render request is invalid.", [
@@ -218,6 +218,7 @@ const handler = createEdgeHandler(async (request, context) => {
     senderDisplayName: optionalText("sender_display_name", 120),
     recipientDisplayName: optionalText("recipient_display_name", 120),
     giftValueLabel: optionalText("gift_value_label", 80),
+    giftCode: optionalText("gift_code", 32),
     remainingValueLabel: optionalText("remaining_value_label", 80),
     portraitDataUri,
     portraitStyle,
