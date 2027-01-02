@@ -8,6 +8,7 @@ const documentMigration = await Deno.readTextFile("supabase/migrations/202612311
 const documentEndpoint = await Deno.readTextFile("supabase/functions/supplier-invoice-documents/index.ts");
 const supplierPortal = await Deno.readTextFile("supplier-portal/supplier-portal.js");
 const supplierPage = await Deno.readTextFile("supplier-portal/index.html");
+const supplierFinanceEndpoint = await Deno.readTextFile("supabase/functions/supplier-finance/index.ts");
 const cors = await Deno.readTextFile("supabase/functions/_shared/cors.ts");
 const reportingMigration = await Deno.readTextFile("supabase/migrations/20261231120000_supplier_finance_reconciliation_reporting.sql");
 
@@ -103,7 +104,6 @@ const paymentEvidenceMigration = await Deno.readTextFile("supabase/migrations/20
 const paymentEvidenceEndpoint = await Deno.readTextFile("supabase/functions/supplier-payment-evidence/index.ts");
 
 Deno.test("supplier portal reconciles invoice balances to individual recorded payment allocations", () => {
-  const supplierFinanceEndpoint = supplierPortal;
   assertStringIncludes(supplierFinanceEndpoint, "allocations:allocations.data||[]");
   assertStringIncludes(supplierPortal, "invoiceAllocations=(data.allocations||[]).filter(allocation=>allocation.invoice_id===invoice.id)");
   assertStringIncludes(supplierPortal, "Settlement allocation · ");
