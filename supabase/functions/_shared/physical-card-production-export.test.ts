@@ -3,7 +3,8 @@ import { validatePhysicalCardProductionExport, type PhysicalCardProductionExport
 const SECRET = "rewario-test-attestation-secret-32-chars";
 const fakePdf = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF");
 async function hash(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const stable = new Uint8Array(bytes.byteLength); stable.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", stable.buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 async function sign(attestation: PhysicalCardProductionExportAttestation): Promise<PhysicalCardProductionExportAttestation> {
@@ -63,7 +64,8 @@ Deno.test("rejects changed PDF bytes, wrong revision and invalid print geometry"
 Deno.test("rejects forged or wrongly signed converter attestations", async () => {
   const forged=await validAttestation();forged.color_space="RGB";
   const wrongSecret=await validAttestation();
-  for(const [attestation,secret] of [[forged,SECRET],[wrongSecret,"another-secret-that-is-long-enough-123"]]){
+  const cases: Array<[PhysicalCardProductionExportAttestation,string]> = [[forged,SECRET],[wrongSecret,"another-secret-that-is-long-enough-123"]];
+  for(const [attestation,secret] of cases){
     let rejected=false;try{await validatePhysicalCardProductionExport(fakePdf,attestation,expected,secret);}catch{rejected=true;}
     if(!rejected)throw new Error("A forged converter attestation was accepted.");
   }
