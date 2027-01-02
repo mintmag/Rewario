@@ -45,7 +45,27 @@ let revealAccessToken = null;
 let activeRedemptionOptions = [];
 let merchantCreditCities = [];
 let merchantCreditProducts = [];
+
 let activeCardArtworkUrl = null;
+
+/* Browser-level copy/print deterrence. This cannot prevent OS screenshots or external cameras. */
+const protectedGiftCard = document.querySelector("#portrait-gift-card");
+if (protectedGiftCard) {
+  for (const eventName of ["contextmenu", "dragstart", "copy", "cut"]) {
+    protectedGiftCard.addEventListener(eventName, (event) => event.preventDefault());
+  }
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") {
+      event.preventDefault();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    protectedGiftCard.dataset.protectionObscured = document.visibilityState === "hidden" ? "true" : "false";
+  });
+  globalThis.addEventListener("blur", () => { protectedGiftCard.dataset.protectionObscured = "true"; });
+  globalThis.addEventListener("focus", () => { protectedGiftCard.dataset.protectionObscured = "false"; });
+}
+
 
 function getTabStorage() {
   try { return globalThis.sessionStorage; } catch { return null; }
