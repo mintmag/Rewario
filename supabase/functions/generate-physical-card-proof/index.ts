@@ -33,30 +33,57 @@ function dataUri(bytes: Uint8Array, mime: string): string {
   return "data:" + mime + ";base64," + btoa(binary);
 }
 function proofSheet(cardSvgs: string[], geometry: ReturnType<typeof buildPhysicalCardProofGeometry>, reference: string, revision: number): string {
-  if (cardSvgs.length !== 3) throw new Error("All three signature-card faces are required.");
-  const w = geometry.canvasWidthPx, h = geometry.canvasHeightPx;
+  if (cardSvgs.length !== 3) throw new Error("Front, inside and back card artwork are required.");
+  const [frontSvg, insideSvg, backSvg] = cardSvgs;
   const trim = geometry.trimBoxPx, safe = geometry.safeBoxPx;
-  const gap = Math.max(48, Math.round(w * 0.08));
-  const header = 120, footer = 90;
-  const sheetWidth = w + 100, sheetHeight = h * 3 + gap * 2 + header + footer;
-  const x = 50;
-  const panels = cardSvgs.map((svg, index) => {
-    const bytes = new TextEncoder().encode(svg);
-    const encoded = dataUri(bytes, "image/svg+xml");
-    const y = header + index * (h + gap);
-    const label = ["FRONT", "INSIDE", "BACK"][index];
-    return `<text x="50" y="${y - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">${label}</text>
-      <image href="${encoded}" x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="xMidYMid meet"/>
-      <path d="M ${x - 24} ${y + trim.y} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y} h 18 M ${x - 24} ${y + trim.y + trim.height} h 18 M ${x + trim.x + trim.width + 6} ${y + trim.y + trim.height} h 18 M ${x + trim.x} ${y - 24} v 18 M ${x + trim.x + trim.width} ${y - 24} v 18 M ${x + trim.x} ${y + trim.y + trim.height + 6} v 18 M ${x + trim.x + trim.width} ${y + trim.y + trim.height + 6} v 18" fill="none" stroke="#B88635" stroke-width="2"/>
-      <rect x="${x + safe.x}" y="${y + safe.y}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
-      <rect x="${x + trim.x}" y="${y + trim.y}" width="${trim.width}" height="${trim.height}" fill="none" stroke="#B88635" stroke-width="2" stroke-dasharray="8 6"/>`;
-  }).join("");
+  const bleedX = trim.x, bleedY = trim.y;
+  const spreadWidth = trim.width * 2 + bleedX * 2;
+  const spreadHeight = trim.height + bleedY * 2;
+  if (spreadWidth > 12_000 || spreadHeight > 8_000) throw new Error("The two-spread proof exceeds its safe preview dimensions.");
+  const gap = Math.max(64, Math.round(spreadHeight * 0.06));
+  const header = 120, footer = 90, x = 50;
+  const sheetWidth = spreadWidth + 100;
+  const sheetHeight = header + spreadHeight * 2 + gap + footer;
+  const outsideY = header;
+  const insideY = header + spreadHeight + gap;
+  const encoded = (svg: string) => dataUri(new TextEncoder().encode(svg), "image/svg+xml");
+  const front = encoded(frontSvg), inside = encoded(insideSvg), back = encoded(backSvg);
+
+  const spreadGuides = (y: number) => {
+    const trimX = x + bleedX, trimY = y + bleedY;
+    const foldX = trimX + trim.width;
+    const leftSafeX = x + safe.x, rightSafeX = x + trim.width + safe.x;
+    const safeY = y + safe.y;
+    const mark = 20;
+    return `
+      <path d="M ${trimX - mark} ${trimY} h ${mark - 5} M ${trimX - mark} ${trimY + trim.height} h ${mark - 5}
+        M ${trimX + trim.width * 2 + mark - 15} ${trimY} h ${mark - 5} M ${trimX + trim.width * 2 + mark - 15} ${trimY + trim.height} h ${mark - 5}
+        M ${trimX} ${trimY - mark} v ${mark - 5} M ${trimX + trim.width * 2} ${trimY - mark} v ${mark - 5}
+        M ${trimX} ${trimY + trim.height + 5} v ${mark - 5} M ${trimX + trim.width * 2} ${trimY + trim.height + 5} v ${mark - 5}
+        M ${foldX} ${trimY - 10} v ${trim.height + 20}" fill="none" stroke="#B88635" stroke-width="2"/>
+      <rect x="${leftSafeX}" y="${safeY}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
+      <rect x="${rightSafeX}" y="${safeY}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#087A43" stroke-width="2" stroke-dasharray="10 8"/>
+      <path d="M ${foldX} ${trimY} v ${trim.height}" stroke="#8B1734" stroke-width="2" stroke-dasharray="5 8" opacity=".8"/>
+    `;
+  };
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetWidth}" height="${sheetHeight}" viewBox="0 0 ${sheetWidth} ${sheetHeight}">
-  <rect width="100%" height="100%" fill="#F5F0E7"/>
-  <text x="50" y="48" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#400615">REWARIO — PRIVATE CARD PROOF</text>
-  <text x="50" y="82" font-family="Arial,sans-serif" font-size="13" fill="#51483F">${escapeXml(reference)} · Revision ${revision} · Review only — not approved for printing</text>
-  ${panels}
-  <text x="50" y="${sheetHeight - 42}" font-family="Arial,sans-serif" font-size="12" fill="#51483F">Gold: trim/crop guide · Green: safe area · Proof sheet only; not production artwork.</text>
+    <rect width="100%" height="100%" fill="#F5F0E7"/>
+    <text x="50" y="48" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#400615">REWARIO — PRIVATE CARD PROOF</text>
+    <text x="50" y="82" font-family="Arial,sans-serif" font-size="13" fill="#51483F">${escapeXml(reference)} · Revision ${revision} · Review only — not approved for printing</text>
+
+    <text x="50" y="${outsideY - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">OUTSIDE SPREAD — BACK LEFT / FRONT RIGHT</text>
+    <rect x="${x}" y="${outsideY}" width="${spreadWidth}" height="${spreadHeight}" fill="#FFFDF7"/>
+    <image href="${back}" x="${x + trim.x}" y="${outsideY + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="none"/>
+    <image href="${front}" x="${x + trim.x + trim.width}" y="${outsideY + trim.y}" width="${trim.width}" height="${trim.height}" preserveAspectRatio="none"/>
+    ${spreadGuides(outsideY)}
+
+    <text x="50" y="${insideY - 24}" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#400615">INSIDE SPREAD — RECIPIENT LEFT / SENDER RIGHT</text>
+    <rect x="${x}" y="${insideY}" width="${spreadWidth}" height="${spreadHeight}" fill="#FFFDF7"/>
+    <image href="${inside}" x="${x + trim.x}" y="${insideY + trim.y}" width="${trim.width * 2}" height="${trim.height}" preserveAspectRatio="none"/>
+    ${spreadGuides(insideY)}
+
+    <text x="50" y="${sheetHeight - 42}" font-family="Arial,sans-serif" font-size="12" fill="#51483F">Gold: trim/crop guides · Green: safe areas · Burgundy: centre fold · Review proof only, not a production PDF.</text>
   </svg>`;
 }
 async function ensurePrivateBucket(service: ReturnType<typeof createSupabaseServiceRoleClient>) {
