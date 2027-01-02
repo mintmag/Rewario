@@ -49,7 +49,24 @@ let merchantCreditProducts = [];
 
 let activeCardFrontArtworkUrl = null;
 let activeCardInsideArtworkUrl = null;
-let activeCardBackArtworkUrl = null;
+let brandLogoDataUriPromise = null;
+async function getBrandLogoDataUri() {
+  if (!brandLogoDataUriPromise) {
+    brandLogoDataUriPromise = fetch("/assets/images/brand/logo.svg", { credentials: "same-origin", cache: "force-cache" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Brand artwork unavailable.");
+        const bytes = new TextEncoder().encode(await response.text());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+        }
+        return "data:image/svg+xml;base64," + btoa(binary);
+      })
+      .catch(() => new URL("/assets/images/brand/logo.svg", window.location.origin).href);
+  }
+  return brandLogoDataUriPromise;
+}
+
 
 /* Browser-level copy/print deterrence. This cannot prevent OS screenshots or external cameras. */
 const protectedGiftCard = document.querySelector("#portrait-gift-card");
@@ -307,7 +324,7 @@ function renderGift(payload) {
 
   const frontArtwork = document.querySelector("#revealed-card-front-artwork");
   const insideArtwork = document.querySelector("#revealed-card-inside-artwork");
-  const backArtwork = document.querySelector("#revealed-card-back-artwork");
+  const backBarcode = document.querySelector("#revealed-card-back-barcode");
   const surfaceControls = document.querySelector("#revealed-card-surface-controls");
   const viewBackButton = document.querySelector("#revealed-card-view-back");
   const viewInsideButton = document.querySelector("#revealed-card-view-inside");
@@ -332,7 +349,7 @@ function renderGift(payload) {
     ? catalogueCard.occasion_title : "A Thoughtful Gift";
   if (frontTitle) frontTitle.textContent = occasionHeading;
   if (frontRecipient) frontRecipient.textContent = gift.recipient_name ? "For " + gift.recipient_name : "";
-  const cardLogoUrl = new URL("/assets/images/brand/logo.svg", window.location.origin).href;
+  const cardLogoUrl = await getBrandLogoDataUri();
   if (frontArtwork && insideArtwork && selectedDesign && typeof composeGiftCardSvg === "function") {
     try {
       const common = { ...selectedDesign, theme: " ", recipient: "", sender: "", message: "", brandLogoHref: cardLogoUrl };
@@ -363,17 +380,12 @@ function renderGift(payload) {
     }
   }
 
-  if (backArtwork && typeof gift.gift_reference === "string") {
+  if (backBarcode && typeof gift.gift_reference === "string") {
     try {
-      const backUrl = new URL("/assets/images/cards/rewario-signature-card-back.svg", window.location.origin).href;
       const barcode = renderCode128BBarcode(gift.gift_reference, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 });
-      const backSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><image href="${backUrl}" x="0" y="0" width="600" height="840"/><text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Scan or enter this code in Rewario to send a private thank-you.</text></svg>`;
-      if (activeCardBackArtworkUrl) URL.revokeObjectURL(activeCardBackArtworkUrl);
-      activeCardBackArtworkUrl = URL.createObjectURL(new Blob([backSvg], { type: "image/svg+xml" }));
-      backArtwork.src = activeCardBackArtworkUrl;
-      backArtwork.alt = "Rewario card back with a unique machine-readable thank-you code";
+      backBarcode.innerHTML = `<text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Scan or enter this code in Rewario to send a private thank-you.</text>`;
     } catch {
-      backArtwork.hidden = true;
+      backBarcode.hidden = true;
       if (surfaceControls) surfaceControls.hidden = true;
     }
   }
