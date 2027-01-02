@@ -539,6 +539,9 @@ jobs:
       - name: Type-check physical-card pre-print eligibility gate
         run: deno check supabase/functions/run-physical-card-preprint-gate/index.ts
 
+      - name: Type-check physical-card proof generation and staff preview
+        run: deno check supabase/functions/generate-physical-card-proof/index.ts supabase/functions/admin-physical-card-proof-view/index.ts supabase/functions/admin-surprise-orders/index.ts supabase/functions/render-signature-card/index.ts
+
       - name: Type-check gated Surprises product order endpoint
         run: deno check supabase/functions/create-surprise-product-order/index.ts supabase/functions/_shared/surprise-product-order.ts
 
