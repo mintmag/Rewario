@@ -142,10 +142,10 @@ export function parseGiftDraftInput(
 
   const senderMessageValue = requiredString(value, "sender_message", {
     minLength: 1,
-    maxLength: 10000,
+    maxLength: 800,
   });
   const senderMessage = senderMessageValue.trim();
-  const cardDedication = optionalString(value, "card_dedication", { maxLength: 500 });
+  const cardDedication = optionalString(value, "card_dedication", { maxLength: 240 });
   if (!senderMessage) throw new ValidationError("A personal gift message is required.", [
     { path: "sender_message", message: "Write a message for the recipient." },
   ]);
