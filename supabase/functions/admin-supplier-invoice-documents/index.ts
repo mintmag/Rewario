@@ -87,7 +87,7 @@ const handler = createEdgeHandler(async (request, context) => {
         .in("id", orderIds)
       : { data: [], error: null };
     if (orderResult.error) throw new Error("Purchase-order verification details could not be loaded.");
-    const ordersById = new Map((orderResult.data ?? []).map((order) => [order.id, order]));
+    const ordersById = new Map((orderResult.data ?? []).map((order) => [order.id, order] as const));
     const invoices = [];
     for (const item of result.data ?? []) {
       const order = ordersById.get(item.procurement_order_id);
