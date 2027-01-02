@@ -59,7 +59,7 @@ const handler = createEdgeHandler(async (request, context) => {
   }
 
   let query = service.from("surprise_orders")
-    .select("order_reference,order_type,order_status,payment_status,currency_code,product_subtotal_minor,card_price_minor,printing_fee_minor,packaging_fee_minor,procurement_fee_minor,delivery_fee_minor,service_fee_minor,other_fee_minor,discount_minor,tax_minor,total_amount_minor,paid_at,procurement_started_at,printing_started_at,packaging_started_at,dispatched_at,delivered_at,cancelled_at,created_at,updated_at", { count: "exact" })
+    .select("id,order_reference,order_type,order_status,payment_status,includes_physical_card,currency_code,product_subtotal_minor,card_price_minor,printing_fee_minor,packaging_fee_minor,procurement_fee_minor,delivery_fee_minor,service_fee_minor,other_fee_minor,discount_minor,tax_minor,total_amount_minor,paid_at,procurement_started_at,printing_started_at,packaging_started_at,dispatched_at,delivered_at,cancelled_at,created_at,updated_at", { count: "exact" })
     .eq("country_code", "NG")
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
@@ -70,11 +70,53 @@ const handler = createEdgeHandler(async (request, context) => {
   const result = await query;
   if (result.error) throw new Error("Rewario Surprises orders could not be loaded.");
 
+  const orders = result.data ?? [];
+  const orderIds = orders.map((order) => order.id);
+  const printJobsResult = orderIds.length
+    ? await service.from("surprise_print_jobs")
+      .select("id,order_id,print_job_reference,job_status,approval_status")
+      .in("order_id", orderIds)
+    : { data: [], error: null };
+  if (printJobsResult.error) throw new Error("Physical-card print jobs could not be loaded.");
+  const printJobs = printJobsResult.data ?? [];
+  const printJobIds = printJobs.map((job) => job.id);
+  const revisionsResult = printJobIds.length
+    ? await service.from("surprise_print_revisions")
+      .select("print_job_id,revision_number,content_hash,revision_status,sender_review_status,submitted_at")
+      .in("print_job_id", printJobIds)
+      .order("revision_number", { ascending: false })
+    : { data: [], error: null };
+  if (revisionsResult.error) throw new Error("Physical-card proof revisions could not be loaded.");
+  const latestRevisionByJob = new Map<string, Record<string, unknown>>();
+  for (const revision of revisionsResult.data ?? []) {
+    if (!latestRevisionByJob.has(revision.print_job_id)) latestRevisionByJob.set(revision.print_job_id, revision);
+  }
+  const printJobByOrder = new Map(printJobs.map((job) => [job.order_id, job]));
+
   const rows = (result.data ?? []).map((order) => ({
     order_reference: order.order_reference,
     order_type: order.order_type,
     order_status: order.order_status,
     payment_status: order.payment_status,
+    includes_physical_card: order.includes_physical_card === true,
+    print_job: (() => {
+      const job = printJobByOrder.get(order.id);
+      if (!job) return null;
+      const revision = latestRevisionByJob.get(job.id);
+      return {
+        id: job.id,
+        print_job_reference: job.print_job_reference,
+        job_status: job.job_status,
+        approval_status: job.approval_status,
+        latest_revision: revision ? {
+          revision_number: revision.revision_number,
+          content_hash: revision.content_hash,
+          revision_status: revision.revision_status,
+          sender_review_status: revision.sender_review_status,
+          submitted_at: revision.submitted_at,
+        } : null,
+      };
+    })(),
     currency_code: order.currency_code,
     product_subtotal_minor: order.product_subtotal_minor,
     card_price_minor: order.card_price_minor,
