@@ -82,11 +82,33 @@ BEGIN
   );
   IF v_created IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'Invoice upload session was not created'; END IF;
 
+  -- A second pending session cannot claim the same supplier invoice number.
+  BEGIN
+    PERFORM * FROM public.create_supplier_invoice_upload_session(
+      v_uploader,gen_random_uuid(),repeat('f',64),v_supplier,v_order,'INV-TEST-001',
+      current_date,'NGN',12500000,'invoice-test-duplicate.pdf',1024,repeat('c',64),
+      'supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text
+    );
+    RAISE EXCEPTION 'Duplicate pending supplier invoice number must be blocked';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+
   SELECT invoice_id,invoice_status,created INTO v_invoice,v_status,v_created
   FROM public.complete_supplier_invoice_upload(v_uploader,'super_admin',v_session,'supplier-invoice-smoke');
   IF v_created IS DISTINCT FROM TRUE OR v_status<>'submitted' OR v_invoice IS NULL THEN
     RAISE EXCEPTION 'Invoice upload must create a submitted invoice record';
   END IF;
+
+  -- A completed invoice number cannot be re-registered under a new idempotency key.
+  BEGIN
+    PERFORM * FROM public.create_supplier_invoice_upload_session(
+      v_uploader,gen_random_uuid(),repeat('9',64),v_supplier,v_order,'inv-test-001',
+      current_date,'NGN',12500000,'invoice-test-replay.pdf',1024,repeat('8',64),
+      'supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text
+    );
+    RAISE EXCEPTION 'Duplicate completed supplier invoice number must be blocked';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
 
   BEGIN
     PERFORM * FROM public.review_supplier_invoice_atomic(v_uploader,'super_admin',v_invoice,'verified','self review','invoice-self-review');
