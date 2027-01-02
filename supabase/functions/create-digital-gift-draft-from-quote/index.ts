@@ -32,6 +32,7 @@ import {
   createSupabaseServiceRoleClient,
   createSupabaseUserClient,
 } from "../_shared/supabase.ts";
+import { DIGITAL_CARD_CATEGORIES, getDigitalCardOccasionTitle } from "../_shared/digital-card-catalogue.ts";
 import { parseJsonRequest, ValidationError } from "../_shared/validation.ts";
 import { createdResponse, jsonResponse } from "../_shared/response.ts";
 
@@ -147,11 +148,15 @@ const handler = createEdgeHandler(async (request, context) => {
           !Number.isSafeInteger(design.design_version) || availableFrom > now || availableUntil <= now) {
         throw new ValidationError("That card design is no longer available. Choose another published Rewario design.");
       }
+      const categoryCode = DIGITAL_CARD_CATEGORIES.find((code) =>
+        typeof design.design_code === "string" && design.design_code.startsWith("rw-digital-" + code + "-")
+      ) ?? "just-because";
       catalogueDesign = {
         id: design.id, code: design.design_code, name: design.design_name,
-        version: design.design_version, layout: design.layout_config,
-        theme: design.theme_config, typography: design.typography_config,
-        decoration: design.decoration_config,
+        version: design.design_version, category_code: categoryCode,
+        occasion_title: getDigitalCardOccasionTitle(categoryCode),
+        layout: design.layout_config, theme: design.theme_config,
+        typography: design.typography_config, decoration: design.decoration_config,
       };
     }
 
