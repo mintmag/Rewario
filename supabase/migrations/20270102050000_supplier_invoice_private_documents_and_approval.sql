@@ -86,6 +86,9 @@ CREATE INDEX IF NOT EXISTS supplier_invoices_order_idx
   ON public.supplier_invoices(procurement_order_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS supplier_invoices_supplier_status_idx
   ON public.supplier_invoices(supplier_id,invoice_status,created_at DESC);
+ALTER TABLE public.supplier_invoices DROP CONSTRAINT IF EXISTS supplier_invoice_unique_supplier_number;
+CREATE UNIQUE INDEX IF NOT EXISTS supplier_invoice_unique_supplier_number_idx
+  ON public.supplier_invoices(supplier_id,lower(invoice_number));
 
 CREATE TABLE IF NOT EXISTS public.supplier_invoice_upload_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -113,6 +116,8 @@ CREATE TABLE IF NOT EXISTS public.supplier_invoice_upload_sessions (
 );
 CREATE INDEX IF NOT EXISTS supplier_invoice_upload_expiry_idx
   ON public.supplier_invoice_upload_sessions(expires_at) WHERE session_status='pending';
+CREATE UNIQUE INDEX IF NOT EXISTS supplier_invoice_upload_pending_number_idx
+  ON public.supplier_invoice_upload_sessions(supplier_id,lower(invoice_number)) WHERE session_status='pending';
 
 ALTER TABLE public.supplier_invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.supplier_invoice_upload_sessions ENABLE ROW LEVEL SECURITY;
@@ -149,6 +154,8 @@ BEGIN
   IF v_order.currency_code<>p_currency_code THEN
     RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
   END IF;
+  PERFORM 1 FROM public.suppliers WHERE id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
 
   INSERT INTO public.supplier_invoice_upload_sessions(
     idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
@@ -164,6 +171,14 @@ BEGIN
   IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
     OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
     RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  IF v_session.session_status='completed' THEN
+    RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,FALSE;
+    RETURN;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=p_supplier_id
+    AND lower(invoice_number)=lower(btrim(p_invoice_number))) THEN
+    RAISE EXCEPTION 'This invoice number is already registered for the supplier.' USING ERRCODE='22023';
   END IF;
   RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
 END;
@@ -186,6 +201,12 @@ BEGIN
   END IF;
   IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
     RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  PERFORM 1 FROM public.suppliers WHERE id=v_session.supplier_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.supplier_invoices WHERE supplier_id=v_session.supplier_id
+    AND lower(invoice_number)=lower(v_session.invoice_number)) THEN
+    RAISE EXCEPTION 'This invoice number is already registered for the supplier.' USING ERRCODE='22023';
   END IF;
   INSERT INTO public.supplier_invoices(
     supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
