@@ -72,8 +72,8 @@ BEGIN
     'supplier-invoice-'||v_uploader||'@example.invalid',NULL,NULL,NULL,'supplier-invoice-smoke'
   );
 
-  INSERT INTO public.surprise_procurement_orders(procurement_reference,supplier_id,currency_code,procurement_status)
-  VALUES ('PO-INV-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_supplier,'NGN','submitted')
+  INSERT INTO public.surprise_procurement_orders(procurement_reference,supplier_id,currency_code,procurement_status,subtotal_minor,total_cost_minor)
+  VALUES ('PO-INV-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),v_supplier,'NGN','submitted',12750000,12750000)
   RETURNING id INTO v_order;
 
   v_path:='supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text;
@@ -157,6 +157,17 @@ BEGIN
     AND verified_by_admin_user_id=approved_by_admin_user_id) THEN
     RAISE EXCEPTION 'Invoice approver must be different from verifier';
   END IF;
+
+  -- Cumulative invoices must never exceed the approved purchase-order value.
+  BEGIN
+    PERFORM * FROM public.create_supplier_invoice_upload_session(
+      v_uploader,gen_random_uuid(),repeat('5',64),v_supplier,v_order,'INV-OVER-LIMIT',
+      current_date,'NGN',250001,'invoice-over-limit.pdf',1024,repeat('4',64),
+      'supplier-invoices/'||v_supplier::text||'/'||gen_random_uuid()::text
+    );
+    RAISE EXCEPTION 'Invoices must not exceed the purchase-order value';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
 
   -- Supplier-portal submissions create supplier activity without a false admin audit entry.
   SELECT upload_session_id INTO v_session_2
