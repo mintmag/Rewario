@@ -59,6 +59,7 @@ export async function createPhysicalCardOrderDraft(input, idempotencyKey = newSu
     card_design_id: input.cardDesignId,
     card_sender_display_name: input.cardSenderDisplayName,
     card_recipient_display_name: input.cardRecipientDisplayName,
+    card_dedication: input.cardDedication,
     print_option_id: input.printOptionId,
   };
   for (const [key, value] of Object.entries(optionalFields)) {
