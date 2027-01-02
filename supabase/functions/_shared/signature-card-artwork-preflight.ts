@@ -2,7 +2,7 @@
  * Rewario — canonical signature-card artwork preflight.
  *
  * This is a source-artwork QA gate, not a print-exporter. It verifies the
- * immutable 600x840 portrait artboards and rejects active/external SVG content.
+ * 600x840 exterior faces and the 1200x840 two-panel landscape interior spread.
  * A passing report never authorises printing: production PDF/CMYK conversion,
  * colour-profile checks, physical stock calibration and approvals remain separate.
  */
@@ -24,8 +24,11 @@ export interface SignatureArtworkPreflightReport {
   releaseState: "review_only";
   productionReleaseEligible: false;
 }
-const EXPECTED_WIDTH = 600;
-const EXPECTED_HEIGHT = 840;
+const EXPECTED_ARTBOARDS: Record<SignatureArtworkSide, { width: number; height: number }> = {
+  front: { width: 600, height: 840 },
+  inside: { width: 1200, height: 840 },
+  back: { width: 600, height: 840 },
+};
 const MAX_BYTES = 512_000;
 const EXPECTED_BACK_LOGO = "/assets/images/brand/logo-light.svg";
 
@@ -50,10 +53,14 @@ export async function preflightSignatureCardArtwork(
   if (!viewBoxMatch) reject("a numeric viewBox is required.");
   const [, x, y, widthText, heightText] = viewBoxMatch;
   const width = Number(widthText), height = Number(heightText);
-  if (Number(x) !== 0 || Number(y) !== 0 || width !== EXPECTED_WIDTH || height !== EXPECTED_HEIGHT) {
-    reject("every card face must retain the exact 600x840 portrait artboard.");
+  const expected = EXPECTED_ARTBOARDS[input.side];
+  if (Number(x) !== 0 || Number(y) !== 0 || width !== expected.width || height !== expected.height) {
+    reject(input.side === "inside"
+      ? "the inside must retain the exact 1200x840 two-panel landscape artboard."
+      : "each exterior card face must retain the exact 600x840 portrait artboard.");
   }
-  if (Math.abs(width / height - 5 / 7) > 0.000001) reject("the canonical 5:7 ratio has changed.");
+  const expectedAspect = expected.width / expected.height;
+  if (Math.abs(width / height - expectedAspect) > 0.000001) reject("the canonical artboard aspect ratio has changed.");
 
   const dependencies: string[] = [];
   const hrefPattern = /\b(?:href|xlink:href)=["']([^"']+)["']/gi;
