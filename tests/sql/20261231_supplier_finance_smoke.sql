@@ -14,9 +14,13 @@ BEGIN
  OR has_function_privilege('authenticated','public.submit_supplier_procurement_invoice_atomic(uuid,uuid,uuid,text,date,date,text,bigint,text,uuid,text)','EXECUTE') THEN
   RAISE EXCEPTION 'Invoice submission RPC privilege boundary is invalid.';
  END IF;
- IF NOT has_function_privilege('service_role','public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text)','EXECUTE')
+ IF has_function_privilege('service_role','public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text)','EXECUTE')
  OR has_function_privilege('authenticated','public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text)','EXECUTE') THEN
-  RAISE EXCEPTION 'Invoice review RPC privilege boundary is invalid.';
+  RAISE EXCEPTION 'Legacy invoice review RPC must remain disabled.';
+ END IF;
+ IF NOT has_function_privilege('service_role','public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text,uuid,text)','EXECUTE')
+ OR has_function_privilege('authenticated','public.review_supplier_procurement_invoice_atomic(uuid,uuid,text,text,uuid,text)','EXECUTE') THEN
+  RAISE EXCEPTION 'Idempotent invoice review RPC privilege boundary is invalid.';
  END IF;
  IF NOT has_function_privilege('service_role','public.record_supplier_procurement_payment_atomic(uuid,uuid,uuid,bigint,text,text,text,timestamp with time zone,text,uuid,text)','EXECUTE')
  OR has_function_privilege('authenticated','public.record_supplier_procurement_payment_atomic(uuid,uuid,uuid,bigint,text,text,text,timestamp with time zone,text,uuid,text)','EXECUTE') THEN

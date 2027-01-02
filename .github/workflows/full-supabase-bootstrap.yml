@@ -77,6 +77,20 @@ on:
       - "tests/sql/20261231_supplier_offer_change_review_smoke.sql"
       - "supabase/migrations/20261231080000_supplier_offer_change_requests.sql"
       - "supabase/migrations/20261231090000_supplier_invoice_and_settlement_ledger.sql"
+      - "tests/sql/20261231_supplier_finance_admin_controls_smoke.sql"
+      - "supabase/migrations/20261231100000_supplier_finance_admin_controls.sql"
+      - "supabase/migrations/20261231110000_supplier_invoice_private_documents.sql"
+      - "supabase/migrations/20261231120000_supplier_finance_reconciliation_reporting.sql"
+      - "tests/sql/20261231_supplier_finance_reconciliation_reporting_smoke.sql"
+      - "supabase/migrations/20270101010000_supplier_payment_evidence_verification.sql"
+      - "tests/sql/20270101_supplier_payment_evidence_verification_smoke.sql"
+      - "supabase/functions/supplier-payment-evidence/**"
+      - "tests/sql/20261231_supplier_invoice_private_documents_smoke.sql"
+      - "supabase/functions/supplier-invoice-documents/**"
+      - "supplier-portal/**"
+      - "supabase/functions/admin-supplier-finance/**"
+      - "tests/customer/supplier-finance-admin.test.ts"
+      - "admin/suppliers/**"
       - "tests/sql/20261231_supplier_finance_smoke.sql"
       - "supabase/migrations/20261231070000_supplier_catalogue_offer_submission.sql"
       - "supabase/migrations/20261231060000_merchant_gift_credit_redemption.sql"
@@ -299,6 +313,18 @@ jobs:
 
       - name: Verify supplier invoice and settlement ledger boundaries
         run: supabase db query --file tests/sql/20261231_supplier_finance_smoke.sql --output json
+
+      - name: Verify supplier finance administrator permission and idempotency boundaries
+        run: supabase db query --file tests/sql/20261231_supplier_finance_admin_controls_smoke.sql --output json
+
+      - name: Verify private supplier invoice PDF storage and approval gate
+        run: supabase db query --file tests/sql/20261231_supplier_invoice_private_documents_smoke.sql --output json
+
+      - name: Verify supplier finance full-ledger reconciliation reporting
+        run: supabase db query --file tests/sql/20261231_supplier_finance_reconciliation_reporting_smoke.sql --output json
+
+      - name: Verify private supplier payment evidence and independent settlement gate
+        run: supabase db query --file tests/sql/20270101_supplier_payment_evidence_verification_smoke.sql --output json
 
       - name: Verify supplier catalogue offer and product proposal boundaries
         run: supabase db query --file tests/sql/20261231_supplier_catalogue_submission_smoke.sql --output json

@@ -89,6 +89,13 @@
 <div class="admin-section-heading"><div><p class="admin-eyebrow">AUDITABLE ACCESS REGISTER</p><h3>Supplier team</h3></div><button id="supplier-team-refresh" class="admin-button admin-button--secondary" type="button">Refresh</button></div>
 <div id="supplier-team-members" class="supplier-evidence-list"></div><h3>Invitations</h3><div id="supplier-team-invitations" class="supplier-evidence-list"></div>
 </section>
+<section id="supplier-finance-panel" class="admin-panel supplier-finance-panel" hidden>
+<div class="admin-section-heading"><div><p class="admin-eyebrow">REWARIO ACCOUNTS PAYABLE</p><h2>Supplier invoices & settlement</h2><p class="admin-footnote">Review supplier invoices against purchase orders and record payments only after an external payment has actually been completed. This workspace does not initiate bank transfers.</p></div><button id="supplier-finance-refresh" class="admin-button admin-button--secondary" type="button">Refresh finance queue</button></div>
+<div id="supplier-finance-status" class="admin-alert" role="status" aria-live="polite"></div>
+<section class="supplier-finance-report" aria-labelledby="supplier-finance-report-title"><div class="admin-section-heading"><div><h3 id="supplier-finance-report-title">Financial reconciliation & reporting</h3><p class="admin-footnote">Full-ledger totals by currency, including approved payables, recorded allocations, outstanding balances, overdue balances and reconciliation exceptions.</p></div></div><div id="supplier-finance-report" aria-live="polite"></div></section>
+<div id="supplier-finance-invoices" class="supplier-catalogue-review-list"></div>
+<h3>Recorded supplier payments</h3><div id="supplier-finance-payments" class="supplier-evidence-list"></div>
+</section>
 <section class="admin-security-note"><span aria-hidden="true">⛨</span><div><strong>Supplier/customer separation</strong><p>Supplier profiles and procurement offers are private. Customer-facing products may be published under Rewario's marketplace identity only after separate product, pricing and fulfilment approval.</p></div></section>
 </main>
 <footer class="admin-footer"><span>© 2026 Rewario</span><span>Supplier governance actions are audited.</span></footer>
