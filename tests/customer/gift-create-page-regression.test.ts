@@ -81,7 +81,8 @@ Deno.test("Ready-made cards are the first design path and Card Studio is optiona
   const html = await Deno.readTextFile("customer/gifts/create.html");
   const catalogue = html.indexOf('id="digital-card-catalogue"');
   const valueField = html.indexOf('id="amount"');
-  assert(catalogue >= 0 && valueField > catalogue, "Ready-made card selection must appear before gift value entry.");
+  const concierge = html.indexOf('class="rewario-concierge"');
+  assert(catalogue >= 0 && concierge > catalogue && valueField > catalogue, "Ready-made card selection must appear before concierge and gift value entry.");
   assert(html.includes('placeholder="Type an occasion, e.g. birthday, or search a style…"'), "Catalogue search must guide customers to type an occasion such as birthday.");
   assert(html.includes("No artwork creation or design description is required."), "The default flow must not require custom artwork creation.");
   assert(html.includes("Optional: open Rewario Card Studio"), "Card Studio must be clearly secondary and optional.");
