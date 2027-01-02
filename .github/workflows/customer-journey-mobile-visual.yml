@@ -1,0 +1,64 @@
+name: Rewario Customer Journey Mobile Visual Checks
+
+on:
+  pull_request:
+    paths:
+      - "customer/gifts/create.html"
+      - "customer/dashboard.html"
+      - "recipient/reveal.html"
+      - "customer/account/profile.html"
+      - "customer/card-studio/**"
+      - "css/customer-journey-ux.css"
+      - "css/gifts.css"
+      - "css/gift-reveal.css"
+      - "tests/browser/customer-journey.mobile.visual.mjs"
+      - ".github/workflows/customer-journey-mobile-visual.yml"
+  push:
+    branches:
+      - "fix/customer-mobile-journey-ui"
+    paths:
+      - "customer/gifts/create.html"
+      - "customer/dashboard.html"
+      - "recipient/reveal.html"
+      - "customer/account/profile.html"
+      - "customer/card-studio/**"
+      - "css/customer-journey-ux.css"
+      - "css/gifts.css"
+      - "css/gift-reveal.css"
+      - "tests/browser/customer-journey.mobile.visual.mjs"
+      - ".github/workflows/customer-journey-mobile-visual.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-journey-visual:
+    name: Mobile and desktop customer journey layout checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local Rewario site
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/rewario-ui-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/rewario-ui-http.log
+          exit 1
+      - name: Check create gift, recipient reveal and account navigation
+        run: node tests/browser/customer-journey.mobile.visual.mjs
+      - name: Upload visual screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewario-customer-journey-mobile-visuals
+          path: artifacts/customer-journey/
+          if-no-files-found: ignore
