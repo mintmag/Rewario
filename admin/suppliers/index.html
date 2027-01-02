@@ -82,7 +82,7 @@
 <label>Purchase-order ID<input id="supplier-invoice-order-id" maxlength="36" minlength="36" required placeholder="Paste the Rewario purchase-order UUID"></label>
 <label>Supplier invoice number<input id="supplier-invoice-number" maxlength="100" required></label>
 <label>Invoice date<input id="supplier-invoice-date" type="date" required></label>
-<label>Currency<select id="supplier-invoice-currency"><option value="NGN">NGN — Nigerian naira</option><option value="USD">USD — US dollar</option><option value="GBP">GBP — pound sterling</option><option value="EUR">EUR — euro</option></select></label>
+<label>Currency code<input id="supplier-invoice-currency" type="text" value="NGN" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" required></label>
 <label>Invoice total<input id="supplier-invoice-amount" type="number" min="0.01" max="999999999999999" step="0.01" inputmode="decimal" required></label>
 <label>Invoice PDF (maximum 10 MB)<input id="supplier-invoice-file" type="file" accept="application/pdf,.pdf" required></label>
 <p class="admin-footnote">The invoice must reference an existing submitted purchase order and use the same currency. Uploading does not approve payment.</p>
