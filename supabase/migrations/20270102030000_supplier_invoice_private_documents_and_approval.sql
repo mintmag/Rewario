@@ -156,6 +156,8 @@ BEGIN
   END IF;
   PERFORM 1 FROM public.suppliers WHERE id=p_supplier_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Supplier record was not found.' USING ERRCODE='22023'; END IF;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='expired'
+   WHERE supplier_id=p_supplier_id AND session_status='pending' AND expires_at<=now();
 
   INSERT INTO public.supplier_invoice_upload_sessions(
     idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
