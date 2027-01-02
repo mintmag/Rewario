@@ -17,7 +17,8 @@ async function sign(attestation: PhysicalCardProductionExportAttestation): Promi
 async function validAttestation(): Promise<PhysicalCardProductionExportAttestation> {
   return sign({
     pdf_sha256: await hash(fakePdf), approved_revision_sha256: "a".repeat(64),
-    page_count: 2, page_order: ["outside","inside"],\n    page_width_mm: 302, page_height_mm: 213.2, fold_position_mm: 151,
+    page_count: 2, page_order: ["outside","inside"],
+    page_width_mm: 302, page_height_mm: 213.2, fold_position_mm: 151,
     color_space: "CMYK", icc_profile_name: "Configured printer profile",
     icc_profile_sha256: "b".repeat(64), output_intent_present: true,
     fonts_embedded: true, vector_artwork: true, dpi: 300, bleed_mm: 3,
@@ -28,7 +29,7 @@ async function validAttestation(): Promise<PhysicalCardProductionExportAttestati
   });
 }
 const expected = {revisionSha256:"a".repeat(64),trimWidthMm:148,trimHeightMm:207.2};
-Deno.test("validates signed three-face CMYK export attestation and exact PDF digest", async () => {
+Deno.test("validates signed two-spread CMYK folded-card export attestation and exact PDF digest", async () => {
   const result=await validatePhysicalCardProductionExport(fakePdf,await validAttestation(),expected,SECRET);
   if(result.colorSpace!=="CMYK"||result.pageCount!==2||result.bleedMm!==3||result.pdfSha256!==await hash(fakePdf))throw new Error("Valid export did not pass.");
 });
