@@ -6,7 +6,50 @@ try {
   for (const viewport of [{ name: "mobile", width: 390, height: 844 }, { name: "small-mobile", width: 360, height: 780 }, { name: "desktop", width: 1365, height: 900 }]) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
+    const catalogueFixture = {
+      success: true,
+      data: {
+        currency: "NGN",
+        catalogue_version: "browser-test",
+        design_count: 1,
+        designs: [{
+          id: "10000000-0000-4000-8000-000000000001",
+          code: "rw-digital-birthday-rose-heart",
+          name: "Birthday — Red Roses & Gold Heart",
+          description: "A luxury deep-burgundy birthday card with red roses and a champagne-gold heart.",
+          version: 1,
+          aspect_ratio: "portrait",
+          featured: true,
+          display_order: 1001,
+          category: { code: "birthday", name: "Birthday" },
+          layout: { theme: "birthday", heart_placement: "balanced", flower_placement: "balanced", heart_count: 2, rose_count: 2, rose_scale: 1 },
+          theme: { palette: "burgundy" },
+          typography: { heading_font: "Georgia", body_font: "Georgia" },
+          decoration: { elements: ["rose", "heart"], motif_code: "rose-heart" }
+        }]
+      },
+      message: "Rewario digital card collection loaded."
+    };
+    await page.route("**/functions/v1/list-digital-card-catalogue*", async route => {
+      const headers = {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+        "access-control-allow-methods": "GET, OPTIONS"
+      };
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(catalogueFixture) });
+    });
     await page.goto("http://127.0.0.1:4173/customer/gifts/create.html", { waitUntil: "domcontentloaded" });
+    await page.locator(".digital-card-choice").first().waitFor({ timeout: 15000 });
+    await page.locator("#digital-card-search").fill("birthday");
+    assert.equal(await page.locator(".digital-card-choice").count(), 1, viewport.name + ": birthday search returns the ready-made birthday card");
+    await page.locator(".digital-card-choice").first().click();
+    assert.equal(await page.locator("#digital-card-design-id").inputValue(), "10000000-0000-4000-8000-000000000001", viewport.name + ": selected ready-made design is saved to the gift form");
+    assert.equal(await page.locator("#digital-card-selected-name").innerText(), "Birthday — Red Roses & Gold Heart", viewport.name + ": selected birthday card name is shown");
+    assert.equal(await page.locator("#digital-card-clear-selection").isVisible(), true, viewport.name + ": clear selection appears only after choosing a card");
     const composer = await page.evaluate(() => {
       const checks = [...document.querySelectorAll(".consent-row input[type=checkbox]")].map(input => {
         const box = input.getBoundingClientRect();
