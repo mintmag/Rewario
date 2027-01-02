@@ -140,7 +140,6 @@ BEGIN
     OR p_sha256_hex IS NULL OR p_sha256_hex !~ '^[a-f0-9]{64}$'
     OR p_storage_path IS NULL OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
   THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
-  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
 
   SELECT * INTO v_order FROM public.surprise_procurement_orders
    WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
