@@ -210,7 +210,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE; v_supplier_id UUID; v_order_id UUID; v_order public.surprise_procurement_orders%ROWTYPE; v_reserved_amount NUMERIC:=0;
 BEGIN
-  IF p_actor_user_id IS NULL OR p_actor_role_snapshot IS NULL OR length(btrim(p_actor_role_snapshot))=0 OR p_upload_session_id IS NULL THEN
+  IF p_actor_user_id IS NULL OR p_actor_role_snapshot IS NULL OR length(btrim(p_actor_role_snapshot))=0 OR p_upload_session_id IS NULL OR p_record_admin_audit IS NULL THEN
     RAISE EXCEPTION 'Supplier invoice upload session or audit context was not found.' USING ERRCODE='22023';
   END IF;
   SELECT supplier_id,procurement_order_id INTO v_supplier_id,v_order_id FROM public.supplier_invoice_upload_sessions
@@ -285,7 +285,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
 BEGIN
-  IF p_reviewer_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+  IF p_reviewer_user_id IS NULL OR p_admin_role_snapshot IS NULL OR length(btrim(p_admin_role_snapshot))=0 OR p_invoice_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('verified','rejected')
     OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
     RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
   END IF;
