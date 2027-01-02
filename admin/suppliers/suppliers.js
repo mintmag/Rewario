@@ -545,7 +545,7 @@ supplierInvoiceForm.addEventListener("submit",async event=>{
  const orderId=document.querySelector("#supplier-invoice-order-id").value.trim();
  const invoiceNumber=document.querySelector("#supplier-invoice-number").value.trim();
  const invoiceDate=document.querySelector("#supplier-invoice-date").value;
- const currency=document.querySelector("#supplier-invoice-currency").value;
+ const currency=document.querySelector("#supplier-invoice-currency").value.trim().toUpperCase();
  const amount=document.querySelector("#supplier-invoice-amount").value;
  const submit=document.querySelector("#supplier-invoice-submit");
  if(!file||file.size<1||file.size>10*1024*1024||!(file.type==="application/pdf"||(!file.type&&file.name.toLowerCase().endsWith(".pdf")))){
