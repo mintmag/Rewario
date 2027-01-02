@@ -41,6 +41,11 @@ BEGIN
     RAISE EXCEPTION 'Supplier invoice files must not have direct browser storage policies';
   END IF;
 
+  IF (SELECT count(*) FROM public.role_permissions WHERE role_key='finance_manager'
+    AND permission_key IN ('manage_supplier_finance','review_supplier_invoices','approve_supplier_invoices'))<>3 THEN
+    RAISE EXCEPTION 'Finance managers must have the supplier invoice workflow permissions';
+  END IF;
+
   FOREACH v_signature IN ARRAY ARRAY[
     'public.create_supplier_invoice_upload_session(uuid,uuid,text,uuid,uuid,text,date,text,bigint,text,bigint,text,text)',
     'public.complete_supplier_invoice_upload(uuid,text,uuid,boolean,text)',
