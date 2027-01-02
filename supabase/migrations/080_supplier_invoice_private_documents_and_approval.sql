@@ -288,9 +288,9 @@ REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TE
 REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -299,11 +299,10 @@ COMMIT;
 
     OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
     OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
-    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_invoice_date IS NULL OR p_currency_code IS NULL OR p_currency_code !~ '^[A-Z]{3} OR p_amount_minor IS NULL OR p_amount_minor<=0
     OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
     OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
-    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
-    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+    OR p_sha256_hex IS NULL OR p_sha256_hex !~ '^[a-f0-9]{64} ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
   THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
 
   SELECT * INTO v_order FROM public.surprise_procurement_orders
@@ -428,13 +427,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -569,13 +568,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -713,13 +712,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -851,13 +850,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -995,13 +994,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -1136,13 +1135,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
@@ -1280,13 +1279,2989 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,UUID,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT,TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,UUID,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_storage_path IS NULL OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_storage_path IS NULL OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_storage_path IS NULL OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_storage_path IS NULL OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+ OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
+
+COMMENT ON TABLE public.supplier_invoices IS
+'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
+
+COMMIT;
+
+    OR p_supplier_id IS NULL OR p_procurement_order_id IS NULL
+    OR p_invoice_number IS NULL OR length(btrim(p_invoice_number)) NOT BETWEEN 1 AND 100
+    OR p_invoice_date IS NULL OR p_currency_code !~ '^[A-Z]{3}$' OR p_amount_minor IS NULL OR p_amount_minor<=0
+    OR p_file_name IS NULL OR length(btrim(p_file_name)) NOT BETWEEN 1 AND 180
+    OR p_file_size_bytes IS NULL OR p_file_size_bytes NOT BETWEEN 1 AND 10485760
+    OR p_sha256_hex !~ '^[a-f0-9]{64}$'
+    OR p_storage_path !~ ('^supplier-invoices/'||p_supplier_id::text||'/[0-9a-f-]{36}$')
+  THEN RAISE EXCEPTION 'Invalid supplier invoice upload request.' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_order FROM public.surprise_procurement_orders
+   WHERE id=p_procurement_order_id AND supplier_id=p_supplier_id FOR UPDATE;
+  IF NOT FOUND OR v_order.procurement_status IN ('draft','cancelled','failed') THEN
+    RAISE EXCEPTION 'A valid submitted supplier procurement order is required.' USING ERRCODE='22023';
+  END IF;
+  IF v_order.currency_code<>p_currency_code THEN
+    RAISE EXCEPTION 'Invoice currency does not match the procurement order.' USING ERRCODE='22023';
+  END IF;
+
+  INSERT INTO public.supplier_invoice_upload_sessions(
+    idempotency_key,payload_hash,supplier_id,procurement_order_id,invoice_number,invoice_date,
+    currency_code,amount_minor,private_storage_object_path,original_file_name,file_size_bytes,
+    sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    p_idempotency_key,p_payload_hash,p_supplier_id,p_procurement_order_id,btrim(p_invoice_number),
+    p_invoice_date,p_currency_code,p_amount_minor,p_storage_path,btrim(p_file_name),p_file_size_bytes,
+    p_sha256_hex,p_admin_user_id
+  ) ON CONFLICT(idempotency_key) DO NOTHING;
+  GET DIAGNOSTICS v_inserted=ROW_COUNT;
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF NOT FOUND OR v_session.uploaded_by_admin_user_id<>p_admin_user_id OR v_session.payload_hash<>p_payload_hash
+    OR v_session.supplier_id<>p_supplier_id OR v_session.procurement_order_id<>p_procurement_order_id THEN
+    RAISE EXCEPTION 'Supplier invoice idempotency key conflicts with another request.' USING ERRCODE='22023';
+  END IF;
+  RETURN QUERY SELECT v_session.id,v_session.private_storage_object_path,v_session.session_status,v_session.invoice_id,v_inserted=1;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_supplier_invoice_upload(
+  p_admin_user_id UUID,p_upload_session_id UUID,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT,created BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_session public.supplier_invoice_upload_sessions%ROWTYPE; v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  SELECT * INTO v_session FROM public.supplier_invoice_upload_sessions
+   WHERE id=p_upload_session_id AND uploaded_by_admin_user_id=p_admin_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Supplier invoice upload session was not found.' USING ERRCODE='22023'; END IF;
+  IF v_session.session_status='completed' AND v_session.invoice_id IS NOT NULL THEN
+    SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=v_session.invoice_id;
+    RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,FALSE; RETURN;
+  END IF;
+  IF v_session.session_status<>'pending' OR v_session.expires_at<=now() THEN
+    RAISE EXCEPTION 'Supplier invoice upload session expired.' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.supplier_invoices(
+    supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,
+    private_storage_object_path,original_file_name,file_size_bytes,sha256_hex,uploaded_by_admin_user_id
+  ) VALUES (
+    v_session.supplier_id,v_session.procurement_order_id,v_session.invoice_number,v_session.invoice_date,
+    v_session.currency_code,v_session.amount_minor,v_session.private_storage_object_path,
+    v_session.original_file_name,v_session.file_size_bytes,v_session.sha256_hex,p_admin_user_id
+  ) RETURNING * INTO v_invoice;
+  UPDATE public.supplier_invoice_upload_sessions SET session_status='completed',invoice_id=v_invoice.id,completed_at=now()
+   WHERE id=v_session.id;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_admin_user_id,'supplier_invoice_uploaded','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'currency_code',v_invoice.currency_code,'amount_minor',v_invoice.amount_minor,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status,TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.review_supplier_invoice_atomic(
+  p_reviewer_user_id UUID,p_invoice_id UUID,p_decision TEXT,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE; v_event TEXT;
+BEGIN
+  IF p_reviewer_user_id IS NULL OR p_invoice_id IS NULL OR p_decision NOT IN ('verified','rejected')
+    OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice review.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status NOT IN ('submitted','under_review') THEN
+    RAISE EXCEPTION 'Only unreviewed supplier invoices can be verified or rejected.' USING ERRCODE='55000';
+  END IF;
+  IF v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id THEN
+    RAISE EXCEPTION 'The invoice uploader cannot review the same invoice.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status=p_decision,verified_by_admin_user_id=p_reviewer_user_id,
+    verified_at=now(),verification_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  v_event:=CASE WHEN p_decision='verified' THEN 'supplier_invoice_verified' ELSE 'supplier_invoice_rejected' END;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_reviewer_user_id,v_event,'supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'note',v_invoice.verification_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_supplier_invoice_atomic(
+  p_approver_user_id UUID,p_invoice_id UUID,p_note TEXT DEFAULT NULL,p_request_id TEXT DEFAULT NULL
+)
+RETURNS TABLE(invoice_id UUID,invoice_status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_invoice public.supplier_invoices%ROWTYPE;
+BEGIN
+  IF p_approver_user_id IS NULL OR p_invoice_id IS NULL OR (p_note IS NOT NULL AND length(p_note)>1000) THEN
+    RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+    RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
+    approved_at=now(),approval_note=NULLIF(btrim(p_note),''),updated_at=now()
+   WHERE id=p_invoice_id RETURNING * INTO v_invoice;
+  INSERT INTO public.supplier_activity_events(supplier_id,actor_user_id,event_type,target_type,target_id,details)
+  VALUES(v_invoice.supplier_id,p_approver_user_id,'supplier_invoice_approved','supplier_invoice',v_invoice.id,
+    jsonb_build_object('procurement_order_id',v_invoice.procurement_order_id,'invoice_number',v_invoice.invoice_number,
+      'amount_minor',v_invoice.amount_minor,'verified_by',v_invoice.verified_by_admin_user_id,'note',v_invoice.approval_note,'request_id',p_request_id));
+  RETURN QUERY SELECT v_invoice.id,v_invoice.invoice_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_upload_session(UUID,UUID,TEXT,UUID,UUID,TEXT,DATE,TEXT,BIGINT,TEXT,BIGINT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_supplier_invoice_upload(UUID,TEXT,UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.review_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_supplier_invoice_atomic(UUID,TEXT,UUID,TEXT,TEXT) TO service_role;
 
 COMMENT ON TABLE public.supplier_invoices IS
 'Private accounts-payable invoice register. Invoice files remain in private object storage; independent verification is mandatory before approval.';
