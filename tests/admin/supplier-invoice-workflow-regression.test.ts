@@ -7,6 +7,7 @@ const page = await Deno.readTextFile(new URL("../../admin/suppliers/index.html",
 const ui = await Deno.readTextFile(new URL("../../admin/suppliers/suppliers.js", import.meta.url));
 const supplierPortalUi = await Deno.readTextFile(new URL("../../supplier-portal/supplier-portal.js", import.meta.url));
 const supplierOrdersEndpoint = await Deno.readTextFile(new URL("../../supabase/functions/supplier-procurement-orders/index.ts", import.meta.url));
+const cors = await Deno.readTextFile(new URL("../../supabase/functions/_shared/cors.ts", import.meta.url));
 
 Deno.test("invoice documents use a private PDF-only bucket and server-side storage access", () => {
   assertStringIncludes(migration, "rewario-supplier-invoices-private");
@@ -69,4 +70,13 @@ Deno.test("supplier invoice submission is limited to owner and manager portal me
   assertStringIncludes(supplierPortalUi, "supplier-invoice-documents");
   assertStringIncludes(supplierPortalUi, "Submit invoice securely");
   assertStringIncludes(supplierEndpoint, "Only an active supplier owner or manager may submit invoices");
+});
+
+Deno.test("supplier invoice custom headers pass the shared CORS preflight allow-list", () => {
+  assertStringIncludes(cors, '"x-supplier-id"');
+  assertStringIncludes(cors, '"x-procurement-order-id"');
+  assertStringIncludes(cors, '"x-invoice-number"');
+  assertStringIncludes(cors, '"x-invoice-date"');
+  assertStringIncludes(cors, '"x-invoice-currency"');
+  assertStringIncludes(cors, '"x-invoice-amount-minor"');
 });
