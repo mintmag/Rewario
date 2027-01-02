@@ -58,13 +58,15 @@ Deno.test("recipient reveal renders the landscape card spread with the approved 
   const media = await Deno.readTextFile(new URL("../../supabase/functions/recipient-gift-media/index.ts", import.meta.url));
   const reveal = await Deno.readTextFile(new URL("../../supabase/functions/reveal-gift/index.ts", import.meta.url));
   const html = await Deno.readTextFile(new URL("../../recipient/reveal.html", import.meta.url));
+  const insideArtwork = await Deno.readTextFile(new URL("../../assets/images/cards/rewario-signature-card-inside.svg", import.meta.url));
   const js = await Deno.readTextFile(new URL("../../js/gift-reveal.js", import.meta.url));
   assertIncludes(media, "isPortraitAssetEligible", "portrait approval and sanitisation check");
   assertIncludes(media, "isPortraitContextEligible", "revealed gift state gate");
   assertIncludes(media, "createSignedUrl", "short-lived private portrait URL");
   assertIncludes(media, "recipient_portrait_access_events", "append-only portrait access audit");
   assertIncludes(reveal, "card_dedication:", "dedication returned only after reveal PIN validation");
-  assertIncludes(html, 'viewBox="0 0 1200 840"', "landscape interior artwork artboard");
+  assertIncludes(insideArtwork, 'viewBox="0 0 1200 840"', "landscape interior artwork artboard");
+  assertIncludes(html, 'width="1200" height="840"', "landscape card image dimensions");
   assertIncludes(html, 'id="revealed-recipient-portrait"', "recipient portrait image slot");
   assertIncludes(html, 'id="revealed-dedication"', "recipient dedication slot");
   assertIncludes(html, 'class="portrait-gift-card__recipient-panel"', "left recipient panel");
