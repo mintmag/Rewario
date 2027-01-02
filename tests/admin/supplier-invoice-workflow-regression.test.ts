@@ -1,0 +1,52 @@
+import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+
+const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-supplier-invoice-documents/index.ts", import.meta.url));
+const migration = await Deno.readTextFile(new URL("../../supabase/migrations/080_supplier_invoice_private_documents_and_approval.sql", import.meta.url));
+const page = await Deno.readTextFile(new URL("../../admin/suppliers/index.html", import.meta.url));
+const ui = await Deno.readTextFile(new URL("../../admin/suppliers/suppliers.js", import.meta.url));
+
+Deno.test("invoice documents use a private PDF-only bucket and server-side storage access", () => {
+  assertStringIncludes(migration, "rewario-supplier-invoices-private");
+  assertStringIncludes(migration, "public=FALSE");
+  assertStringIncludes(migration, "ARRAY['application/pdf']::text[]");
+  assertStringIncludes(migration, "ALTER TABLE public.supplier_invoices ENABLE ROW LEVEL SECURITY");
+  assertStringIncludes(migration, "FROM PUBLIC,anon,authenticated,service_role");
+  assert(!migration.includes("CREATE POLICY"));
+  assertStringIncludes(endpoint, "createSignedUrl");
+  assertStringIncludes(endpoint, "cacheControl: \"no-store\"");
+});
+
+Deno.test("invoice uploads are bounded, signature checked, hashed and idempotent", () => {
+  assertStringIncludes(endpoint, "MAX_FILE_BYTES = 10 * 1024 * 1024");
+  assertStringIncludes(endpoint, 'new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-"');
+  assertStringIncludes(endpoint, 'crypto.subtle.digest("SHA-256", input)');
+  assertStringIncludes(endpoint, "Idempotency-Key");
+  assertStringIncludes(endpoint, "upsert: false");
+  assertStringIncludes(migration, "create_supplier_invoice_upload_session");
+  assertStringIncludes(migration, "complete_supplier_invoice_upload");
+});
+
+Deno.test("invoice review and approval require separate permissions and different administrators", () => {
+  assertStringIncludes(endpoint, '"review_supplier_invoices"');
+  assertStringIncludes(endpoint, '"approve_supplier_invoices"');
+  assertStringIncludes(migration, "v_invoice.uploaded_by_admin_user_id=p_reviewer_user_id");
+  assertStringIncludes(migration, "v_invoice.verified_by_admin_user_id=p_approver_user_id");
+  assertStringIncludes(migration, "invoice_status<>'verified'");
+  assertStringIncludes(migration, "public.record_admin_activity");
+});
+
+Deno.test("invoice approval is impossible before independent document verification", () => {
+  assertStringIncludes(migration, "invoice_status='verified'");
+  assertStringIncludes(migration, "Only independently verified invoices may be approved");
+  assertStringIncludes(migration, "supplier_invoice_verified");
+  assertStringIncludes(migration, "supplier_invoice_approved");
+});
+
+Deno.test("admin supplier workspace exposes private invoice upload, review and approval controls", () => {
+  assertStringIncludes(page, 'id="supplier-invoice-panel"');
+  assertStringIncludes(page, 'id="supplier-invoice-upload"');
+  assertStringIncludes(ui, "openSupplierInvoices");
+  assertStringIncludes(ui, "supplier-invoice-documents");
+  assertStringIncludes(ui, "Approve for accounts payable");
+  assertStringIncludes(ui, "Verify document");
+});
