@@ -41,6 +41,7 @@ DECLARE
   v_order public.surprise_orders%ROWTYPE;
   v_revision public.surprise_print_revisions%ROWTYPE;
   v_event uuid;
+  v_latest_revision integer;
   v_now timestamptz:=pg_catalog.clock_timestamp();
 BEGIN
   IF p_staff_user_id IS NULL OR p_artifact_id IS NULL OR p_request_id IS NULL
@@ -84,8 +85,15 @@ BEGIN
   THEN RAISE EXCEPTION 'Production PDF integrity is not verified.' USING ERRCODE='55000'; END IF;
 
   SELECT * INTO v_job FROM public.surprise_print_jobs WHERE id=v_artifact.print_job_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Print job not found.' USING ERRCODE='P0002'; END IF;
   SELECT * INTO v_order FROM public.surprise_orders WHERE id=v_job.order_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Surprise order not found.' USING ERRCODE='P0002'; END IF;
   SELECT * INTO v_revision FROM public.surprise_print_revisions WHERE id=v_artifact.revision_id FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Approved print revision not found.' USING ERRCODE='P0002'; END IF;
+  SELECT max(revision_number) INTO v_latest_revision FROM public.surprise_print_revisions WHERE print_job_id=v_job.id;
+  IF v_latest_revision IS DISTINCT FROM v_artifact.revision_number THEN
+    RAISE EXCEPTION 'A newer card revision exists; the old print file cannot be released.' USING ERRCODE='40001';
+  END IF;
   IF v_job.job_status<>'approved' OR v_job.approval_status<>'approved'
     OR v_job.approved_content_hash<>v_artifact.revision_content_hash
     OR v_order.payment_status<>'paid' OR NOT v_order.includes_physical_card
