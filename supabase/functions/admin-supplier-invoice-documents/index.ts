@@ -90,16 +90,17 @@ const handler = createEdgeHandler(async (request, context) => {
     const ordersById = new Map((orderResult.data ?? []).map((order) => [order.id, order]));
     const invoices = [];
     for (const item of result.data ?? []) {
+      const order = ordersById.get(item.procurement_order_id);
       const signed = await service.storage.from(BUCKET).createSignedUrl(
         item.private_storage_object_path, 60, { download: item.original_file_name },
       );
       invoices.push({
         id: item.id, supplierId: item.supplier_id, procurementOrderId: item.procurement_order_id,
-        purchaseOrder: ordersById.has(item.procurement_order_id) ? {
-          reference: ordersById.get(item.procurement_order_id).procurement_reference,
-          status: ordersById.get(item.procurement_order_id).procurement_status,
-          currency: ordersById.get(item.procurement_order_id).currency_code,
-          totalCostMinor: String(ordersById.get(item.procurement_order_id).total_cost_minor),
+        purchaseOrder: order ? {
+          reference: order.procurement_reference,
+          status: order.procurement_status,
+          currency: order.currency_code,
+          totalCostMinor: String(order.total_cost_minor),
         } : null,
         invoiceNumber: item.invoice_number, invoiceDate: item.invoice_date, currency: item.currency_code,
         amountMinor: String(item.amount_minor), status: item.invoice_status, fileName: item.original_file_name,
