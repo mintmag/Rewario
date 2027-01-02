@@ -154,6 +154,6 @@ Deno.test("digital gift form stores a separate optional dedication for the recip
   assert(html.includes('id="card_dedication"'), "The optional dedication field must be visible.");
   assert(script.includes('optional(data, "card_dedication")'), "The client must submit the dedication separately from the sender message.");
   assert(contract.includes('"card_dedication"'), "The server must allow-list the dedication field.");
-  assert(create.includes('card_dedication: input.cardDedication'), "The dedication must be persisted in the gift design snapshot.");
+  assert(create.includes('card_dedication: input.cardDedication ?? null'), "The dedication must be persisted in the gift design snapshot.");
   assert(quotedDraft.includes('card_dedication: input.cardDedication'), "The quote-based production draft path must persist the dedication too.");
 });
