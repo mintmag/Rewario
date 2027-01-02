@@ -68,6 +68,9 @@
             </section>
             </div>
           </div>
+          <div class="portrait-gift-card__back" aria-label="Card back cover">
+            <img id="revealed-card-back-artwork" class="portrait-gift-card__back-artwork" src="/assets/images/cards/rewario-signature-card-back.svg" alt="Rewario card back with private thank-you code" width="600" height="840">
+          </div>
         </article>
           <div class="animated-envelope__pocket"></div>
           <div class="animated-envelope__flap"></div>
@@ -78,6 +81,10 @@
       </div>
       <p class="portrait-card-scroll-hint">Swipe horizontally to read both panels of your card.</p>
       <div class="portrait-card-scene" aria-label="Your Rewario greeting card inside spread" aria-hidden="true"></div>
+      <div id="revealed-card-surface-controls" class="portrait-card-surface-controls" hidden>
+        <button id="revealed-card-view-back" type="button">View card back</button>
+        <button id="revealed-card-view-inside" type="button" hidden>Return to inside</button>
+      </div>
       <section id="revealed-gift-details" class="revealed-gift-details" aria-label="Gift details" hidden>
         <div class="revealed-values">
           <div><span>Gift value</span><strong id="revealed-value"></strong></div>
