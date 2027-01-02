@@ -218,6 +218,7 @@ function buildPayload() {
   const payload = {
     amount,
     ...(message ? { sender_message: message } : {}),
+    ...optional(data, "card_dedication"),
     ...selectedDesign,
     sender_display_mode: mode,
     recipient_notification_consent: consent,
