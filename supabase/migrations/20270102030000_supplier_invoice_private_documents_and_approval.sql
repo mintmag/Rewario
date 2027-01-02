@@ -293,7 +293,8 @@ BEGIN
     RAISE EXCEPTION 'Invalid supplier invoice approval.' USING ERRCODE='22023';
   END IF;
   SELECT * INTO v_invoice FROM public.supplier_invoices WHERE id=p_invoice_id FOR UPDATE;
-  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id THEN
+  IF NOT FOUND OR v_invoice.invoice_status<>'verified' OR v_invoice.verified_by_admin_user_id=p_approver_user_id
+    OR v_invoice.uploaded_by_user_id=p_approver_user_id THEN
     RAISE EXCEPTION 'Only independently verified invoices may be approved by a different authorised administrator.' USING ERRCODE='42501';
   END IF;
   UPDATE public.supplier_invoices SET invoice_status='approved',approved_by_admin_user_id=p_approver_user_id,
