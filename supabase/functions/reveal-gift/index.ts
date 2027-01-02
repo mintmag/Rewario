@@ -250,6 +250,8 @@ const handler = createEdgeHandler(async (request, context) => {
       expires_at: gift.expires_at,
       envelope,
       card_design: cardDesign,
+      card_dedication: isRecord(gift.design_snapshot) && typeof gift.design_snapshot.card_dedication === "string"
+        ? gift.design_snapshot.card_dedication.slice(0, 500) : null,
     },
   }, "Your Rewario gift has been revealed.", { requestId: context.requestId });
 }, { functionName: "reveal-gift", allowedMethods: ["POST"] });
