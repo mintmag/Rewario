@@ -1,7 +1,7 @@
 # Stage 9.5.232 — Production PDF Export Validation and Private Registration
 
 ## Implemented
-- Added a strict production-export attestation contract for a three-page PDF in front / inside / back order.
+- Added a strict production-export attestation contract for a two-page folded-card PDF: an outside spread (back panel + front panel) followed by an inside spread (recipient portrait/dedication panel + sender message panel).
 - Requires CMYK output, a named and SHA-256-identified ICC profile, a PDF output intent, embedded fonts, vector artwork, 300 DPI, 3 mm bleed, exact configured trim dimensions and three source-artwork digests.
 - Verifies the PDF header, end marker, size limit and actual SHA-256 against the trusted converter's attestation.\n- Requires a second, independent HMAC-SHA256 signature over the canonical attestation payload, using `REWARIO_PRODUCTION_EXPORT_ATTESTATION_SECRET`; callback authentication and attestation integrity are separate secrets.
 - Added a secret-protected converter callback. The PDF is stored in a private-only storage bucket under a revision-specific immutable path.
@@ -15,7 +15,7 @@ The Edge Function verifies the PDF byte envelope and digest and cryptographicall
 ## Release boundary
 A registered PDF is a private production artefact bound to the exact approved revision. It does not change the job to queued, does not expose a public URL, does not notify a printer and does not dispatch printing. The separate production approval gates remain mandatory. No printer API or manufacturing integration is enabled.
 
-The canonical card faces remain 600 × 840 (5:7). The recipient card must still visibly emerge from inside the opened envelope; the landing-page envelope remains closed.
+Each folded panel retains the canonical 600 × 840 (5:7) proportion. The PDF contains two landscape spreads, each two panels wide: outside = back + front; inside = recipient portrait/dedication + sender message. The fold is exactly at the centre line. Panel trim is the configured card width/height; spread dimensions include 3 mm bleed on all outer edges. The recipient card must still visibly emerge from inside the opened envelope; the landing-page envelope remains closed.
 
 ## Deployment and verification
 Migration 101 and the callback are code-only. No hosted migration, bucket creation, secret configuration, converter deployment or printer dispatch was performed. Deno and database smoke tests are committed but remain unexecuted in this environment.
