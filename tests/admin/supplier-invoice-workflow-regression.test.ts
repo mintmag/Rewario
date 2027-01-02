@@ -1,7 +1,7 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const endpoint = await Deno.readTextFile(new URL("../../supabase/functions/admin-supplier-invoice-documents/index.ts", import.meta.url));
-const migration = await Deno.readTextFile(new URL("../../supabase/migrations/080_supplier_invoice_private_documents_and_approval.sql", import.meta.url));
+const migration = await Deno.readTextFile(new URL("../../supabase/migrations/20270102050000_supplier_invoice_private_documents_and_approval.sql", import.meta.url));
 const page = await Deno.readTextFile(new URL("../../admin/suppliers/index.html", import.meta.url));
 const ui = await Deno.readTextFile(new URL("../../admin/suppliers/suppliers.js", import.meta.url));
 
