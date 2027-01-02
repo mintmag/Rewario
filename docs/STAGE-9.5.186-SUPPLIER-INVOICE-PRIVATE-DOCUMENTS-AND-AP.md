@@ -4,7 +4,8 @@
 
 - A dedicated private Storage bucket accepts PDF invoices only, with a 10 MB object limit. No direct browser Storage policies are created.
 - Invoice metadata and upload-session tables have RLS enabled and no browser-facing table privileges. The service role has read-only table access; mutations are performed through narrowly scoped SECURITY DEFINER RPCs with an empty search path.
-- The authenticated admin Edge Function requires distinct permissions for invoice upload, independent verification and payment approval. All actions are rate-limited.
+- Active supplier owners and managers can submit invoices from their tenant-scoped supplier portal; supplier membership, supplier activation, verification, agreement and purchase-order ownership are checked server-side. Staff can also register an invoice on a supplier's behalf through the admin Edge Function. All upload actions are rate-limited.
+- Finance reviewers and approvers use separate staff permissions. Supplier uploads create supplier activity events without incorrectly attributing the supplier actor as a Rewario administrator.
 - Uploads are streamed with a hard byte limit, checked for the PDF signature, SHA-256 hashed, and stored under server-generated supplier-scoped object paths. Upload sessions are idempotent; retries verify an existing object's hash rather than overwrite it.
 - Invoice records are linked to a supplier and that supplier's submitted procurement order. Currency must match the order. Invoice numbers are unique per supplier.
 - Reviewers cannot review an invoice they uploaded. A reviewer records either verified or rejected with a timestamp and private note.
