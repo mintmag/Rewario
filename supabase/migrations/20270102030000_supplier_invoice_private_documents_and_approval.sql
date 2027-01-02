@@ -14,7 +14,10 @@ INSERT INTO public.role_permissions(role_key, permission_key)
 VALUES
   ('super_admin','manage_supplier_finance'),
   ('super_admin','review_supplier_invoices'),
-  ('super_admin','approve_supplier_invoices')
+  ('super_admin','approve_supplier_invoices'),
+  ('finance_manager','manage_supplier_finance'),
+  ('finance_manager','review_supplier_invoices'),
+  ('finance_manager','approve_supplier_invoices')
 ON CONFLICT (role_key, permission_key) DO NOTHING;
 
 INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
