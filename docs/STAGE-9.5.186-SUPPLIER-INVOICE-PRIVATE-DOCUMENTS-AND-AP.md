@@ -16,7 +16,7 @@
 
 - Invoice approval is not a payment instruction. No payment gateway, bank transfer, disbursement or supplier payout is triggered.
 - Verification is an administrative document check, not a claim of automated tax, legal or accounting validation.
-- No production Supabase migration or Edge Function deployment was performed. Migration 20270102050000_supplier_invoice_private_documents_and_approval.sql must be reviewed and explicitly approved before production application.
+- No production Supabase migration or Edge Function deployment was performed. Migration 20270102030000_supplier_invoice_private_documents_and_approval.sql must be reviewed and explicitly approved before production application.
 - Expired or incomplete invoice upload sessions and orphaned private objects require a separately bounded cleanup worker; this stage deliberately does not delete stored files after an ambiguous completion error.
 
 ## Verification
