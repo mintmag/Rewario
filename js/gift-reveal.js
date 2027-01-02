@@ -388,7 +388,7 @@ function renderGift(payload) {
   if (backBarcode && typeof gift.gift_reference === "string") {
     try {
       const barcode = renderCode128BBarcode(gift.gift_reference, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 });
-      backBarcode.innerHTML = `<text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Scan or enter this code in Rewario to send a private thank-you.</text>`;
+      backBarcode.innerHTML = `<text x="300" y="560" text-anchor="middle" fill="#927448" font-family="Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.2">A PRIVATE THANK-YOU AWAITS</text>${barcode}<text x="300" y="720" text-anchor="middle" fill="#765b43" font-family="Georgia,serif" font-size="12">Open Rewario's private Thank-you page and enter this code.</text>`;
     } catch {
       backBarcode.hidden = true;
       if (surfaceControls) surfaceControls.hidden = true;
