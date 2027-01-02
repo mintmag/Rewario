@@ -131,9 +131,9 @@ const handler = createEdgeHandler(async (request, context) => {
     typeof job.order.card_personalisation_snapshot === "object" &&
     !Array.isArray(job.order.card_personalisation_snapshot)
     ? job.order.card_personalisation_snapshot as Record<string, unknown> : {};
-  const proofMessage = textField("message", 5000) ??
+  const proofMessage = textField("message", 800) ??
     (typeof job.order.card_message === "string" ? job.order.card_message : "");
-  const proofDedication = textField("dedication", 500) ??
+  const proofDedication = textField("dedication", 240) ??
     (typeof orderPersonalisation.card_dedication === "string" ? orderPersonalisation.card_dedication : null);
   const proofSenderName = textField("sender_display_name", 120) ??
     (typeof job.order.card_sender_display_name === "string" ? job.order.card_sender_display_name : null);
