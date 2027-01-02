@@ -67,6 +67,8 @@ Deno.test("admin supplier workspace exposes private invoice upload, review and a
 Deno.test("supplier invoice submission is limited to owner and manager portal members", () => {
   assertStringIncludes(supplierOrdersEndpoint, "submitInvoices");
   assertStringIncludes(supplierPortalUi, "canSubmitInvoices");
+  assertStringIncludes(supplierPortalUi, "supplier-invoice-history");
+  assertStringIncludes(supplierEndpoint, "supplier invoice status loaded");
   assertStringIncludes(supplierPortalUi, "supplier-invoice-documents");
   assertStringIncludes(supplierPortalUi, "Submit invoice securely");
   assertStringIncludes(supplierEndpoint, "Only an active supplier owner or manager may submit invoices");
