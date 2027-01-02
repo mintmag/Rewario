@@ -114,7 +114,7 @@ const handler = createEdgeHandler(async (request, context) => {
   };
 
   const jobResult = await service.from("surprise_print_jobs")
-    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,card_personalisation_snapshot)")
+    .select("id,print_job_reference,order_id,job_status,approval_status,quantity,specification:surprise_print_specifications!inner(id,card_width_mm,card_height_mm,bleed_required,safe_margin_mm,is_active,production_ready),order:surprise_orders!inner(id,order_status,payment_status,includes_physical_card,card_message,card_sender_display_name,card_recipient_display_name,card_personalisation_snapshot)")
     .eq("id", body.print_job_id).maybeSingle();
   const job = jobResult.data as any;
   if (jobResult.error) throw new Error("The print job could not be checked.");
@@ -126,6 +126,19 @@ const handler = createEdgeHandler(async (request, context) => {
   if (["queued", "printing", "printed", "qc_pending", "qc_passed", "cancelled"].includes(job.job_status)) {
     return conflictResponse("This print job has progressed beyond proof generation.", { requestId: context.requestId });
   }
+
+  const orderPersonalisation = job.order?.card_personalisation_snapshot &&
+    typeof job.order.card_personalisation_snapshot === "object" &&
+    !Array.isArray(job.order.card_personalisation_snapshot)
+    ? job.order.card_personalisation_snapshot as Record<string, unknown> : {};
+  const proofMessage = textField("message", 5000) ??
+    (typeof job.order.card_message === "string" ? job.order.card_message : "");
+  const proofDedication = textField("dedication", 500) ??
+    (typeof orderPersonalisation.card_dedication === "string" ? orderPersonalisation.card_dedication : null);
+  const proofSenderName = textField("sender_display_name", 120) ??
+    (typeof job.order.card_sender_display_name === "string" ? job.order.card_sender_display_name : null);
+  const proofRecipientName = textField("recipient_display_name", 120) ??
+    (typeof job.order.card_recipient_display_name === "string" ? job.order.card_recipient_display_name : null);
 
   const specification: PhysicalCardPrintSpecification = {
     widthMm: Number(job.specification.card_width_mm),
@@ -149,9 +162,20 @@ const handler = createEdgeHandler(async (request, context) => {
   if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
     throw new Error("The trusted card artwork origin is invalid.");
   }
-  const portraitMediaId = body.portrait_media_id;
+  let portraitMediaId = body.portrait_media_id;
   if (portraitMediaId !== undefined && portraitMediaId !== null && (typeof portraitMediaId !== "string" || !UUID.test(portraitMediaId))) {
     throw new ValidationError("The optional portrait reference is invalid.", [{ path: "portrait_media_id", message: "Provide a valid approved portrait reference." }]);
+  }
+  if (!portraitMediaId) {
+    const portraitAttachment = await service.from("media_attachments")
+      .select("media_id")
+      .eq("context_type", "physical_surprise")
+      .eq("context_id", job.order_id)
+      .eq("attachment_role", "recipient_portrait")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (portraitAttachment.error) throw new Error("The saved recipient portrait attachment could not be checked.");
+    portraitMediaId = portraitAttachment.data?.media_id ?? null;
   }
 
   const renderSecret = rendererSecret;
@@ -169,10 +193,10 @@ const handler = createEdgeHandler(async (request, context) => {
 
   const renderSide = async (side: "front" | "inside" | "back") => {
     const renderBody: Record<string, unknown> = {
-      side, message: side === "inside" ? textField("message", 5000) : null,
-      dedication: side === "inside" ? textField("dedication", 500) : null,
-      sender_display_name: textField("sender_display_name", 120),
-      recipient_display_name: textField("recipient_display_name", 120),
+      side, message: side === "inside" ? proofMessage : null,
+      dedication: side === "inside" ? proofDedication : null,
+      sender_display_name: proofSenderName,
+      recipient_display_name: proofRecipientName,
       card_design: side === "front" || side === "inside" ? rendererCardDesign : null,
     };
     if (side === "inside" && portraitMediaId) {
@@ -216,10 +240,10 @@ const handler = createEdgeHandler(async (request, context) => {
     revisionNumber,
     specification,
     content: {
-      side: "inside", message: textField("message", 5000),
-      dedication: textField("dedication", 500),
-      senderDisplayName: textField("sender_display_name", 120),
-      recipientDisplayName: textField("recipient_display_name", 120),
+      side: "inside", message: proofMessage,
+      dedication: proofDedication,
+      senderDisplayName: proofSenderName,
+      recipientDisplayName: proofRecipientName,
       portraitRequired: Boolean(portraitMediaId),
       portraitApproved: Boolean(portraitMediaId),
       portraitSanitised: Boolean(portraitMediaId),
