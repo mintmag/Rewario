@@ -35,7 +35,7 @@ export interface SignatureCardRenderInput {
 
 const WIDTH = 600;
 const HEIGHT = 840;
-const MAX_MESSAGE = 5000;
+const MAX_MESSAGE = 800;
 const MAX_PORTRAIT_DATA_URI = 5_700_000;
 const ARTWORK: Record<SignatureCardSide, string> = {
   front: "/assets/images/cards/rewario-signature-card.svg",
@@ -146,7 +146,7 @@ function wrapMessage(value: string, maxChars = 42): string[] {
     }
     if (line) lines.push(line);
   }
-  if (lines.length > 18) throw new Error("The message is too long to fit legibly on one Rewario card panel.");
+  if (lines.length > 22) throw new Error("The message is too long to fit legibly on one Rewario card panel.");
   return lines;
 }
 
@@ -170,7 +170,7 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
   const sender = safeText(input.senderDisplayName, "sender name", 120);
   const recipient = safeText(input.recipientDisplayName, "recipient name", 120);
   const message = safeText(input.message, "message", MAX_MESSAGE);
-  const dedication = safeText(input.dedication, "dedication", 500);
+  const dedication = safeText(input.dedication, "dedication", 240);
   const giftValue = safeText(input.giftValueLabel, "gift value", 80);
   const remaining = safeText(input.remainingValueLabel, "remaining value", 80);
   const portrait = validatePortrait(input.portraitDataUri);
@@ -211,9 +211,9 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     nodes.push(textNode("A NOTE FROM THE HEART", 900, 142, 14, "600"));
     nodes.push('<path d="M735 174 H1065" stroke="#D4AF68" stroke-opacity=".7" stroke-width="1.5"/>');
     const lines = message ? wrapMessage(message, 38) : [];
-    const lineHeight = lines.length > 12 ? 22 : lines.length > 8 ? 24 : 28;
-    const fontSize = lines.length > 12 ? 15 : lines.length > 8 ? 17 : 19;
-    const startY = lines.length > 14 ? 220 : 238;
+    const lineHeight = lines.length > 18 ? 18 : lines.length > 12 ? 20 : lines.length > 8 ? 24 : 28;
+    const fontSize = lines.length > 18 ? 14 : lines.length > 12 ? 15 : lines.length > 8 ? 17 : 19;
+    const startY = 230;
     lines.forEach((line, index) => nodes.push(textNode(line, 900, startY + index * lineHeight, fontSize)));
     if (sender) {
       nodes.push(textNode("With love,", 900, 704, 14));
