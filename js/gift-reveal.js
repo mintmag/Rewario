@@ -129,6 +129,17 @@ async function loadGiftMediaMessages() {
       gift_reference: currentGiftReference,
       access_token: revealAccessToken,
     });
+    const portraitElement = document.querySelector("#revealed-recipient-portrait");
+    const portraitUrl = result.portrait?.signed_url;
+    if (portraitElement) {
+      if (typeof portraitUrl === "string" && portraitUrl.startsWith("https://")) {
+        portraitElement.src = portraitUrl;
+        portraitElement.hidden = false;
+      } else {
+        portraitElement.removeAttribute("src");
+        portraitElement.hidden = true;
+      }
+    }
     const items = Array.isArray(result.media) ? result.media : [];
     renderGiftMedia(items);
     if (items.length === 0) {
@@ -280,9 +291,11 @@ function renderGift(payload) {
     gift.remaining_value_minor, gift.currency_code, gift.currency_exponent,
   );
   const recipient = document.querySelector("#revealed-recipient");
-  recipient.textContent = gift.recipient_name ? "A gift for " + gift.recipient_name : "A gift prepared with care";
+  recipient.textContent = gift.recipient_name || "Someone special";
+  if (dedicationElement) dedicationElement.textContent = typeof gift.card_dedication === "string" ? gift.card_dedication : "";
 
   const cardArtwork = document.querySelector(".portrait-gift-card__artwork");
+  const dedicationElement = document.querySelector("#revealed-dedication");
   const cardDesign = gift.card_design;
   if (cardArtwork && cardDesign && typeof cardDesign === "object") {
     try {
