@@ -517,7 +517,7 @@ async function loadSupplierInvoices(){
    if(invoice.verificationNote){const note=document.createElement("p");note.textContent="Verification note: "+invoice.verificationNote;card.append(note);}
    if(invoice.approvalNote){const note=document.createElement("p");note.textContent="Approval note: "+invoice.approvalNote;card.append(note);}
    const actions=document.createElement("div");actions.className="supplier-form-actions";
-   if(data.capabilities?.review&&invoice.status==="submitted"){
+   if(data.capabilities?.review&&invoice.status==="submitted"&&invoice.downloadUrl){
     const note=document.createElement("input");note.type="text";note.maxLength=1000;note.placeholder="Private verification note (optional)";
     const verify=document.createElement("button");verify.type="button";verify.className="admin-button admin-button--primary";verify.textContent="Verify document";
     const reject=document.createElement("button");reject.type="button";reject.className="admin-button admin-button--secondary";reject.textContent="Reject document";
@@ -525,7 +525,7 @@ async function loadSupplierInvoices(){
     verify.addEventListener("click",()=>decide("verified"));reject.addEventListener("click",()=>decide("rejected"));
     actions.append(note,verify,reject);
    }
-   if(data.capabilities?.approve&&invoice.status==="verified"){
+   if(data.capabilities?.approve&&invoice.status==="verified"&&invoice.downloadUrl){
     const note=document.createElement("input");note.type="text";note.maxLength=1000;note.placeholder="Private approval note (optional)";
     const approve=document.createElement("button");approve.type="button";approve.className="admin-button admin-button--primary";approve.textContent="Approve for accounts payable";
     approve.addEventListener("click",async()=>{approve.disabled=true;try{await supplierInvoiceRequest("POST",{invoiceId:invoice.id,note:note.value.trim()},{"X-Rewario-Action":"approve"});announceSupplierInvoices("Verified invoice approved for accounts payable.");await loadSupplierInvoices();}catch(e){announceSupplierInvoices(e.message||"Invoice approval failed.","error");approve.disabled=false;}});
