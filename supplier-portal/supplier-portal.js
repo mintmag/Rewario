@@ -22,7 +22,7 @@ function orderDate(value){
   const date=new Date(value);
   return Number.isNaN(date.getTime())?"Date to be confirmed":date.toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"});
 }
-function renderPurchaseOrders(orders){
+function renderPurchaseOrders(orders,canSubmitInvoices=false){
   const list=document.querySelector("#supplier-orders-list");
   list.replaceChildren();
   if(!orders.length){const empty=document.createElement("p");empty.className="supplier-orders-empty";empty.textContent="There are no purchase orders for this supplier account yet.";list.append(empty);return;}
@@ -52,7 +52,7 @@ function renderPurchaseOrders(orders){
     const dates=document.createElement("p");dates.className="supplier-order-dates";
     dates.textContent="Ordered: "+orderDate(order.orderedAt)+" · Confirmed: "+orderDate(order.confirmedAt)+" · Shipped: "+orderDate(order.shippedAt)+" · Received: "+orderDate(order.receivedAt);
     card.append(dates);
-    if(["submitted","acknowledged","confirmed","partially_shipped","shipped","partially_received","received"].includes(order.status)){
+    if(canSubmitInvoices&&["submitted","acknowledged","confirmed","partially_shipped","shipped","partially_received","received"].includes(order.status)){
       const invoiceForm=document.createElement("form");invoiceForm.className="supplier-invoice-upload";
       const formHeading=document.createElement("h3");formHeading.textContent="Submit invoice to Rewario";
       const numberLabel=document.createElement("label");numberLabel.textContent="Invoice number";
@@ -118,7 +118,7 @@ async function loadProcurementOrders(){
   state.textContent="Loading purchase orders…";
   try{
     const data=await api("/functions/v1/supplier-procurement-orders?supplierId="+encodeURIComponent(activeSupplierId));
-    renderPurchaseOrders(data.orders||[]);
+    renderPurchaseOrders(data.orders||[],data.capabilities?.submitInvoices===true);
     state.textContent=data.hasMore?"Showing the latest 50 purchase orders.":"Purchase order information is up to date.";
   }catch(error){
     list.replaceChildren();
