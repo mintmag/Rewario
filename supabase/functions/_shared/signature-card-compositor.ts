@@ -1,10 +1,12 @@
 /**
  * Rewario signature-card SVG compositor.
  *
- * Produces a single 600x840 (5:7) portrait SVG. Only trusted local artwork
- * paths and bounded, sanitised text are emitted. Portrait bytes must already
+ * Produces 600x840 portrait cover faces and a 1200x840 landscape inside spread.
+ * Only trusted local artwork paths and bounded, sanitised text are emitted. Portrait bytes must already
  * be approved/sanitised and are accepted only as a bounded WebP data URI.
  */
+import { renderCode128BBarcode } from "./code128.ts";
+
 export type SignatureCardSide = "front" | "inside" | "back";
 
 export interface SignatureCardDesign {
@@ -24,6 +26,7 @@ export interface SignatureCardRenderInput {
   dedication?: string | null;
   senderDisplayName?: string | null;
   recipientDisplayName?: string | null;
+  giftCode?: string | null;
   giftValueLabel?: string | null;
   remainingValueLabel?: string | null;
   portraitDataUri?: string | null;
@@ -224,8 +227,13 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     if (giftValue) nodes.push(textNode(giftValue, 300, 660, 24, "600"));
     if (sender) nodes.push(textNode("From " + sender, 300, 710, 17));
   } else {
-    if (remaining) nodes.push(textNode("Available value: " + remaining, 300, 590, 18));
-    nodes.push(textNode("Thoughtfully given. Freely chosen.", 300, 635, 15));
+    const giftCode = safeText(input.giftCode, "giftCode", 32);
+    if (!giftCode || !/^[\x20-\x7e]+$/.test(giftCode)) {
+      throw new Error("A unique public gift reference is required for the card back.");
+    }
+    nodes.push(textNode("A PRIVATE THANK-YOU AWAITS", 300, 560, 15, "600"));
+    nodes.push(renderCode128BBarcode(giftCode, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 }));
+    nodes.push(textNode("Scan this unique code to respond privately to the sender.", 300, 720, 12));
   }
 
   const canvasWidth = input.side === "inside" ? WIDTH * 2 : WIDTH;
