@@ -121,6 +121,12 @@ BEGIN
   IF v_status<>'verified' THEN RAISE EXCEPTION 'Independent invoice verification failed'; END IF;
 
   BEGIN
+    PERFORM * FROM public.approve_supplier_invoice_atomic(v_uploader,'super_admin',v_invoice,'uploader must not approve','invoice-uploader-approval');
+    RAISE EXCEPTION 'Invoice uploader must not approve the same invoice';
+  EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+  END;
+
+  BEGIN
     PERFORM * FROM public.approve_supplier_invoice_atomic(v_reviewer,'super_admin',v_invoice,'same reviewer','invoice-same-reviewer');
     RAISE EXCEPTION 'Invoice reviewer must not approve the same invoice';
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
