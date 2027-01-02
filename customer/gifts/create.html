@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/css/customer-journey-ux.css">
 </head>
 <body class="dashboard-page">
-  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/card-studio/">Card Studio</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="#digital-card-catalogue">Ready-made Cards</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
   <main class="container gift-page">
     <div class="gift-page-heading"><p class="eyebrow">THE ART OF GIVING, REIMAGINED</p><h1>Give beautifully.<br><em>Let them choose.</em></h1><p>A Rewario Gift begins with your thoughtfulness. You choose the value and the moment; the recipient chooses how to enjoy it from eligible redemption options.</p><div class="gift-heading-signature"><span>REWARIO GIFTS</span><span>THOUGHTFULLY GIVEN. FREELY CHOSEN.</span></div></div>
     <p id="saved-card-design-status" class="form-status" role="status" hidden></p>
@@ -50,18 +50,15 @@
   <p class="rewario-concierge__status" data-concierge-status role="status" aria-live="polite"></p>
   <div class="rewario-concierge__output" data-concierge-output hidden></div>
 </section>
-        <div class="form-section"><h2>Gift details</h2>
-          <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
-          <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
           <section id="digital-card-catalogue" class="digital-card-catalogue" aria-labelledby="digital-card-catalogue-title">
             <div class="digital-card-catalogue__heading">
-              <div><p class="eyebrow">THE REWARIO CARD COLLECTION</p><h3 id="digital-card-catalogue-title">Choose your digital card design</h3></div>
+              <div><p class="eyebrow">THE REWARIO CARD COLLECTION</p><h3 id="digital-card-catalogue-title">Choose a ready-made Rewario card</h3></div>
               <span class="field-requirement is-required">Choose one design</span>
             </div>
-            <p class="field-note">Choose an artwork that suits the moment. Your personal message, recipient name and sender wording remain editable; changing the words does not change the artwork.</p>
+            <p class="field-note">Start with the occasion. Type “birthday”, “wedding” or another moment to see matching finished cards, then select one. No artwork creation or design description is required. Your message and recipient details are added afterwards.</p>
             <input id="digital-card-design-id" name="design_id" type="hidden" value="">
             <div class="digital-card-catalogue__filters">
-              <label for="digital-card-search">Search designs<input id="digital-card-search" type="search" maxlength="100" placeholder="Search roses, birthday, elegant…"></label>
+              <label for="digital-card-search">Find ready-made cards<input id="digital-card-search" type="search" maxlength="100" placeholder="Type an occasion, e.g. birthday, or search a style…"></label>
               <label for="digital-card-category">Occasion<select id="digital-card-category"><option value="all">All occasions</option></select></label>
             </div>
             <p id="digital-card-catalogue-status" class="field-note" role="status" aria-live="polite">Loading the Rewario card collection…</p>
@@ -72,8 +69,13 @@
               <div><strong id="digital-card-selected-name">No catalogue design selected</strong><p id="digital-card-selected-description" class="field-note">Choose a design above, or use Card Studio to create a custom design.</p></div>
               <button id="digital-card-clear-selection" class="button button-secondary" type="button" hidden>Clear selection</button>
             </div>
-            <p class="field-note">Prefer a design made from your own description? <a href="/customer/card-studio/">Open Rewario Card Studio</a>, create your artwork and return here.</p>
+            <p class="field-note">Want to experiment with a custom design? <a href="/customer/card-studio/">Optional: open Rewario Card Studio</a>. You can send a gift without using it.</p>
           </section>
+
+        <div class="form-section"><h2>Gift details</h2>
+          <label for="amount">Gift value (₦) <span class="field-requirement is-required">Required</span></label>
+          <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 15000.00" required>
+
           <section class="message-studio" aria-labelledby="message-studio-title">
             <div class="message-studio-heading">
               <div><p class="eyebrow">REWARIO MESSAGE STUDIO</p><h3 id="message-studio-title">Find the right words</h3></div>
