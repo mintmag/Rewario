@@ -77,18 +77,10 @@ async function load() {
   finally{busy=false;refresh.disabled=false;}
 }
 async function invokeAdminFunction(name, body) {
-  const {data,error}=await supabase.auth.getSession();
-  const token=data?.session?.access_token;
-  if(error||!token)throw new Error("Your secure admin session has expired. Sign in again.");
-  const config=getRuntimeConfig();
-  const response=await fetch(config.supabaseUrl.replace(/\/$/,"")+"/functions/v1/"+name,{
-    method:"POST",
-    headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json"},
-    body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"
-  });
-  const payload=await response.json().catch(()=>null);
-  if(!response.ok||payload?.success!==true)throw new Error(payload?.message||"The physical-card production action failed ("+response.status+").");
-  return payload.data;
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) throw new Error(error.message || "The physical-card production action failed.");
+  if (data?.success !== true) throw new Error(data?.message || "The physical-card production action was rejected.");
+  return data.data;
 }
 async function openProof(printJobId) {
   if(!proofPanel||!proofFrame)throw new Error("The proof preview panel is unavailable.");
