@@ -4,6 +4,29 @@ export const DIGITAL_CARD_CATEGORIES = [
   "encouragement", "christmas", "eid", "new-baby", "corporate", "just-because",
 ] as const;
 
+const OCCASION_TITLES: Record<string, string> = {
+  birthday: "Happy Birthday",
+  wedding: "Happy Wedding",
+  anniversary: "Happy Anniversary",
+  romance: "With Love",
+  condolences: "With Deepest Sympathy",
+  "mothers-day": "Happy Mother's Day",
+  "fathers-day": "Happy Father's Day",
+  graduation: "Congratulations, Graduate",
+  congratulations: "Congratulations",
+  "thank-you": "Thank You",
+  encouragement: "You Are Amazing",
+  christmas: "Merry Christmas",
+  eid: "Eid Mubarak",
+  "new-baby": "Welcome, Little One",
+  corporate: "With Appreciation",
+  "just-because": "Just Because",
+};
+
+export function getDigitalCardOccasionTitle(categoryCode: string): string {
+  return OCCASION_TITLES[categoryCode] ?? "A Thoughtful Gift";
+}
+
 type DigitalCardCategory = typeof DIGITAL_CARD_CATEGORIES[number];
 type CategoryRow = {
   id: string;
