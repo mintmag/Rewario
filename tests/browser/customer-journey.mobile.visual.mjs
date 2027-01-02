@@ -22,10 +22,10 @@ try {
           featured: true,
           display_order: 1001,
           category: { code: "birthday", name: "Birthday" },
-          layout: { theme: "birthday", heart_placement: "balanced", flower_placement: "balanced", heart_count: 2, rose_count: 2, rose_scale: 1 },
+          layout: { theme: "birthday", heart_placement: "upper-right", flower_placement: "balanced", heart_count: 2, rose_count: 4, rose_scale: 1.25 },
           theme: { palette: "burgundy" },
           typography: { heading_font: "Georgia", body_font: "Georgia" },
-          decoration: { elements: ["rose", "heart"], motif_code: "rose-heart" }
+          decoration: { elements: ["rose", "heart", "ribbon"], motif_code: "rose-heart" }
         }]
       },
       message: "Rewario digital card collection loaded."
