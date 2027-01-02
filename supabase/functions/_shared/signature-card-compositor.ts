@@ -230,7 +230,7 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     }
     nodes.push(textNode("A PRIVATE THANK-YOU AWAITS", 300, 560, 15, "600"));
     nodes.push(renderCode128BBarcode(giftCode, { x: 90, y: 590, maxWidth: 420, height: 92, moduleWidth: 1 }));
-    nodes.push(textNode("Scan this unique code to respond privately to the sender.", 300, 720, 12));
+    nodes.push(textNode("Scan or enter this code in Rewario to send a private thank-you.", 300, 720, 12));
   }
 
   const canvasWidth = input.side === "inside" ? WIDTH * 2 : WIDTH;
