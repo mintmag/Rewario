@@ -291,11 +291,13 @@ function renderGift(payload) {
     gift.remaining_value_minor, gift.currency_code, gift.currency_exponent,
   );
   const recipient = document.querySelector("#revealed-recipient");
+  const dedicationElement = document.querySelector("#revealed-dedication");
+  const giftDetails = document.querySelector("#revealed-gift-details");
   recipient.textContent = gift.recipient_name || "Someone special";
   if (dedicationElement) dedicationElement.textContent = typeof gift.card_dedication === "string" ? gift.card_dedication : "";
+  if (giftDetails) giftDetails.hidden = false;
 
   const cardArtwork = document.querySelector(".portrait-gift-card__artwork");
-  const dedicationElement = document.querySelector("#revealed-dedication");
   const cardDesign = gift.card_design;
   if (cardArtwork && cardDesign && typeof cardDesign === "object") {
     try {
