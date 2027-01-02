@@ -36,6 +36,7 @@ Deno.test("invoice review and approval require separate permissions and differen
   assertStringIncludes(endpoint, '"approve_supplier_invoices"');
   assertStringIncludes(migration, "v_invoice.uploaded_by_user_id=p_reviewer_user_id");
   assertStringIncludes(migration, "v_invoice.verified_by_admin_user_id=p_approver_user_id");
+  assertStringIncludes(migration, "v_invoice.uploaded_by_user_id=p_approver_user_id");
   assertStringIncludes(migration, "invoice_status<>'verified'");
   assertStringIncludes(migration, "public.record_admin_activity");
 });
