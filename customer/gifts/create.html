@@ -14,13 +14,18 @@
   <script type="module" src="/js/gift-create.js"></script>
   <script type="module" src="/js/concierge.js"></script>
   <link rel="stylesheet" href="/css/premium-experience.css">
+  <link rel="stylesheet" href="/css/customer-journey-ux.css">
 </head>
 <body class="dashboard-page">
-  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/card-studio/" target="_blank" rel="noopener">Card Studio</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
+  <header class="dashboard-header"><div class="container dashboard-header-inner"><a class="brand-wordmark" href="/" aria-label="Rewario home">REWARIO<span>®</span></a><nav class="gift-page-nav" aria-label="Customer navigation"><a href="/">Home</a><a href="/customer/dashboard.html">Dashboard</a><a href="/customer/card-studio/">Card Studio</a><a href="/customer/marketplace/index.html">Marketplace</a><a href="/customer/surprises/index.html">Surprises</a><a href="/customer/support/help.html">Help</a></nav></div></header>
   <main class="container gift-page">
     <div class="gift-page-heading"><p class="eyebrow">THE ART OF GIVING, REIMAGINED</p><h1>Give beautifully.<br><em>Let them choose.</em></h1><p>A Rewario Gift begins with your thoughtfulness. You choose the value and the moment; the recipient chooses how to enjoy it from eligible redemption options.</p><div class="gift-heading-signature"><span>REWARIO GIFTS</span><span>THOUGHTFULLY GIVEN. FREELY CHOSEN.</span></div></div>
     <p id="saved-card-design-status" class="form-status" role="status" hidden></p>
     <div id="gift-create-status" class="form-status" role="status" aria-live="polite" hidden></div>
+    <aside class="corporate-gifting-direction" aria-label="Corporate gifting">
+      <div><p class="eyebrow">GIVING ON BEHALF OF AN ORGANISATION?</p><h2>Corporate gifting has its own workspace.</h2><p>Manage your organisation, approved brand identity, campaigns and corporate gift batches separately from personal gifts.</p></div>
+      <a class="button button-secondary" href="/customer/corporate/">Go to Corporate Gifting</a>
+    </aside>
     <section id="gift-form-panel" class="gift-form-card">
       <form id="gift-create-form">
         <div class="gift-flow-intro" aria-label="Gift creation steps">
@@ -67,7 +72,7 @@
               <div><strong id="digital-card-selected-name">No catalogue design selected</strong><p id="digital-card-selected-description" class="field-note">Choose a design above, or use Card Studio to create a custom design.</p></div>
               <button id="digital-card-clear-selection" class="button button-secondary" type="button" hidden>Clear selection</button>
             </div>
-            <p class="field-note">Prefer a design made from your own description? <a href="/customer/card-studio/" target="_blank" rel="noopener">Open Rewario Card Studio</a>, create your artwork and return here.</p>
+            <p class="field-note">Prefer a design made from your own description? <a href="/customer/card-studio/">Open Rewario Card Studio</a>, create your artwork and return here.</p>
           </section>
           <section class="message-studio" aria-labelledby="message-studio-title">
             <div class="message-studio-heading">
@@ -101,9 +106,9 @@
         <div class="form-section gift-envelope-selection" aria-labelledby="gift-envelope-title">
           <h2 id="gift-envelope-title">The Rewario Signature envelope</h2>
           <p class="field-note">Every Rewario Gift arrives in the unmistakable Rewario envelope, carrying our signature ribbon-R identity. This keeps every gift recognisably Rewario. Corporate gifting has a separate approved branding option; the Rewario identity always remains visible.</p>
-          <div class="gift-envelope-brand-promise" aria-label="Rewario Signature envelope is standard">
-            <img class="gift-envelope-brand-promise__seal" src="/assets/images/brand/envelope-seal.svg" alt="Rewario integrated ribbon-R wax seal" width="48" height="48">
-            <span><strong>Always Rewario.</strong><small>Signature branding is part of every consumer gift.</small></span>
+          <div class="gift-envelope-brand-promise" aria-label="The official Rewario Signature envelope is standard">
+            <img class="gift-envelope-brand-promise__art" src="/assets/images/brand/signature-envelope.svg" alt="The official Rewario Signature envelope in burgundy, champagne gold and emerald, finished with the ribbon-R wax seal" width="190" height="131">
+            <span><strong>The Rewario Signature.</strong><small>Our complete ribbon envelope and signature seal accompany every personal digital gift.</small></span>
           </div>
         </div>
         <div class="form-section">
