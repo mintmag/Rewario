@@ -22,7 +22,7 @@ function orderDate(value){
   const date=new Date(value);
   return Number.isNaN(date.getTime())?"Date to be confirmed":date.toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"});
 }
-function renderPurchaseOrders(orders,canSubmitInvoices=false){
+function renderPurchaseOrders(orders,canSubmitInvoices=false,invoices=[]){
   const list=document.querySelector("#supplier-orders-list");
   list.replaceChildren();
   if(!orders.length){const empty=document.createElement("p");empty.className="supplier-orders-empty";empty.textContent="There are no purchase orders for this supplier account yet.";list.append(empty);return;}
@@ -52,6 +52,18 @@ function renderPurchaseOrders(orders,canSubmitInvoices=false){
     const dates=document.createElement("p");dates.className="supplier-order-dates";
     dates.textContent="Ordered: "+orderDate(order.orderedAt)+" · Confirmed: "+orderDate(order.confirmedAt)+" · Shipped: "+orderDate(order.shippedAt)+" · Received: "+orderDate(order.receivedAt);
     card.append(dates);
+    const orderInvoices=invoices.filter(invoice=>invoice.procurementOrderId===order.id);
+    if(orderInvoices.length){
+      const history=document.createElement("div");history.className="supplier-invoice-history";
+      const historyTitle=document.createElement("strong");historyTitle.textContent="Submitted invoices";history.append(historyTitle);
+      for(const invoice of orderInvoices){
+        const row=document.createElement("div");row.className="supplier-invoice-history-row";
+        const detail=document.createElement("span");detail.textContent=invoice.invoiceNumber+" · "+invoice.invoiceDate+" · "+formatMoneyMinor(invoice.amountMinor,invoice.currency);
+        const state=document.createElement("span");state.className="supplier-invoice-state";state.dataset.state=invoice.status;state.textContent=String(invoice.status).replaceAll("_"," ");
+        row.append(detail,state);history.append(row);
+      }
+      card.append(history);
+    }
     if(canSubmitInvoices&&["submitted","acknowledged","confirmed","partially_shipped","shipped","partially_received","received"].includes(order.status)){
       const invoiceForm=document.createElement("form");invoiceForm.className="supplier-invoice-upload";
       const formHeading=document.createElement("h3");formHeading.textContent="Submit invoice to Rewario";
@@ -118,8 +130,15 @@ async function loadProcurementOrders(){
   state.textContent="Loading purchase orders…";
   try{
     const data=await api("/functions/v1/supplier-procurement-orders?supplierId="+encodeURIComponent(activeSupplierId));
-    renderPurchaseOrders(data.orders||[],data.capabilities?.submitInvoices===true);
-    state.textContent=data.hasMore?"Showing the latest 50 purchase orders.":"Purchase order information is up to date.";
+    let invoices=[];
+    if(data.capabilities?.submitInvoices===true){
+      try{
+        const invoiceData=await api("/functions/v1/supplier-invoice-documents?supplierId="+encodeURIComponent(activeSupplierId));
+        invoices=invoiceData.invoices||[];
+      }catch{state.textContent="Purchase orders loaded. Invoice status is temporarily unavailable.";}
+    }
+    renderPurchaseOrders(data.orders||[],data.capabilities?.submitInvoices===true,invoices);
+    if(state.textContent!=="Purchase orders loaded. Invoice status is temporarily unavailable.")state.textContent=data.hasMore?"Showing the latest 50 purchase orders.":"Purchase order information is up to date.";
   }catch(error){
     list.replaceChildren();
     state.textContent=error instanceof Error?error.message:"Purchase orders could not be loaded.";
