@@ -134,3 +134,12 @@ Deno.test("Saved digital gift drafts continue through idempotent secure provider
   assert(returnScript.includes("verifyGiftPayment(pending.paymentTransactionId)"), "The return page must verify the server-recorded payment transaction.");
   assert(returnScript.includes('sessionStorage.removeItem(PENDING_KEY)'), "The pending checkout state must be cleared only after successful activation.");
 });
+
+
+Deno.test("Payment return page keeps valid markup for the secure verification flow", async () => {
+  const html = await Deno.readTextFile("customer/gifts/payment-return.html");
+  assert(!html.includes("\\n"), "Payment return markup must not contain literal escaped newline sequences.");
+  assert(html.includes('id="payment-return-status"'), "The payment return page must expose a live verification status.");
+  assert(html.includes('id="verify-payment-again"'), "The sender must be able to retry server-side payment verification.");
+  assert(html.includes('src="/js/payment-return.js"'), "The payment return page must load its verification controller.");
+});
