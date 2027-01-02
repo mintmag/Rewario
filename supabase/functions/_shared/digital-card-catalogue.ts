@@ -1,7 +1,7 @@
 export const DIGITAL_CARD_CATEGORIES = [
-  "birthday", "wedding", "anniversary", "romance", "valentines-day",
+  "birthday", "wedding", "anniversary", "romance", "condolences",
   "mothers-day", "fathers-day", "graduation", "congratulations", "thank-you",
-  "get-well-soon", "christmas", "eid", "new-baby", "corporate", "just-because",
+  "encouragement", "christmas", "eid", "new-baby", "corporate", "just-because",
 ] as const;
 
 type DigitalCardCategory = typeof DIGITAL_CARD_CATEGORIES[number];
@@ -76,7 +76,7 @@ const MOTIFS = [
 ] as const;
 
 const PALETTES = [
-  "champagne", "burgundy", "emerald", "blush", "ivory",
+  "burgundy", "champagne", "emerald", "blush", "ivory",
   "midnight", "crimson", "lavender", "ocean", "sage",
 ] as const;
 
@@ -93,13 +93,13 @@ const THEME_BY_CATEGORY: Record<DigitalCardCategory, string> = {
   wedding: "celebration",
   anniversary: "romantic",
   romance: "romantic",
-  "valentines-day": "romantic",
   "mothers-day": "elegant",
   "fathers-day": "elegant",
   graduation: "celebration",
   congratulations: "celebration",
   "thank-you": "elegant",
-  "get-well-soon": "elegant",
+  "condolences": "elegant",
+  "encouragement": "elegant",
   christmas: "celebration",
   eid: "elegant",
   "new-baby": "celebration",
@@ -147,10 +147,14 @@ export function buildDigitalCardCatalogueRows(categoryRows: CategoryRow[]): Digi
       rows.push({
         category_id: category.id,
         design_code: designCode,
-        design_name: categoryName + " — " + motifName,
-        design_description: "A Rewario " + titleCase(palette) + " composition for " +
-          categoryName.toLowerCase() + ", featuring " + motifName.toLowerCase() +
-          " artwork and editable personal wording.",
+        design_name: categoryCode === "birthday" && motifIndex === 0
+          ? "Birthday — Red Roses & Gold Heart"
+          : categoryName + " — " + motifName,
+        design_description: categoryCode === "birthday" && motifIndex === 0
+          ? "A luxury deep-burgundy birthday card with red roses, a champagne-gold heart and refined Rewario detailing. Add your own message; the artwork is ready to select."
+          : "A Rewario " + titleCase(palette) + " composition for " +
+            categoryName.toLowerCase() + ", featuring " + motifName.toLowerCase() +
+            " artwork and editable personal wording.",
         design_type: categoryCode === "corporate" ? "corporate" : "standard",
         supported_contexts: ["digital_gift"],
         design_version: 1,
