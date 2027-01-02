@@ -143,3 +143,15 @@ Deno.test("Payment return page keeps valid markup for the secure verification fl
   assert(html.includes('id="verify-payment-again"'), "The sender must be able to retry server-side payment verification.");
   assert(html.includes('src="/js/payment-return.js"'), "The payment return page must load its verification controller.");
 });
+
+
+Deno.test("digital gift form stores a separate optional dedication for the recipient-side panel", async () => {
+  const html = await Deno.readTextFile("customer/gifts/create.html");
+  const script = await Deno.readTextFile("js/gift-create.js");
+  const contract = await Deno.readTextFile("supabase/functions/_shared/gift-creation.ts");
+  const create = await Deno.readTextFile("supabase/functions/create-gift/index.ts");
+  assert(html.includes('id="card_dedication"'), "The optional dedication field must be visible.");
+  assert(script.includes('optional(data, "card_dedication")'), "The client must submit the dedication separately from the sender message.");
+  assert(contract.includes('"card_dedication"'), "The server must allow-list the dedication field.");
+  assert(create.includes('card_dedication: input.cardDedication'), "The dedication must be persisted in the gift design snapshot.");
+});
