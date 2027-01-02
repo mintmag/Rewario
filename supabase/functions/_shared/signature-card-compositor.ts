@@ -21,6 +21,7 @@ export interface SignatureCardDesign {
 export interface SignatureCardRenderInput {
   side: SignatureCardSide;
   message?: string | null;
+  dedication?: string | null;
   senderDisplayName?: string | null;
   recipientDisplayName?: string | null;
   giftValueLabel?: string | null;
@@ -169,29 +170,56 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
   const sender = safeText(input.senderDisplayName, "sender name", 120);
   const recipient = safeText(input.recipientDisplayName, "recipient name", 120);
   const message = safeText(input.message, "message", MAX_MESSAGE);
+  const dedication = safeText(input.dedication, "dedication", 500);
   const giftValue = safeText(input.giftValueLabel, "gift value", 80);
   const remaining = safeText(input.remainingValueLabel, "remaining value", 80);
   const portrait = validatePortrait(input.portraitDataUri);
   const style = input.portraitStyle ?? "framed";
   if (!["framed", "circle", "editorial"].includes(style)) throw new Error("Unsupported portrait presentation style.");
 
-  const nodes: string[] = [composeDesignOrnaments(input.cardDesign, input.side)];
+  const ornaments = input.cardDesign
+    ? input.side === "inside"
+      ? composeDesignOrnaments(input.cardDesign, input.side) +
+        '<g transform="translate(600 0)">' + composeDesignOrnaments(input.cardDesign, input.side) + "</g>"
+      : composeDesignOrnaments(input.cardDesign, input.side)
+    : "";
+  const nodes: string[] = [ornaments];
   if (input.side === "inside") {
-    if (recipient) nodes.push(textNode("For " + recipient, 300, 150, 21, "600"));
+    // The inside is a true two-panel landscape spread: recipient on the left,
+    // sender's message and signature on the right.
+    if (recipient) {
+      nodes.push(textNode("A GIFT FOR", 300, 142, 14, "600"));
+      nodes.push(textNode(recipient, 300, 184, 25, "600"));
+    }
     if (portrait) {
       const clip = style === "circle"
-        ? '<clipPath id="portraitClip"><circle cx="300" cy="270" r="78"/></clipPath>'
-        : '<clipPath id="portraitClip"><rect x="215" y="185" width="170" height="170" rx="12"/></clipPath>';
-      nodes.push(`<defs>${clip}</defs><image href="${portrait}" x="215" y="185" width="170" height="170" preserveAspectRatio="xMidYMid slice" clip-path="url(#portraitClip)"/>`);
-      if (style !== "circle") nodes.push('<rect x="211" y="181" width="178" height="178" rx="14" fill="none" stroke="#C99A3B" stroke-width="2"/>');
+        ? '<clipPath id="portraitClip"><circle cx="300" cy="310" r="82"/></clipPath>'
+        : '<clipPath id="portraitClip"><rect x="215" y="225" width="170" height="170" rx="12"/></clipPath>';
+      nodes.push(`<defs>${clip}</defs><image href="${portrait}" x="215" y="225" width="170" height="170" preserveAspectRatio="xMidYMid slice" clip-path="url(#portraitClip)"/>`);
+      if (style !== "circle") nodes.push('<rect x="211" y="221" width="178" height="178" rx="14" fill="none" stroke="#C99A3B" stroke-width="2"/>');
+    } else {
+      nodes.push('<circle cx="300" cy="310" r="76" fill="#FFF9ED" fill-opacity=".62" stroke="#C99A3B" stroke-width="2"/>');
+      nodes.push('<path d="M300 278 C275 255 254 290 300 332 C346 290 325 255 300 278Z" fill="#B88635" opacity=".8"/>');
     }
-    const lines = wrapMessage(message);
-    const startY = portrait ? 390 : 205;
-    const lineHeight = lines.length > 14 ? 20 : lines.length > 10 ? 23 : 28;
-    const fontSize = lines.length > 14 ? 15 : lines.length > 10 ? 17 : 19;
-    lines.forEach((line, index) => nodes.push(textNode(line, 300, startY + index * lineHeight, fontSize)));
-    if (sender) nodes.push(textNode("With love, " + sender, 300, Math.min(775, startY + lines.length * lineHeight + 48), 17));
-  } else if (input.side === "front") {
+    if (dedication) {
+      nodes.push(textNode("A PERSONAL DEDICATION", 300, 462, 13, "600"));
+      const dedicationLines = wrapMessage(dedication, 34);
+      if (dedicationLines.length > 8) throw new Error("The personal dedication is too long for the left card panel.");
+      dedicationLines.forEach((line, index) => nodes.push(textNode(line, 300, 510 + index * 25, 17)));
+    }
+
+    nodes.push(textNode("A NOTE FROM THE HEART", 900, 142, 14, "600"));
+    nodes.push('<path d="M735 174 H1065" stroke="#D4AF68" stroke-opacity=".7" stroke-width="1.5"/>');
+    const lines = message ? wrapMessage(message, 38) : [];
+    const lineHeight = lines.length > 12 ? 22 : lines.length > 8 ? 24 : 28;
+    const fontSize = lines.length > 12 ? 15 : lines.length > 8 ? 17 : 19;
+    const startY = lines.length > 14 ? 220 : 238;
+    lines.forEach((line, index) => nodes.push(textNode(line, 900, startY + index * lineHeight, fontSize)));
+    if (sender) {
+      nodes.push(textNode("With love,", 900, 704, 14));
+      nodes.push(textNode(sender, 900, 744, 21, "600"));
+    }
+  }else if (input.side === "front") {
     if (recipient) nodes.push(textNode("A gift for " + recipient, 300, 610, 21, "600"));
     if (giftValue) nodes.push(textNode(giftValue, 300, 660, 24, "600"));
     if (sender) nodes.push(textNode("From " + sender, 300, 710, 17));
@@ -200,6 +228,7 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     nodes.push(textNode("Thoughtfully given. Freely chosen.", 300, 635, 15));
   }
 
+  const canvasWidth = input.side === "inside" ? WIDTH * 2 : WIDTH;
   let artwork = ARTWORK[input.side];
   if (input.artworkDataUri) {
     if (input.artworkDataUri.length > 700_000 || !/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.artworkDataUri)) {
@@ -215,5 +244,5 @@ export function composeSignatureCardSvg(input: SignatureCardRenderInput): string
     }
     artwork = origin.origin + artwork;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Rewario ${input.side} portrait gift card"><image href="${escapeXml(artwork)}" xlink:href="${escapeXml(artwork)}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"/>${nodes.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${canvasWidth}" height="${HEIGHT}" viewBox="0 0 ${canvasWidth} ${HEIGHT}" role="img" aria-label="Rewario ${input.side} card ${input.side === "inside" ? "two-panel spread" : "face"}"><image href="${escapeXml(artwork)}" xlink:href="${escapeXml(artwork)}" width="${canvasWidth}" height="${HEIGHT}" preserveAspectRatio="none"/>${nodes.join("")}</svg>`;
 }
