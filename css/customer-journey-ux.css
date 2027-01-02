@@ -1,0 +1,116 @@
+/* Focused customer-journey fixes: touch targets, wrapping and compact mobile artwork. */
+.gift-form-card .consent-row{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:flex-start;
+  gap:.7rem;
+  width:100%;
+  min-width:0;
+  padding:.85rem .9rem;
+  line-height:1.55;
+}
+.gift-form-card .consent-row input[type="checkbox"]{
+  appearance:auto;
+  display:block;
+  flex:0 0 18px;
+  width:18px!important;
+  min-width:18px;
+  max-width:18px;
+  height:18px!important;
+  min-height:18px!important;
+  margin:.18rem 0 0!important;
+  padding:0!important;
+  accent-color:#720D25;
+  cursor:pointer;
+}
+.gift-form-card .consent-row>span{
+  display:block;
+  flex:1 1 auto;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  line-height:1.55;
+  font-size:.8rem;
+}
+.gift-envelope-brand-promise{
+  align-items:center;
+  width:100%;
+  max-width:680px;
+  gap:1.1rem;
+}
+.gift-envelope-brand-promise__art{
+  display:block;
+  flex:0 1 190px;
+  width:min(38%,190px);
+  height:auto;
+  object-fit:contain;
+}
+.gift-envelope-brand-promise>span{display:block;flex:1 1 220px;min-width:0}
+.reveal-card>.reveal-envelope-art{
+  display:block;
+  width:min(100%,230px);
+  height:auto;
+  max-height:165px;
+  object-fit:contain;
+  margin:0 auto 1.1rem;
+}
+.envelope-opening-stage{width:min(100%,390px);margin:1rem auto .75rem}
+.animated-envelope{width:100%;max-height:235px}
+.dashboard-account-shortcuts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.55rem;
+  margin:0 0 1.4rem;
+}
+.dashboard-account-shortcuts a{
+  display:inline-flex;
+  align-items:center;
+  min-height:42px;
+  padding:.55rem .8rem;
+  border:1px solid var(--rw-line);
+  border-radius:10px;
+  background:#fffdfa;
+  color:var(--rw-burgundy);
+  font-size:.8rem;
+  font-weight:700;
+  text-decoration:none;
+}
+.dashboard-account-shortcuts a:focus-visible{outline:3px solid rgba(8,122,67,.55);outline-offset:3px}
+.corporate-gifting-direction{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1.25rem;
+  margin:0 0 1.25rem;
+  padding:1.1rem 1.25rem;
+  border:1px solid rgba(184,134,53,.32);
+  border-radius:16px;
+  background:linear-gradient(115deg,#fffdf8,#f5eddf);
+}
+.corporate-gifting-direction h2{margin:.2rem 0 .35rem;font:500 clamp(1.2rem,2.5vw,1.55rem) Georgia,serif;color:#541326}
+.corporate-gifting-direction p:not(.eyebrow){margin:0;color:#74665e;font-size:.82rem;line-height:1.55}
+.corporate-gifting-direction .eyebrow{margin:0}
+.corporate-gifting-direction .button{flex:0 0 auto;white-space:normal;text-align:center}
+@media(max-width:620px){
+  .gift-envelope-brand-promise{align-items:flex-start;gap:.75rem;padding:.8rem}
+  .gift-envelope-brand-promise__art{flex:0 1 118px;width:118px;max-width:38%}
+  .gift-envelope-brand-promise>span{flex:1 1 0}
+  .reveal-main{padding:2rem 0 3rem}
+  .reveal-card{padding:1rem}
+  .reveal-card>.reveal-envelope-art{width:min(100%,175px);max-height:125px;margin-bottom:.75rem}
+  .envelope-opening-stage{width:min(100%,320px)}
+  .animated-envelope{max-height:195px}
+  .dashboard-account-shortcuts{display:grid;grid-template-columns:1fr 1fr}
+  .dashboard-account-shortcuts a{justify-content:center;text-align:center}
+  .corporate-gifting-direction{align-items:stretch;flex-direction:column;padding:1rem}
+  .corporate-gifting-direction .button{width:100%}
+}
+@media(max-width:380px){
+  .gift-envelope-brand-promise__art{flex-basis:98px;width:98px}
+  .dashboard-account-shortcuts{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .customer-journey-ux *{scroll-behavior:auto!important;transition:none!important}
+}
