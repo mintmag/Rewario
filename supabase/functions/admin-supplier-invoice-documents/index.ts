@@ -74,7 +74,7 @@ const handler = createEdgeHandler(async (request, context) => {
       return badRequestResponse("The supplier or purchase-order filter is invalid.", { requestId: context.requestId });
     }
     let query = service.from("supplier_invoices")
-      .select("id,supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,invoice_status,original_file_name,file_size_bytes,uploaded_by_admin_user_id,verified_by_admin_user_id,verified_at,verification_note,approved_by_admin_user_id,approved_at,approval_note,private_storage_object_path,created_at,updated_at")
+      .select("id,supplier_id,procurement_order_id,invoice_number,invoice_date,currency_code,amount_minor,invoice_status,original_file_name,file_size_bytes,uploaded_by_user_id,verified_by_admin_user_id,verified_at,verification_note,approved_by_admin_user_id,approved_at,approval_note,private_storage_object_path,created_at,updated_at")
       .order("created_at", { ascending: false }).limit(100);
     if (supplierId) query = query.eq("supplier_id", supplierId);
     if (orderId) query = query.eq("procurement_order_id", orderId);
@@ -104,7 +104,7 @@ const handler = createEdgeHandler(async (request, context) => {
         } : null,
         invoiceNumber: item.invoice_number, invoiceDate: item.invoice_date, currency: item.currency_code,
         amountMinor: String(item.amount_minor), status: item.invoice_status, fileName: item.original_file_name,
-        fileSizeBytes: Number(item.file_size_bytes), uploadedBy: item.uploaded_by_admin_user_id,
+        fileSizeBytes: Number(item.file_size_bytes), uploadedBy: item.uploaded_by_user_id,
         verifiedBy: item.verified_by_admin_user_id, verifiedAt: item.verified_at, verificationNote: item.verification_note,
         approvedBy: item.approved_by_admin_user_id, approvedAt: item.approved_at, approvalNote: item.approval_note,
         createdAt: item.created_at, updatedAt: item.updated_at,
@@ -149,7 +149,7 @@ const handler = createEdgeHandler(async (request, context) => {
     const payloadHash = await sha256(new TextEncoder().encode(JSON.stringify(normalized)));
     const proposedPath = "supplier-invoices/" + supplierId + "/" + crypto.randomUUID();
     const sessionResult = await service.rpc("create_supplier_invoice_upload_session", {
-      p_admin_user_id: user.id, p_idempotency_key: idempotencyKey, p_payload_hash: payloadHash,
+      p_actor_user_id: user.id, p_idempotency_key: idempotencyKey, p_payload_hash: payloadHash,
       p_supplier_id: supplierId, p_procurement_order_id: orderId, p_invoice_number: invoiceNumber,
       p_invoice_date: invoiceDate, p_currency_code: currency, p_amount_minor: amountMinor,
       p_file_name: fileName, p_file_size_bytes: bytes.length, p_sha256_hex: fileHash, p_storage_path: proposedPath,
@@ -186,7 +186,7 @@ const handler = createEdgeHandler(async (request, context) => {
       }
     }
     const complete = await service.rpc("complete_supplier_invoice_upload", {
-      p_admin_user_id: user.id, p_admin_role_snapshot: roleSnapshot, p_upload_session_id: session.upload_session_id, p_request_id: context.requestId,
+      p_actor_user_id: user.id, p_actor_role_snapshot: roleSnapshot, p_upload_session_id: session.upload_session_id, p_record_admin_audit: true, p_request_id: context.requestId,
     });
     if (complete.error) {
       throw new Error("The invoice PDF is stored privately, but its register record is not confirmed. Retry with the same Idempotency-Key; the file has not been deleted.");
